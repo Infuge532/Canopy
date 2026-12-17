@@ -95,7 +95,7 @@ for(let [b,q,p] of a.basePose){b.quaternion.copy(q);b.position.copy(p)}
 // Smooth acceleration through walk/run thresholds and keep gait cycles in phase.
 a.strideSpeed=mix(a.strideSpeed||0,speed,1-Math.exp(-dt*10))
 speed=a.strideSpeed
-let air=a.player?clamp(jump*6):a.airPose||0,low=a.player?clamp((1-stance)/.32):a.lowPose||0
+let air=a.player?clamp(jump*6):a.airPose||0,low=a.player?clamp((1-stance)/.32):max(a.lowPose||0,a.bleed?.low||0)
 let walk=clamp(speed/1.28),run=smooth((speed-1.76)/1.62)
 let travel=a.vel.clone().applyAxisAngle(upAxis,-a.root.rotation.y)
 let direction=abs(travel.x)+abs(travel.z)

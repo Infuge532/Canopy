@@ -335,6 +335,7 @@ CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
 a.hp=max(0,a.hp-amt);impactMotion(a,source,point,amt)
+if(!a.player)bloodHit(a,amt,source,point,surface)
 if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})
 hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
@@ -518,14 +519,14 @@ if(unarmed&&!carrying&&!useFX){
  setText('ammo','');setText('ammoLabel',clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
 }
 if(basin)basinHud()
-trailHud();craftDrawMarks()
+trailHud();craftDrawMarks();bleedHud()
 }
 function tick(dt){
 if(Campaign.cinematic){elapsed+=dt;return}
 fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.ended)return}
 elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
-updateDamage(dt);updateContacts(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
+updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}

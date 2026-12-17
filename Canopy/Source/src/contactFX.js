@@ -13,6 +13,7 @@ function resetContacts(){
  for(let a of contactClouds)a.sprite.visible=false
  for(let pool of [sprays,films,drops])for(let a of pool){a.live=false;if(a.mesh)a.mesh.visible=false}
  dropMesh.count=0;filmIndex=dropIndex=sprayIndex=0
+ resetBleeding()
 }
 function setEffectsMode(){
  if(priorFX===prefs.effects)return
@@ -225,4 +226,5 @@ function readImpact(m){
  if(m.amount===105){a.pendingCut=true;if(a.fall)breakCostume(a)}
  if(a.hp>0)impactMotion(a,basinPeer)
  contactSpray(p)
+ bloodHit(a,m.amount,basinPeer,p,null)
 }

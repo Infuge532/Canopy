@@ -1,0 +1,408 @@
+// Escalating hit, wound and blood presentation for every humanoid that uses
+// the shared CharacterCore. Everything here is local presentation: it never
+// changes damage, health, AI choices, network state or the score. The one
+// physical effect is a small shove along the shot, like the existing flinch.
+// Settings > Impact effects scales it: Clean keeps only the body reactions,
+// Cinematic adds darker damp stains and heavier sprays, Graphic adds red wet
+// stains, drip trails, ground splats and spatter on walls and trees.
+const bleedRange=30,stainSlots=6
+const fxr=(a,b)=>a+(b-a)*Math.random() // keeps the seeded world random untouched
+
+// One irregular splat drawn on a canvas. `streak` stretches it along +x, so a
+// wall splat reads as blood thrown in the direction of the shot.
+function splatTexture(streak,seed){
+ return canvasTex(256,256,(c,w)=>{
+  let s=seed,r=()=>(s=(s*16807)%2147483647)/2147483647
+  c.translate(128,128)
+  const blob=(x,y,rx,ry,a,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);c.fill()}
+  // Soft outer soak, dense core, then satellite drops and thrown tails.
+  let g=c.createRadialGradient(0,0,4,0,0,92)
+  g.addColorStop(0,'rgba(92,6,10,.95)');g.addColorStop(.55,'rgba(78,4,8,.82)');g.addColorStop(1,'rgba(60,3,6,0)')
+  c.fillStyle=g;c.beginPath()
+  for(let i=0;i<=28;i++){let a=i*TAU/28,f=(48+22*r())*(1+streak*.45*max(0,cos(a)))
+   i?c.lineTo(cos(a)*f,sin(a)*f*.86):c.moveTo(f,0)}
+  c.closePath();c.fill()
+  blob(0,0,30,26,r()*PI,'rgba(70,3,7,.96)')
+  for(let i=0;i<46;i++){
+   let a=(r()-.5)*(streak?1.6:TAU),d=40+r()*(streak?84:64),q=1.8+r()*5.4
+   blob(cos(a)*d,sin(a)*d,q*(1+streak*1.6),q,a,`rgba(${70+r()*30|0},${3+r()*6|0},8,${.62+r()*.33})`)
+  }
+  if(streak)for(let i=0;i<7;i++){
+   let y=(r()-.5)*60,len=50+r()*60
+   c.strokeStyle='rgba(74,4,8,.75)';c.lineWidth=1.5+r()*3;c.beginPath();c.moveTo(30,y);c.lineTo(30+len,y+(r()-.5)*14);c.stroke()
+  }
+  // Drips run down from the heaviest part of a vertical splat.
+  if(streak)for(let i=0;i<4;i++){
+   let x=-20+r()*50,len=26+r()*58
+   c.strokeStyle='rgba(64,3,7,.85)';c.lineWidth=2+r()*2.4;c.beginPath();c.moveTo(x,6);c.lineTo(x+(r()-.5)*4,6+len);c.stroke()
+   blob(x,8+len,2.6,3.4,0,'rgba(64,3,7,.9)')
+  }
+ })
+}
+const splatMaps=[splatTexture(0,7919),splatTexture(0,104729),splatTexture(1,1299709),splatTexture(1,15485863)]
+for(const t of splatMaps)t.anisotropy=8
+
+// Ground splats are one instanced draw. Old marks darken as they dry and are
+// recycled after two minutes. Spatter on structures uses a few separate decals.
+const groundSplats=(()=>{
+ const geo=new T.PlaneGeometry(1,1);geo.rotateX(-PI/2)
+ const mat=std(0xffffff,{map:splatMaps[0],transparent:true,depthWrite:false,roughness:.32,metalness:.02,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
+ const m=new T.InstancedMesh(geo,mat,240),o=new T.Object3D(),tint=new T.Color()
+ m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=2
+ m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ m.setColorAt(0,tint.setRGB(1,1,1))
+ scene.add(m)
+ const marks=[];let cursor=0
+ function add(x,z,size){
+  const y=solidY(x,z)
+  if(y<.035){if(camera.position.distanceToSquared(new V(x,y,z))<200)splash(x,z,.25);return}
+  const i=cursor++%240,mark=marks[i]??(marks[i]={})
+  // Tilt to the local slope so splats lie on the ground rather than cut into it.
+  const e=.12,nx=solidY(x-e,z)-solidY(x+e,z),nz=solidY(x,z-e)-solidY(x,z+e)
+  Object.assign(mark,{x,y:y+.006,z,size,born:elapsed,spin:fxr(0,TAU),n:new V(nx,2*e,nz).normalize()})
+  write(i,mark,0);m.count=min(240,max(m.count,i+1))
+ }
+ function write(i,k,age){
+  o.position.set(k.x,k.y,k.z);o.quaternion.setFromUnitVectors(upAxis,k.n);o.rotateY(k.spin)
+  const fade=1-smooth((age-100)/20),spread=k.size*(.55+.45*smooth(age/.4))
+  o.scale.set(spread*fade,1,spread*fade*.86);o.updateMatrix();m.setMatrixAt(i,o.matrix)
+  const dry=smooth(age/45);m.setColorAt(i,tint.setRGB(1-.42*dry,1-.5*dry,1-.5*dry))
+ }
+ let clock=0
+ function tick(dt){
+  if(!m.count||(clock+=dt)<.1)return
+  for(let i=0;i<m.count;i++){const k=marks[i];if(k)write(i,k,elapsed-k.born)}
+  m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;clock=0
+ }
+ function clear(){m.count=0;cursor=0;marks.length=0}
+ return {add,tick,clear,mesh:m}
+})()
+const wallSplats=[]
+let wallCursor=0
+function wallSplat(contact,point,dir,size){
+ const i=wallCursor++%40
+ let s=wallSplats[i]
+ if(!s){
+  const material=std(0xffffff,{map:splatMaps[2],transparent:true,depthWrite:false,roughness:.3,
+   polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-4,side:T.DoubleSide})
+  s=wallSplats[i]={mesh:mesh(scene,new T.PlaneGeometry(1,1),material)}
+  s.mesh.renderOrder=3;s.mesh.receiveShadow=true
+ }
+ const o=s.mesh,n=contact.n
+ o.material.map=splatMaps[2+(i&1)]
+ o.position.copy(point).addScaledVector(n,.004)
+ o.quaternion.setFromUnitVectors(new V(0,0,1),n)
+ // On a wall the drawn drips point down. The streak then runs the way the
+ // shot was travelling, mirrored if needed. Flat surfaces get a random turn.
+ const inv=o.quaternion.clone().invert()
+ const down=new V(0,-1,0).addScaledVector(n,n.y)
+ let mirror=1
+ if(down.lengthSq()>.05){
+  const local=down.normalize().applyQuaternion(inv)
+  o.rotateZ(Math.atan2(local.y,local.x)+PI/2)
+  const along=dir.clone().applyQuaternion(o.quaternion.clone().invert())
+  if(along.x<0)mirror=-1
+ }else o.rotateZ(fxr(0,TAU))
+ o.scale.set(size*1.35*mirror,size,1)
+ o.visible=true;o.material.opacity=0;s.born=elapsed;s.live=true
+}
+function tickWallSplats(){
+ for(const s of wallSplats)if(s.live){
+  const age=elapsed-s.born
+  if(age>90){s.live=s.mesh.visible=false;continue}
+  s.mesh.material.opacity=.95*smooth(age/.08)*(1-smooth((age-75)/15))
+  s.mesh.material.color.setScalar(1-.4*smooth(age/50))
+ }
+}
+
+// Fling one droplet through the shared instanced pool in contactFX.js.
+function bloodDrop(p,v,size){
+ const o=drops[dropIndex%192]??(drops[dropIndex%192]={p:new V(),v:new V()})
+ dropIndex++;o.live=true;o.p.copy(p);o.v.copy(v);o.age=0;o.size=size
+}
+
+// Per-character state. It is rebuilt from a.wounds, so remote players see the
+// same stains after the shared condition sync restores the bullet holes.
+function bleedState(a){
+ return a.bleed??={hits:0,stains:[],stagger:null,clutch:null,buckle:null,drip:0,pooled:0,wet:1,clutchMix:0,low:0}
+}
+function clearBleeding(a){
+ a.bleed=null
+ const fx=a.clothFX
+ if(fx?.woundState){fx.woundState.value.set(0,0);for(const w of fx.wounds.value)w.set(0,0,0,0)}
+}
+function woundRest(m){
+ // Rest (bind) coordinates of the hit triangle, which the cloth shader also
+ // sees as `position`. The stain then follows every pose and the ragdoll.
+ const pos=m.o.geometry.attributes.position,out=new V(),v=new V()
+ m.f.forEach((id,i)=>out.addScaledVector(v.fromBufferAttribute(pos,id),[m.w.x,m.w.y,m.w.z][i]))
+ return out
+}
+function woundWorld(a,i,normal){
+ const m=a.wounds?.[i]
+ if(!m)return null
+ const n=new V(),p=skinPoint(m,n)
+ if(!Number.isFinite(p.x))return null
+ // Triangle winding varies between garments, so point the normal outward.
+ if(n.dot(p.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
+ if(normal)normal.copy(n)
+ return p
+}
+
+// Called from damage() after the existing reaction. `point` is the hit point.
+function bloodHit(a,amount,source,point,surface){
+ if(!a||a.player||!a.root)return
+ const b=bleedState(a)
+ b.hits++
+ const lethal=a.hp<=0,mode=prefs.effects|0
+ const power=clamp((amount||30)/60,.3,1.4)*(1+.22*min(b.hits-1,2))
+ const from=source?.root?(source.player?camera.position.clone():eye(source)):null
+ const at=point||a.chest?.getWorldPosition(new V())
+ if(!at)return
+ const dir=from?at.clone().sub(from):a.root.position.clone().sub(player.root.position)
+ if(dir.lengthSq()<1e-6)dir.set(0,0,1)
+ dir.normalize()
+ const flat=dir.clone();flat.y=0;flat.lengthSq()>1e-6?flat.normalize():flat.set(0,0,1)
+ const zone=CharacterCore.zone(surface)
+ const near=camera.position.distanceToSquared(at)<bleedRange*bleedRange
+
+ if(!lethal){
+  // The body is pushed with the shot, harder with each wound, and recovers.
+  b.stagger={age:0,span:.42+.2*power,axis:flat,power,zone,side:a.flinch||1}
+  if(a.vel)a.vel.addScaledVector(flat,.75*power)
+  // A leg wound, or a second wound anywhere, can drop the soldier to a knee.
+  if(zone==='leg'||b.hits>=2&&Math.random()<.55)b.buckle={age:0,span:zone==='leg'?1.25:.95,depth:zone==='leg'?.9:.7}
+  // Torso wounds make the free hand press on the wound for a moment. The
+  // bullet hole is added just after this call, so the slot is found later.
+  if(zone==='torso')b.clutch={age:0,span:1+.5*min(b.hits-1,1),slot:-1}
+ }
+ if(!near||!mode)return
+
+ const full=mode>1
+ // Spray sized to the hit: a mist back toward the shooter, and droplets thrown
+ // out behind the body along the shot.
+ const out=Math.round((lethal?34:12+9*min(b.hits,3))*(full?1:.5)*min(1.3,power))
+ for(let i=0;i<out;i++){
+  const v=dir.clone().multiplyScalar(fxr(1.6,lethal?5.6:4.2))
+  v.x+=fxr(-.9,.9);v.y+=fxr(-.2,1.1);v.z+=fxr(-.9,.9)
+  bloodDrop(at.clone().addScaledVector(dir,fxr(.05,.16)),v,fxr(.003,lethal?.011:.008))
+ }
+ for(let i=0;i<(full?7:3);i++){
+  const v=dir.clone().multiplyScalar(-fxr(.4,1.3));v.y+=fxr(0,.7)
+  bloodDrop(at,v,fxr(.002,.005))
+ }
+ if(lethal&&zone!=='head')contactSpray(at,true)
+ if(!full)return
+
+ // Spatter on whatever stands behind the body: a wall, a trunk or the ground.
+ const reach=lethal?2.9:2.1
+ const hit=surfaceShot(at.clone().addScaledVector(dir,.22),dir,reach)
+ if(hit.distance<reach){
+  const p=at.clone().addScaledVector(dir,.22+hit.distance),size=(.24+.16*power)*(1-.35*hit.distance/reach)
+  if(hit.kind==='earth')queueSplat(p.x,p.z,size*1.15,hit.distance/4)
+  else if(hit.kind!=='water')pending.push({at:elapsed+hit.distance/4.5,wall:{n:hit.n,kind:hit.kind},p,dir:dir.clone(),size})
+ }else{
+  // Nothing close behind: the thrown blood lands on the ground past the body.
+  const land=at.clone().addScaledVector(flat,fxr(.8,1.7))
+  queueSplat(land.x,land.z,.2+.1*power,.3)
+ }
+ queueSplat(at.x+fxr(-.15,.15),at.z+fxr(-.15,.15),.13+.05*b.hits,.25)
+}
+const pending=[]
+function queueSplat(x,z,size,delay){pending.push({at:elapsed+delay,x,z,size})}
+
+// Visual reactions on top of the clip pose. Runs from animateActor beside the
+// existing flinch, before pose() fits the hands to the rifle.
+const bendQ=new T.Quaternion(),parentQ=new T.Quaternion()
+function bendBone(bone,axis,angle){
+ if(!bone||!angle)return
+ bone.parent.getWorldQuaternion(parentQ)
+ bendQ.setFromAxisAngle(axis,angle)
+ bone.quaternion.premultiply(parentQ.clone().invert().multiply(bendQ).multiply(parentQ))
+}
+function hurtPose(a,dt){
+ const b=a.bleed
+ if(!b||a.hp<=0||!a.chest||!a.hips)return
+ const s=b.stagger
+ if(s){
+  s.age+=dt
+  const t=s.age/s.span
+  if(t>=1)b.stagger=null
+  else{
+   // Fast hit, slower settle with one small overshoot.
+   const k=smooth(t/.12)*(1-smooth((t-.12)/.88))-.12*sin(PI*clamp((t-.5)/.5))
+   const axis=new V().crossVectors(upAxis,s.axis).normalize()
+   const lean=(s.zone==='leg'?.45:s.zone==='arm'?.6:1)*min(s.power,1.2)
+   bendBone(a.spine,axis,.14*k*lean)
+   bendBone(a.chest,axis,.12*k*lean)
+   bendBone(a.head,axis,-.1*k*lean)
+   // An arm hit twists the shoulders away from the shot instead.
+   if(s.zone==='arm')bendBone(a.chest,upAxis,.26*s.side*k)
+   a.hips.position.y-=.035*min(s.power,1.2)*k
+  }
+ }
+ const u=b.buckle
+ if(u){
+  u.age+=dt
+  const t=u.age/u.span,drop=u.depth*smooth(t/.16)*(1-smooth((t-.55)/.45))
+  // fieldMotion reads b.low into the shared crouch blend, so the knee bend
+  // comes from the authored crouch clips and the AI's own stance is untouched.
+  b.low=t>=1?0:drop
+  if(t>=1)b.buckle=null
+  else bendBone(a.chest,new V(1,0,0).applyQuaternion(a.root.quaternion),-.18*drop)
+ }
+ const c=b.clutch
+ b.clutchMix=mix(b.clutchMix,c?1:0,1-Math.exp(-dt*(c?9:5)))
+ if(c){
+  c.age+=dt
+  if(c.age>=c.span)b.clutch=null
+  else c.weight=smooth(c.age/.18)*(1-smooth((c.age-c.span+.3)/.3))
+ }
+ // Lasting injury: heavier, faster breathing and a lower head as wounds add up.
+ const hurt=clamp(.3*b.hits+.4*(1-a.hp/100))
+ if(hurt>.05){
+  // Around the character's own side axis a negative angle leans forward.
+  const breath=sin(elapsed*(5.2+3*hurt)+(a.phase||0)),side=new V(1,0,0).applyQuaternion(a.root.quaternion)
+  bendBone(a.chest,side,.035*hurt*breath-.05*hurt)
+  bendBone(a.head,side,-.09*hurt)
+ }
+}
+// Where the free (left) hand goes while it presses on a torso wound. Used by
+// pose() in troops.js before it solves the arm.
+function clutchTarget(a,end){
+ const b=a.bleed
+ if(!b||b.clutchMix<.01)return
+ if(b.clutch&&b.clutch.slot<0){
+  // Prefer the newest torso wound. Wait a moment for the hole to be added.
+  for(let i=(a.wounds?.length||0)-1;i>=0;i--)if(!a.wounds[i].part){b.clutch.slot=i;break}
+  if(b.clutch.slot<0){if(b.clutch.age>.2)b.clutch=null;return}
+  b.clutchSlot=b.clutch.slot
+ }
+ if(!a.wounds?.[b.clutchSlot??-1])return
+ const n=new V(),p=woundWorld(a,b.clutchSlot,n)
+ if(!p)return
+ p.addScaledVector(n,.07)
+ end.lerp(p,b.clutchMix*(b.clutch?.weight??1)*.92)
+}
+
+// Stains, drips and pools. Called once per tick from game.js.
+let bleedClock=0
+function updateBleeding(dt){
+ const mode=prefs.effects|0
+ for(let i=pending.length-1;i>=0;i--){
+  const q=pending[i]
+  if(elapsed<q.at)continue
+  pending.splice(i,1)
+  if(mode<2)continue
+  if(q.wall)wallSplat(q.wall,q.p,q.dir,q.size)
+  else groundSplats.add(q.x,q.z,q.size)
+ }
+ groundSplats.tick(dt);tickWallSplats()
+ if((bleedClock+=dt)<.05)return
+ const step=bleedClock;bleedClock=0
+ for(const a of actors){
+  if(a.player||!a.root)continue
+  const b=a.wounds?.length?bleedState(a):a.bleed
+  if(!b)continue
+  const fx=a.clothFX,count=a.wounds?.length||0
+  // New bullet holes start a fresh stain. Older ones spread a little further.
+  while(b.stains.length<count){
+   const m=a.wounds[b.stains.length]
+   for(const s of b.stains)s.goal=min(1.35,s.goal+.14)
+   b.stains.push({rest:woundRest(m),spread:0,goal:m.part===3?.5:.72,age:0})
+  }
+  if(b.stains.length>count)b.stains.length=count
+  const alive=a.hp>0,visible=a.root.visible&&camera.position.distanceToSquared(a.root.position)<bleedRange*bleedRange
+  for(const s of b.stains){
+   s.age+=step
+   // Soak through quickly, then keep bleeding slowly. Spreads further once down.
+   const limit=alive?1.2:1.55,creep=alive?.006:.02
+   s.goal=min(limit,s.goal+creep*step)
+   s.spread+=(s.goal-s.spread)*(1-Math.exp(-step*(s.age<3?1.4:.5)))
+  }
+  b.wet=alive?1:max(.35,b.wet-step*.01)
+  if(fx?.woundState){
+   fx.woundState.value.set(mode?b.stains.length:0,b.wet)
+   b.stains.forEach((s,i)=>i<stainSlots&&fx.wounds.value[i].set(s.rest.x,s.rest.y,s.rest.z,s.spread))
+  }
+  if(mode<2||!visible)continue
+  if(alive&&count){
+   // Drips from a random wound. More wounds, faster drip, which leaves a trail.
+   b.drip-=step
+   if(b.drip<=0){
+    b.drip=max(.28,1.5-.4*count)*fxr(.7,1.3)
+    const n=new V(),p=woundWorld(a,Math.floor(Math.random()*count),n)
+    if(p){
+     p.addScaledVector(n,.02)
+     bloodDrop(p,new V(fxr(-.1,.1),-.2,fxr(-.1,.1)).addScaledVector(n,.25),fxr(.004,.007))
+     const h=max(.05,p.y-solidY(p.x,p.z))
+     queueSplat(p.x+fxr(-.04,.04),p.z+fxr(-.04,.04),fxr(.07,.12)+.02*count,Math.sqrt(2*h/9.7))
+    }
+   }
+  }
+  if(!alive&&a.fall?.landed){
+   // The pool under a body grows with the wounds it already had.
+   if(b.pooled<1){b.pooled=1;b.poolAt=elapsed;wetSurface(a.fall.nodes.Hips.p.clone().lerp(a.fall.nodes.Neck.p,.5),.3+.07*min(count,4))}
+   else if(b.pooled<2&&elapsed-b.poolAt>4.5){b.pooled=2;wetSurface(a.fall.nodes.Hips.p,.36+.08*min(count,4))}
+  }
+ }
+}
+// Detached bodies keep the stains the character had when it fell.
+function copyStains(o,a){
+ if(!o?.clothFX?.woundState||!a?.clothFX?.woundState)return
+ o.clothFX.woundState.value.copy(a.clothFX.woundState.value)
+ o.clothFX.wounds.value.forEach((w,i)=>w.copy(a.clothFX.wounds.value[i]))
+}
+// Clears marks in the world. Character stains follow their bullet holes and
+// are cleared with them in clearCondition().
+function resetBleeding(){
+ groundSplats.clear();pending.length=0
+ for(const s of wallSplats){s.live=false;s.mesh.visible=false}
+}
+
+// Player side: a lasting blood-red edge as health drops, pulsing with the
+// existing low-health heartbeat. Hidden in Clean.
+const woundEdge=(()=>{
+ const el=document.createElement('div')
+ el.id='woundEdge';el.setAttribute('aria-hidden','true')
+ el.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;'+
+  'background:radial-gradient(ellipse at center,transparent 52%,#5a0605aa 82%,#2a0202ee 100%);mix-blend-mode:multiply'
+ const dmg=$('dmg');dmg?dmg.after(el):document.body.appendChild(el)
+ return el
+})()
+function bleedHud(){
+ const hp=player?.hp??100,mode=prefs.effects|0
+ let o=0
+ if(mode&&hp>0&&hp<60&&!prefs.immortal){
+  const low=1-hp/60
+  o=(mode>1?.75:.45)*low*(.82+.18*sin(elapsed*(6+5*low)))
+ }
+ woundEdge.style.opacity=o.toFixed(3)
+}
+
+// Cloth stain shader, appended to the shared clothFX.js costume pass.
+// clothBind is the rest position, so a stain stays on the same fabric.
+const bloodStainGLSL=`
+if(clothWoundState.x>.5){
+ float stain=0.,core=0.;
+ for(int i=0;i<6;i++){
+  if(float(i)>=clothWoundState.x)break;
+  vec4 w=clothWounds[i];
+  float r=.012+.068*w.w;
+  vec3 d=clothBind-w.xyz;
+  // Blood soaks downward with gravity and wicks a little along the weave.
+  d.y=(d.y+.4*r)/(d.y+.4*r<0.?1.7:1.);
+  float n=clothNoise(clothBind.xy*38.+float(i)*5.1)+.45*clothNoise(clothBind.zy*117.+float(i)*2.3);
+  float e=length(d)/r+.34*n;
+  stain=max(stain,1.-smoothstep(.62,1.05,e));
+  core=max(core,1.-smoothstep(.05,.55,e));
+ }
+ vec3 cloth=diffuseColor.rgb;
+ float rim=stain*(1.-core);
+ vec3 soaked=mix(cloth*.46,cloth*vec3(.36,.05,.06)+vec3(.075,.002,.008),detailDye);
+ diffuseColor.rgb=mix(cloth,soaked,stain*.93);
+ diffuseColor.rgb*=1.-.3*rim*detailDye;
+ roughnessFactor=mix(roughnessFactor,mix(.62,.24,clothWoundState.y),stain*mix(.45,1.,detailDye));
+}
+`

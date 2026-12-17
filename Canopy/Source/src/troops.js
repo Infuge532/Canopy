@@ -125,6 +125,8 @@ if(s<0){
  const clearance=end.clone().sub(shoulderPlane).dot(forward)
  if(clearance<.315)end.addScaledVector(forward,.315-clearance)
 }
+// A wounded soldier briefly presses the free hand on a torso wound.
+if(s<0)clutchTarget(a,end)
 let tip=hand.getWorldQuaternion(new T.Quaternion())
 solveBodyChain(a,{thigh:arm,shin:fore,foot:hand},s===1?1:0,start,hinge,wrist,end,pole,tip)}
 followPads(a)

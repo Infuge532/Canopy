@@ -261,6 +261,7 @@ let reaction=sin(PI*clamp(a.reaction/.34))
 if(reaction>0){
 a.chest.rotateX(-.22*reaction);a.chest.rotateZ(a.flinch*.19*reaction)
 a.head.rotateZ(a.flinch*.15*reaction)}
+hurtPose(a,dt)
 pose(a,dt)
 if(a.partner)applyPartnerPose(a,dt)
 a.prop.rotation.x+=reaction*.41

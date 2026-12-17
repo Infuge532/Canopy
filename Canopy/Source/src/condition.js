@@ -91,6 +91,7 @@ function followCloth(a){
  }
 }
 function clearCondition(a){
+ clearBleeding(a)
  for(const m of a.wounds||[])m.obj.removeFromParent()
  a.wounds=[];a.condition=null
  if(a.discard){a.discard.removeFromParent();a.discard=null}

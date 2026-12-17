@@ -3,14 +3,18 @@
 function fitClothFX(a,mat){
   const fx=a.clothFX??={
     origin:{value:new V()},axis:{value:new T.Vector2(0,1)},
-    phase:{value:new T.Vector4(0,0,0,0)},active:false
+    phase:{value:new T.Vector4(0,0,0,0)},active:false,
+    // Bullet wound stains (bloodFX.js): rest position and spread, count and wetness.
+    wounds:{value:Array.from({length:6},()=>new T.Vector4())},woundState:{value:new T.Vector2()}
   }
-  mat.customProgramCacheKey=()=>'canopy-cloth-v1'
+  mat.customProgramCacheKey=()=>'canopy-cloth-v2'
   mat.onBeforeCompile=s=>{
     s.uniforms.clothOrigin=fx.origin
     s.uniforms.clothAxis=fx.axis
     s.uniforms.clothPhase=fx.phase
     s.uniforms.detailDye=costumeDye
+    s.uniforms.clothWounds=fx.wounds
+    s.uniforms.clothWoundState=fx.woundState
     s.vertexShader='uniform vec3 clothOrigin; uniform vec2 clothAxis; varying vec3 clothDelta,clothBind;\n'+
       s.vertexShader.replace('#include <begin_vertex>',`
 #include <begin_vertex>
@@ -18,7 +22,7 @@ clothBind=position;
 vec3 clothRest=position-clothOrigin;
 clothDelta=vec3(dot(clothRest.xz,vec2(clothAxis.y,-clothAxis.x)),clothRest.y,dot(clothRest.xz,clothAxis));`)
     s.fragmentShader=clothPrelude+s.fragmentShader.replace('#include <normal_fragment_maps>',
-      '#include <normal_fragment_maps>\n'+clothFinish)
+      '#include <normal_fragment_maps>\n'+clothFinish+bloodStainGLSL)
   }
 }
 
@@ -58,6 +62,8 @@ function tickClothFX(a,dt){
 const clothPrelude=`
 uniform vec4 clothPhase;
 uniform float detailDye;
+uniform vec4 clothWounds[6];
+uniform vec2 clothWoundState;
 varying vec3 clothDelta,clothBind;
 float clothHash(vec2 p){
   vec3 k=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -149,7 +155,7 @@ function drapeSuit(o,a){
   o.drapeMaterials.push(mat)
   fitClothFX(o,mat)
   const costume=mat.onBeforeCompile
-  mat.customProgramCacheKey=()=> 'canopy-detached-cloth-v2'
+  mat.customProgramCacheKey=()=> 'canopy-detached-cloth-v3'
   mat.onBeforeCompile=shader=>{
    costume(shader)
    shader.uniforms.fabricTime=leavesTime
@@ -171,6 +177,7 @@ function drapeSuit(o,a){
   return mat
  }
  if(o.clothFX&&a.clothFX)for(let key of ['origin','axis','phase'])o.clothFX[key].value.copy(a.clothFX[key].value)
+ copyStains(o,a)
 }
 function moveDrape(o,dt,held=false){
  if(!o.fabric)return
