@@ -334,7 +334,9 @@ if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp)
 CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
-a.hp=max(0,a.hp-amt);impactMotion(a,source,point,amt)
+// A player's head shot always drops a living enemy, whatever its health.
+const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally
+a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
 if(!a.player)bloodHit(a,amt,source,point,surface)
 if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})

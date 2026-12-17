@@ -88,7 +88,9 @@ function followCloth(a){
   m.obj.visible=m.o.visible
   m.obj.position.copy(a.root.worldToLocal(v.addScaledVector(n,.0024)))
   m.obj.quaternion.setFromUnitVectors(new V(0,0,1),n.applyQuaternion(inv))
+  woundLook(m,n,inv)
  }
+ followExits(a,inv)
 }
 function clearCondition(a){
  clearBleeding(a)

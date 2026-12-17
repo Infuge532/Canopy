@@ -45,7 +45,7 @@ if(shards.length>154)scene.remove(shards.shift().o)}
 function restoreCast(a){a.pendingCut=false;resetCostume(a)}
 function fallenContact(a,p,head){
 let f=a.fall
-if(head&&!a.broken)breakCostume(a)
+if(head&&!a.broken){breakCostume(a);headBurst(a,forward(),p)}
 contactSpray(p);if(f.landed)wetSurface(p,.255)
 f.settleAt=f.time+.13
 if(f.time>=3.9)f.time=3.6

@@ -125,9 +125,10 @@ function bloodDrop(p,v,size){
 // Per-character state. It is rebuilt from a.wounds, so remote players see the
 // same stains after the shared condition sync restores the bullet holes.
 function bleedState(a){
- return a.bleed??={hits:0,stains:[],stagger:null,clutch:null,buckle:null,drip:0,pooled:0,wet:1,clutchMix:0,low:0}
+ return a.bleed??={hits:0,stains:[],stagger:null,clutch:null,buckle:null,drip:0,pooled:0,wet:1,clutchMix:0,low:0,weak:0,exits:[],by:null}
 }
 function clearBleeding(a){
+ for(const m of a.bleed?.exits||[])m.obj.removeFromParent()
  a.bleed=null
  const fx=a.clothFX
  if(fx?.woundState){fx.woundState.value.set(0,0);for(const w of fx.wounds.value)w.set(0,0,0,0)}
@@ -150,11 +151,139 @@ function woundWorld(a,i,normal){
  return p
 }
 
+// Graphic wound: a dark hole with raw, wet flesh around it, torn cloth at the
+// edge and a run of blood below. The plane is twisted so the run points down.
+const woundTexture=canvasTex(128,256,(c,w)=>{
+ const cx=64,cy=64
+ // Blood running down from the hole.
+ for(let k=0;k<5;k++){
+  const x=cx+(k-2)*9+Math.sin(k*7.1)*4,len=70+((k*53)%80),wd=3+((k*3)%4)
+  const g=c.createLinearGradient(0,cy,0,cy+len)
+  g.addColorStop(0,'#4a0306f0');g.addColorStop(.8,'#3a0205c0');g.addColorStop(1,'#3a020500')
+  c.fillStyle=g;c.beginPath();c.moveTo(x-wd,cy);c.lineTo(x+wd,cy);c.lineTo(x+wd*.6,cy+len);c.lineTo(x-wd*.6,cy+len);c.fill()
+  c.beginPath();c.ellipse(x,cy+len-4,wd*.9,wd*1.3,0,0,Math.PI*2);c.fillStyle='#3a0205b0';c.fill()
+ }
+ // Soaked fabric around the wound.
+ const soak=c.createRadialGradient(cx,cy,10,cx,cy,52)
+ soak.addColorStop(0,'#3d0306f8');soak.addColorStop(.6,'#2a0204d8');soak.addColorStop(1,'#2a020400')
+ c.fillStyle=soak;c.beginPath();c.arc(cx,cy,52,0,Math.PI*2);c.fill()
+ // Torn cloth fringe.
+ for(let j=0;j<26;j++){
+  const u=j*.2417*Math.PI*2,r=21+Math.sin(j*5.3)*4
+  c.beginPath();c.moveTo(cx+Math.cos(u)*r,cy+Math.sin(u)*r);c.lineTo(cx+Math.cos(u+.1)*(r+9),cy+Math.sin(u+.1)*(r+9))
+  c.strokeStyle=j%3?'#1c0b08e0':'#5a2a1ac0';c.lineWidth=2.2;c.stroke()
+ }
+ // Raw flesh ring, then the dark hole.
+ const flesh=c.createRadialGradient(cx,cy,6,cx,cy,22)
+ flesh.addColorStop(0,'#120204');flesh.addColorStop(.35,'#5e0710');flesh.addColorStop(.7,'#9a1620');flesh.addColorStop(1,'#4a050a00')
+ c.fillStyle=flesh;c.beginPath();c.ellipse(cx,cy,22,19,.4,0,Math.PI*2);c.fill()
+ c.beginPath();c.ellipse(cx,cy+1,8,10,.5,0,Math.PI*2);c.fillStyle='#050101';c.fill()
+ // Wet highlight on the upper rim.
+ c.beginPath();c.ellipse(cx-6,cy-9,6,2.5,-.4,0,Math.PI*2);c.fillStyle='#ff8a8a55';c.fill()
+})
+const woundMaterial=new T.MeshStandardMaterial({map:woundTexture,transparent:true,alphaTest:.04,depthWrite:false,side:T.DoubleSide,
+ roughness:.28,metalness:.05,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})
+// The hole sits at the plane's origin and the run hangs below it.
+const woundPatch=new T.PlaneGeometry(.12,.24).translate(0,-.06,0)
+const twistQ=new T.Quaternion(),downV=new V(),nowDown=new V(),crossV=new V()
+function woundLook(m,n,inv,exit){
+ const gore=(prefs.effects|0)>1
+ if(m.gore!==gore){
+  m.gore=gore
+  m.obj.geometry=gore?woundPatch:fabricPatch;m.obj.material=gore?woundMaterial:markClothMaterial
+ }
+ if(!gore)return
+ m.obj.scale.setScalar((exit?1.55:1.1)*(m.part===3?1.2:1))
+ // Turn the plane about its normal so the blood runs toward the ground.
+ downV.set(0,-1,0).applyQuaternion(inv)
+ downV.addScaledVector(n,-downV.dot(n))
+ if(downV.lengthSq()<1e-4)return
+ downV.normalize()
+ nowDown.set(0,-1,0).applyQuaternion(m.obj.quaternion)
+ const angle=Math.atan2(crossV.crossVectors(nowDown,downV).dot(n),nowDown.dot(downV))
+ m.obj.quaternion.premultiply(twistQ.setFromAxisAngle(n,angle))
+}
+// Exit wounds, where the round came out the far side. Local only.
+function addExit(a,point,dir){
+ const b=a.bleed
+ if(!b||(b.exits??=[]).length>=6||!a.skin)return
+ a.root.updateMatrixWorld(true)
+ const ray=new T.Raycaster(point.clone().addScaledVector(dir,.9),dir.clone().negate(),0,.88)
+ const hit=ray.intersectObjects(clothMeshes(a).filter(o=>o.visible),false)[0]
+ if(!hit||hit.point.distanceTo(point)<.06)return
+ const {object,faceIndex,face}=hit
+ const verts=[face.a,face.b,face.c].map(i=>object.localToWorld(object.getVertexPosition(i,new V())))
+ const uv=T.Triangle.getBarycoord(hit.point,...verts,new V())
+ const anchor=uv&&decodeAnchor(a,[object.name,faceIndex,+uv.x.toFixed(5),+uv.y.toFixed(5)])
+ if(!anchor)return
+ const obj=mesh(a.root,woundPatch,woundMaterial)
+ obj.renderOrder=2;obj.visible=false
+ b.exits.push({...anchor,obj,gore:true})
+}
+function followExits(a,inv){
+ const list=a.bleed?.exits
+ if(!list?.length)return
+ const show=(prefs.effects|0)>1
+ for(const m of list){
+  m.obj.visible=show&&m.o.visible
+  if(!m.obj.visible)continue
+  const n=new V(),v=skinPoint(m,n)
+  if(n.dot(v.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
+  m.obj.position.copy(a.root.worldToLocal(v.addScaledVector(n,.0024)))
+  m.obj.quaternion.setFromUnitVectors(new V(0,0,1),n.applyQuaternion(inv))
+  woundLook(m,n,inv,true)
+ }
+}
+// Every bleeding hole: bullet holes first, then exits. Six shader slots.
+function woundSources(a){
+ return [...(a.wounds||[]),...(a.bleed?.exits||[])].slice(0,stainSlots)
+}
+function sourceWorld(a,m,normal){
+ const n=new V(),p=skinPoint(m,n)
+ if(!Number.isFinite(p.x))return null
+ if(n.dot(p.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
+ if(normal)normal.copy(n)
+ return p
+}
+
+// A head shot that kills: the same head wound as a shot to a fallen body,
+// with a heavier burst, pieces and spatter thrown out along the shot.
+function headBurst(a,dir,at){
+ const mode=prefs.effects|0
+ if(!mode||!at||camera.position.distanceToSquared(at)>bleedRange*bleedRange)return
+ dir=dir.clone().normalize()
+ const full=mode>1,n=full?80:24
+ for(let i=0;i<n;i++){
+  const v=dir.clone().multiplyScalar(fxr(1.4,7.5))
+  v.x+=fxr(-1.7,1.7);v.y+=fxr(.2,2.8);v.z+=fxr(-1.7,1.7)
+  bloodDrop(at.clone().add(new V(fxr(-.05,.05),fxr(-.03,.06),fxr(-.05,.05))),v,fxr(.004,full?.017:.009))
+ }
+ if(!full)return
+ contactSpray(at,true)
+ for(let i=0;i<16;i++){
+  const v=dir.clone().multiplyScalar(fxr(1,4.8));v.x+=fxr(-1.5,1.5);v.y+=fxr(.6,3.4);v.z+=fxr(-1.5,1.5)
+  throwPiece(at.clone(),i%5===0?fxLight:i%2?fxDark:fxWet,fxr(.007,.024),fxr(6,10),v,.7)
+ }
+ const flat=dir.clone();flat.y=0;flat.lengthSq()>1e-6?flat.normalize():flat.set(0,0,1)
+ const reach=4.2,hit=surfaceShot(at.clone().addScaledVector(dir,.15),dir,reach)
+ if(hit.distance<reach){
+  const p=at.clone().addScaledVector(dir,.15+hit.distance),size=.62*(1-.4*hit.distance/reach)
+  if(hit.kind==='earth')queueSplat(p.x,p.z,size*1.2,hit.distance/5)
+  else if(hit.kind!=='water')pending.push({at:elapsed+hit.distance/5,wall:{n:hit.n,kind:hit.kind},p,dir:dir.clone(),size})
+ }
+ for(let i=0;i<4;i++){
+  const d=fxr(.9,3.2),side=fxr(-.5,.5),p=at.clone().addScaledVector(flat,d)
+  p.x+=flat.z*side;p.z-=flat.x*side
+  queueSplat(p.x,p.z,fxr(.22,.42),.25+d*.12)
+ }
+}
+
 // Called from damage() after the existing reaction. `point` is the hit point.
 function bloodHit(a,amount,source,point,surface){
  if(!a||a.player||!a.root)return
  const b=bleedState(a)
  b.hits++
+ if(source)b.by=source
  const lethal=a.hp<=0,mode=prefs.effects|0
  const power=clamp((amount||30)/60,.3,1.4)*(1+.22*min(b.hits-1,2))
  const from=source?.root?(source.player?camera.position.clone():eye(source)):null
@@ -164,7 +293,8 @@ function bloodHit(a,amount,source,point,surface){
  if(dir.lengthSq()<1e-6)dir.set(0,0,1)
  dir.normalize()
  const flat=dir.clone();flat.y=0;flat.lengthSq()>1e-6?flat.normalize():flat.set(0,0,1)
- const zone=CharacterCore.zone(surface)
+ // A remote hit carries no surface; 105 is only ever a head shot.
+ const zone=surface?CharacterCore.zone(surface):amount===105?'head':'torso'
  const near=camera.position.distanceToSquared(at)<bleedRange*bleedRange
 
  if(!lethal){
@@ -177,7 +307,10 @@ function bloodHit(a,amount,source,point,surface){
   // bullet hole is added just after this call, so the slot is found later.
   if(zone==='torso')b.clutch={age:0,span:1+.5*min(b.hits-1,1),slot:-1}
  }
+ // The round leaves a second hole where it comes out.
+ if(surface?.anchor&&point)addExit(a,point,dir)
  if(!near||!mode)return
+ if(lethal&&zone==='head'){headBurst(a,dir,at);return}
 
  const full=mode>1
  // Spray sized to the hit: a mist back toward the shooter, and droplets thrown
@@ -192,7 +325,7 @@ function bloodHit(a,amount,source,point,surface){
   const v=dir.clone().multiplyScalar(-fxr(.4,1.3));v.y+=fxr(0,.7)
   bloodDrop(at,v,fxr(.002,.005))
  }
- if(lethal&&zone!=='head')contactSpray(at,true)
+ if(lethal)contactSpray(at,true)
  if(!full)return
 
  // Spatter on whatever stands behind the body: a wall, a trunk or the ground.
@@ -252,6 +385,12 @@ function hurtPose(a,dt){
   if(t>=1)b.buckle=null
   else bendBone(a.chest,new V(1,0,0).applyQuaternion(a.root.quaternion),-.18*drop)
  }
+ // Bleeding out: down to a knee and folding over as the blood runs out.
+ if(b.weak>0){
+  b.low=max(u?b.low:0,.95*smooth(b.weak/.6))
+  bendBone(a.chest,new V(1,0,0).applyQuaternion(a.root.quaternion),-.32*b.weak)
+  bendBone(a.head,new V(1,0,0).applyQuaternion(a.root.quaternion),-.2*b.weak)
+ }else if(!u)b.low=0
  const c=b.clutch
  b.clutchMix=mix(b.clutchMix,c?1:0,1-Math.exp(-dt*(c?9:5)))
  if(c){
@@ -305,14 +444,13 @@ function updateBleeding(dt){
   if(a.player||!a.root)continue
   const b=a.wounds?.length?bleedState(a):a.bleed
   if(!b)continue
-  const fx=a.clothFX,count=a.wounds?.length||0
-  // New bullet holes start a fresh stain. Older ones spread a little further.
-  while(b.stains.length<count){
-   const m=a.wounds[b.stains.length]
+  const fx=a.clothFX,count=a.wounds?.length||0,sources=woundSources(a)
+  // Each new hole starts a fresh stain. Older ones spread a little further.
+  for(const m of sources)if(!m.stain){
    for(const s of b.stains)s.goal=min(1.35,s.goal+.14)
-   b.stains.push({rest:woundRest(m),spread:0,goal:m.part===3?.5:.72,age:0})
+   m.stain={rest:woundRest(m),spread:0,goal:m.part===3?.5:m.gore?.85:.72,age:0}
   }
-  if(b.stains.length>count)b.stains.length=count
+  b.stains=sources.map(m=>m.stain)
   const alive=a.hp>0,visible=a.root.visible&&camera.position.distanceToSquared(a.root.position)<bleedRange*bleedRange
   for(const s of b.stains){
    s.age+=step
@@ -326,25 +464,47 @@ function updateBleeding(dt){
    fx.woundState.value.set(mode?b.stains.length:0,b.wet)
    b.stains.forEach((s,i)=>i<stainSlots&&fx.wounds.value[i].set(s.rest.x,s.rest.y,s.rest.z,s.spread))
   }
+  // Bleeding out. Each wound drains health until the soldier goes down to a
+  // knee and then falls. The host (or a solo game) decides; guests follow it.
+  if(alive&&count&&mode>1&&!a.partner&&!a.ally&&!a.replica&&!(basin&&!basin.host)&&state==='play'){
+   let rate=0
+   for(const m of a.wounds)rate+=m.part===3?2.4:abs(m.part)===2?.55:abs(m.part)===1?.85:1.35
+   rate*=1+.3*min(b.exits.length,2)
+   a.hp=max(0,a.hp-rate*step)
+   b.weak=clamp((32-a.hp)/28)
+   if(a.hp<1.5){
+    const at=a.chest?.getWorldPosition(new V())||a.root.position.clone()
+    damage(a,a.hp+1,b.by,at,null)
+    continue
+   }
+  }else if(!alive)b.weak=0
   if(mode<2||!visible)continue
-  if(alive&&count){
-   // Drips from a random wound. More wounds, faster drip, which leaves a trail.
+  if(alive&&sources.length){
+   // Drips from a random wound. More wounds, faster drip.
    b.drip-=step
    if(b.drip<=0){
-    b.drip=max(.28,1.5-.4*count)*fxr(.7,1.3)
-    const n=new V(),p=woundWorld(a,Math.floor(Math.random()*count),n)
+    b.drip=max(.14,1.2-.32*sources.length)*fxr(.7,1.3)*(1-.5*b.weak)
+    const n=new V(),p=sourceWorld(a,sources[Math.floor(Math.random()*sources.length)],n)
     if(p){
      p.addScaledVector(n,.02)
-     bloodDrop(p,new V(fxr(-.1,.1),-.2,fxr(-.1,.1)).addScaledVector(n,.25),fxr(.004,.007))
+     bloodDrop(p,new V(fxr(-.1,.1),-.2,fxr(-.1,.1)).addScaledVector(n,.25),fxr(.004,.008))
      const h=max(.05,p.y-solidY(p.x,p.z))
-     queueSplat(p.x+fxr(-.04,.04),p.z+fxr(-.04,.04),fxr(.07,.12)+.02*count,Math.sqrt(2*h/9.7))
+     queueSplat(p.x+fxr(-.04,.04),p.z+fxr(-.04,.04),fxr(.08,.14)+.025*sources.length,Math.sqrt(2*h/9.7))
     }
+   }
+   // A blood trail on the ground behind a moving, wounded soldier.
+   const q=a.hips?.getWorldPosition(new V())||a.root.position
+   if(b.trailX===undefined||(q.x-b.trailX)**2+(q.z-b.trailZ)**2>.5*.5){
+    if(b.trailX!==undefined)groundSplats.add(q.x+fxr(-.08,.08),q.z+fxr(-.08,.08),.09+.03*min(sources.length,4)+.06*b.weak)
+    b.trailX=q.x;b.trailZ=q.z
    }
   }
   if(!alive&&a.fall?.landed){
    // The pool under a body grows with the wounds it already had.
-   if(b.pooled<1){b.pooled=1;b.poolAt=elapsed;wetSurface(a.fall.nodes.Hips.p.clone().lerp(a.fall.nodes.Neck.p,.5),.3+.07*min(count,4))}
-   else if(b.pooled<2&&elapsed-b.poolAt>4.5){b.pooled=2;wetSurface(a.fall.nodes.Hips.p,.36+.08*min(count,4))}
+   const k=min(sources.length,5)
+   if(b.pooled<1){b.pooled=1;b.poolAt=elapsed;wetSurface(a.fall.nodes.Hips.p.clone().lerp(a.fall.nodes.Neck.p,.5),.36+.09*k)}
+   else if(b.pooled<2&&elapsed-b.poolAt>4.5){b.pooled=2;wetSurface(a.fall.nodes.Hips.p,.44+.1*k)}
+   else if(b.pooled<3&&elapsed-b.poolAt>11){b.pooled=3;wetSurface(a.fall.nodes.Neck.p,.4+.08*k)}
   }
  }
 }
@@ -389,7 +549,7 @@ if(clothWoundState.x>.5){
  for(int i=0;i<6;i++){
   if(float(i)>=clothWoundState.x)break;
   vec4 w=clothWounds[i];
-  float r=.012+.068*w.w;
+  float r=.016+.088*w.w;
   vec3 d=clothBind-w.xyz;
   // Blood soaks downward with gravity and wicks a little along the weave.
   d.y=(d.y+.4*r)/(d.y+.4*r<0.?1.7:1.);
