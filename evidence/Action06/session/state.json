@@ -1,0 +1,160 @@
+{
+  "rows": {
+    "boots": {
+      "hp": 0,
+      "zone": "",
+      "pressure": 0,
+      "fov": 96,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 0,
+        "freed": 0,
+        "steps": 0,
+        "partial": 0,
+        "rejected": 0
+      }
+    },
+    "hip": {
+      "hp": 0,
+      "zone": "",
+      "pressure": 0,
+      "fov": 96,
+      "aim": 0.06062207157708373,
+      "active": 0,
+      "sim": {
+        "created": 0,
+        "freed": 0,
+        "steps": 0,
+        "partial": 0,
+        "rejected": 0
+      }
+    },
+    "return": {
+      "hp": 0,
+      "zone": "",
+      "pressure": 0,
+      "fov": 96,
+      "aim": 0.00017992552407245535,
+      "active": 0,
+      "sim": {
+        "created": 0,
+        "freed": 0,
+        "steps": 0,
+        "partial": 0,
+        "rejected": 0
+      }
+    },
+    "sight": {
+      "hp": 0,
+      "zone": "",
+      "pressure": 0,
+      "fov": 39.00046493386011,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 0,
+        "freed": 0,
+        "steps": 0,
+        "partial": 0,
+        "rejected": 0
+      }
+    },
+    "patrol": {
+      "hp": 100,
+      "zone": "",
+      "pressure": 0,
+      "fov": 54.47164510537404,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 0,
+        "freed": 0,
+        "steps": 0,
+        "partial": 0,
+        "rejected": 0
+      }
+    },
+    "leg": {
+      "hp": 72,
+      "zone": "leg",
+      "pressure": 0.515135689724914,
+      "fov": 89.78866129982323,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 1,
+        "freed": 0,
+        "steps": 9,
+        "partial": 1,
+        "rejected": 0
+      }
+    },
+    "impact": {
+      "hp": 0,
+      "zone": "torso",
+      "pressure": 1,
+      "fov": 95.98485811027825,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 2,
+        "freed": 1,
+        "steps": 37,
+        "partial": 1,
+        "rejected": 0
+      }
+    },
+    "settle": {
+      "hp": 0,
+      "zone": "torso",
+      "pressure": 1,
+      "fov": 96,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 2,
+        "freed": 1,
+        "steps": 259,
+        "partial": 1,
+        "rejected": 0
+      }
+    },
+    "flight": {
+      "hp": 0,
+      "zone": "torso",
+      "pressure": 1,
+      "fov": 96,
+      "aim": 0,
+      "active": 1,
+      "sim": {
+        "created": 2,
+        "freed": 1,
+        "steps": 259,
+        "partial": 1,
+        "rejected": 0
+      }
+    },
+    "clear": {
+      "hp": 0,
+      "zone": "torso",
+      "pressure": 1,
+      "fov": 96,
+      "aim": 0,
+      "active": 0,
+      "sim": {
+        "created": 2,
+        "freed": 1,
+        "steps": 289,
+        "partial": 1,
+        "rejected": 0
+      }
+    },
+    "video": {
+      "seconds": 90.49470000000298,
+      "steps": 52
+    },
+    "passed": true
+  },
+  "errors": []
+}

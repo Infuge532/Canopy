@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "jackson": 1,
+    "miller": 1,
+    "hayes": 1,
+    "prisoner": 10,
+    "player": 10,
+    "guard": 6
+  },
+  "profiles": 29,
+  "distinctPeople": 28,
+  "sharedModel": "field",
+  "passed": true
+}

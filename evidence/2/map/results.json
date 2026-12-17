@@ -1,0 +1,27 @@
+{
+  "landmarks": [
+    {
+      "id": "strip",
+      "x": -60,
+      "z": 46,
+      "name": "Jungle Airstrip"
+    },
+    {
+      "id": "prison",
+      "name": "Bamboo Prison",
+      "x": -17,
+      "z": -1.6
+    }
+  ],
+  "sites": 58,
+  "keys": [
+    "m",
+    "v",
+    "n",
+    "g",
+    "Tab"
+  ],
+  "objective": "★  Find Hayes · 19 m",
+  "sandbox": true,
+  "passed": true
+}

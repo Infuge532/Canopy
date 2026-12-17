@@ -1,0 +1,105 @@
+{
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "eco": {
+    "calls": 1088,
+    "tris": 6640693,
+    "w": 960,
+    "h": 540,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      70,
+      21
+    ]
+  },
+  "balanced": {
+    "calls": 2010,
+    "tris": 12497903,
+    "w": 960,
+    "h": 540,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      61,
+      67
+    ]
+  },
+  "trail": {
+    "calls": 2424,
+    "tris": 16341248,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      51,
+      72,
+      18
+    ]
+  },
+  "river": {
+    "calls": 960,
+    "tris": 6805975,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      13,
+      16
+    ]
+  },
+  "dusk": {
+    "calls": 476,
+    "tris": 3399230,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      27
+    ]
+  },
+  "night": {
+    "calls": 477,
+    "tris": 3399230,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      null,
+      null,
+      0
+    ],
+    "readback_ms": [
+      17
+    ]
+  },
+  "errors": []
+}

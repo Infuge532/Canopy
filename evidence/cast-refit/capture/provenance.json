@@ -1,0 +1,52 @@
+{
+  "blender": "5.2.6 LTS",
+  "source": "Carnegie Mellon University Motion Capture Database, NSF EIA-0196217",
+  "inputFPS": 120,
+  "outputFPS": 60,
+  "rokoko": {
+    "operator": "rsl.retarget_animation",
+    "license": "LGPL-3.0",
+    "files": {
+      "core/detection_manager.py": "b0fe378e3791c3725a7dbbba75dec48b37ad1337d11484e4d897adfd864cad34",
+      "core/auto_detect_lists/bones.py": "53f9af2ae65e7a108dae7c62338d48b0393560bf028bd6992817e48c1b90cfe5",
+      "operators/retargeting.py": "b5d6472782baaa010844f1ec3915c19f92cb382fe69f2c2a7696df398eb57559"
+    }
+  },
+  "inputs": {
+    "02_01.amc": {
+      "url": "http://mocap.cs.cmu.edu/subjects/02/02_01.amc",
+      "sha256": "1503c481f4726e640c77888f0c841dd3be0694684bcd32296cf53685c6fc1492"
+    },
+    "02.asf": {
+      "url": "http://mocap.cs.cmu.edu/subjects/02/02.asf",
+      "sha256": "c9f5ff45b4437b279f58b95dacf017afd3135373096274df69436a9354d796cf"
+    },
+    "02_03.amc": {
+      "url": "http://mocap.cs.cmu.edu/subjects/02/02_03.amc",
+      "sha256": "07df256876f0941ea464083162503790a05ffa021fd6d6d5b2c22ac98127762a"
+    },
+    "02_05.amc": {
+      "url": "http://mocap.cs.cmu.edu/subjects/02/02_05.amc",
+      "sha256": "b370aae1972be9bf73d49a6c94ca74dda01a5cb5ab2f4cce7f61d4d08ca9a611"
+    },
+    "14_01.amc": {
+      "url": "http://mocap.cs.cmu.edu/subjects/14/14_01.amc",
+      "sha256": "a2648d51ea42461d8667557f8721fa8ff8463341838defdf7c2d32a96f19cba5"
+    },
+    "14.asf": {
+      "url": "http://mocap.cs.cmu.edu/subjects/14/14.asf",
+      "sha256": "96a22ac52ac15bd464c296028936be0ae7d2f0ee4a056202b1aa17f4ad02ec7f"
+    },
+    "14_21.amc": {
+      "url": "http://mocap.cs.cmu.edu/subjects/14/14_21.amc",
+      "sha256": "3e9228016f5ed8b4e2c1bfd9bf065a3387e831098cb7dbd9e0d103ddcf9da0c2"
+    },
+    "rokoko.zip": {
+      "url": "https://codeload.github.com/Rokoko/rokoko-studio-live-blender/zip/refs/heads/master",
+      "sha256": "4fa504b4877a48a3844f58815d5ce522101959092aecc2a85a65d7c61a009963"
+    }
+  },
+  "target": "Canopy field.glb normalized to 1.78 m T rest",
+  "targetSHA256": "1e0af96221ee96ac673cca6a57b6e3cd70060e85a4f496a62ef8b0e03e204100",
+  "notes": "No database files or add-on code embedded. Uses local pose-space conversion, Rokoko automatic detection and native retarget animation operator, including constraint setup and bake. No login or custom scheme persistence."
+}

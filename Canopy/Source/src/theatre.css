@@ -1,0 +1,80 @@
+#theatre{position:fixed;inset:0;overflow:auto;z-index:30;background:radial-gradient(ellipse at 30% 0,#294536b2,transparent 68%),linear-gradient(107deg,#081610fa,#07140ff6 70%,#111e16fa);color:#fffdeb;--theatre-gold:#fac66e;--shell-line:#cfe9c82e;scrollbar-color:#778573 #10201a}
+#theatre .th-shell{min-height:100%;width:min(89vw,1500px);margin:auto;padding:clamp(20px,5.5vh,76px) 0 clamp(18px,4vh,50px);display:grid;grid-template-rows:auto 1fr auto;gap:clamp(21px,4.2vh,59px)}
+#theatre .th-head,#theatre .th-foot,#theatre .th-brand,#theatre .th-secondary,#theatre .th-primary,.th-setting,.th-kind{display:flex;align-items:center}
+#theatre .th-head{border-bottom:1px solid var(--shell-line);padding-bottom:clamp(14px,2.5vh,32px);gap:clamp(18px,2.2vw,38px)}
+.th-brand,.th-foot,.th-kind,.th-meta{font:bold clamp(11px,.86vw,15px)/1.3 Consolas,monospace;text-transform:uppercase;letter-spacing:.13em}
+#theatre .th-brand{gap:13px;font:clamp(23px,2.3vw,42px)/1 Barlow;letter-spacing:.065em}
+.th-brand svg{width:1.35em;color:var(--theatre-gold)}
+#theatre h1{margin:0;color:#d0dfce;font:clamp(19px,1.65vw,28px)/1.1 Barlow;text-transform:uppercase;letter-spacing:.1em;border-left:1px solid #d0e9ca4d;padding-left:clamp(18px,2.2vw,38px)}
+#theatreSettings{margin-left:auto}
+#theatre button{transition:background .2s,color .2s,border-color .2s,box-shadow .22s,scale .22s ease;line-height:1.05}
+#theatre button:hover:enabled{color:#fffef2}
+#theatre .th-secondary,#theatre .th-primary,.th-setting{font:clamp(17px,1.36vw,24px)/1 Barlow;min-height:clamp(41px,6vh,69px);padding:0 1.05em;border:1px solid #e3f4e042;letter-spacing:.055em;gap:.62em;justify-content:center;background:#e2ecce06}
+#theatre .th-secondary:is(:hover,:focus-visible),#theatre .th-mission:enabled:is(:hover,:focus-visible){border-color:var(--theatre-gold);color:var(--theatre-gold);background:#ffc35d13}
+.th-secondary svg,.th-next svg{fill:none;stroke:currentColor;stroke-width:1.8;width:1em;stroke-linecap:round}
+.th-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2.1vw,40px);min-height:max(428px,52vh);animation:uiRise .22s ease-out}
+#theatre .th-card{display:flex;isolation:isolate;position:relative;flex-direction:column;justify-content:space-between;align-items:flex-start;overflow:hidden;background:linear-gradient(40deg,#041911,#39503b);padding:clamp(24px,2.95vw,57px);border:1px solid #e5edcf38;text-align:left;box-shadow:0 15px 35px #0004;color:#fffef2}
+#theatre .th-card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:scale .6s ease}
+#theatre .th-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040e09fa,#081610dc 20%,#07120d99 35%,#0c211116 64%,#04140940);z-index:-1}
+#theatre button.th-card:is(:hover,:focus-visible),#theatre button.th-card[data-pad-focus]{border-color:var(--theatre-gold);box-shadow:0 0 34px #ffd27821,inset 0 -3px var(--theatre-gold);scale:1.012;outline:none}
+#theatre button.th-card:is(:hover,:focus-visible) canvas{scale:1.033}
+#theatre .th-kind{padding:9px 13px;background:#091610cf;gap:10px;color:#fffde9;box-shadow:0 0 0 1px #eff9df38}
+.th-kind i{display:inline-block;width:7px;height:7px;background:var(--theatre-gold);rotate:45deg}
+#theatre .th-info{display:grid;justify-items:start;gap:clamp(10px,1.6vh,24px);text-shadow:0 2px 14px #0006}
+#theatre .th-title{font:clamp(48px,min(6.6vw,11vh),120px)/.91 Barlow;letter-spacing:-.024em;color:#fffdeb;text-transform:uppercase}
+#theatre .th-title em{display:inline-block;font:normal .35em/1 Barlow;letter-spacing:.045em;vertical-align:top;margin-top:.13em;color:var(--theatre-gold)}
+#theatre .th-note{font:clamp(15px,1.23vw,22px)/1.46 "Segoe UI",Arial,sans-serif;letter-spacing:0;text-transform:none;color:#e7ece0;max-width:min(39ch,88%)}
+#theatre .th-meta{margin-top:clamp(6px,1.1vh,20px);color:var(--theatre-gold)}
+#theatre .th-arrow{display:grid;place-items:center;position:absolute;right:clamp(24px,2.95vw,57px);bottom:clamp(24px,2.95vw,57px);border:1px solid #f1ffdf69;width:1.55em;aspect-ratio:1;font:clamp(22px,2.2vw,39px)/1 Arial;transition:background .17s ease}
+#theatre button:is(:hover,:focus-visible,[data-pad-focus]) .th-arrow{color:#142016;background:var(--theatre-gold);border-color:transparent}
+#theatre .th-foot{justify-content:space-between;color:#b0c1b4;letter-spacing:.095em}
+.th-foot kbd{background:#b0c8af10;border:1px solid #cce6ca36;padding:3px 7px;font:inherit;color:#f4f0d7}
+#theatreBack{font:19px Barlow;padding:4px 0;color:var(--theatre-gold)}
+.th-panel{background:#081810cc;border:1px solid var(--shell-line);padding:clamp(18px,2.6vw,52px);display:flex;flex-direction:column;justify-content:center}
+#missionList,#missionOptions{display:grid;gap:clamp(10px,1.8vh,25px);animation:uiRise .19s ease-out}
+#missionList{grid-template-rows:repeat(4,1fr);flex:1}
+.th-mission{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;justify-items:start;border:1px solid #f1ebd04d;border-left:3px solid var(--theatre-gold);background:#42533e4f;text-align:left;padding:12px 1.6vw;gap:6px}
+.th-mission:disabled{cursor:default;color:#a0ada3;border-color:#dde1d32b;background:#4c61451a}
+.th-mission span:first-child{font:700 12px Consolas,monospace;color:var(--theatre-gold);letter-spacing:.12em}
+.th-mission:disabled span:first-child{color:#93a392}
+.th-mission b{font:clamp(22px,2.5vw,43px)/1.05 Barlow;letter-spacing:.02em}
+.th-mission .th-next{grid-area:1/2/3/3;font:27px Arial}
+#theatre .th-primary{background:var(--theatre-gold);color:#0d1c14;justify-content:space-between}
+#theatre .th-primary:hover{background:#ffe1a0;color:#0d1c14!important}
+.th-room{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#theatre .th-setting{justify-content:space-between;padding:10px 0;border-width:1px 0;letter-spacing:.06em;text-transform:uppercase;background:none}
+#missionDifficulty{padding:9px 14px;border:1px solid #dfdab858;color:#fffde6;background:#16271e;font:17px Barlow;min-width:39%}
+#missionRestart{justify-self:start;background:transparent!important;min-height:34px!important;color:#ded9be;border:none!important;padding-left:0!important}
+@media(max-height:640px),(max-width:960px){
+ #theatre .th-shell{width:92vw;gap:16px;padding-block:18px}
+ #theatre .th-grid{min-height:352px}
+ #theatre .th-card{padding:22px}
+ #theatre .th-title{font-size:clamp(37px,5.9vw,66px)}
+ #theatre .th-arrow{bottom:22px;right:22px;font-size:18px}
+ #theatre .th-note{font-size:14px;max-width:96%}
+ #theatre .th-secondary,#theatre .th-primary{min-height:37px}
+ .th-panel{padding:15px}
+ .th-mission{padding-block:7px}
+ #missionList,#missionOptions{gap:8px}
+}
+@media(max-width:700px){
+ #theatre .th-grid{grid-template-columns:1fr}
+ #theatre button.th-card{min-height:310px}
+ #theatre .th-brand{font-size:18px;gap:6px}
+ #theatre .th-head{gap:10px}
+ #theatre h1{font-size:14px;padding-left:10px}
+ .th-version{display:none}
+ #theatre .th-secondary{font-size:15px}
+ #theatre .th-note{max-width:100%}
+}
+/* Story overlays stay scoped to the occupied map. */
+#mapSheet.occupied{--sand:#ffce79;--soft:#bdc6ae;--divider:#d6deb538;background:#171f16}
+#mapSheet.occupied .sheetSites{background:linear-gradient(134deg,#222c1d,#0b1815)}
+#mapSheet.occupied .sheetSites:has(#missionMapTask){grid-template-rows:auto auto minmax(0,1fr) auto}
+#missionMapTask{background:#e3b3591e;text-align:left;padding:14px 17px;color:#ffce79;font:18px/1.2 Barlow;letter-spacing:.04em;border-bottom:1px solid #e4c7827a}
+#missionMapTask:hover{background:#75583761}
+#mapSheet.occupied #mapList [lang=ja]{display:block;color:#d4c8a6;letter-spacing:.08em;font:12px "Yu Gothic",Meiryo,sans-serif;margin-top:3px}
+#mapSheet.occupied #mapChoice{background:#313725}
+body:not(.wheelOpen) #hud:not(.wildHold) #nav.missionTracking:not([hidden]){visibility:visible;opacity:1!important}
+#options #missionWaypoint{width:175px}
+@media(max-width:800px){#mapSheet.occupied #mapTitle{font-size:16px}#missionMapTask{font-size:16px;padding:9px 11px}}

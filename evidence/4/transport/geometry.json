@@ -1,0 +1,37 @@
+{
+  "bytes": 5565264,
+  "seats": 21,
+  "triangles": 72212,
+  "exterior": 44186,
+  "interior": 28026,
+  "primitives": 107,
+  "animations": {
+    "WheelL": 121,
+    "WheelR": 121,
+    "PropL": 121,
+    "PropR": 121,
+    "TailWheel": 121,
+    "CargoDoor": 121
+  },
+  "contact": {
+    "TailWheel": -0.00032652906305330465,
+    "WheelL": -0.00016071911854781407,
+    "WheelR": -0.00016071911854781407
+  },
+  "min": [
+    -11.489999771118164,
+    -1.9149999618530273,
+    -9.0600004196167
+  ],
+  "max": [
+    11.489999771118164,
+    4.480999946594238,
+    10.039999961853027
+  ],
+  "textures": [
+    "Riveted skin • normal",
+    "Riveted skin • occlusion roughness metal",
+    "Riveted skin • weathering",
+    "Webbing • warp and weft"
+  ]
+}

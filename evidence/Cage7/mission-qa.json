@@ -1,0 +1,12 @@
+{
+  "build": "Cage7",
+  "production": false,
+  "errors": [],
+  "passed": true,
+  "title": "Canopy 2.4.0 · Jungle Patrol",
+  "start": true,
+  "hook": true,
+  "lobbyInert": false,
+  "readyMs": 26438,
+  "elapsedMs": 42974
+}

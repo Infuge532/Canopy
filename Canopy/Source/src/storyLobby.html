@@ -1,0 +1,17 @@
+<section id="storyRoom" aria-label="Mission roster" hidden>
+ <div class="sr-board">
+ <header><div><span id="srKicker">PACIFIC COMMAND</span><h1 id="srTitle">Form a squad</h1></div><button id="srBack" type="button">Back</button></header>
+ <form id="srForm">
+ <label>Player name<input id="srName" autocomplete="off" required maxlength="16" minlength="2" spellcheck="false"></label>
+ <label>Voice<select id="srVoice"></select></label>
+ <label id="srCodeField" hidden>Room code<input id="srCode" maxlength="8" minlength="8" pattern="[A-Za-z2-9]{8}" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+ <button id="srConnect" class="go" type="submit">Create room</button>
+ </form>
+ <div id="srList" hidden>
+ <div class="sr-info"><div>ROOM CODE <strong id="srInvite"></strong></div><div id="srScale"></div></div>
+ <div id="srPeople"></div>
+ <footer><button id="srReady">Ready</button><button id="srGo" class="go">Deploy squad</button></footer>
+ </div>
+ <p id="srMessage" role="status"></p>
+ </div>
+</section>

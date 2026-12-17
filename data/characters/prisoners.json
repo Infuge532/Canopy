@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Hayes",
+    "trait": "A protective veteran with a dry wit, graying beard, healing forehead cut and a boot tied with cord.",
+    "voice": "hayes"
+  },
+  {
+    "name": "Brooks",
+    "trait": "Soft-spoken and grateful. Keeps his bandaged right arm close and notices small comforts.",
+    "voice": "brooks"
+  },
+  {
+    "name": "Ortiz",
+    "trait": "A cheerful former diner cook with a faded cloth bandana and elaborate breakfast plans.",
+    "voice": "ortiz"
+  },
+  {
+    "name": "Walker",
+    "trait": "A former runner with a limp and a wry sense of humor about his worn boot.",
+    "voice": "walker"
+  },
+  {
+    "name": "Pierce",
+    "trait": "A freckled redhead who cracks jokes when the others are uneasy.",
+    "voice": "pierce"
+  },
+  {
+    "name": "Ellis",
+    "trait": "A tentative letter writer who keeps adjusting his round glasses.",
+    "voice": "ellis"
+  },
+  {
+    "name": "Chen",
+    "trait": "An observant sketch artist with a torn collar who knows birds by their calls.",
+    "voice": "chen"
+  },
+  {
+    "name": "Taylor",
+    "trait": "Tall and soft-spoken, with a forearm tattoo. Offers a steady arm to tired friends.",
+    "voice": "taylor"
+  },
+  {
+    "name": "Lewis",
+    "trait": "A hopeful young father with a bent nose and a photograph sewn inside his jacket.",
+    "voice": "lewis"
+  },
+  {
+    "name": "Grant",
+    "trait": "A quiet, broad-shouldered farmhand with a missing sleeve. Keeps count from the back of the group.",
+    "voice": "grant"
+  }
+]

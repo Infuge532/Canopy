@@ -1,0 +1,62 @@
+{
+  "camp": {
+    "meshes": 18,
+    "depth": true,
+    "active": "camp"
+  },
+  "letter": {
+    "meshes": 3,
+    "depth": true,
+    "active": "letter"
+  },
+  "radio": {
+    "meshes": 3,
+    "depth": true,
+    "active": "radio"
+  },
+  "orders": {
+    "meshes": 3,
+    "depth": true,
+    "active": "orders"
+  },
+  "rifle": {
+    "meshes": 2,
+    "depth": true,
+    "active": "rifle"
+  },
+  "trail": {
+    "meshes": 1,
+    "depth": true,
+    "active": "trail"
+  },
+  "prison": {
+    "meshes": 1,
+    "depth": true,
+    "active": "prison"
+  },
+  "gate": {
+    "meshes": 1,
+    "depth": true,
+    "active": "gate"
+  },
+  "trench": {
+    "meshes": 1,
+    "depth": true,
+    "active": "trench"
+  },
+  "escort": {
+    "meshes": 1,
+    "depth": true,
+    "active": "escort"
+  },
+  "strip": {
+    "meshes": 1,
+    "depth": true,
+    "active": "strip"
+  },
+  "board": {
+    "meshes": 1,
+    "depth": true,
+    "active": "board"
+  }
+}

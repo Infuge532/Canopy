@@ -1,0 +1,53 @@
+{
+  "test": "In-process transport fixture, no WebRTC",
+  "info": [
+    [
+      2,
+      "Baker",
+      1.4
+    ],
+    [
+      3,
+      "Charlie",
+      1.9
+    ],
+    [
+      4,
+      "Dog",
+      1.9
+    ],
+    [
+      5,
+      "Easy",
+      2.4
+    ],
+    [
+      6,
+      "Fox",
+      2.4
+    ],
+    [
+      7,
+      "George",
+      2.8
+    ],
+    [
+      8,
+      "How",
+      2.8
+    ],
+    [
+      9,
+      "Item",
+      3.2
+    ],
+    [
+      10,
+      "Jig",
+      3.2
+    ]
+  ],
+  "booted": 11,
+  "delivered": 18,
+  "errors": []
+}

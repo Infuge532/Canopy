@@ -1,0 +1,335 @@
+// Camera-local prop art, with one authored glove rig shared across variants.
+const propNames=['','pistol','smg','sniper'],propCapacity=[30,12,40,6],propStock=[30,12,40,6]
+// Per-gun handling, indexed like propNames: rifle, pistol, SMG, sniper.
+// The rifle hits harder and holds its damage at range. The SMG fires much
+// faster, kicks less and fades past close range. A sniper hit always drops a rival.
+const gunWait=[.118,.245,.066,.95],gunKick=[.67,.53,.26,.95],gunReach=[68,68,68,150],scopeFov=9
+const gunTone=[1,1.14,1.46,.66],gunLoud=[1,.9,.62,1.25]
+function gunPower(amount,gun,distance,hp=100){
+ if(gun===3)return amount===105&&hp<=105?amount:400
+ if(gun===2&&amount<105)return amount*.72*(1-.45*clamp((distance-14)/26))
+ return amount
+}
+function scopedIn(){return compactActive&&propIndex===3&&weapon===2&&!unarmed&&zoom>.35}
+// Patrols are normally hidden past 33 m. The sniper scope and spyglass see further.
+function patrolSight(){return scopedIn()?gunReach[3]-10:spy>.2?95:33}
+function drawCrosshair(){
+ const el=$('crosshair')
+ const on=state==='play'&&weapon===2&&!unarmed&&!carrying&&!meleeFX&&!collapse&&!Campaign.cinematic&&!useFX&&!restingAt&&!traversal&&!rolling&&!heldToken&&!placement&&!bearGrip&&!breachBusy()&&!stride.swim&&pickupTime<=0&&zoom<.3
+ el.hidden=!on
+ if(!on)return
+ // Body camera lets the gun lead the view, so follow where the shot will go.
+ let x=.5,y=.5
+ if(prefs.cameraStyle===2){
+  camera.updateMatrixWorld()
+  const v=weaponSpring.direction().add(camera.position).project(camera)
+  x=.5+v.x/2;y=.5-v.y/2
+ }
+ el.style.left=x*100+'%';el.style.top=y*100+'%'
+ el.style.opacity=((1-smooth(zoom/.3))*(reload||inspection>0||swap>.15?.35:1)).toFixed(2)
+ el.style.setProperty('--gap',(5+kick*5).toFixed(1)+'px')
+}
+let compactActive=false,propIndex=0,compactFrame,fieldGlyph,defaultGlyph
+const viewRig=group(overlay),viewHands=[],viewModels=[null],viewAssets=Promise.all(propNames.slice(1).map(glb))
+viewRig.visible=false
+const patrolSculpt=glb('patrol')
+function equipPatrolArt(){
+ if(!viewModels[4])return
+ for(let a of actors)if(!a.player)dressPatrolProp(a)
+}
+function dressPatrolProp(a){
+ if(!viewModels[4]||!a.prop||a.relief)return
+ let model=viewModels[4].clone()
+ a.relief={model,old:a.prop.children.filter(o=>o!==a.spark)}
+ a.prop.add(model);model.visible=false
+}
+function updatePatrolArt(a){
+ if(!a.relief||!a.prop.visible)return
+ let show=camera.position.distanceToSquared(a.root.position)<(prefs.detail?180:82)
+ if(a.relief.model.visible===show)return
+ a.relief.model.visible=show
+ for(let o of a.relief.old)o.visible=!show
+}
+function remoteVariant(a,index,progress){
+ if(!a?.prop||!a.partner)return
+ if(!a.models){
+  const old=a.prop.children.slice(),clones=[null]
+  for(let k=1;k<=3;k++){
+   let prop=viewModels[k].clone();a.prop.add(prop)
+   prop.position.y-=k===1?.02:0;prop.position.z-=k===1?.038:0
+   clones.push(prop)
+  }
+  a.models={old,clones}
+ }
+ for(let m of a.models.old)if(m!==a.spark)m.visible=!index
+ for(let k=1;k<=3;k++)a.models.clones[k].visible=k===index
+ if(a.prop.visible&&progress>0){
+  let w=sin(PI*progress)
+  a.prop.rotation.z+=.47*w;a.prop.position.y-=.102*w
+ }
+}
+function propReset(){
+ propIndex=0;compactActive=false
+ propStock.splice(0,4,...propCapacity);$('fieldKeys').dataset.active=''
+}
+async function prepareVariants(){
+ let art=[...await viewAssets,await patrolSculpt]
+ let grain=canvasTex(512,512,(c,w,h)=>{
+  c.fillStyle='#e0dedb';c.fillRect(0,0,w,h)
+  for(let i=0;i<46000;i++){
+   c.fillStyle=i%4?'#272b2d44':'#ffffffaa'
+   c.fillRect(i*471.079%512,i*143.651%512,i%19===0?6:1,.86)
+  }
+  c.lineWidth=.85
+  for(let i=0;i<670;i++){
+   let x=(i*155.763)%512,y=(i*317.363)%512
+   c.strokeStyle=i%2?'#fcf9d868':'#3c392f73'
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+6+11*cos(i*.317),y+4*sin(i*.72));c.stroke()
+  }
+  for(let i=0;i<120;i++){
+   c.fillStyle='#423f3731';c.fillRect(i*47.41%512,i*71.714%512,.59,2+i%13)
+  }
+ })
+ grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=4
+ for(let [index,{scene:model}] of art.entries()){
+  viewRig.add(model);viewModels.push(model)
+  model.rotation.y=PI/2;model.scale.setScalar([.286,.63,1.11,.77][index])
+  model.position.set(0,[.006,-.011,-.012,-.018][index],[0,.032,-.067,-.085][index])
+  if(index===3)model.visible=false
+  model.traverse(m=>{
+   if(!m.isMesh)return
+   let mat=m.material
+   mat.map=grain;mat.bumpMap=grain;mat.bumpScale=.0006;mat.envMapIntensity=1.18
+   if(mat.name.includes('Glass'))shadeFieldGlass(m)
+   else{
+     mat.color.multiplyScalar(mat.name.includes('Olive')?.67:mat.name.includes('Slate')?.91:1.08)
+     mat.roughnessMap=grain
+     mat.roughness=Math.min(.83,mat.roughness*1.34)
+     mat.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        float wear=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+        float abrasion=pow(clamp(1.-wear,0.,1.),5.);
+        diffuseColor.rgb+=vec3(.018,.021,.024)*abrasion;
+        roughnessFactor=mix(roughnessFactor,.34,abrasion*.36);
+      `)
+     }
+    }
+   m.frustumCulled=false
+  })
+ }
+ // Reuse the original Canopy artwork, including its material and surface
+ // wear. This lives in the regular foreground pass, even outside zoom.
+ const original=rig.children.find(g=>g.isGroup&&g.children.some(o=>o.renderOrder===4&&o.material?.map))
+ if(original){
+  defaultGlyph=original.children.find(o=>o.renderOrder===4)
+  compactFrame=original.clone()
+  compactFrame.position.set(0,.129,.044)
+  compactFrame.scale.set(.965,.96,.91)
+  fieldGlyph=compactFrame.children.find(o=>o.renderOrder===4)
+  box(compactFrame,black,0,-.076,.009,.069,.039,.132,.008)
+  box(compactFrame,graphite,0,-.067,.009,.076,.013,.139,.005)
+  // Merge repeated opaque materials once. Keep the transparent layers
+  // independent, including the original glyph's rendering order.
+  const layers=compactFrame.children.filter(child=>child.material?.transparent)
+  compactFrame.remove(...layers)
+  stitch(compactFrame)
+  compactFrame.add(...layers)
+  compactFrame.visible=false
+  viewRig.add(compactFrame)
+ }
+ for(let side of [1,-1]){
+  let palm=freeHand.clone(),arm=group(overlay)
+  viewRig.add(palm);palm.scale.set(side*.79,.79,.79)
+  addFittedSleeve(arm);palm.visible=true;arm.visible=false
+  viewHands.push({side,palm,arm})
+ }
+}
+function chooseVariant(i){
+ if(carrying||restingAt||rolling||traversal||meleeFX||useFX||reload||!propNames[i]&&i!==0)return
+ if(weapon!==2)equip(2)
+ if(i===propIndex)return
+ propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i];compactActive=i!==0
+ $('fieldKeys').dataset.active=propNames[i];reload=inspection=inspectWeight=0;swap=.34;shoot=aim=false
+ noise(1480,.12,.12);noise(681,.13,.098,.065)
+}
+function variantFrame(dt){
+ let on=compactActive&&rig.visible&&!traversal&&!rolling&&!restingAt&&!collapse&&!useFX&&pickupTime<=0
+ const glass=on&&propIndex>=2&&!unarmed&&state==='play'&&swap<.15
+ const shade=glass?showGlass(propIndex):hideGlass()
+ viewRig.visible=on&&!(propIndex===3&&shade>.84)
+ for(let {arm} of viewHands)arm.visible=viewRig.visible
+ if(!on){if(compactActive)rig.visible=false;return}
+ rig.visible=false
+ const selected=propIndex||1,long=selected!==1
+ if(compactFrame){compactFrame.visible=selected===2;fieldGlyph.visible=glass&&zoom>.67}
+ for(let k=1;k<4;k++)viewModels[k].visible=k===selected
+ const cycle=reload>0?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
+ let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)
+ viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
+    mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.16*sin(PI*swap/.34)-.035*arc-.048*landing+.08*w,
+    (long?-.476:-.49)+.041*kick+.073*zoom-.04*w+.03*arc)
+ if(glass&&propIndex===3)viewRig.position.y-=shade*.136
+ viewRig.rotation.set(.043+.11*kick-.092*runWeight+.3*arc+up*.013+swayY*.11,
+    ((long?.166:.202)+swayX*.22)*(1-zoom)+.34*arc+runWeight*.48+1.02*w,
+    -.047*(1-zoom)-.64*arc+.18*runWeight+.016*walkBeat-.44*w,'YXZ')
+ if(selected===2&&compactFrame){
+  // Retain the same existing zoom path and follow the authored hand pose.
+  const frameBlend=smooth(zoom)
+  viewRig.position.y+=frameBlend*(.135-compactFrame.position.y)
+  viewRig.rotation.x-=frameBlend*.043
+ }
+ for(let {side,palm,arm} of viewHands){
+  const support=side<0
+  let r=support?reach:0
+  palm.position.set(support?-.038-.069*r:.031,support?-.049-.081*r:-.055,support?.112-.03*r:.141)
+  if(long){
+   let span=selected===2?-.069:-.148
+   palm.position.set(support?-.042-.073*r:.038,support?-.076-.103*r:-.079,support?mix(span,.13,r):selected===2?.155:.204)
+  }
+  palm.rotation.set(-1.18+.63*r,support?-.29-.43*r:.26,side*.24-.22*r,'YXZ')
+  let weights=palm.children[0].morphTargetInfluences
+  if(weights){weights[0]=.12+(support?.091:0)+r*.54;weights[1]=.06+.23*r;weights[2]=.12+.027*sin(3*now)}
+  tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
+ }
+}
+
+// Neutral soft highlights across the existing dark material. One tiny static
+// texture, projected in prop space so the original model UV seams stay hidden.
+function shadeFieldGlass(m){
+ const g=m.geometry,p=g.attributes.position,uv=new T.BufferAttribute(new Float32Array(p.count*2),2)
+ m.updateWorldMatrix(true,false)
+ let points=[],bounds=new T.Box3()
+ for(let i=0;i<p.count;i++){
+  let q=new V().fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld)
+  points.push(q);bounds.expandByPoint(q)
+ }
+ let s=bounds.getSize(new V())
+ points.forEach((q,i)=>uv.setXY(i,(q.x-bounds.min.x)/(s.x||1),(q.y-bounds.min.y)/(s.y||1)))
+ g.setAttribute('uv',uv)
+ let reflection=canvasTex(256,256,(c,w,h)=>{
+  let light=c.createLinearGradient(14,0,160,h)
+  for(let [k,ink] of [[0,'#657379'],[.22,'#364344'],[.42,'#1b2021'],[.59,'#202a2d'],[.79,'#394642'],[1,'#131922']])light.addColorStop(k,ink)
+  c.fillStyle=light;c.fillRect(0,0,w,h)
+  let edge=c.createRadialGradient(128,128,28,128,128,132)
+  edge.addColorStop(0,'#0c111500');edge.addColorStop(.85,'#15191b33');edge.addColorStop(1,'#060b0ddd')
+  c.fillStyle=edge;c.fillRect(0,0,w,h)
+  c.strokeStyle='#f6ebe254';c.lineWidth=2.1
+  c.beginPath();c.arc(128,128,121,3.6,4.9);c.stroke()
+ })
+ let mat=m.material
+ mat.bumpMap=null;mat.map=reflection;mat.color.set(0xe6e4de)
+ mat.metalness=.16;mat.roughness=.19;mat.envMapIntensity=.72
+}
+
+// Zoom and input are untouched. These are two presentations of the same
+// in-game artwork, with a single cached 2D surround for the circular view.
+function glassFovShift(index,v){
+ return index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
+}
+function hideGlass(){
+ const node=$('glassView')
+ if(!node.hidden)node.hidden=true
+ return 0
+}
+function showGlass(index){
+ const full=index===3,w=smooth((zoom-(full?.19:.11))/(full?.66:.62))
+ if(w<.004)return hideGlass()
+ const host=$('glassView'),lens=$('glassLens')
+ const mode=full?'halo':'prism'
+ const size=min(1536,max(832,Math.round(min(innerWidth,innerHeight)*min(devicePixelRatio,1.5))))
+ host.dataset.frame=mode
+ const nativeFrame=!full&&!!compactFrame
+ lens.style.visibility=nativeFrame?'hidden':''
+ if(!nativeFrame&&(lens.dataset.cached!==mode||lens.width!==size)){
+  lens.dataset.cached=mode
+  lens.width=lens.height=size
+  paintGlass(lens.getContext('2d'),size,full)
+ }
+ host.hidden=false
+ host.style.opacity=w>.997?'1':w.toFixed(3)
+ const flight=full?(1-smooth((zoom-.1)/.89))*prefs.motion:0
+ lens.style.transform=flight<.001?'none':'scale('+(1-flight*.075).toFixed(3)+')'
+ return w
+}
+function paintGlass(c,size,full){
+ if(!c)return
+ c.save();c.scale(size/1000,size/1000);c.translate(500,500)
+ function paint(gradient,...stops){
+  for(let [pos,ink] of stops)gradient.addColorStop(pos,ink)
+  return gradient
+ }
+ function radial(radius,...stops){return paint(c.createRadialGradient(0,0,0,0,0,radius),...stops)}
+ function stroke(r,ink,w,a=0,b=TAU){
+  c.beginPath();c.arc(0,0,r,a,b);c.strokeStyle=ink;c.lineWidth=w;c.stroke()
+ }
+ if(full){
+  // Diffuse graphite, two stepped bands and a soft reflected highlight.
+  const shell=paint(c.createLinearGradient(110,-500,-150,480),
+   [0,'#424542'],[.12,'#292d2b'],[.34,'#171b1b'],[.64,'#131617'],[.86,'#212321'],[1,'#31332e'])
+  const rim=paint(c.createLinearGradient(-350,-440,290,450),
+   [0,'#75766b'],[.26,'#343634'],[.6,'#171916'],[.85,'#444841'],[1,'#232423'])
+  stroke(465,'#080a0a',80)
+  stroke(469,shell,52)
+  stroke(493,'#0f1111',9)
+  stroke(486,rim,3.4)
+  stroke(475,'#080b0bb0',5)
+  stroke(471,'#62635955',2)
+  stroke(449,'#101213',17)
+  stroke(457,rim,3)
+  stroke(441,'#090d0c',11)
+  stroke(435,'#272b27',2.4)
+  stroke(432,'#080a09',6)
+  // An irregular, deliberately muted finish. The local sequence leaves the
+  // map, wildlife and round seed identical for every graphics preset.
+  let value=125
+  function sample(){value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296}
+  for(let i=0;i<22000;i++){
+   let a=sample()*TAU,r=436+sample()*55
+   c.fillStyle=i%3?'#06070338':'#ede7db20'
+   c.fillRect(cos(a)*r,sin(a)*r,.65+sample()*1.5,.65+sample())
+  }
+  for(let i=0;i<105;i++){
+   let a=sample()*TAU,r=sample()>.6?457:485
+   stroke(r+sample()*3-1,'#dedad14d',sample()*1.6,a,a+sample()*.027)
+  }
+  c.save();c.beginPath();c.arc(0,0,431,0,TAU);c.clip()
+  c.fillStyle=radial(431,[0,'#c1c1b900'],[.61,'#a8b8b903'],[.82,'#20303012'],[.94,'#1e292843'],[.991,'#0e1413ba'],[1,'#080908ee'])
+  c.fillRect(-436,-436,872,872)
+  c.fillStyle=paint(c.createLinearGradient(-200,-410,210,410),
+   [0,'#ede8da1d'],[.26,'#e7eee402'],[.73,'#14202000'],[1,'#83979216'])
+  c.fillRect(-436,-436,872,872)
+  stroke(426,'#e2e2cd35',2,3.72,4.95)
+  c.restore()
+ }
+ // The same tiny red artwork as the base game. No luminous chevrons,
+ // status lights or extra graphics. A simple fallback protects older art.
+ const glyph=fieldGlyph?.material.map.image
+ if(glyph){
+  c.shadowBlur=size*.003;c.shadowColor='#160908b2'
+  c.imageSmoothingQuality='high'
+  c.drawImage(glyph,-22,-22,44,44)
+  c.shadowBlur=0;c.drawImage(glyph,-22,-22,44,44)
+ }else{
+  stroke(14,'#ff452c',1.6)
+  c.fillStyle='#ff412a';c.beginPath();c.arc(0,0,2.2,0,TAU);c.fill()
+ }
+ c.restore()
+}
+
+// These transparent quads are display artwork. Center them in the foreground
+// projection after breathing and hand animation, independently of the scene.
+const displayCenter=new V()
+function centerScreenArtwork(){
+ if(!defaultGlyph)return
+ defaultGlyph.visible=rig.visible&&zoom>.67
+ for(let mark of [defaultGlyph,fieldGlyph]){
+  if(!mark?.visible)continue
+  let parent=mark.parent
+  parent.updateWorldMatrix(true,false)
+  let home=mark.userData.displayHome??=mark.position.clone()
+  displayCenter.copy(home).applyMatrix4(parent.matrixWorld)
+  displayCenter.x=displayCenter.y=0
+  mark.position.copy(parent.worldToLocal(displayCenter))
+ }
+}

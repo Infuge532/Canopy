@@ -1,0 +1,25 @@
+{
+  "dawn": 0.043,
+  "fog": 0.011,
+  "sites": [
+    {
+      "id": "strip",
+      "x": -70,
+      "z": 51,
+      "name": "Jungle Airstrip"
+    },
+    {
+      "id": "prison",
+      "name": "Bamboo Prison",
+      "x": -17,
+      "z": -1.6
+    }
+  ],
+  "airfield": {
+    "x": -66,
+    "z": 57,
+    "y": 6.4,
+    "length": 49,
+    "span": 22
+  }
+}

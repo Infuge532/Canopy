@@ -1,0 +1,198 @@
+{
+  "errors": [],
+  "runs": [
+    {
+      "rows": [
+        [
+          71.99093622360562,
+          true
+        ],
+        [
+          67.79086096605235,
+          true
+        ]
+      ],
+      "stats": [
+        100,
+        100,
+        0,
+        0,
+        1,
+        2,
+        0,
+        1,
+        0,
+        false
+      ],
+      "atEightSeconds": [
+        100,
+        true,
+        100,
+        false,
+        [
+          70.1765928794535,
+          65.6771684848792,
+          78.17762797110068
+        ]
+      ]
+    },
+    {
+      "rows": [
+        [
+          72.66223878802258,
+          true
+        ],
+        [
+          69.64954733939544,
+          true
+        ]
+      ],
+      "stats": [
+        100,
+        100,
+        0,
+        0,
+        1,
+        2,
+        0,
+        1,
+        0,
+        false
+      ],
+      "atEightSeconds": [
+        100,
+        true,
+        100,
+        false,
+        [
+          71.03660809517028,
+          67.83636836482432,
+          78.17762797110068
+        ]
+      ]
+    },
+    {
+      "rows": [
+        [
+          62.39231865671838,
+          true
+        ],
+        [
+          72.83374438845769,
+          true
+        ]
+      ],
+      "stats": [
+        100,
+        100,
+        0,
+        0,
+        1,
+        2,
+        0,
+        1,
+        0,
+        false
+      ],
+      "atEightSeconds": [
+        100,
+        true,
+        100,
+        false,
+        [
+          60.81675190515273,
+          71.22888525293968,
+          78.17762797110068
+        ]
+      ]
+    }
+  ],
+  "protection": [
+    100,
+    40,
+    false,
+    false,
+    true
+  ],
+  "fair": {
+    "hp": 74,
+    "shield": false,
+    "dense": 1,
+    "clear": 0,
+    "first": 0.22091856338028168,
+    "later": 0.48025774647887326,
+    "moving": 0.31216753521126767,
+    "far": 0.08512826729577465,
+    "reactions": [
+      0.9,
+      0.73,
+      0.56,
+      0.4
+    ],
+    "coverCells": 394
+  },
+  "cause": [
+    "Killed by Rival 01 with a rifle · 5 m",
+    true,
+    "Killed by Rival 01 with a rifle · 5 m   ·   Day 1"
+  ],
+  "switch": true,
+  "resume": {
+    "resume": [
+      13,
+      0,
+      7,
+      4,
+      132,
+      false
+    ],
+    "protectedResume": 100,
+    "fresh": [
+      100,
+      100,
+      1,
+      0
+    ]
+  },
+  "webGPU": {
+    "api": true,
+    "adapter": true,
+    "features": 19
+  },
+  "fps": {
+    "eco": {
+      "frames": 301,
+      "ms": 10014.89999999851,
+      "fps": 30.055217725593344,
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "state": "play",
+      "buffer": [
+        1280,
+        720
+      ]
+    },
+    "balanced": {
+      "frames": 568,
+      "ms": 10011.10000000149,
+      "fps": 56.737021905676244,
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "state": "play",
+      "buffer": [
+        1280,
+        720
+      ]
+    },
+    "ultra": {
+      "frames": 577,
+      "ms": 10009.699999999255,
+      "fps": 57.64408523732409,
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "state": "play",
+      "buffer": [
+        1420,
+        799
+      ]
+    }
+  },
+  "passed": true
+}

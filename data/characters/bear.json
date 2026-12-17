@@ -1,0 +1,14 @@
+{
+  "id": "bear",
+  "model": "bear",
+  "skeleton": "bear",
+  "motion": "bear-clips",
+  "stats": {
+    "armor": 0,
+    "stride": 1.94,
+    "near": 18,
+    "foot": 1.2
+  },
+  "ai": "den",
+  "voice": "bear"
+}

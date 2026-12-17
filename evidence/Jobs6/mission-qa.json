@@ -1,0 +1,12 @@
+{
+  "build": "Jobs6",
+  "production": false,
+  "errors": [],
+  "passed": true,
+  "title": "Canopy 2.4.0 · Jungle Patrol",
+  "start": true,
+  "hook": true,
+  "lobbyInert": false,
+  "readyMs": 34817,
+  "elapsedMs": 63690
+}

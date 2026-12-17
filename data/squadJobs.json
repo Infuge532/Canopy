@@ -1,0 +1,92 @@
+{
+  "chapters": [
+    {
+      "chapter": 1,
+      "tasks": [
+        "Meet Jackson",
+        "Gather with Jackson",
+        "Assemble at the airstrip"
+      ],
+      "solo": "Meet Jackson"
+    },
+    {
+      "chapter": 2,
+      "tasks": [
+        "Search camp",
+        "Follow footprints",
+        "Watch from the rise"
+      ],
+      "solo": "Search camp · Jackson keeps watch"
+    },
+    {
+      "chapter": 3,
+      "tasks": [
+        "Cross the river",
+        "Cover the crossing",
+        "Locate the outpost"
+      ],
+      "solo": "Cross with Jackson’s cover"
+    },
+    {
+      "chapter": 4,
+      "tasks": [
+        "A · Main trench",
+        "B · Flanking path",
+        "C · Tree line"
+      ],
+      "solo": "A · Follow Jackson"
+    },
+    {
+      "chapter": 5,
+      "tasks": [
+        "Saw through bamboo",
+        "Hold and pull the gate",
+        "Guard the courtyard",
+        "Search headquarters"
+      ],
+      "solo": "Saw bamboo · Jackson guards"
+    },
+    {
+      "chapter": 6,
+      "tasks": [
+        "Escort survivors"
+      ],
+      "solo": "Escort all ten"
+    },
+    {
+      "chapter": 7,
+      "tasks": [
+        "Watch the plane door",
+        "Watch the tree line",
+        "Guard the runway",
+        "Watch the ridge",
+        "Guard the crates",
+        "Watch the stream",
+        "Guard the tail",
+        "Watch the hangar",
+        "Guard the ramp",
+        "Watch the trail"
+      ],
+      "solo": "Guard the plane door"
+    }
+  ],
+  "routes": [
+    {
+      "tag": "A",
+      "name": "Main trench",
+      "offset": 0
+    },
+    {
+      "tag": "B",
+      "name": "Flanking path",
+      "offset": -4.7,
+      "via": [[-28,14],[-35,14.2],[-38.5,12.4],[-38.5,4.5],[-35,2.5],[-30,1],[-29,-2]]
+    },
+    {
+      "tag": "C",
+      "name": "Tree line",
+      "offset": 4,
+      "via": [[-22.1,13.5],[-22.1,10],[-22.3,7],[-22,4],[-22,-1],[-23,-2.8]]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+const fs=require('fs')
+let html=fs.readFileSync('../Canopy.html','utf8').replace('init().catch(e=>','window.inspectWorld=fn=>eval(fn);init().catch(e=>')
+fs.writeFileSync('QA.html',html)
+let test=fs.readFileSync('test.cjs','utf8').replace('../Canopy.html','QA.html').replace("await snap('screen')","")
+eval(test)

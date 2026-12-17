@@ -1,0 +1,378 @@
+{
+  "fixture": "two isolated game pages with real WebRTC, direct scene entry and accelerated extraction",
+  "timing": {
+    "checkpointMs": 6507
+  },
+  "trace": [
+    {
+      "name": "Both isolated game pages loaded",
+      "ms": 36227
+    },
+    {
+      "name": "Room deployed",
+      "ms": 48701,
+      "states": [
+        [
+          "play",
+          "landing",
+          "opening",
+          0.1785000000000008,
+          "SPACE   /   SKIP",
+          null,
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "landing",
+          "opening",
+          0.17139999999999958,
+          "SPACE   /   SKIP",
+          null,
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Both votes accepted for opening",
+      "ms": 62346,
+      "states": [
+        [
+          "play",
+          "landing",
+          false,
+          0.45920000000000505,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "landing",
+          false,
+          0.593049999991814,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Guest advanced both worlds",
+      "ms": 62735,
+      "states": [
+        [
+          "play",
+          "trail",
+          false,
+          0.16670000000000584,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "trail",
+          false,
+          0.17294999999628055,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Trench and guards",
+      "ms": 63452,
+      "states": [
+        [
+          "play",
+          "trench",
+          false,
+          0.20829999999999416,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "trench",
+          false,
+          0.22909999999999542,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Checkpoint restored",
+      "ms": 71136,
+      "states": [
+        [
+          "play",
+          "trench",
+          false,
+          1.8482000000000072,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "trench",
+          false,
+          1.971500000007452,
+          "",
+          "",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Both votes accepted for rescue",
+      "ms": 102030,
+      "states": [
+        [
+          "play",
+          "rescue",
+          false,
+          0.188,
+          "",
+          "Allies accounted for   10/10",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "rescue",
+          false,
+          1.1438000000059487,
+          "",
+          "Allies accounted for   10/10",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Ten prisoners rescued",
+      "ms": 102161,
+      "states": [
+        [
+          "play",
+          "rescue",
+          false,
+          0.3512999999999984,
+          "",
+          "Allies accounted for   10/10",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "rescue",
+          false,
+          0.376800000005963,
+          "",
+          "Allies accounted for   10/10",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Extraction synchronized",
+      "ms": 103826,
+      "states": [
+        [
+          "play",
+          "extract",
+          false,
+          0.28200000000000003,
+          "",
+          "Passengers aboard   0/10",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "extract",
+          false,
+          0.40610000000445956,
+          "",
+          "Passengers aboard   0/10",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Boarding",
+      "ms": 103974,
+      "tick": [
+        "extract",
+        0
+      ]
+    },
+    {
+      "name": "Boarding",
+      "ms": 107303,
+      "tick": [
+        "extract",
+        2
+      ]
+    },
+    {
+      "name": "Boarding",
+      "ms": 110438,
+      "tick": [
+        "extract",
+        6
+      ]
+    },
+    {
+      "name": "Boarding",
+      "ms": 113617,
+      "tick": [
+        "extract",
+        9
+      ]
+    },
+    {
+      "name": "Ten passengers on board",
+      "ms": 114958,
+      "states": [
+        [
+          "play",
+          "board",
+          false,
+          0.09029999999999916,
+          "",
+          "Squad aboard   0/2",
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "board",
+          false,
+          0.041600000000002524,
+          "",
+          "Squad aboard   0/2",
+          false,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Both votes accepted for ending",
+      "ms": 115363,
+      "states": [
+        [
+          "paused",
+          "board",
+          false,
+          0.4583999999999975,
+          "",
+          "Squad aboard   2/2",
+          true,
+          "The squad is ready."
+        ],
+        [
+          "paused",
+          "board",
+          false,
+          0.5001999999999924,
+          "",
+          "Squad aboard   2/2",
+          true,
+          "The squad is ready."
+        ]
+      ]
+    },
+    {
+      "name": "Finished",
+      "ms": 115590
+    }
+  ],
+  "errors": [],
+  "stats": [
+    [
+      {
+        "index": 0,
+        "state": "open",
+        "sent": {
+          "lobby": 3,
+          "start": 1,
+          "snapshot": 381,
+          "pong": 18,
+          "personal": 1,
+          "actor-hurt": 5
+        },
+        "received": {
+          "join": 1,
+          "ready": 1,
+          "pose": 127,
+          "vote": 3,
+          "use": 2
+        },
+        "messages": [
+          [
+            409,
+            134
+          ]
+        ],
+        "bytes": [
+          [
+            505028,
+            29708
+          ]
+        ]
+      }
+    ],
+    [
+      {
+        "index": 0,
+        "state": "open",
+        "sent": {
+          "join": 1,
+          "ready": 1,
+          "pose": 127,
+          "vote": 3,
+          "use": 2
+        },
+        "received": {
+          "lobby": 3,
+          "start": 1,
+          "snapshot": 381,
+          "pong": 18,
+          "personal": 1,
+          "actor-hurt": 5
+        },
+        "messages": [
+          [
+            134,
+            409
+          ]
+        ],
+        "bytes": [
+          [
+            29708,
+            505028
+          ]
+        ]
+      }
+    ]
+  ],
+  "passed": true
+}

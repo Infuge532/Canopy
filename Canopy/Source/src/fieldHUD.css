@@ -1,0 +1,125 @@
+/* HUD chrome is independent of world exposure and lens shading. */
+body{--gold:#ffcf69;--alarm:#ff7757;--friendly:#81f6d4;--hot:#f6c367;--hud-opacity:1;--hud-scale:1;--mini-size:1}
+body[data-vision="1"]{--alarm:#ffd23d;--friendly:#58cdff;--gold:#fffdf4}
+body[data-vision="2"]{--alarm:#ffb34d;--friendly:#74d8ff;--gold:#f4f8eb}
+body[data-vision="3"]{--alarm:#ff628f;--friendly:#b7f291;--gold:#ffedb5}
+#options .optRange{display:grid;grid-template-columns:1fr minmax(60px,36%) 45px;gap:7px}
+#options input[type=range]{appearance:auto;accent-color:var(--gold);width:100%;height:22px;cursor:ew-resize}
+#options input[type=range]:before{display:none}
+#options output{font:bold 13px Consolas,monospace;text-align:right;color:var(--gold)}
+#options .optGroups{gap:30px}
+#options .optLine{min-height:39px}
+#options .optLine input:focus-visible{outline:2px solid #fdd893;outline-offset:3px}
+#menu:not([hidden]),#lobby:not([hidden]) .lb-panel > :not([hidden]),#help:not([hidden]),#inventory:not([hidden]),dialog[open]{animation:uiRise .19s ease-out}
+#menu main button,#lobby button,#options button{transition:background .17s ease,color .17s ease,border-color .17s ease}
+@keyframes uiRise{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+#hud{opacity:var(--hud-opacity);--unit:min(var(--hud-scale),1.25)}
+#hud :is(#health,#mag,#stat,#nav,#bagKey,#survival,#pack,#feed){scale:var(--unit);transform-origin:left bottom}
+#hud :is(#stat,#survival){transform-origin:left top}
+#hud #survival{top:calc(4vh + 48px * var(--unit))}
+#hud :is(#mag,#pack){transform-origin:right bottom}
+#hud #feed{transform-origin:top right}
+#hud #compass{width:min(calc(410px * var(--unit)),47vw);height:auto;inset:2.6vh auto auto 50%;background:linear-gradient(90deg,#021612ac,#081714dd 19% 81%,#021612ac);box-shadow:0 1px 0 #e1fde536,0 0 23px #0002;border-radius:3px}
+#hud #health,#hud #mag{background:linear-gradient(110deg,#061712ee,#0c1b179e);padding:8px 13px 11px;border:0;border-bottom:2px solid #d8debb55}
+#hud #mag{border-color:var(--gold);min-width:116px}
+#hud #cross,#hud #teamInfo{color:var(--friendly)}
+#hud #health.critical #cross,#hud #health.critical #hp{color:var(--alarm)}
+#hud #health.critical #hpbar{background:var(--alarm)!important}
+#hud #weaponLabel{letter-spacing:.13em;color:var(--gold)}
+#hud #ammoLabel{font-size:16px;letter-spacing:.03em;color:#e3e8d7}
+#hud #bagKey{bottom:calc(4.2vh + 118px * var(--unit))}
+#hud #nav{--side:min(25vw,calc(clamp(119px,21vh,191px) * var(--mini-size)));bottom:calc(4.2vh + 157px * var(--unit));left:3vw}
+#hud #pack{bottom:calc(4.2vh + 91px * var(--unit))}
+#hud #nav #surveyHint{bottom:3%;left:85%;background:#071a13cd;padding:4px 6px;font-size:10px}
+#hud #slots,#hud #fieldKeys{width:min(calc(580px * var(--unit)),47vw)}
+#hud #slots{transform:none;translate:-50% 0}
+#hud #slots .slot.active{border-color:#ffd58c}
+#hud #slots .slot.active>span{color:var(--gold)}
+#hud :is(#slots,#fieldKeys,#pauseHint,#bagKey,#stat,#survival,#pack,#nav){transition:opacity .22s ease,visibility .22s ease}
+body:not(.fullHud) #hud:not(.recent) :is(#slots,#fieldKeys,#stat,#pauseHint,#pack),body:not(.fullHud) #hud:not(.recent,.tracking,.navPinned) #nav,body:not(.fullHud) #hud:not(.recent,.supplies) #bagKey,body:not(.fullHud) #hud:not(.recent,.tracking) #survival{visibility:hidden;opacity:0!important}
+#hud #feed{position:absolute;right:3vw;top:10vh;display:grid;gap:4px;justify-items:end}
+#feed div,#alertToken,#breathMeter{font:17px Barlow;letter-spacing:.07em;text-transform:uppercase;background:linear-gradient(90deg,#08171591,#071511e8);padding:6px 11px;color:#fff9e2}
+#feed div{border-right:2px solid var(--gold);animation:uiRise .18s ease-out}
+#vitalsEdge{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 42%,color-mix(in srgb,var(--alarm) 52%,transparent) 112%);animation:beatPulse .83s ease infinite;opacity:.64}
+@keyframes beatPulse{0%,37%,100%{opacity:.47}15%,50%{opacity:.88}}
+#reloadDial{position:absolute;left:50%;top:56%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--gold) var(--fill),#13241d94 0);mask:radial-gradient(closest-side,transparent 74%,#000 76%)}
+#alertToken{position:absolute;top:27%;left:50%;translate:-50% 0;display:flex;gap:9px;align-items:center;background:#071912ef;border:1px solid var(--alarm);color:var(--alarm)}
+#alertToken strong{font:17px Barlow}
+#alertToken span{font:bold 16px Arial;background:var(--alarm);color:#0d2019;text-align:center;border-radius:50%;width:20px;line-height:20px}
+#alertToken:before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;border:8px solid transparent;border-bottom:13px solid var(--alarm);transform:rotate(var(--bearing)) translateY(-87px)}
+#breathMeter{position:absolute;left:50%;bottom:27%;translate:-50% 0;width:150px;font-size:14px;background:#061b18c4}
+#breathMeter span{float:right}#breathMeter i{display:block;height:4px;margin-top:5px;background:linear-gradient(to right,var(--friendly) var(--air),#7c968a72 0)}
+#breathMeter.warning i{--friendly:var(--alarm)}
+#quickWheel{position:absolute;z-index:8;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#02160fc7 0 14vmin,#02160f77 28vmin,transparent 80%);animation:uiRise .16s ease-out}
+#quickWheel>div{position:relative;line-height:1;text-transform:uppercase;display:grid;gap:1vmin}
+#quickWheel span,#quickWheel small{font:700 clamp(8px,1.37vmin,14px) Consolas,monospace;color:#ffd582;letter-spacing:.1em}
+#quickWheel small{color:#e9eedf;letter-spacing:0;text-transform:none}
+#quickWheel strong{font:clamp(24px,5.2vmin,57px)/1 Barlow}
+#wheelDial{position:absolute;width:min(83vmin,720px);height:min(83vmin,720px);inset:50% auto auto 50%;translate:-50% -50%;filter:drop-shadow(0 9px 21px #0005)}
+.wheelOpen #hud[hidden]{display:block!important}
+.wheelOpen #hud>*:not(#quickWheel){visibility:hidden}
+#lastView{position:absolute;right:6vw;bottom:24%;width:32vw;max-width:520px;background:#061713e8;padding:12px;box-shadow:0 18px 66px #03160fa9;border-top:2px solid var(--gold)}
+#lastView>div:first-child{display:flex;justify-content:space-between;padding-bottom:10px;font:700 11px Consolas,monospace;letter-spacing:.09em;color:var(--gold)}
+#lastClip{display:block;position:relative;inset:auto;width:100%;height:auto}
+#lastView>div:last-child{height:3px;background:#365548}
+#lastView i{display:block;background:var(--gold);height:3px;width:var(--time)}
+.retryMenu main{max-width:54vw}
+.retryMenu #title{font-size:min(14vw,21vh)}
+.retryMenu #start{min-width:175px}
+@media(max-width:1030px),(max-height:660px){
+ #hud{--unit:min(var(--hud-scale),1.07)}
+ #hud #nav{--side:min(20vw,calc(clamp(98px,20vh,136px) * var(--mini-size)));bottom:calc(3.5vh + 143px * var(--unit))}
+ #hud #health,#hud #mag{padding:5px 9px 7px}
+ #hud #bagKey{bottom:calc(3.5vh + 102px * var(--unit))}
+ #hud #hp,#hud #ammo{font-size:31px}
+ #hud #stat,#hud #survival{font-size:10px;padding:4px 7px}
+ #hud #survival{top:calc(4vh + 38px * var(--unit))}
+ #hud #slots,#hud #fieldKeys{width:min(45vw,410px)}
+ #hud #compass{width:40vw}
+ #hud #status{bottom:calc(4vh + 120px)}
+}
+@media(max-width:740px){
+ #options .optGroups{gap:0}
+ #lastView{right:4vw;width:36vw}
+ #hud #health .rail{width:100px}
+ #hud #stat,#hud #survival{font-size:9px;min-width:87px}
+ #hud #feed{top:17vh}
+ #hud #pauseHint{font-size:8px}
+ #hud #slots,#hud #fieldKeys{width:52vw}
+}
+@media(max-width:570px){
+ #hud #health,#hud #mag{bottom:calc(3vh + 104px)}
+ #hud #slots,#hud #fieldKeys{width:83vw}
+ #hud #nav{bottom:calc(3vh + 265px)}
+ #hud #bagKey{bottom:calc(3vh + 218px)}
+ #lastView{right:5vw;bottom:63%;width:42vw}
+ .retryMenu main{max-width:88vw}
+}
+@media(prefers-reduced-motion:reduce){
+ #menu,#quickWheel,#vitalsEdge,#help,#lobby *,#inventory,dialog,#feed div{animation:none!important}
+ #hud *{transition:none!important}
+}
+#camExtra{padding:2px 13px 9px;background:#07191280;border-left:2px solid var(--gold)}
+#camExtra small{font:12px/1.45 Arial;display:block;margin-top:7px;color:#bed0c8}
+#recStamp{display:none;position:absolute;left:3vw;top:3.9vh;align-items:center;background:#07141096;color:#f9f9f1;font:700 clamp(11px,1vw,16px) Consolas,monospace;letter-spacing:.05em;padding:7px 10px;gap:1em;border:1px solid #ffffef34}
+#recStamp b{display:flex;align-items:center;gap:.48em}
+#recStamp b::before{content:"";width:.62em;aspect-ratio:1;background:var(--alarm);border-radius:50%;animation:recordPulse 1.5s ease infinite}
+@keyframes recordPulse{0%,100%{opacity:1}50%{opacity:.35}}
+body[data-camera="2"].cameraStamp #recStamp{display:flex}
+body[data-camera="2"] #hud :is(#stat,#fieldKeys,#slots,#pauseHint,#mark,#bagKey,#pack,#survival){display:none!important}
+body[data-camera="2"] #hud:not(.tracking,.navPinned) #nav{visibility:hidden}
+body[data-camera="2"]:not(.cameraNumbers) #hud #health,
+body[data-camera="2"]:not(.cameraNumbers) #hud:not(.checkingMagazine) #mag{visibility:hidden}
+body[data-camera="2"] #hud.checkingMagazine #mag{animation:uiRise .17s ease-out}
+body[data-camera="2"] #hud #vitalsEdge{mix-blend-mode:soft-light}
+@media(prefers-reduced-motion:reduce){#recStamp b::before{animation:none}}
+
+/* Hip-fire crosshair. Hidden while aiming, where the sights take over. */
+#crosshair{--gap:5px;position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#crosshair[hidden]{display:none}
+#crosshair :is(i,b){position:absolute;background:#fff;box-shadow:0 0 0 1px #000a}
+#crosshair i{width:2px;height:9px;left:-1px;top:calc(-9px - var(--gap))}
+#crosshair i:nth-child(2){top:var(--gap)}
+#crosshair i:nth-child(3){width:9px;height:2px;top:-1px;left:calc(-9px - var(--gap))}
+#crosshair i:nth-child(4){width:9px;height:2px;top:-1px;left:var(--gap)}
+#crosshair b{width:2px;height:2px;left:-1px;top:-1px}

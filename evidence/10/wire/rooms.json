@@ -1,0 +1,783 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "n": 2,
+      "launched": 2,
+      "delivered": 2,
+      "scale": 1.4,
+      "acks": [
+        1
+      ],
+      "stats": [
+        {
+          "index": -1,
+          "state": "open",
+          "sent": {
+            "lobby": 3,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              5,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              635,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 1,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 3,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              5
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              635
+            ]
+          ]
+        }
+      ],
+      "errors": [],
+      "remaining": 1
+    },
+    {
+      "n": 5,
+      "launched": 5,
+      "delivered": 8,
+      "scale": 2.4,
+      "acks": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "stats": [
+        {
+          "index": -1,
+          "state": "open",
+          "sent": {
+            "lobby": 10,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              11,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              3166,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 1,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 10,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              11
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              3166
+            ]
+          ]
+        },
+        {
+          "index": -2,
+          "state": "open",
+          "sent": {
+            "lobby": 9,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              10,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              2976,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 9,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              10
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              2976
+            ]
+          ]
+        },
+        {
+          "index": -3,
+          "state": "open",
+          "sent": {
+            "lobby": 8,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              9,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              2717,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 3,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 8,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              9
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              2717
+            ]
+          ]
+        },
+        {
+          "index": -4,
+          "state": "open",
+          "sent": {
+            "lobby": 6,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              8,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              2393,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 4,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 6,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              8
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              2393
+            ]
+          ]
+        }
+      ],
+      "errors": [],
+      "remaining": 4
+    },
+    {
+      "n": 10,
+      "launched": 10,
+      "delivered": 18,
+      "scale": 3.2,
+      "acks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stats": [
+        {
+          "index": -1,
+          "state": "open",
+          "sent": {
+            "lobby": 20,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              21,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              11305,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 1,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 20,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              21
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              11305
+            ]
+          ]
+        },
+        {
+          "index": -2,
+          "state": "open",
+          "sent": {
+            "lobby": 19,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              20,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              11115,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 19,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              20
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              11115
+            ]
+          ]
+        },
+        {
+          "index": -3,
+          "state": "open",
+          "sent": {
+            "lobby": 18,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              19,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              10856,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 3,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 18,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              19
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              10856
+            ]
+          ]
+        },
+        {
+          "index": -4,
+          "state": "open",
+          "sent": {
+            "lobby": 17,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              18,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              10532,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 4,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 17,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              18
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              10532
+            ]
+          ]
+        },
+        {
+          "index": -5,
+          "state": "open",
+          "sent": {
+            "lobby": 16,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              17,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              10142,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 5,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 16,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              17
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              10142
+            ]
+          ]
+        },
+        {
+          "index": -6,
+          "state": "open",
+          "sent": {
+            "lobby": 15,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              16,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              9687,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 6,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 15,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              16
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              9687
+            ]
+          ]
+        },
+        {
+          "index": -7,
+          "state": "open",
+          "sent": {
+            "lobby": 14,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              15,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              9164,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 7,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 14,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              15
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              9164
+            ]
+          ]
+        },
+        {
+          "index": -8,
+          "state": "open",
+          "sent": {
+            "lobby": 13,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              14,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              8576,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 8,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 13,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              14
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              8576
+            ]
+          ]
+        },
+        {
+          "index": -9,
+          "state": "open",
+          "sent": {
+            "lobby": 11,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "received": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "messages": [
+            [
+              13,
+              3
+            ]
+          ],
+          "bytes": [
+            [
+              7922,
+              121
+            ]
+          ]
+        },
+        {
+          "index": 9,
+          "state": "open",
+          "sent": {
+            "join": 1,
+            "ready": 1,
+            "synthetic-vote": 1
+          },
+          "received": {
+            "lobby": 11,
+            "start": 1,
+            "synthetic-world": 1
+          },
+          "messages": [
+            [
+              3,
+              13
+            ]
+          ],
+          "bytes": [
+            [
+              121,
+              7922
+            ]
+          ]
+        }
+      ],
+      "errors": [],
+      "remaining": 9
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+#pacificCard{position:fixed;inset:0;z-index:4;pointer-events:none;background:black;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 2px 18px #0009;line-height:1.2;font-family:Barlow,"Arial Narrow",sans-serif}
+#pacificCard strong,#pacificCard span,#pacificCard small{display:block;letter-spacing:.24em;padding-left:.24em}
+#pacificCard strong{font-weight:700;font-size:clamp(25px,4.8vw,92px)}
+#pacificCard span{font-size:clamp(13px,1.55vw,36px);margin:1.4em 0;font-weight:500}
+#pacificCard small{font:clamp(12px,1.1vw,24px) Consolas,monospace;letter-spacing:.3em}

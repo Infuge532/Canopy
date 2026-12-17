@@ -1,0 +1,110 @@
+<section id="lobby" aria-label="Canopy lobby" role="dialog" aria-modal="true" inert>
+  <div class="lb-shell">
+    <div class="lb-head">
+      <div class="lb-brand lb-label">
+        <svg viewBox="0 0 48 44" aria-hidden="true"><path fill="currentColor" d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg>
+        Canopy v__CANOPY_VERSION__
+      </div>
+      <div class="lb-updates" id="lobbyUpdates">
+        <button type="button" class="lb-sub" id="lobbySettings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg>Settings</button>
+        <button type="button" class="lb-sub" id="lobbyUpdate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+          Update
+        </button>
+        <button type="button" class="lb-sub" id="lobbySource" aria-label="Update source" title="Update source" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.5-2.1 1.2L4.9 5 2.8 8.7l1.8 1.8v3L2.8 15.3 4.9 19l2.4-.7 2.1 1.2L10 22h4l.6-2.5 2.1-1.2 2.4.7 2.1-3.7-1.8-1.8v-3l1.8-1.8L19.1 5l-2.4.7-2.1-1.2L14 2Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lb-main">
+      <div class="lb-hero">
+        <div class="lb-kicker lb-label">Survive 10 nights</div>
+        <h1>CANOPY</h1>
+        <p>Gather supplies by day. Keep the fire burning after dark. Explore alone or bring a friend.</p>
+        <div class="lb-cycle lb-label">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>10 min days</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.5A9 9 0 0 1 9.5 3.3 9 9 0 1 0 20.7 14.5Z"/></svg>5 min nights</span>
+        </div>
+      </div>
+      <div class="lb-panel">
+        <div id="lobbyAuth">
+          <div class="lb-label lb-tag">Local profile</div>
+          <h2 id="lobbyAuthTitle">Create profile</h2>
+          <p class="lb-note">Saved locally. Pick a nickname and a passphrase used only for this game.</p>
+          <form id="lobbyCredentials" novalidate>
+            <label for="lobbyNick">Nickname</label>
+            <input id="lobbyNick" type="text" placeholder="RiverFox" autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="16" required>
+            <label for="lobbyPass">Passphrase</label>
+            <div class="lb-password">
+              <input id="lobbyPass" type="password" placeholder="At least 8 characters" autocomplete="new-password" maxlength="128" required>
+              <button type="button" id="lobbyReveal" aria-label="Show passphrase" aria-pressed="false">Show</button>
+            </div>
+            <button type="submit" id="lobbyAuthSubmit" class="lb-primary">
+              <span id="lobbyAction">Create profile</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
+            </button>
+          </form>
+          <div class="lb-switch"><span id="lobbyQuestion">Already have a profile?</span>
+            <button type="button" id="lobbyAuthSwitch" class="lb-link">Sign in</button>
+          </div>
+        </div>
+        <div id="lobbyModes" hidden>
+          <div class="lb-profile">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b id="lobbyPlayer"></b></span>
+            <button id="lobbySignOut" type="button" class="lb-link">Sign out</button>
+          </div>
+          <h2>Choose a mode</h2>
+          <button type="button" id="lobbySolo" class="lb-primary">Solo survival
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
+          </button>
+          <div class="lb-duo lb-label">Two players vs AI</div>
+          <div class="lb-pair">
+            <button type="button" id="lobbyHost" class="lb-sub">Host duo</button>
+            <button type="button" id="lobbyJoin" class="lb-sub">Join duo</button>
+          </div>
+          <p class="lb-note" id="lobbyPrivacy">Duos use PeerJS signaling and a direct peer-to-peer connection. Your friend sees your nickname. Share private room codes only with trusted friends.</p>
+          <button type="button" id="lobbyClassic" class="lb-back">Free roam <small>Classic solo ↗</small></button>
+        </div>
+        <form id="lobbyJoinForm" novalidate hidden>
+          <div class="lb-label lb-tag">Two players vs AI</div>
+          <h2>Join a duo</h2>
+          <p class="lb-note">Ask your friend for the private code shown in their lobby.</p>
+          <label for="lobbyCode">Room code</label>
+          <input id="lobbyCode" type="text" placeholder="6–8 letters or digits" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16" required>
+          <button type="submit" class="lb-primary" id="lobbyConnect">Join room
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
+          </button>
+          <button type="button" class="lb-back" id="lobbyBack">Back to modes</button>
+        </form>
+        <form id="lobbySourceForm" hidden novalidate>
+          <div class="lb-label lb-tag">Desktop settings</div>
+          <h2>Update source</h2>
+          <p class="lb-note">Choose a trusted folder or enter an HTTPS update address. The game will check the new source.</p>
+          <button type="button" id="lobbyFolder" class="lb-sub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>
+            Choose folder
+          </button>
+          <label for="lobbyUrl">HTTPS update URL</label>
+          <input id="lobbyUrl" type="url" placeholder="https://" spellcheck="false" autocapitalize="none" autocomplete="off" maxlength="2048" required>
+          <button type="submit" class="lb-primary">Save and check</button>
+          <button type="button" id="lobbySourceBack" class="lb-back">Back</button>
+        </form>
+        <div id="lobbyWaiting" hidden>
+          <div class="lb-label lb-tag" id="lobbyWaitLabel">Private duo</div>
+          <h2 id="lobbyWaitTitle">Room lobby</h2>
+          <div id="lobbyInvitation" hidden>
+            <span class="lb-label">Private room code</span>
+            <div class="lb-share">
+              <strong id="lobbyRoomCode"></strong>
+              <button type="button" class="lb-link" id="lobbyCopy">Copy code</button>
+            </div>
+          </div>
+          <p class="lb-note" id="lobbyWaitNote">Share this code only with a trusted friend. Duos use PeerJS signaling to set up a direct peer-to-peer connection.</p>
+        </div>
+        <p id="lobbyNotice" role="status" aria-live="polite" aria-atomic="true"></p>
+        <button type="button" id="lobbyCancel" class="lb-sub" hidden>Cancel</button>
+      </div>
+    </div>
+    <div class="lb-tail lb-label"><span><i></i> Basin 14 &nbsp; / &nbsp; Jungle patrol</span><span>Solo &nbsp; · &nbsp; Co-op</span></div>
+  </div>
+</section>

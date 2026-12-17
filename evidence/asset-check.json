@@ -1,0 +1,119 @@
+{
+  "bear": {
+    "bytes": 5166892,
+    "actions": [
+      "Charge",
+      "Fall",
+      "FlinchL",
+      "FlinchR",
+      "Idle",
+      "Maul",
+      "Pounce",
+      "Walk"
+    ],
+    "skins": [
+      [
+        "Root",
+        "Pelvis",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Ear.L",
+        "Ear.R",
+        "Jaw",
+        "Lid.L",
+        "Lid.R",
+        "Shoulder.L",
+        "Forearm.L",
+        "FrontPaw.L",
+        "Shoulder.R",
+        "Forearm.R",
+        "FrontPaw.R",
+        "Thigh.L",
+        "Shin.L",
+        "HindPaw.L",
+        "Thigh.R",
+        "Shin.R",
+        "HindPaw.R"
+      ]
+    ],
+    "trackSamples": 16123,
+    "errors": 0,
+    "warnings": 7,
+    "codes": [
+      "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+      "NODE_SKINNED_MESH_NON_ROOT",
+      "IMAGE_NPOT_DIMENSIONS"
+    ],
+    "rehearsalBytes": 1846188
+  },
+  "villager": {
+    "bytes": 13970912,
+    "actions": [
+      "Cover",
+      "Flight",
+      "Flinch",
+      "Greet",
+      "Idle",
+      "Settle",
+      "Shelter",
+      "Startle",
+      "Visit",
+      "Walk"
+    ],
+    "skins": [
+      [
+        "Pelvis",
+        "Chest",
+        "ArmL",
+        "ElbowL",
+        "HandL",
+        "ArmR",
+        "ElbowR",
+        "HandR",
+        "Neck",
+        "Head",
+        "ThighL",
+        "ShinL",
+        "FootL",
+        "ThighR",
+        "ShinR",
+        "FootR"
+      ]
+    ],
+    "trackSamples": 63305,
+    "errors": 0,
+    "warnings": 38,
+    "codes": [
+      "UNUSED_OBJECT",
+      "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+      "NODE_SKINNED_MESH_NON_ROOT",
+      "IMAGE_NPOT_DIMENSIONS"
+    ]
+  },
+  "flightBird": {
+    "bytes": 168288,
+    "actions": [
+      "Flight"
+    ],
+    "skins": [
+      [
+        "Body",
+        "Fan",
+        "Gaze",
+        "WingL",
+        "TipL",
+        "WingR",
+        "TipR"
+      ]
+    ],
+    "trackSamples": 371,
+    "errors": 0,
+    "warnings": 1,
+    "codes": [
+      "UNUSED_OBJECT",
+      "NODE_SKINNED_MESH_NON_ROOT"
+    ]
+  }
+}

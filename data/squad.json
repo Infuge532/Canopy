@@ -1,0 +1,64 @@
+{
+  "callsigns": [
+    "Able",
+    "Baker",
+    "Charlie",
+    "Dog",
+    "Easy",
+    "Fox",
+    "George",
+    "How",
+    "Item",
+    "Jig"
+  ],
+  "voices": [
+    "Composed",
+    "Wry",
+    "Clear",
+    "Measured",
+    "Low",
+    "Steady",
+    "Gravel",
+    "Soft",
+    "Brisk",
+    "Warm"
+  ],
+  "tiers": [
+    {
+      "max": 1,
+      "count": 1,
+      "health": 0,
+      "accuracy": 0
+    },
+    {
+      "max": 2,
+      "count": 1.4,
+      "health": 0.1,
+      "accuracy": 0.05
+    },
+    {
+      "max": 4,
+      "count": 1.9,
+      "health": 0.2,
+      "accuracy": 0.1
+    },
+    {
+      "max": 6,
+      "count": 2.4,
+      "health": 0.3,
+      "accuracy": 0.15
+    },
+    {
+      "max": 8,
+      "count": 2.8,
+      "health": 0.4,
+      "accuracy": 0.2
+    },
+    {
+      "max": 10,
+      "count": 3.2,
+      "health": 0.5,
+      "accuracy": 0.25
+    }
+  ]
+}

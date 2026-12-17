@@ -1,0 +1,174 @@
+{
+  "crouch_idle/mixamorigSpine": [
+    35.723,
+    0.056
+  ],
+  "crouch_idle/mixamorigSpine1": [
+    64.432,
+    0.432
+  ],
+  "crouch_idle/mixamorigSpine2": [
+    107.641,
+    0.409
+  ],
+  "crouch_idle/mixamorigNeck": [
+    175.438,
+    0.291
+  ],
+  "crouch_idle/mixamorigHead": [
+    171.76,
+    0.449
+  ],
+  "crouch_idle/mixamorigLeftShoulder": [
+    175.434,
+    0.451
+  ],
+  "crouch_idle/mixamorigLeftArm": [
+    176.174,
+    0.663
+  ],
+  "crouch_idle/mixamorigLeftForeArm": [
+    157.998,
+    0.502
+  ],
+  "crouch_idle/mixamorigLeftHand": [
+    171.232,
+    0.369
+  ],
+  "crouch_idle/mixamorigRightShoulder": [
+    175.434,
+    0.455
+  ],
+  "crouch_idle/mixamorigRightArm": [
+    172.305,
+    0.365
+  ],
+  "crouch_idle/mixamorigRightForeArm": [
+    154.116,
+    0.365
+  ],
+  "crouch_idle/mixamorigRightHand": [
+    171.379,
+    0.583
+  ],
+  "crouch_idle/mixamorigLeftUpLeg": [
+    35.716,
+    0.259
+  ],
+  "crouch_idle/mixamorigLeftLeg": [
+    63.002,
+    0.148
+  ],
+  "crouch_idle/mixamorigLeftFoot": [
+    76.107,
+    0.125
+  ],
+  "crouch_idle/mixamorigLeftToeBase": [
+    103.835,
+    0.056
+  ],
+  "crouch_idle/mixamorigRightUpLeg": [
+    35.687,
+    0.285
+  ],
+  "crouch_idle/mixamorigRightLeg": [
+    35.693,
+    0.25
+  ],
+  "crouch_idle/mixamorigRightFoot": [
+    59.77,
+    0.347
+  ],
+  "crouch_idle/mixamorigRightToeBase": [
+    109.089,
+    0.198
+  ],
+  "jump_loop/mixamorigSpine1": [
+    12.649,
+    0.301
+  ],
+  "jump_loop/mixamorigSpine2": [
+    16.617,
+    1.053
+  ],
+  "jump_loop/mixamorigNeck": [
+    25.46,
+    0.224
+  ],
+  "jump_loop/mixamorigHead": [
+    53.495,
+    0.966
+  ],
+  "jump_loop/mixamorigLeftShoulder": [
+    25.487,
+    0.916
+  ],
+  "jump_loop/mixamorigLeftArm": [
+    46.473,
+    0.869
+  ],
+  "jump_loop/mixamorigLeftForeArm": [
+    73.264,
+    0.676
+  ],
+  "jump_loop/mixamorigLeftHand": [
+    140.021,
+    0.256
+  ],
+  "jump_loop/mixamorigRightShoulder": [
+    25.541,
+    0.957
+  ],
+  "jump_loop/mixamorigRightArm": [
+    67.562,
+    0.757
+  ],
+  "jump_loop/mixamorigRightForeArm": [
+    123.701,
+    0.999
+  ],
+  "jump_loop/mixamorigRightHand": [
+    161.571,
+    0.309
+  ],
+  "jump_loop/mixamorigLeftLeg": [
+    50.101,
+    0.764
+  ],
+  "jump_loop/mixamorigLeftFoot": [
+    47.313,
+    0.631
+  ],
+  "jump_loop/mixamorigLeftToeBase": [
+    50.767,
+    0.097
+  ],
+  "jump_loop/mixamorigRightLeg": [
+    15.415,
+    1.075
+  ],
+  "jump_loop/mixamorigRightFoot": [
+    20.144,
+    0.481
+  ],
+  "jump_loop/mixamorigRightToeBase": [
+    40.202,
+    0.206
+  ],
+  "mocap_walk_F/mixamorigLeftFoot": [
+    145.083,
+    10.926
+  ],
+  "mocap_walk_F/mixamorigRightFoot": [
+    41.123,
+    10.67
+  ],
+  "mocap_run_F/mixamorigLeftFoot": [
+    43.128,
+    10.714
+  ],
+  "mocap_run_F/mixamorigRightFoot": [
+    152.657,
+    12.554
+  ]
+}

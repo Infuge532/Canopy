@@ -1,0 +1,666 @@
+{
+  "maps": {
+    "02_01": {
+      "Hips": [
+        "mixamorig:Hips",
+        "hip"
+      ],
+      "Spine": [
+        "mixamorig:Spine",
+        "spine"
+      ],
+      "Spine1": [
+        "mixamorig:Spine1",
+        "spine"
+      ],
+      "Spine2": [
+        "mixamorig:Spine2",
+        "spine"
+      ],
+      "Neck": [
+        "mixamorig:Neck",
+        "neck"
+      ],
+      "Head": [
+        "mixamorig:Head",
+        "head"
+      ],
+      "LeftShoulder": [
+        "mixamorig:LeftShoulder",
+        "leftShoulder"
+      ],
+      "LeftArm": [
+        "mixamorig:LeftArm",
+        "leftUpperArm"
+      ],
+      "LeftForeArm": [
+        "mixamorig:LeftForeArm",
+        "leftLowerArm"
+      ],
+      "LeftHand": [
+        "mixamorig:LeftHand",
+        "leftHand"
+      ],
+      "LeftUpLeg": [
+        "mixamorig:LeftUpLeg",
+        "leftUpLeg"
+      ],
+      "LeftLeg": [
+        "mixamorig:LeftLeg",
+        "leftLeg"
+      ],
+      "LeftFoot": [
+        "mixamorig:LeftFoot",
+        "leftFoot"
+      ],
+      "LeftToeBase": [
+        "mixamorig:LeftToeBase",
+        "leftToe"
+      ],
+      "RightShoulder": [
+        "mixamorig:RightShoulder",
+        "rightShoulder"
+      ],
+      "RightArm": [
+        "mixamorig:RightArm",
+        "rightUpperArm"
+      ],
+      "RightForeArm": [
+        "mixamorig:RightForeArm",
+        "rightLowerArm"
+      ],
+      "RightHand": [
+        "mixamorig:RightHand",
+        "rightHand"
+      ],
+      "RightUpLeg": [
+        "mixamorig:RightUpLeg",
+        "rightUpLeg"
+      ],
+      "RightLeg": [
+        "mixamorig:RightLeg",
+        "rightLeg"
+      ],
+      "RightFoot": [
+        "mixamorig:RightFoot",
+        "rightFoot"
+      ],
+      "RightToeBase": [
+        "mixamorig:RightToeBase",
+        "rightToe"
+      ]
+    },
+    "02_03": {
+      "Hips": [
+        "mixamorig:Hips",
+        "hip"
+      ],
+      "Spine": [
+        "mixamorig:Spine",
+        "spine"
+      ],
+      "Spine1": [
+        "mixamorig:Spine1",
+        "spine"
+      ],
+      "Spine2": [
+        "mixamorig:Spine2",
+        "spine"
+      ],
+      "Neck": [
+        "mixamorig:Neck",
+        "neck"
+      ],
+      "Head": [
+        "mixamorig:Head",
+        "head"
+      ],
+      "LeftShoulder": [
+        "mixamorig:LeftShoulder",
+        "leftShoulder"
+      ],
+      "LeftArm": [
+        "mixamorig:LeftArm",
+        "leftUpperArm"
+      ],
+      "LeftForeArm": [
+        "mixamorig:LeftForeArm",
+        "leftLowerArm"
+      ],
+      "LeftHand": [
+        "mixamorig:LeftHand",
+        "leftHand"
+      ],
+      "LeftUpLeg": [
+        "mixamorig:LeftUpLeg",
+        "leftUpLeg"
+      ],
+      "LeftLeg": [
+        "mixamorig:LeftLeg",
+        "leftLeg"
+      ],
+      "LeftFoot": [
+        "mixamorig:LeftFoot",
+        "leftFoot"
+      ],
+      "LeftToeBase": [
+        "mixamorig:LeftToeBase",
+        "leftToe"
+      ],
+      "RightShoulder": [
+        "mixamorig:RightShoulder",
+        "rightShoulder"
+      ],
+      "RightArm": [
+        "mixamorig:RightArm",
+        "rightUpperArm"
+      ],
+      "RightForeArm": [
+        "mixamorig:RightForeArm",
+        "rightLowerArm"
+      ],
+      "RightHand": [
+        "mixamorig:RightHand",
+        "rightHand"
+      ],
+      "RightUpLeg": [
+        "mixamorig:RightUpLeg",
+        "rightUpLeg"
+      ],
+      "RightLeg": [
+        "mixamorig:RightLeg",
+        "rightLeg"
+      ],
+      "RightFoot": [
+        "mixamorig:RightFoot",
+        "rightFoot"
+      ],
+      "RightToeBase": [
+        "mixamorig:RightToeBase",
+        "rightToe"
+      ]
+    },
+    "02_05": {
+      "Hips": [
+        "mixamorig:Hips",
+        "hip"
+      ],
+      "Spine": [
+        "mixamorig:Spine",
+        "spine"
+      ],
+      "Spine1": [
+        "mixamorig:Spine1",
+        "spine"
+      ],
+      "Spine2": [
+        "mixamorig:Spine2",
+        "spine"
+      ],
+      "Neck": [
+        "mixamorig:Neck",
+        "neck"
+      ],
+      "Head": [
+        "mixamorig:Head",
+        "head"
+      ],
+      "LeftShoulder": [
+        "mixamorig:LeftShoulder",
+        "leftShoulder"
+      ],
+      "LeftArm": [
+        "mixamorig:LeftArm",
+        "leftUpperArm"
+      ],
+      "LeftForeArm": [
+        "mixamorig:LeftForeArm",
+        "leftLowerArm"
+      ],
+      "LeftHand": [
+        "mixamorig:LeftHand",
+        "leftHand"
+      ],
+      "LeftUpLeg": [
+        "mixamorig:LeftUpLeg",
+        "leftUpLeg"
+      ],
+      "LeftLeg": [
+        "mixamorig:LeftLeg",
+        "leftLeg"
+      ],
+      "LeftFoot": [
+        "mixamorig:LeftFoot",
+        "leftFoot"
+      ],
+      "LeftToeBase": [
+        "mixamorig:LeftToeBase",
+        "leftToe"
+      ],
+      "RightShoulder": [
+        "mixamorig:RightShoulder",
+        "rightShoulder"
+      ],
+      "RightArm": [
+        "mixamorig:RightArm",
+        "rightUpperArm"
+      ],
+      "RightForeArm": [
+        "mixamorig:RightForeArm",
+        "rightLowerArm"
+      ],
+      "RightHand": [
+        "mixamorig:RightHand",
+        "rightHand"
+      ],
+      "RightUpLeg": [
+        "mixamorig:RightUpLeg",
+        "rightUpLeg"
+      ],
+      "RightLeg": [
+        "mixamorig:RightLeg",
+        "rightLeg"
+      ],
+      "RightFoot": [
+        "mixamorig:RightFoot",
+        "rightFoot"
+      ],
+      "RightToeBase": [
+        "mixamorig:RightToeBase",
+        "rightToe"
+      ]
+    },
+    "14_01": {
+      "Hips": [
+        "mixamorig:Hips",
+        "hip"
+      ],
+      "Spine": [
+        "mixamorig:Spine",
+        "spine"
+      ],
+      "Spine1": [
+        "mixamorig:Spine1",
+        "spine"
+      ],
+      "Spine2": [
+        "mixamorig:Spine2",
+        "spine"
+      ],
+      "Neck": [
+        "mixamorig:Neck",
+        "neck"
+      ],
+      "Head": [
+        "mixamorig:Head",
+        "head"
+      ],
+      "LeftShoulder": [
+        "mixamorig:LeftShoulder",
+        "leftShoulder"
+      ],
+      "LeftArm": [
+        "mixamorig:LeftArm",
+        "leftUpperArm"
+      ],
+      "LeftForeArm": [
+        "mixamorig:LeftForeArm",
+        "leftLowerArm"
+      ],
+      "LeftHand": [
+        "mixamorig:LeftHand",
+        "leftHand"
+      ],
+      "LeftUpLeg": [
+        "mixamorig:LeftUpLeg",
+        "leftUpLeg"
+      ],
+      "LeftLeg": [
+        "mixamorig:LeftLeg",
+        "leftLeg"
+      ],
+      "LeftFoot": [
+        "mixamorig:LeftFoot",
+        "leftFoot"
+      ],
+      "LeftToeBase": [
+        "mixamorig:LeftToeBase",
+        "leftToe"
+      ],
+      "RightShoulder": [
+        "mixamorig:RightShoulder",
+        "rightShoulder"
+      ],
+      "RightArm": [
+        "mixamorig:RightArm",
+        "rightUpperArm"
+      ],
+      "RightForeArm": [
+        "mixamorig:RightForeArm",
+        "rightLowerArm"
+      ],
+      "RightHand": [
+        "mixamorig:RightHand",
+        "rightHand"
+      ],
+      "RightUpLeg": [
+        "mixamorig:RightUpLeg",
+        "rightUpLeg"
+      ],
+      "RightLeg": [
+        "mixamorig:RightLeg",
+        "rightLeg"
+      ],
+      "RightFoot": [
+        "mixamorig:RightFoot",
+        "rightFoot"
+      ],
+      "RightToeBase": [
+        "mixamorig:RightToeBase",
+        "rightToe"
+      ]
+    },
+    "14_21": {
+      "Hips": [
+        "mixamorig:Hips",
+        "hip"
+      ],
+      "Spine": [
+        "mixamorig:Spine",
+        "spine"
+      ],
+      "Spine1": [
+        "mixamorig:Spine1",
+        "spine"
+      ],
+      "Spine2": [
+        "mixamorig:Spine2",
+        "spine"
+      ],
+      "Neck": [
+        "mixamorig:Neck",
+        "neck"
+      ],
+      "Head": [
+        "mixamorig:Head",
+        "head"
+      ],
+      "LeftShoulder": [
+        "mixamorig:LeftShoulder",
+        "leftShoulder"
+      ],
+      "LeftArm": [
+        "mixamorig:LeftArm",
+        "leftUpperArm"
+      ],
+      "LeftForeArm": [
+        "mixamorig:LeftForeArm",
+        "leftLowerArm"
+      ],
+      "LeftHand": [
+        "mixamorig:LeftHand",
+        "leftHand"
+      ],
+      "LeftUpLeg": [
+        "mixamorig:LeftUpLeg",
+        "leftUpLeg"
+      ],
+      "LeftLeg": [
+        "mixamorig:LeftLeg",
+        "leftLeg"
+      ],
+      "LeftFoot": [
+        "mixamorig:LeftFoot",
+        "leftFoot"
+      ],
+      "LeftToeBase": [
+        "mixamorig:LeftToeBase",
+        "leftToe"
+      ],
+      "RightShoulder": [
+        "mixamorig:RightShoulder",
+        "rightShoulder"
+      ],
+      "RightArm": [
+        "mixamorig:RightArm",
+        "rightUpperArm"
+      ],
+      "RightForeArm": [
+        "mixamorig:RightForeArm",
+        "rightLowerArm"
+      ],
+      "RightHand": [
+        "mixamorig:RightHand",
+        "rightHand"
+      ],
+      "RightUpLeg": [
+        "mixamorig:RightUpLeg",
+        "rightUpLeg"
+      ],
+      "RightLeg": [
+        "mixamorig:RightLeg",
+        "rightLeg"
+      ],
+      "RightFoot": [
+        "mixamorig:RightFoot",
+        "rightFoot"
+      ],
+      "RightToeBase": [
+        "mixamorig:RightToeBase",
+        "rightToe"
+      ]
+    }
+  },
+  "maxTransferErrorMeaning": "Max root distance (metres) or absolute rotation element delta, sampled every 20 frames on pelvis, wrists and ankles.",
+  "clips": {
+    "02_01": {
+      "samples": 172,
+      "time": 2.85,
+      "maxTransferError": 6.556510925292969e-06,
+      "peakHandReach": [
+        0.1258760243654251,
+        0.2274860292673111
+      ],
+      "swingFrames": [
+        16,
+        49,
+        83,
+        115,
+        149
+      ],
+      "strikes": 0,
+      "footY": [
+        0.07121550291776657,
+        0.32121607661247253
+      ]
+    },
+    "02_03": {
+      "samples": 87,
+      "time": 1.4333,
+      "maxTransferError": 7.68899917602539e-06,
+      "peakHandReach": [
+        0.15808357298374176,
+        0.13456770777702332
+      ],
+      "swingFrames": [
+        10,
+        33,
+        55,
+        76
+      ],
+      "strikes": 0,
+      "footY": [
+        0.09349184483289719,
+        0.44887277483940125
+      ]
+    },
+    "02_05": {
+      "samples": 927,
+      "time": 15.4333,
+      "maxTransferError": 7.897615432739258e-06,
+      "peakHandReach": [
+        0.20791923999786377,
+        0.4669053852558136
+      ],
+      "swingFrames": [
+        89,
+        165,
+        354,
+        436,
+        526,
+        607,
+        697,
+        790
+      ],
+      "strikes": 8,
+      "footY": [
+        0.09634889662265778,
+        0.1955423206090927
+      ]
+    },
+    "14_01": {
+      "samples": 2797,
+      "time": 46.6,
+      "maxTransferError": 1.7583370208740234e-05,
+      "peakHandReach": [
+        0.5621343851089478,
+        0.5389454960823059
+      ],
+      "swingFrames": [
+        8,
+        48,
+        53,
+        90,
+        111,
+        157,
+        163,
+        203,
+        204,
+        269,
+        270,
+        318,
+        321,
+        355,
+        367,
+        429,
+        458,
+        503,
+        509,
+        559,
+        569,
+        607,
+        620,
+        649,
+        659,
+        708,
+        710,
+        743,
+        758,
+        803,
+        870,
+        884,
+        927,
+        988,
+        988,
+        1032,
+        1051,
+        1089,
+        1126,
+        1171,
+        1228,
+        1237,
+        1271,
+        1319,
+        1353,
+        1369,
+        1409,
+        1423,
+        1485,
+        1503,
+        1554,
+        1585,
+        1587,
+        1622,
+        1657,
+        1715,
+        1731,
+        1765,
+        1808,
+        1830,
+        1855,
+        1863,
+        1904,
+        1938,
+        1987,
+        1993,
+        2030,
+        2039,
+        2073,
+        2094,
+        2119,
+        2158,
+        2162,
+        2200,
+        2219,
+        2237,
+        2288,
+        2305,
+        2346,
+        2374,
+        2389,
+        2417,
+        2451,
+        2511,
+        2520,
+        2559,
+        2560,
+        2600,
+        2612,
+        2648,
+        2650,
+        2703,
+        2705,
+        2744,
+        2764,
+        2784
+      ],
+      "strikes": 44,
+      "footY": [
+        0.07218826562166214,
+        0.3022616505622864
+      ]
+    },
+    "14_21": {
+      "samples": 609,
+      "time": 10.1333,
+      "maxTransferError": 1.1146068572998047e-05,
+      "peakHandReach": [
+        0.014853931963443756,
+        0.032722339034080505
+      ],
+      "swingFrames": [
+        20,
+        69,
+        114,
+        127,
+        175,
+        229,
+        263,
+        277,
+        305,
+        339,
+        369,
+        410,
+        474,
+        511,
+        557,
+        595
+      ],
+      "strikes": 0,
+      "footY": [
+        0.11865919828414917,
+        0.9049864411354065
+      ]
+    }
+  }
+}

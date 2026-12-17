@@ -1,0 +1,104 @@
+/* Keep the lower corners clear of the six quick slots. */
+#bagKey{position:absolute;bottom:calc(4vh + 102px);left:3vw;font:700 11px Consolas,monospace;letter-spacing:.08em;background:#091714dc;color:#ffe3ac;border:1px solid #eedca659;padding:7px 11px;pointer-events:auto}
+#bagKey:hover,#bagKey.lit{background:#664c28}
+#nav{bottom:calc(4vh + 138px)}
+#pack{max-width:23vw}
+#pick{width:max-content;max-width:86vw;letter-spacing:.065em}
+#slots .slot{width:clamp(48px,7.3vw,92px);height:clamp(46px,7.6vh,62px);background:linear-gradient(#12221ac2,#08130fef);border:1px solid #f2edce38;box-shadow:0 2px 8px #0003}
+#slots .slot.active{border-color:#ffc277bf;box-shadow:inset 0 -3px var(--hot),0 2px 9px #0004;background:linear-gradient(#624329d9,#26170ff5)}
+#slots .slot span,#slots small{font:700 12px Consolas,monospace}
+#slots .slot span{left:5px;color:#fff7d8;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#slots .slot.active span{color:#ffbc76}
+#slots small{position:absolute;right:5px;bottom:3px}
+#slots svg{filter:drop-shadow(0 2px 2px #0007)}
+#slots .depleted svg{opacity:.33;filter:grayscale(1)}
+#appetite{font:14px Barlow;letter-spacing:.14em;margin-top:7px;color:#ffda98;display:flex;justify-content:space-between}
+#health{filter:drop-shadow(0 2px 4px #0009)}
+#health .rail{margin-top:4px;width:clamp(105px,14vw,182px);height:6px;background:#08140dd6}
+#health #foodRail{background:#e8ae52}
+
+/* Pack header, quick slots and actions stay in place as the list scrolls. */
+#inventory{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end;background:linear-gradient(90deg,#07181131,#0714118d);backdrop-filter:blur(4px)}
+.locker{display:flex;flex-direction:column;width:min(100%,632px);padding:clamp(10px,2.6vh,30px) clamp(14px,3vw,36px);background:linear-gradient(140deg,#21322afa,#0a1513fc 70%);border-left:1px solid #90a19466;box-shadow:-12px 0 60px #0005;animation:fadeInRight .24s cubic-bezier(.15,.8,.28,1);overflow:auto}
+.lockerTop,.packActions,#kitStats,.kitHeading,.kitRow aside{display:flex;justify-content:space-between;align-items:center}
+.lockerTop,#kitStats,.locator,.kitTag,#beltEditor div{font:600 11px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#f1c082}
+#bagBack{font:inherit;color:#e4e7db;padding:6px 0 6px 14px}
+.kitHeading{padding:3px 0 12px;border-bottom:1px solid #d2d9ca40;gap:14px}
+#packTitle{font:clamp(28px,5.6vh,46px)/1 Barlow;text-transform:uppercase;margin:0}
+#kitStats{flex:1;max-width:282px;gap:14px;color:#eff1e7;letter-spacing:.015em}
+#kitStats span{flex:1;--color:#dcebd1;background:linear-gradient(to right,var(--color) var(--fill),#ffffff24 var(--fill)) left bottom/100% 4px no-repeat;padding-bottom:8px;white-space:nowrap}
+#kitStats span+span{--color:#e9b764}
+#kitStats span.low{--color:#ff7549}
+#kitStats b{float:right;color:var(--color)}
+#beltEditor{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr));padding:11px 0 12px;border-bottom:1px solid #d2d9ca40}
+#beltEditor div{grid-column:1/-1;margin-bottom:2px;color:#d4daca}
+#beltEditor button{display:grid;position:relative;justify-items:center;gap:3px;min-width:0;font-size:14px;border:1px solid #ffffff35;background:#0714107d;padding:7px 2px}
+#beltEditor button.selected{color:#ffdcaf;background:#fc86211c;border-color:#ffc078;box-shadow:inset 0 -2px #ff8a43}
+#beltEditor kbd,#beltEditor small{position:absolute;top:5px;font:700 11px Consolas,monospace}
+#beltEditor kbd{left:6px;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#beltEditor small{right:6px;color:#ebefdf}
+#beltEditor svg{width:30px;height:30px}
+#supplyGrid{overflow:auto;min-height:94px;scrollbar-color:#ac8652 #102019;scrollbar-width:thin;padding-right:7px;flex:1;outline-offset:-2px}
+.kitRow{display:grid;align-items:center;grid-template-columns:48px 1fr auto;gap:12px;padding:10px 5px;border-bottom:1px solid #d2d9ca27}
+.kitRow.current{background:linear-gradient(90deg,#dea45a19,transparent);box-shadow:inset 2px 0 #fcc686}
+.kitRow svg{width:46px;height:46px;filter:drop-shadow(0 4px 4px #0006)}
+.kitRow h3{font:20px/1 Barlow;letter-spacing:.035em;text-transform:uppercase;margin:0}
+.kitRow p{font:13px/1.3 Arial;color:#c4cbbf;margin:3px 0}
+.kitTag{font-size:10px}
+.kitRow.empty .kitTag{color:#a2ad9f}
+#inventory .empty svg{opacity:.5}
+.kitRow aside{gap:5px}
+.kitRow button{padding:9px 6px;min-width:60px;font-size:14px;color:#f6c78c;border:1px solid #eca94a9c}
+.kitRow button:disabled{color:#97a397;border-color:#adb7a125;cursor:default}
+.kitRow button:enabled:hover,#beltEditor button:enabled:hover{background:#fed99918;border-color:#f8c078;color:#fff}
+#bagBack:hover{color:#fff}
+.locator{padding:11px 0;margin:0;color:#e4dcc4;border-top:1px solid #d2d9ca38;letter-spacing:.035em}
+.packActions{gap:10px;justify-content:end}
+.packActions button{height:42px;font-size:17px}
+@media(max-height:620px){
+ #nav{--side:86px}#bagKey{bottom:calc(4vh + 94px)}
+ .locker{padding-block:8px}.kitHeading{padding-bottom:7px}
+ #beltEditor{padding:6px 0;gap:4px}#beltEditor button{padding:5px 2px}#beltEditor svg{width:23px;height:23px}
+ .kitRow{padding-block:6px}.kitRow p{margin:2px 0}.kitRow h3{font-size:18px}
+ .locator{padding:7px 0}.packActions button{height:34px}
+}
+@media(max-width:870px){
+ #slots{gap:3px}#slots .slot{width:6.9vw}#slots .slot span{left:2px;font-size:10px}#slots small{right:2px;font-size:11px}#mag{max-width:22vw}
+ #pick{font-size:11px}
+}
+@media(max-width:570px){
+ #nav{bottom:calc(3vh + 174px)}#slots{bottom:3vh}#slots .slot{height:36px;width:12vw}#health,#mag{bottom:calc(3vh + 51px)}#bagKey{bottom:calc(3vh + 136px)}#pack{bottom:calc(3vh + 120px);max-width:42vw}#status{bottom:25vh}
+ .kitRow aside{flex-direction:column}.kitRow{gap:7px;grid-template-columns:42px 1fr auto}.kitRow button{padding:5px}
+ .kitHeading{flex-wrap:wrap;gap:6px}#kitStats{flex-basis:242px}#beltEditor button{font-size:12px}
+ #beltEditor svg{margin-top:7px}
+}
+@media(prefers-reduced-motion:reduce){.locker{animation:none}}
+.kitPhoto{display:block;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px #0009);user-select:none}
+#slots .kitPhoto{width:76%;height:84%}
+#slots .depleted .kitPhoto,#inventory .empty .kitPhoto{opacity:.46;filter:grayscale(.65)}
+#slots span,#slots small,#beltEditor kbd,#beltEditor small{z-index:1;text-shadow:0 1px 3px #000,0 0 3px #000}
+#beltEditor .kitPhoto{height:36px;width:66%}
+.kitRow .kitPhoto{height:48px;width:48px}
+.kitRow{scroll-margin:4px}
+@media(max-height:620px){#beltEditor .kitPhoto{height:27px}}
+@media(max-width:570px){#beltEditor .kitPhoto{margin-top:7px}.kitRow .kitPhoto{width:42px}}
+
+#itemInspect{width:min(94vw,526px);max-height:94vh;margin:auto;padding:16px 25px;color:#fcfbef;background:linear-gradient(135deg,#1f3329,#0b1915);border:1px solid #f0e3bb4f;border-top:3px solid var(--hot);box-shadow:0 12px 90px #0009;overflow:auto}
+#itemInspect[open]{animation:fieldReveal .18s ease-out}
+#itemInspect::backdrop{background:#071411cc}
+#itemTitle{margin:0;font:clamp(26px,5.1vh,39px)/1 Barlow;text-transform:uppercase}
+#itemDone{padding:8px 0 8px 18px;font:inherit}
+#itemMat{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 80%,#c7e1b814,transparent 68%),repeating-linear-gradient(#daeaae08 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#daeaae08 0 1px,transparent 1px 32px)}
+#itemCanvas,#itemFallback{width:min(100%,51vh,400px);aspect-ratio:1;height:auto;filter:drop-shadow(0 16px 12px #0007)}
+#itemCanvas{position:static;touch-action:none;cursor:grab}
+#itemCanvas:active{cursor:grabbing}
+#itemFallback>*{width:70%;height:70%;margin:15%}
+#itemTools{display:flex;gap:8px;justify-content:center;margin-top:4px}
+#itemTools button{height:36px;min-width:44px;padding-inline:13px;border:1px solid #e7c58471;font-size:18px}
+#itemTools #itemCenter{font-size:14px}
+#itemTools button:hover,#itemDone:hover{color:var(--hot)}
+#itemHint{text-align:center;margin:12px 0}
+#itemInfo{font:15px/1.4 Arial;margin:6px 0;padding-top:10px;border-top:1px solid #eaf5d129;text-align:center}
+@media(max-height:650px){#itemCanvas,#itemFallback{width:min(100%,43vh)}#itemInspect{padding:8px 20px}#itemHint{margin-block:6px}}
+@media(max-width:570px){.kitRow aside{display:grid;grid-template-columns:1fr;gap:4px}.kitRow button{font-size:13px}}
+

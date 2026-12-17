@@ -1,0 +1,34 @@
+<section id="briefField" aria-label="Mission" hidden>
+ <div id="briefTask">
+  <div class="bf-code"><span id="bfChapter"></span><span id="bfCall"></span></div>
+  <strong id="bfTitle"></strong>
+  <div class="bf-target"><span id="bfGoal"></span><span id="bfRange"></span></div>
+  <div class="bf-track"><i></i></div>
+  <div id="bfSaved" hidden role="status">✓ &nbsp; Checkpoint saved</div>
+ </div>
+ <div id="bfAllies" hidden></div>
+ <div id="bfHint" hidden></div>
+ <div id="bfDialogue" role="status" aria-live="polite" hidden><b id="bfSpeaker"></b><span id="bfLine"></span></div>
+ <div id="bfSkip" hidden></div>
+</section>
+<section id="briefMenu" role="dialog" aria-modal="true" aria-labelledby="bfHeading" hidden>
+ <div class="bf-menuShell">
+  <div class="bf-header"><span><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="currentColor" d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg>Canopy &nbsp; / &nbsp; Japan</span><span id="bfParty"></span></div>
+  <div class="bf-layout">
+   <div class="bf-summary">
+    <div id="bfResult"></div>
+    <h1 id="bfHeading"></h1>
+    <div id="bfDetail"></div>
+    <div id="bfActions">
+     <button data-story="resume">Resume <span>→</span></button>
+     <button data-story="checkpoint">Last checkpoint <span>↺</span></button>
+     <button data-story="continue">Continue campaign <span>→</span></button>
+     <button data-story="settings">Settings</button>
+     <button data-story="restart">Restart mission</button>
+     <button data-story="exit">Return to campaign</button>
+    </div>
+   </div>
+   <div id="bfReport"><div id="bfReportTitle"></div><dl id="bfMetrics"></dl><div id="bfMultiplier"></div></div>
+  </div>
+ </div>
+</section>

@@ -1,0 +1,16 @@
+{
+  "fixture": true,
+  "subtitles": true,
+  "finish": [
+    "Continue campaign →",
+    "Replay mission",
+    "Return to main menu"
+  ],
+  "guest": [
+    "Settings",
+    "Return to campaign"
+  ],
+  "fit": true,
+  "pause": true,
+  "passed": true
+}

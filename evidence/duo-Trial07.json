@@ -1,0 +1,48 @@
+{
+  "rows": [
+    [
+      78.01154663804247,
+      76.75209285090003
+    ],
+    [
+      72.05343620483367,
+      71.76387174485527
+    ],
+    [
+      67.18662108648736,
+      66.19346109245944
+    ],
+    [
+      81.00186084820827,
+      79.64561482285195
+    ],
+    [
+      78.71118566681743,
+      79.25398567284596
+    ]
+  ],
+  "hp": 74,
+  "log": [
+    "basin?.ready",
+    "basin?.ready",
+    "state==='play'&&!basin.paused&&basin.clock>.1",
+    "state==='play'&&!basin.paused&&basin.clock>.1",
+    "actors.slice(1).filter(a=>a.hp>0).length>=3",
+    "player.hp===100&&!!prefs.immortal",
+    "player.hp<100",
+    "basinPeer.hp<100",
+    "basinPeer.hp===100",
+    "basin.paused",
+    "!basin.paused&&basin.clock>7.344099999999998",
+    "basin===null"
+  ],
+  "stats": [
+    [
+      63,
+      11,
+      90920,
+      1451
+    ]
+  ],
+  "errors": []
+}

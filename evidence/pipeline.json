@@ -1,0 +1,23 @@
+{
+  "three": "170",
+  "settledY": 0.4999300539493561,
+  "bvhDistance": 2,
+  "navmeshPath": [
+    {
+      "x": -2,
+      "y": 0.20000000298023224,
+      "z": -2
+    },
+    {
+      "x": 2,
+      "y": 0.20000000298023224,
+      "z": 2
+    }
+  ],
+  "mixer": true,
+  "meshopt": true,
+  "postprocessing": "Bloom constructed",
+  "quarks": "Batch constructed",
+  "lilGUI": "import only",
+  "webGPU": "No renderer switch in Phase 0"
+}

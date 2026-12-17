@@ -1,0 +1,21 @@
+const inspect=fn=>p.evaluate(s=>window.inspectWorld(s),fn)
+const assert=require('node:assert/strict')
+await p.locator('#mode').click();await p.locator('#start').click()
+await p.keyboard.press('1');await p.waitForFunction(()=>window.inspectWorld('swap===0&&weapon===1'))
+await p.keyboard.press('v');assert.equal(await p.locator('#nav').isVisible(),false)
+await p.keyboard.press('v');assert.equal(await p.locator('#nav').isVisible(),true)
+console.log('swing',await inspect(`(()=>{
+let a=actors[1];yaw=0;pitch=-.26;place(player,-8.6,15.2);place(a,-8.6,13.99);a.root.rotation.y=PI;updatePlayer(.01);a.cool=99;attack()
+let vals=[weapon,a.hp];for(let t=0;t<70;t++){
+tick(.01);hands(.01)
+if([10,23,38,44,69].includes(t))vals.push([t,!!meleeFX?.held,!!a.fall,a.hp,blood.length,bladeFilm.value,blade.position.z])}
+return vals})()`))
+assert.equal(await inspect('actors[1].hp'),0)
+console.log('miss',await inspect('attack();for(let i=0;i<26;i++)tick(.02);[kills,meleeFX,fireWait]'))
+assert.equal(await inspect('kills'),1)
+console.log('clear',await inspect('resetRound();[meleeFX,bladeFilm.value,actors[1].fall,blood.length,kills]'))
+await inspect('place(player,4.4,-8.65);pitch=.073;yaw=.63;updatePlayer(.02)')
+await p.waitForTimeout(290);await snap('falls')
+console.log('nav',await p.locator('#area').textContent())
+await inspect('place(player,templeX,15.8);place(actors[1],templeX+.54,12.65);place(actors[2],templeX-.76,13.16);actors[1].root.rotation.y=PI+.9;actors[2].root.rotation.y=PI-.26;actors[1].hp=actors[2].hp=0;pitch=-.22;yaw=0;overlay.visible=false;hideHUD=true;$("hud").hidden=true;updatePlayer(.02)')
+await p.waitForTimeout(270);await snap('patrol')

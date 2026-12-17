@@ -1,0 +1,7 @@
+const inspect=fn=>p.evaluate(s=>window.inspectWorld(s),fn)
+await p.locator('#start').click()
+await p.waitForTimeout(2400)
+console.log(await inspect('[renderer.getContext().getParameter(renderer.getContext().getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL),renderer.info.memory,ratio,frames,avg,elapsed,renderer.info.render]'))
+console.log('fps',await p.evaluate(async()=>{let t=performance.now();for(let i=0;i<30;i++)await new Promise(requestAnimationFrame);return 30000/(performance.now()-t)}))
+await inspect('yaw=-1.65;pitch=0;updatePlayer(.01)');await p.waitForTimeout(200);await snap('river')
+await inspect('yaw=2.6;pitch=0;updatePlayer(.01)');await p.waitForTimeout(200);await snap('east')

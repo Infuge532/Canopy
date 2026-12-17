@@ -1,0 +1,15 @@
+{
+  "walk": 3.2,
+  "jog": 4.8,
+  "sprint": 6.5,
+  "dash": 7.5,
+  "prone": 0.8,
+  "crouch": 2,
+  "accel": 0.15,
+  "decel": 0.1,
+  "air": 0.3,
+  "slide": 0.8,
+  "boost": 2.2,
+  "recover": 3.6,
+  "breath": 14
+}

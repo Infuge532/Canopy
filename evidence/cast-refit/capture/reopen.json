@@ -1,0 +1,46 @@
+{
+  "fps": 60,
+  "bakes": {
+    "Field 02_01": {
+      "action": "CMU 02_01 Retarget",
+      "frame_range": [
+        1.0,
+        172.0
+      ],
+      "handTravel40": 1.0020339828159799
+    },
+    "Field 02_03": {
+      "action": "CMU 02_03 Retarget",
+      "frame_range": [
+        1.0,
+        87.0
+      ],
+      "handTravel40": 1.6107831594491444
+    },
+    "Field 02_05": {
+      "action": "CMU 02_05 Retarget",
+      "frame_range": [
+        1.0,
+        927.0
+      ],
+      "handTravel40": 0.24991904192132885
+    },
+    "Field 14_01": {
+      "action": "CMU 14_01 Retarget",
+      "frame_range": [
+        1.0,
+        2797.0
+      ],
+      "handTravel40": 0.019743119007864553
+    },
+    "Field 14_21": {
+      "action": "CMU 14_21 Retarget",
+      "frame_range": [
+        1.0,
+        609.0
+      ],
+      "handTravel40": 0.013257962669358853
+    }
+  },
+  "passed": true
+}

@@ -1,0 +1,12 @@
+{
+  "build": "Brief3",
+  "production": false,
+  "errors": [],
+  "passed": true,
+  "title": "Canopy 2.4.0 · Jungle Patrol",
+  "start": true,
+  "hook": true,
+  "lobbyInert": false,
+  "readyMs": 34454,
+  "elapsedMs": 56492
+}

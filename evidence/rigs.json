@@ -1,0 +1,211 @@
+{
+  "bear": {
+    "legacyVertexOnly": [
+      "BearCoat",
+      "BearClaws",
+      "BearWhiskers"
+    ],
+    "rig": "BearRig",
+    "bones": [
+      "Root",
+      "Pelvis",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "Jaw",
+      "Ear.L",
+      "Lid.L",
+      "Ear.R",
+      "Lid.R",
+      "Shoulder.L",
+      "Forearm.L",
+      "FrontPaw.L",
+      "Shoulder.R",
+      "Forearm.R",
+      "FrontPaw.R",
+      "Thigh.L",
+      "Shin.L",
+      "HindPaw.L",
+      "Thigh.R",
+      "Shin.R",
+      "HindPaw.R"
+    ],
+    "meshCount": 6,
+    "actions": {
+      "Charge": {
+        "frames": [
+          0,
+          36
+        ],
+        "samples": 145,
+        "maxJointStepMetres": 0.02493092852279889
+      },
+      "Fall": {
+        "frames": [
+          0,
+          96
+        ],
+        "samples": 385,
+        "maxJointStepMetres": 0.010259821243379338
+      },
+      "FlinchL": {
+        "frames": [
+          0,
+          33
+        ],
+        "samples": 133,
+        "maxJointStepMetres": 0.022594724886578123
+      },
+      "FlinchR": {
+        "frames": [
+          0,
+          33
+        ],
+        "samples": 133,
+        "maxJointStepMetres": 0.022594724886578123
+      },
+      "Idle": {
+        "frames": [
+          0,
+          240
+        ],
+        "samples": 961,
+        "maxJointStepMetres": 0.001430292272987229
+      },
+      "Maul": {
+        "frames": [
+          0,
+          84
+        ],
+        "samples": 337,
+        "maxJointStepMetres": 0.027749404191629534
+      },
+      "Pounce": {
+        "frames": [
+          0,
+          66
+        ],
+        "samples": 265,
+        "maxJointStepMetres": 0.025961439822677738
+      },
+      "Walk": {
+        "frames": [
+          0,
+          72
+        ],
+        "samples": 289,
+        "maxJointStepMetres": 0.00996094559781163
+      }
+    },
+    "fps": 60,
+    "rehearsalGLB": 5511916
+  },
+  "villager": {
+    "legacyVertexOnly": [],
+    "rig": "VillageRig",
+    "bones": [
+      "Pelvis",
+      "Chest",
+      "Neck",
+      "Head",
+      "ArmL",
+      "ElbowL",
+      "HandL",
+      "ArmR",
+      "ElbowR",
+      "HandR",
+      "ThighL",
+      "ShinL",
+      "FootL",
+      "ThighR",
+      "ShinR",
+      "FootR"
+    ],
+    "meshCount": 28,
+    "actions": {
+      "Cover": {
+        "frames": [
+          0,
+          211
+        ],
+        "samples": 845,
+        "maxJointStepMetres": 0.0003099111177762091
+      },
+      "Flight": {
+        "frames": [
+          0,
+          40
+        ],
+        "samples": 161,
+        "maxJointStepMetres": 0.03877812394168134
+      },
+      "Flinch": {
+        "frames": [
+          0,
+          19
+        ],
+        "samples": 77,
+        "maxJointStepMetres": 0.01894712978710229
+      },
+      "Greet": {
+        "frames": [
+          0,
+          132
+        ],
+        "samples": 529,
+        "maxJointStepMetres": 0.011263931845798235
+      },
+      "Idle": {
+        "frames": [
+          0,
+          222
+        ],
+        "samples": 889,
+        "maxJointStepMetres": 0.0002541392042302218
+      },
+      "Settle": {
+        "frames": [
+          0,
+          64
+        ],
+        "samples": 257,
+        "maxJointStepMetres": 0.023594627548671296
+      },
+      "Shelter": {
+        "frames": [
+          0,
+          156
+        ],
+        "samples": 625,
+        "maxJointStepMetres": 0.00042067363946241427
+      },
+      "Startle": {
+        "frames": [
+          0,
+          31
+        ],
+        "samples": 125,
+        "maxJointStepMetres": 0.02521462624630193
+      },
+      "Visit": {
+        "frames": [
+          0,
+          190
+        ],
+        "samples": 761,
+        "maxJointStepMetres": 0.004857589774142508
+      },
+      "Walk": {
+        "frames": [
+          0,
+          76
+        ],
+        "samples": 305,
+        "maxJointStepMetres": 0.007249279955602473
+      }
+    },
+    "fps": 60,
+    "rehearsalGLB": 13970940
+  }
+}

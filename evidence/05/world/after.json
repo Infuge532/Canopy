@@ -1,0 +1,201 @@
+{
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "eco": {
+    "calls": 1137,
+    "tris": 6276569,
+    "w": 960,
+    "h": 540,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      71,
+      17
+    ]
+  },
+  "balanced": {
+    "calls": 2139,
+    "tris": 11190808,
+    "w": 960,
+    "h": 540,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      154,
+      203
+    ]
+  },
+  "trail": {
+    "calls": 2779,
+    "tris": 16422854,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      75,
+      196,
+      31
+    ]
+  },
+  "river": {
+    "calls": 1241,
+    "tris": 8060838,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      13,
+      12
+    ]
+  },
+  "dusk": {
+    "calls": 491,
+    "tris": 2951323,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      34
+    ]
+  },
+  "night": {
+    "calls": 492,
+    "tris": 2951323,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      29
+    ]
+  },
+  "damage": {
+    "calls": 493,
+    "tris": 2951925,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0.8720753550137483,
+      1,
+      0
+    ],
+    "readback_ms": [
+      36
+    ]
+  },
+  "focus": {
+    "calls": 312,
+    "tris": 2337602,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      1,
+      1
+    ],
+    "readback_ms": [
+      13
+    ]
+  },
+  "nofocus": {
+    "calls": 312,
+    "tris": 2337602,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      28
+    ]
+  },
+  "dive": {
+    "calls": 948,
+    "tris": 7577234,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      23
+    ]
+  },
+  "contact": {
+    "calls": 1696,
+    "tris": 9718257,
+    "w": 1065,
+    "h": 599,
+    "gl": 0,
+    "groups": 2,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      37
+    ]
+  },
+  "return": {
+    "calls": 1085,
+    "tris": 6084573,
+    "w": 960,
+    "h": 540,
+    "gl": 0,
+    "groups": 1,
+    "controls": [
+      0,
+      0,
+      0
+    ],
+    "readback_ms": [
+      18
+    ]
+  },
+  "errors": []
+}

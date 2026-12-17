@@ -1,0 +1,21 @@
+{
+  "fov": 96,
+  "minFov": 90,
+  "maxFov": 100,
+  "verticalOffset": -0.034,
+  "turnFrequency": 19,
+  "dampingRatio": 0.62,
+  "turnLimit": 0.053,
+  "rollLimit": 0.048,
+  "rollResponse": 9,
+  "stepAmplitude": 0.013,
+  "landingKick": 0.038,
+  "handheld": 0.0031,
+  "indoorExposure": 1.41,
+  "outdoorExposure": 0.97,
+  "lightAdapt": 3.8,
+  "darkAdapt": 1.55,
+  "distortion": 0.126,
+  "aberration": 0.00107,
+  "grain": 0.0115
+}

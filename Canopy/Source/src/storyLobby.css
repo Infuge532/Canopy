@@ -1,0 +1,20 @@
+#storyRoom{position:fixed;inset:0;z-index:49;color:#f0eddb;background:radial-gradient(ellipse at 70% 20%,#2138329e,#03100ef2);display:grid;place-items:center;overflow:auto;text-align:left;font:15px/1.5 "Segoe UI",sans-serif;backdrop-filter:blur(8px);padding:4vh 4vw}
+#storyRoom[hidden],#storyRoom [hidden]{display:none!important}
+.sr-board{width:min(780px,92vw);border-top:3px solid #e7b469;background:linear-gradient(140deg,#152621f7,#0b1512fa);box-shadow:0 24px 70px #0006;padding:clamp(18px,4vw,46px)}
+.sr-board header,.sr-board footer,.sr-info{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.sr-board header{border-bottom:1px solid #dee8da40;padding-bottom:20px}
+.sr-board h1{font:clamp(32px,4vw,52px)/1.1 Barlow;margin:5px 0;text-transform:uppercase;letter-spacing:.01em}
+#srKicker,.sr-info,.sr-board label{font:600 12px/1.6 "Segoe UI",sans-serif;letter-spacing:.14em;color:#e1bd84;text-transform:uppercase}
+.sr-board button,.sr-board input,.sr-board select{background:#192c26;border:1px solid #e0e7cb57;border-radius:3px;padding:11px 17px;color:#f1efdf;font:18px/1.12 Barlow;cursor:pointer;min-height:46px}
+.sr-board input,.sr-board select{cursor:auto;display:block;width:100%;margin-top:7px;font:16px "Segoe UI",sans-serif}
+.sr-board button.go{background:#ecc17c;color:#171d15;border-color:transparent;text-transform:uppercase}
+.sr-board button:not(:disabled):hover,.sr-board button:focus-visible{background:#fff3ce;color:#09201a}
+.sr-board button:disabled{opacity:.48;cursor:default}
+#srForm{display:flex;align-items:end;flex-wrap:wrap;gap:16px;margin-top:24px}
+#srForm label{flex:1 1 155px}#srCode{text-transform:uppercase}
+.sr-info{padding:20px 0}.sr-info strong{color:white;font:24px Barlow;letter-spacing:.09em;margin-left:10px;user-select:text}
+#srPeople>div{display:grid;grid-template-columns:23% 36% 21% 20%;gap:0;padding:10px 0;border-top:1px solid #efe9cc24}
+#srPeople span{overflow-wrap:anywhere}#srPeople span:first-child{color:#efc88a;font:18px Barlow;text-transform:uppercase}#srPeople span:last-child{text-align:right;color:#bfd2bd}
+#srPeople .isReady span:last-child{color:#c7ee8d}
+.sr-board footer{padding-top:17px}#srMessage{min-height:1.5em;margin:16px 0 0;color:#b7c4ba}
+@media(max-width:540px){#srPeople{font-size:12px}#srPeople span:first-child{font-size:15px}#srForm>*{flex-basis:100%}}

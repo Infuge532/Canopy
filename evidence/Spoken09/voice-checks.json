@@ -1,0 +1,68 @@
+{
+  "cases": [
+    [
+      "Miller",
+      6.850708333333333,
+      true,
+      206,
+      1,
+      "running"
+    ],
+    [
+      "Jackson",
+      3.6702083333333335,
+      false,
+      111,
+      1,
+      "running"
+    ],
+    [
+      "Jackson",
+      8.989416666666667,
+      false,
+      270,
+      1,
+      "running"
+    ],
+    [
+      "Jackson",
+      5.709708333333333,
+      false,
+      172,
+      1,
+      "running"
+    ]
+  ],
+  "inspect": {
+    "1": {
+      "cues": 201,
+      "missing": []
+    },
+    "2": {
+      "cues": 203,
+      "missing": []
+    },
+    "5": {
+      "cues": 205,
+      "missing": []
+    },
+    "10": {
+      "cues": 205,
+      "missing": []
+    }
+  },
+  "checks": {
+    "seconds": 986.8944583333321,
+    "music": {
+      "quiet": 45,
+      "tension": 36,
+      "combat": 32,
+      "hope": 50,
+      "propeller": 12
+    },
+    "total": 315,
+    "missing": [],
+    "errors": [],
+    "count": 4
+  }
+}

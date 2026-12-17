@@ -1,0 +1,52 @@
+<section id="theatre" role="dialog" aria-modal="true" aria-labelledby="theatreTitle" hidden>
+ <div class="th-shell">
+  <div class="th-head">
+   <div class="th-brand"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="currentColor" d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg>Canopy</div>
+   <h1 id="theatreTitle">Select mode</h1>
+   <button type="button" id="theatreSettings" class="th-secondary" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Settings</button>
+  </div>
+  <div class="th-grid" id="theatreChoices">
+   <button id="chooseCanopy" class="th-card" type="button">
+    <canvas id="previewCanopy" width="768" height="768" aria-hidden="true"></canvas>
+    <span class="th-kind"><i></i>Sandbox</span>
+    <span class="th-info"><span class="th-title">Canopy</span>
+     <span class="th-note">Explore the original jungle in Free Roam or survive ten nights in the basin.</span>
+     <span class="th-meta">Solo &nbsp; / &nbsp; Duo</span></span>
+    <span class="th-arrow" aria-hidden="true">→</span>
+   </button>
+   <button id="chooseJapan" class="th-card" type="button">
+    <canvas id="previewJapan" width="768" height="768" aria-hidden="true"></canvas>
+    <span class="th-kind"><i></i>Campaign</span>
+    <span class="th-info"><span class="th-title">Story Mode <em>Japan</em></span>
+     <span class="th-note">Join Captain Jackson on a rescue mission through the occupied jungle.</span>
+     <span class="th-meta">Solo &nbsp; / &nbsp; Squad of 2–10</span></span>
+    <span class="th-arrow" aria-hidden="true">→</span>
+   </button>
+  </div>
+  <div class="th-grid" id="theatreCampaign" hidden>
+   <div id="theatreArt" class="th-card">
+    <span class="th-kind"><i></i>Japan &nbsp; / &nbsp; Pacific campaign</span>
+    <div class="th-info"><span class="th-meta" id="campaignLabel"></span>
+     <strong id="campaignTitle" class="th-title"></strong>
+     <span class="th-note" id="campaignNote"></span>
+    </div>
+   </div>
+   <section class="th-panel" aria-labelledby="theatreTitle">
+    <div id="missionList" aria-label="Missions"></div>
+    <div id="missionOptions" hidden>
+     <button type="button" id="missionContinue" class="th-primary" hidden>Continue mission <span>→</span></button>
+     <button type="button" id="missionSingle" class="th-primary">Single player <span>→</span></button>
+     <div class="th-meta">Squad &nbsp; / &nbsp; 2–10 players</div>
+     <div class="th-room"><button type="button" id="missionCreate" class="th-secondary">Create room</button><button type="button" id="missionJoin" class="th-secondary">Join room</button></div>
+     <label class="th-setting">Difficulty<select id="missionDifficulty"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3">Veteran</option></select></label>
+     <button type="button" id="missionRestart" class="th-secondary">Restart mission</button>
+    </div>
+   </section>
+  </div>
+  <div class="th-foot">
+   <button id="theatreBack" type="button" hidden>← &nbsp; Back</button>
+   <span id="theatreKeys"><kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp; <kbd>Enter</kbd> Select</span>
+   <span class="th-version">Canopy &nbsp; / &nbsp; V__CANOPY_VERSION__</span>
+  </div>
+ </div>
+</section>

@@ -1,0 +1,73 @@
+{
+  "cast": [
+    [
+      "Jackson",
+      2,
+      [
+        0.034189243173649866,
+        1.2334600645904052,
+        -0.06379061291598032
+      ]
+    ],
+    [
+      "Able",
+      3,
+      [
+        0.03050127578918451,
+        1.2340867539006417,
+        -0.048268293932944795
+      ]
+    ]
+  ],
+  "roles": [
+    "jackson",
+    "miller",
+    "hayes",
+    "prisoner",
+    "player",
+    "guard"
+  ],
+  "siblings": 18,
+  "jackson": {
+    "id": "jackson-0",
+    "profile": "jackson-0",
+    "y": 1.7024198748450843,
+    "visible": true,
+    "parts": 2
+  },
+  "pilot": {
+    "id": "miller-0",
+    "profile": "miller-0",
+    "y": 1.6582348022153521,
+    "visible": true,
+    "parts": 2
+  },
+  "hayes": {
+    "id": "hayes-0",
+    "profile": "hayes-0",
+    "y": 1.724065406759193,
+    "visible": true,
+    "parts": 1
+  },
+  "escort": {
+    "id": "prisoner-4",
+    "profile": "prisoner-4",
+    "y": 1.6489541745149232,
+    "visible": true,
+    "parts": 1
+  },
+  "scout": {
+    "id": "guard-2",
+    "profile": "guard-2",
+    "y": 1.6227607698745974,
+    "visible": true,
+    "parts": 2
+  },
+  "able": {
+    "id": "player-0",
+    "profile": "player-0",
+    "y": 1.6756358851371136,
+    "visible": true,
+    "parts": 3
+  }
+}

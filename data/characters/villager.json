@@ -1,0 +1,14 @@
+{
+  "id": "villager",
+  "model": "resident",
+  "skeleton": "makehuman",
+  "motion": "resident-clips",
+  "stats": {
+    "armor": 0,
+    "stride": 1.18,
+    "near": 18,
+    "foot": 0.75
+  },
+  "ai": "refuge",
+  "voice": "villager"
+}

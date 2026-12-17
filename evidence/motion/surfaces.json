@@ -1,0 +1,62 @@
+{
+  "samples": 3268,
+  "clips": {
+    "ready_idle": {
+      "frames": 240,
+      "hits": {}
+    },
+    "aim_idle": {
+      "frames": 240,
+      "hits": {}
+    },
+    "jump_loop": {
+      "frames": 600,
+      "hits": {}
+    },
+    "crouch_idle": {
+      "frames": 705,
+      "hits": {}
+    },
+    "mocap_crouch_F": {
+      "frames": 289,
+      "hits": {}
+    },
+    "mocap_walk_F": {
+      "frames": 289,
+      "hits": {}
+    },
+    "mocap_walk_L": {
+      "frames": 240,
+      "hits": {}
+    },
+    "mocap_walk_R": {
+      "frames": 232,
+      "hits": {}
+    },
+    "mocap_walk_B": {
+      "frames": 265,
+      "hits": {}
+    },
+    "mocap_run_F": {
+      "frames": 168,
+      "hits": {}
+    }
+  },
+  "step": 0.004166666666666667,
+  "pairs": [
+    "hands-head",
+    "hands-kit",
+    "elbows-head",
+    "elbows-legs",
+    "legs-head",
+    "elbows-kit",
+    "hands-legs"
+  ],
+  "triangles": {
+    "head": 11120,
+    "hands": 2168,
+    "elbows": 3872,
+    "legs": 5378,
+    "kit": 10980
+  }
+}

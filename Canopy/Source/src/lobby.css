@@ -1,0 +1,165 @@
+/* Local profile and room selection share the live menu backdrop. */
+#lobby {
+  --lb-gold:#fac16c; --lb-line:#dce9d53b; --lb-ink:#f8f7ea;
+  position:fixed; inset:0; z-index:30; overflow:auto; overscroll-behavior:contain;
+  font:15px/1.48 "Segoe UI",Arial,sans-serif; color:var(--lb-ink);
+  background:linear-gradient(90deg,#041811bd,transparent 66%,#00130d4d),
+    linear-gradient(0deg,#041510ad,transparent 46%,#09191047);
+  scrollbar-color:#819788 #0c1c18;
+}
+#lobby ~ #load { z-index:31 }
+#menu[inert] { visibility:hidden }
+#lobby .lb-shell {
+  display:flex; flex-direction:column; min-height:100%; max-width:1800px;
+  margin:auto; padding:clamp(20px,5vh,62px) clamp(26px,6vw,125px);
+}
+#lobby .lb-head,#lobby .lb-profile,#lobby .lb-share,#lobby .lb-back,
+#lobby .lb-sub,#lobby .lb-primary,#lobby .lb-switch,#lobby .lb-brand,#lobby .lb-profile span,
+#lobby .lb-cycle,#lobby .lb-cycle span,#lobby .lb-kicker,#lobby .lb-duo {
+  display:flex; align-items:center; gap:10px;
+}
+#lobby .lb-head,#lobby .lb-profile,#lobby .lb-share,#lobby .lb-back,#lobby .lb-primary { justify-content:space-between }
+#lobby .lb-label,#lobby label { font:700 12px/1.4 Consolas,"Courier New",monospace; letter-spacing:.13em; text-transform:uppercase }
+#lobby .lb-brand { text-shadow:0 1px 6px #01120e; letter-spacing:.2em }
+#lobby .lb-brand svg { width:39px; color:var(--lb-gold) }
+#lobby svg:not(.lb-brand svg) { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+#lobby .lb-main {
+  flex:1; display:grid; grid-template-columns:minmax(0,1fr) clamp(345px,34vw,450px);
+  align-items:center; gap:4vw; padding:24px 0 5vh;
+}
+#lobby .lb-hero { text-shadow:0 3px 14px #01120ee6 }
+#lobby .lb-kicker { color:#ffdaa1; font-size:clamp(12px,1.05vw,17px); letter-spacing:.24em }
+#lobby .lb-kicker:before,#lobby .lb-duo:after { content:""; height:2px; width:38px; background:var(--lb-gold) }
+#lobby h1 { margin:5px 0 10px -.04em; font:clamp(75px,min(13.5vw,24vh),232px)/.97 Barlow,Impact,sans-serif; letter-spacing:-.025em }
+#lobby p { margin:0 }
+#lobby .lb-hero p { max-width:38ch; font-size:clamp(16px,1.45vw,22px); text-wrap:balance }
+#lobby .lb-cycle { gap:22px; margin-top:24px; letter-spacing:.08em }
+#lobby .lb-cycle svg { color:var(--lb-gold) }
+#lobby .lb-cycle span+span { padding-left:22px; border-left:1px solid #eee8ce80 }
+#lobby .lb-panel {
+  padding:clamp(24px,2.6vw,40px); background:linear-gradient(136deg,#162f27fa,#081a16f7);
+  border:1px solid var(--lb-line); border-top:3px solid var(--lb-gold); box-shadow:0 20px 72px #00100880;
+  min-width:0; overflow-wrap:anywhere;
+}
+#lobby h2 { font:clamp(34px,3.15vw,48px)/1.12 Barlow,Impact,sans-serif; margin:7px 0 14px; letter-spacing:.01em; text-transform:uppercase }
+#lobby .lb-tag,#lobby .lb-profile svg,#lobby .lb-duo { color:var(--lb-gold) }
+#lobby .lb-note { color:#c3d4cb; font-size:14px; text-wrap:pretty }
+#lobby label { display:block; margin:18px 0 6px; font-size:11px }
+#lobby input {
+  display:block; width:100%; border:1px solid #8daba27a; border-radius:2px;
+  background:#071712; color:var(--lb-ink); font:16px "Segoe UI",Arial,sans-serif; padding:12px 14px;
+  min-height:46px; user-select:text; caret-color:var(--lb-gold);
+}
+#lobby input::placeholder { color:#98aba2; opacity:1; letter-spacing:normal; text-transform:none; font:15px "Segoe UI",Arial,sans-serif }
+#lobby input[aria-invalid="true"] { border-color:#f19279 }
+#lobby .lb-password { position:relative }
+#lobbyPass { padding-right:70px!important }
+#lobby button { font:18px Barlow,Impact,sans-serif; color:inherit; letter-spacing:.05em; transition:background-color .15s,border-color .15s,color .15s }
+#lobby .lb-link,#lobby #lobbyReveal { color:var(--lb-gold); font:600 14px "Segoe UI",Arial,sans-serif; padding:6px 1px; letter-spacing:0; text-transform:none }
+#lobby #lobbyReveal { position:absolute; inset:0 0 0 auto; padding:0 15px; font-size:13px }
+#lobby .lb-switch { justify-content:center; gap:6px; font-size:14px; flex-wrap:wrap; margin-top:10px; color:#c6d7cb }
+#lobby .lb-primary { margin-top:22px; width:100%; padding:0 20px; height:51px; background:var(--lb-gold); color:#14231a; font-size:21px }
+#lobby .lb-primary svg { width:24px; height:24px }
+#lobby .lb-sub { background:#071b15bd; border:1px solid #c2d8c57a; justify-content:center; padding:0 18px; height:44px }
+#lobby .lb-updates { display:flex; gap:6px }
+#lobby #lobbySource { padding:0; width:44px }
+#lobbyFolder { width:100%; margin-top:20px }
+#lobby .lb-profile { border-bottom:1px solid var(--lb-line); padding-bottom:13px; margin-bottom:20px }
+#lobby .lb-profile span { min-width:0 }
+#lobby .lb-profile b { font:600 16px "Segoe UI",Arial,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#lobby .lb-profile button { flex-shrink:0 }
+#lobby .lb-duo { margin:23px 0 12px }
+#lobby .lb-duo:after { background:var(--lb-line); height:1px; flex:1 }
+#lobby .lb-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:13px }
+#lobby .lb-pair .lb-sub { padding:0 4px }
+#lobby #lobbyPrivacy,#lobby #lobbyWaitNote { font-size:13px }
+#lobby .lb-back { width:100%; padding:16px 0 0; border-top:1px solid var(--lb-line); margin-top:20px }
+#lobby .lb-back small { color:#becfc7; font:14px "Segoe UI",Arial,sans-serif; text-transform:none; letter-spacing:0 }
+#lobby #lobbyCode,#lobbyRoomCode { font:bold 21px Consolas,monospace; text-transform:uppercase; letter-spacing:.13em; user-select:all }
+#lobby #lobbyInvitation { background:#061611; padding:15px; border:1px solid var(--lb-line); margin:16px 0 }
+#lobby .lb-share { flex-wrap:wrap; gap:5px; margin-top:4px }
+#lobbyRoomCode { color:var(--lb-gold); font-size:clamp(21px,2vw,29px) }
+#lobby #lobbyNotice:not(:empty) { color:#ffda9d; margin-top:15px; font-size:14px; user-select:text }
+#lobby #lobbyNotice[data-error]:not(:empty) { color:#ffb7a1 }
+#lobby #lobbyWaiting:not([hidden]) ~ #lobbyNotice:before { content:""; display:inline-block; width:8px; height:8px; margin-right:9px; border-radius:50%; background:currentColor }
+#lobbyCancel { margin-top:20px; width:100% }
+#lobby .lb-link:hover,#lobby #lobbyReveal:hover { color:white; text-decoration:underline }
+#lobby .lb-primary:hover { background:#ffdaa1 }
+#lobby .lb-sub:hover { background:#2b4335; border-color:var(--lb-gold) }
+#lobby .lb-back:hover { color:var(--lb-gold) }
+#lobby button:disabled { opacity:.6; cursor:wait }
+#lobby :is(input,button):focus-visible { outline:2px solid #fff6d6; outline-offset:3px }
+@media(max-height:680px) {
+  #lobby .lb-shell { padding-top:14px; padding-bottom:14px }
+  #lobby .lb-main { padding:14px 0 0 }
+  #lobby .lb-panel { padding:18px 23px }
+  #lobby h2 { font-size:32px; margin:4px 0 9px }
+  #lobby label { margin:11px 0 5px }
+  #lobby .lb-primary { margin-top:14px; height:45px }
+  #lobby .lb-switch { margin-top:5px }
+  #lobby .lb-profile { padding-bottom:9px; margin-bottom:12px }
+  #lobby .lb-duo,#lobby .lb-back { margin-top:14px }
+  #lobby .lb-back { padding-top:11px }
+  #lobby .lb-cycle { gap:10px }
+  #lobby .lb-cycle span+span { padding-left:10px }
+}
+@media(max-width:900px) {
+  #lobby .lb-shell { padding-left:4vw; padding-right:4vw }
+  #lobby .lb-main { gap:3vw }
+  #lobby h1 { font-size:12.5vw }
+  #lobby .lb-cycle { font-size:11px; gap:10px }
+  #lobby .lb-cycle span+span { padding-left:10px }
+}
+@media(max-width:730px) {
+  #lobby .lb-shell { max-width:480px; padding:16px }
+  #lobby .lb-main { grid-template-columns:1fr; align-content:center; gap:20px; padding:24px 0 12px }
+  #lobby .lb-label { font-size:11px }
+  #lobby .lb-brand svg { width:31px }
+  #lobby #lobbyUpdate { padding:0 12px; font-size:16px; height:40px }
+  #lobby #lobbySource { width:40px; height:40px }
+  #lobby h1 { font-size:clamp(55px,19vw,88px); margin:2px 0 7px }
+  #lobby .lb-kicker:before { width:22px }
+  #lobby .lb-cycle { margin-top:12px }
+  #lobby .lb-hero p { font-size:15px }
+  #lobby .lb-panel { padding:20px }
+  #lobby .lb-note { font-size:13px }
+  #lobby .lb-switch { font-size:13px }
+  #lobby label { margin-top:12px }
+}
+
+/* Shared entrance motion and the brass/evergreen field palette. */
+@keyframes fieldReveal{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+@keyframes fieldRule{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+#lobby{background:linear-gradient(90deg,#03170ff0,#061c134e 48%,#02110a44),linear-gradient(180deg,#0719138c,transparent 24%,transparent 64%,#04160fcd)}
+#lobby .lb-head{padding-bottom:clamp(12px,2.4vh,30px);border-bottom:1px solid #f6eed630}
+#lobby .lb-brand{font-size:12px;letter-spacing:.24em;gap:15px}
+#lobby .lb-main{padding:clamp(24px,4.5vh,70px) 0}
+#lobby .lb-hero{animation:fieldReveal .46s cubic-bezier(.16,1,.3,1)}
+#lobby .lb-kicker{color:#fbd494}
+#lobby .lb-kicker::before{width:48px;transform-origin:left;animation:fieldRule .6s ease}
+#lobby .lb-hero p{max-width:37ch;color:#f3f6ee;font:400 clamp(15px,1.26vw,21px)/1.55 "Segoe UI",Arial,sans-serif}
+#lobby .lb-cycle{letter-spacing:.13em;gap:18px;margin-top:22px}
+#lobby .lb-panel{position:relative;background:linear-gradient(137deg,#203c33f7,#091b16fc 73%);border:1px solid #dbeade4a;padding:clamp(22px,2.5vw,46px);box-shadow:0 24px 88px #04130dbc}
+#lobby .lb-panel::before,#lobby .lb-panel::after{content:"";position:absolute;top:-1px;left:-1px;width:42px;height:6px;border-top:3px solid var(--lb-gold);pointer-events:none}
+#lobby .lb-panel::after{transform:rotate(180deg);inset:auto -1px -1px auto}
+#lobby .lb-panel>div:not([hidden]),#lobby .lb-panel>form:not([hidden]){animation:fieldReveal .22s ease-out}
+#lobby input{border:1px solid #d6eed738;background:#07161099;padding-left:14px}
+#lobby input:focus-visible{outline-offset:0;outline:1px solid #f3cf8b;background:#061710}
+#lobby .lb-tag{letter-spacing:.19em;font-size:11px}
+#lobby button.lb-primary{font-size:19px;letter-spacing:.08em;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+#lobby .lb-primary svg,#start svg{transition:translate .16s}
+#lobby .lb-primary:hover svg,#start:hover svg{translate:4px 0}
+#lobby .lb-sub{font-size:16px;background:#07191299;border-color:#d7ecca5e}
+#lobby .lb-tail{display:flex;align-items:center;justify-content:space-between;padding-top:19px;border-top:1px solid #fff7ca35;color:#e7f1dddb;font-size:11px;letter-spacing:.16em}
+#lobby .lb-tail i{display:inline-block;width:7px;height:7px;margin-right:8px;rotate:45deg;background:var(--hot)}
+#lobby .lb-updates{gap:9px}
+#lobby .lb-brand svg{height:38px}
+@media(max-height:780px){#lobby .lb-shell{padding-block:3vh}#lobby .lb-main{padding-block:16px}#lobby .lb-panel{padding:20px 25px}#lobby .lb-head{padding-bottom:12px}#lobby .lb-tail{padding-top:12px}}
+@media(max-height:660px){#lobby .lb-tail{display:none}#lobby .lb-shell{padding-block:12px}#lobby .lb-head{padding:0;border:none}#lobby .lb-panel{padding:14px 20px}#lobby .lb-main{padding-block:10px 0}#lobby label{margin-top:8px}#lobby input{min-height:36px;padding-block:8px}#lobby .lb-primary{margin-top:12px;height:40px}#lobby .lb-switch{margin-top:2px}}
+@media(max-width:895px){#lobby .lb-hero p{max-width:32ch}#lobby .lb-cycle{font-size:10px;letter-spacing:.05em;gap:10px}}
+@media(max-width:730px){#lobby .lb-brand{font-size:10px;gap:6px;letter-spacing:.09em}#lobby .lb-head{flex-wrap:wrap;gap:8px}#lobby .lb-hero p{font-size:14px;max-width:42ch}#lobby .lb-main{padding-block:14px}#lobby .lb-panel{padding:18px}#lobby .lb-cycle{margin-top:11px}#lobby .lb-sub,#lobby #lobbySettings,#lobby #lobbyUpdate{height:36px;font-size:14px;padding:0 8px;gap:5px}#lobby .lb-updates{gap:4px}#lobby .lb-tail{display:none}#lobby svg:not(.lb-brand svg){width:15px}#lobby .lb-head{padding-bottom:8px}}
+@media(max-width:440px){#lobby .lb-brand{max-width:108px}#lobby .lb-updates .lb-sub svg{display:none}#lobby #lobbySource svg{display:block}#lobby #lobbySource{width:28px}}
+@media(prefers-reduced-motion:reduce){html body *{animation-duration:1ms!important;transition-duration:1ms!important}}
+
+#lobby #lobbyModeBack{border-color:#e0c08955;color:var(--lb-gold)}
+@media(max-width:930px){#lobby .lb-head{flex-wrap:wrap;gap:12px}#lobby .lb-updates{flex-wrap:wrap;gap:5px}}

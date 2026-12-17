@@ -1,0 +1,41 @@
+<dialog id="options" aria-labelledby="optTitle">
+<form method="dialog">
+<div class="optHead"><span>CANOPY &nbsp; / &nbsp; PREFERENCES</span><button id="closeOpt" aria-label="Close settings">×</button></div>
+<h2 id="optTitle">SETTINGS</h2>
+<div class="optGroups"><section aria-label="Gameplay"><div class="optLabel">Game</div>
+<label class="optLine"><span>Infinite health<small>Protects you and your vest.</small></span><input type="checkbox" id="immortal" role="switch"></label>
+<label class="optLine">NPC difficulty<select id="difficulty"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3">Veteran</option></select></label>
+<label class="optLine">Toggle crouch<input type="checkbox" id="toggleCrouch" role="switch"></label>
+<label class="optLine">Impact effects<select id="effects"><option value="0">Clean</option><option value="1">Cinematic</option><option value="2">Graphic</option></select></label>
+<div class="optLabel">Camera and map</div>
+<label class="optLine">Camera style<select id="cameraStyle"><option value="0">Classic</option><option value="1">Realistic</option><option value="2">Body-cam</option></select></label>
+<div id="camExtra" hidden>
+<label class="optLine">Show health and ammo<input type="checkbox" id="cameraNumbers" role="switch"></label>
+<label class="optLine">Recording overlay<input type="checkbox" id="recording" role="switch"></label>
+<small>Wide lens · 90–100°. Inspect to check ammo. REC is a visual effect only.</small>
+</div>
+<label class="optLine optRange"><span>Field of view</span><input type="range" id="fov" min="70" max="110" step="1" value="80"><output for="fov" id="fovValue"></output></label>
+<label class="optLine optRange"><span>ADS sensitivity</span><input type="range" id="adsSensitivity" min="0.25" max="2" step="0.05" value="1"><output for="adsSensitivity" id="adsSensitivityValue"></output></label>
+<label class="optLine">Head bob<input type="checkbox" id="headBob" role="switch"></label>
+<label class="optLine">Motion blur<input type="checkbox" id="blur" role="switch"></label>
+<label class="optLine">Camera motion<select id="motion"><option value="0">Minimal</option><option value="0.5">Reduced</option><option value="1">Full</option></select></label>
+<label class="optLine">Minimap radius<select id="mapRange"><option value="10">10 m · Close</option><option value="16">16 m · Normal</option><option value="24">24 m · Wide</option></select></label>
+<label class="optLine">Waypoint<select id="waypoint"><option value="0">Off</option></select></label>
+<p class="mapLegend">Full-screen map &nbsp; <b id="mapKeys"></b></p>
+<p class="mapLegend"><b>◆</b> Waypoint &nbsp; <b>✚</b> Supply &nbsp; <b>▲</b> Fire &nbsp; <b>!</b> Falling tree<br><b>●</b> Teammate &nbsp; <b>●</b> Intel contact</p>
+</section><section aria-label="Rendering"><div class="optLabel">Graphics preset</div>
+<div id="presets"><button type="button" data-look="eco">Low power</button><button type="button" data-look="balanced">Balanced</button><button type="button" data-look="ultra">Ultra</button></div>
+<p id="optInfo" aria-live="polite"></p>
+<label class="optLine">Frame limit<select id="cap"><option value="20">20 FPS</option><option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="0">Uncapped</option></select></label>
+<label class="optLine">Render resolution<select id="scale"><option value="540">Up to 540p</option><option value="720">Up to 720p</option><option value="900">Up to 900p</option><option value="1080">Up to 1080p</option><option value="1440">Up to 1440p</option></select></label>
+<label class="optLine">Foliage detail<select id="detail"><option value="0">Reduced</option><option value="1">Standard</option><option value="2">Dense</option></select></label>
+<label class="optLine">Shadows<select id="shade"><option value="1024">Low</option><option value="2048">Medium</option><option value="4096">High</option></select></label>
+<label class="optLine">Live water reflections<input type="checkbox" id="mirrorOn" role="switch"></label>
+<label class="optLine">Cinematic effects<input type="checkbox" id="cinematic" role="switch"></label>
+<div class="optLabel">Interface</div>
+<label class="optLine optRange"><span>HUD scale</span><input type="range" id="hudScale" min="0.8" max="1.25" step="0.05" value="1"><output for="hudScale" id="hudScaleValue"></output></label>
+<label class="optLine optRange"><span>HUD opacity</span><input type="range" id="hudOpacity" min="0.3" max="1" step="0.05" value="1"><output for="hudOpacity" id="hudOpacityValue"></output></label>
+<label class="optLine">Colour vision<select id="colorblind"><option value="0">Standard</option><option value="1">Protanopia</option><option value="2">Deuteranopia</option><option value="3">Tritanopia</option></select></label>
+<label class="optLine">Minimap size<select id="miniSize"><option value="1">Regular</option><option value="1.25">Large</option><option value="1.5">Extra large</option></select></label>
+<label class="optLine">Keep HUD details visible<input type="checkbox" id="fullHud" role="switch"></label></section></div><details><summary class="optLabel">Controls and key bindings</summary><p>Choose an action, then press a key or mouse button. Escape cancels. Reusing a binding swaps the two actions.</p><div id="bindingList"></div><button type="button" id="resetBindings">Reset controls</button></details><div class="optEnd"><span id="optSaved">Changes apply immediately</span><button id="optDone" class="deploy">Done</button></div>
+</form></dialog>

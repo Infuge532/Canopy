@@ -1,0 +1,18 @@
+#saveLeave{padding:0 clamp(10px,1.2vw,22px);color:var(--hot)}
+#lobby #previousGames{display:flex;width:100%;margin-top:14px;justify-content:space-between;padding:0 17px}
+#savedList{display:grid;gap:9px;max-height:min(43vh,420px);overflow-y:auto;scrollbar-color:#c5995e #142620;padding:3px}
+#savedList button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;text-align:left;padding:13px;background:#0a17139c;border:1px solid #d4f1d22e}
+#savedList button:hover,#savedList button:focus-visible{border-color:#efbd70;background:#434330}
+#savedList strong{font:20px/1 Barlow;letter-spacing:.04em}
+#savedList b{color:#ffce7a;font:700 11px Consolas,monospace;letter-spacing:.05em}
+#savedList small{grid-column:1/-1;font:13px/1.35 Arial;color:#d9e4d7;letter-spacing:0;text-transform:none}
+#saving{border:1px solid #f8f6e23d;border-top:3px solid #efbc67;background:#10241e;color:#fbfaee;width:min(425px,86vw);padding:25px}
+#saving::backdrop{background:#050f0dcc}
+#saving h2{font:32px Barlow;text-transform:uppercase;margin:10px 0 0}
+#saving p,#saveInvite p,#savedList p{font:14px/1.45 Arial;color:#d9e5d9;margin-bottom:0}
+#saveInvite{margin-top:12px}
+#saveInvite button{margin-top:10px}
+@media(max-width:940px){#menu #saveLeave{font-size:15px}#menu .controls{max-width:92vw}}
+
+#menu .controls{flex-wrap:wrap}
+@media(max-width:1010px){#menu .controls{gap:7px}#menu .controls button{font-size:16px;height:46px;padding:0 15px}}

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Lina",
+    "source": "skins/middleage_asian_female/middleage_lightskinned_female_diffuse2.png",
+    "sha256": "39c505ca224387bef0b20cd2bf513c3997c27c7e7434447228c9991b87cb8d01",
+    "full": "0e1edf0765f0cf59bacabd7842e48768faf21ee903ba7cbec74072df0f274c5c",
+    "mid": "dbd0e694dd2b8d459f8555f5e02da5286d2a1e42b39ae432100d7ab0d0e1ddb5"
+  },
+  {
+    "name": "Teo",
+    "source": "skins/middleage_asian_male/middleage_lightskinned_male_diffuse2.png",
+    "sha256": "e897c4cc1b6ad5d10a7d2b2be92402feda4e772e6582dfaf0a1e8fc4621d8097",
+    "full": "8858713c95e3c97c642798e9730883bfb158027f273935f57ae0664443d83217",
+    "mid": "f8068f0fcf9d8941935f6d94b8c5396d03450eb482cd6d4395eb89164e374f59"
+  },
+  {
+    "name": "Mara",
+    "source": "skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png",
+    "sha256": "8d1fb3ceedf142fad32a3504eca1feb4539aecca6de66acde1514b9a61fc7ba0",
+    "full": "6774ed1c4b56f387bf81f76b16a37be02cc43ea4e901250b25cbf49b532030b6",
+    "mid": "3ffe992ce0ce35b2d877e4c0fb1ba51d422a8eb99836feaaed26730db1f17195"
+  },
+  {
+    "name": "Ivo",
+    "source": "skins/middleage_african_male/middleage_darkskinned_male_diffuse.png",
+    "sha256": "ced478cfdd2b86391f0f92a4408b287ad70adb0dd0e9271ba606d0b028b47c6b",
+    "full": "fe658b54d82b092ca9788cb0a514acb328730070f180c47f340a499bc58a11f7",
+    "mid": "6a905f6c73967979ee2eb096affef31b34bcfe8bdf4a72adbecdb62f4b06b2e2"
+  },
+  {
+    "name": "Sel",
+    "source": "skins/old_asian_male/old_lightskinned_male_diffuse2.png",
+    "sha256": "8b3232676c5b271b4f44ead68845155d93f15de641b6819561781e16701a6c59",
+    "full": "bc9f11d03b4793baede96b6341fc7b8351a2ed48e11334c45afeb57c1e10bf59",
+    "mid": "a0035db4ed26f8f8dfbc29262736bfccb555a4e010cd9b76681d585347ef271a"
+  },
+  {
+    "name": "Ner",
+    "source": "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png",
+    "sha256": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+    "full": "2341970397aa49e162c9c12dc2801a3ad261a875b5889b4d1545188752804251",
+    "mid": "15704db3b107073b84ed854372473e4ad45a42bb6fdb00e4a2fc1b8c8f0efebb"
+  },
+  {
+    "name": "Kira",
+    "source": "skins/young_african_female/young_darkskinned_female_diffuse.png",
+    "sha256": "96aa4a96b247fc90d371587bb88e6ae3bfc77e83f5126f17e6bbb713aa200470",
+    "full": "ed7823019ea25de79e9c22aeec29679368084eb4e4c9940dcfd12d03c03f665e",
+    "mid": "fad27b479cfcaabe7aca33e43574916ecc004b670c7dca9e8794ff15d8284036"
+  },
+  {
+    "name": "Ari",
+    "source": "skins/young_asian_male/young_lightskinned_male_diffuse3.png",
+    "sha256": "f50016a5507fc687dc8df06599c8ea48de950cd185de33a71cafc1319ddab4d5",
+    "full": "fc98975aa5c0911f3ad335e368cbec9b776f9ce3d1fbffccbf243850a0aafe88",
+    "mid": "629906f4979f2fba1993d3dd2d6ca171babaafe9c779750b128dc8b99ebcbc51"
+  },
+  {
+    "name": "Jo",
+    "source": "skins/middleage_african_female/middleage_darkskinned_female_diffuse.png",
+    "sha256": "c3c9ab972ad46fbda64cedfd1d0a626c2a8e739fd345c4c349102eaacc947699",
+    "full": "5ab532e673435b3ea13d8539a57c61c4130c0fc4e08b89bec4f1e7e8c9cc3759",
+    "mid": "97a810ebbe12bbb333de3f424ba266b760dbbd49d7b45686879047f5df6e3b53"
+  },
+  {
+    "name": "Nico",
+    "source": "skins/old_caucasian_male/old_lightskinned_male_diffuse.png",
+    "sha256": "dfb2310ed3e0ad024ea7a3ad321215e2e9e2994cca64043d9f3d07c6543ec847",
+    "full": "34a9821bc1f293876d8c9ff7e004fbf182f37caf5574a92fc8eb8ba4211ea00e",
+    "mid": "677cee01c7ac1a646b4714257cd5c1143afb35d61b302b64fb02f0ba6315805d"
+  }
+]

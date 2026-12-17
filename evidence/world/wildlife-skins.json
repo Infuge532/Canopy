@@ -1,0 +1,26 @@
+{
+  "counts": [
+    8,
+    3,
+    8
+  ],
+  "skeletons": 19,
+  "groups": [
+    6,
+    2,
+    0
+  ],
+  "bones": [
+    23,
+    16,
+    7
+  ],
+  "independent": true,
+  "travel": 0.9978671513318546,
+  "preview": true,
+  "landed": true,
+  "stored": true,
+  "restarted": true,
+  "weightErrors": 0,
+  "errors": []
+}

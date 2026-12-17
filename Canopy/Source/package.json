@@ -1,0 +1,17 @@
+{
+  "name": "canopy-source",
+  "private": true,
+  "version": "2.7.0",
+  "scripts": {
+    "build": "node build.cjs",
+    "test:portraits": "node portrait-data-qa.cjs",
+    "test:expedition": "node build.cjs --out=Checks/Final210.html --qa && node expedition-qa.cjs && node duo-qa.cjs Final210 --village-only",
+    "test:village": "node build.cjs --out=Checks/Final180.html --qa && node refuge-qa.cjs && node duo-qa.cjs Final180 --village-only",
+    "raw": "node build.cjs --raw",
+    "test": "node build.cjs --out=Checks/After.html --qa && node trench-qa.cjs && node brawl-qa.cjs && node effects-qa.cjs && node rooms-qa.cjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6",
+    "playwright": "1.62.1"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "samples": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "returned": true,
+  "meshes": 996,
+  "finite": true,
+  "rooms": 58,
+  "bunks": 34,
+  "crossings": 4,
+  "instances": 5732,
+  "draws": 996,
+  "quarters": [
+    "Interior 01",
+    "Interior 02",
+    "Interior 07",
+    "Interior 12",
+    "West Trench • covered stores",
+    ""
+  ],
+  "ledger": [
+    "Interior 01",
+    "Interior 02",
+    "Interior 07",
+    "Interior 12",
+    "West Trench • covered stores",
+    ""
+  ],
+  "dugout": [
+    "Interior 01",
+    "Interior 02",
+    "Interior 07",
+    "Interior 08",
+    "West Trench • covered stores",
+    ""
+  ],
+  "crossing": [
+    "Interior 03",
+    "Interior 04",
+    "Interior 09",
+    "East Trench • covered stores",
+    ""
+  ],
+  "home": [
+    "Interior 17A",
+    "Interior 17E",
+    ""
+  ]
+}

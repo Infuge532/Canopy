@@ -1,0 +1,14 @@
+{
+  "id": "player",
+  "model": "field",
+  "skeleton": "mixamo",
+  "motion": "field-mocap",
+  "stats": {
+    "armor": 0,
+    "stride": 1.49,
+    "near": 18,
+    "foot": 0.75
+  },
+  "ai": "local",
+  "voice": "local"
+}

@@ -1,0 +1,78 @@
+// Use the packaged Electron executable with a disposable local profile.
+// No QA hooks, no public signaling and no real saved game data.
+const {_electron}=require('playwright'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict')
+const version=require('./package.json').version
+const story=process.argv.includes('--japan')
+const dir='../../evidence/11/windows/'+(story?'story/':'classic/')
+fs.mkdirSync(dir,{recursive:true})
+;(async()=>{
+ const app=await _electron.launch({executablePath:path.resolve(process.argv[2]||'../Canopy Windows/Canopy.exe'),args:['--user-data-dir='+path.resolve('cache/test-phase-zero-'+Date.now())],timeout:145000})
+ const results={errors:[],keys:[],version}
+ try{
+  app.process().on('exit',(code,signal)=>console.log('Exit',code,signal))
+  const p=await app.firstWindow()
+  p.on('crash',()=>console.log('Crash in page'))
+  p.on('close',()=>console.log('Closed QA window'))
+  p.setDefaultTimeout(12000)
+  await app.evaluate(({BrowserWindow})=>{const win=BrowserWindow.getAllWindows()[0];win.webContents.setBackgroundThrottling(false);win.hide()})
+  p.on('pageerror',e=>{results.errors.push(e.message);console.log(String(e.stack).slice(0,320))})
+  await p.waitForSelector('#load',{state:'hidden',timeout:150000})
+  results.title=await p.title()
+  assert(results.title.includes(version))
+  results.packaged=await app.evaluate(({app})=>app.isPackaged)
+  assert(results.packaged)
+  assert.equal(await p.evaluate(()=>typeof window.inspectWorld),'undefined')
+  await p.waitForSelector('#chooseJapan',{timeout:30000})
+  if(story){
+   await p.screenshot({path:dir+'modes.jpg',quality:92})
+   await p.click('#chooseJapan')
+   await p.click('#missionList button:enabled')
+   assert(await p.locator('#missionSingle').isVisible())
+   await p.screenshot({path:dir+'operation.jpg',quality:94})
+   await p.click('#missionSingle')
+   await p.waitForSelector('#bfSkip',{timeout:35000})
+   await p.waitForTimeout(5500)
+   await p.screenshot({path:dir+'intro.jpg',quality:95})
+   await p.keyboard.press('Space')
+   await p.waitForSelector('#briefTask',{timeout:35000})
+   await p.waitForTimeout(950)
+   results.chapter=await p.textContent('#bfChapter');results.goal=await p.textContent('#bfGoal')
+   assert(results.chapter&&results.goal)
+   await p.screenshot({path:dir+'landing.jpg',quality:95})
+   assert.deepEqual(results.errors,[])
+   results.passed=true;console.log(results);return
+  }
+  if(await p.locator('#chooseCanopy').isVisible())await p.click('#chooseCanopy')
+  if(await p.locator('#lobbyNick').isVisible()){
+   if((await p.textContent('#lobbyAction')).trim()!=='Create profile')await p.click('#lobbyAuthSwitch')
+   await p.fill('#lobbyNick','Scout'+Date.now().toString().slice(-5))
+   await p.fill('#lobbyPass',require('node:crypto').randomBytes(15).toString('hex'));await p.click('#lobbyAuthSubmit')
+  }
+  await p.waitForSelector('#lobbySolo')
+  await p.click('#lobbySettings');await p.click('[data-look=eco]');await p.locator('#immortal').setChecked(true);await p.click('#optDone')
+  await p.click('#lobbySolo');await p.waitForSelector('#hud')
+  await p.waitForTimeout(1800)
+  results.protected=await p.textContent('#hp')
+  assert.equal(results.protected,'∞')
+  await p.screenshot({path:dir+'solo.jpg',quality:95})
+  for(const k of ['m','v','n','g','Tab']){
+   await p.keyboard.press(k);await p.waitForSelector('#mapSheet[open]',{timeout:7000})
+   await p.waitForTimeout(k==='m'?1300:210)
+   if(k==='m')await p.screenshot({path:dir+'map.jpg',quality:95})
+   await p.keyboard.press(k);await p.waitForSelector('#mapSheet',{state:'hidden',timeout:6000})
+   await p.waitForSelector('#hud',{timeout:6000})
+   results.keys.push(k)
+  }
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#menu',{timeout:5000})
+  console.log('Menu',results.keys)
+  await p.screenshot({path:dir+'pause.jpg',quality:90})
+  await p.click('#quality');await p.waitForSelector('#options[open]',{timeout:4000});assert(await p.isChecked('#immortal'))
+  await p.locator('#immortal').setChecked(false)
+  await p.click('#optDone');await p.click('#start')
+  await p.waitForSelector('#hud');await p.waitForTimeout(250);results.resumed=await p.textContent('#hp')
+  assert.equal(results.resumed,'100')
+  assert.deepEqual(results.errors,[])
+  results.passed=true;console.log(results)
+ }finally{fs.writeFileSync(dir+'test.json',JSON.stringify(results,null,2));await app.close()}
+})().catch(e=>{console.error(e.stack.slice(0,600));process.exitCode=1})

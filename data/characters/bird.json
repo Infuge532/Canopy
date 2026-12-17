@@ -1,0 +1,14 @@
+{
+  "id": "bird",
+  "model": "flightBird",
+  "skeleton": "bird",
+  "motion": "flightBird-clips",
+  "stats": {
+    "armor": 0,
+    "stride": 1,
+    "near": 7,
+    "foot": 0
+  },
+  "ai": "canopy",
+  "voice": "bird"
+}

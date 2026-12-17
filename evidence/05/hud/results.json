@@ -1,0 +1,34 @@
+{
+  "errors": [],
+  "legacyBindings": true,
+  "preferences": [
+    98,
+    0.75,
+    0.9,
+    1.1,
+    2,
+    1.25,
+    false,
+    true
+  ],
+  "controller": true,
+  "minimal": true,
+  "minimap": true,
+  "camera": 92,
+  "air": true,
+  "wheel": true,
+  "map": true,
+  "signals": [
+    1,
+    1,
+    "GRENADE  5 M"
+  ],
+  "replay": [
+    "Retry",
+    "Killed by Rival 01 with a rifle · 8 m",
+    "0.7 / 2.0 S"
+  ],
+  "retry": true,
+  "soloRetry": true,
+  "passed": true
+}

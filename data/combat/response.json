@@ -1,0 +1,13 @@
+{
+  "stiffness": 158,
+  "damping": 21,
+  "maxPitch": 0.053,
+  "maxYaw": 0.078,
+  "roundVelocity": 900,
+  "gravity": 9.81,
+  "pass": 1.32,
+  "bleed": 1.45,
+  "flank": 0.64,
+  "bodyFollow": 0.26,
+  "stepVolume": 0.045
+}

@@ -1,0 +1,21 @@
+<section id="inventory" role="dialog" aria-modal="true" aria-labelledby="packTitle" hidden>
+<div class="locker">
+<div class="lockerTop"><span>CANOPY &nbsp; / &nbsp; FIELD KIT</span><button id="bagBack" aria-label="Close inventory">CLOSE &nbsp; ×</button></div>
+<div class="kitHeading"><h2 id="packTitle">Inventory</h2>
+<div id="kitStats" aria-live="polite"><span>Health <b id="kitHealth"></b></span><span>Hunger <b id="kitFood"></b></span></div></div>
+<div id="beltEditor" role="group" aria-label="Quick slots"></div><div id="supplyGrid" role="region" aria-label="Field supplies" tabindex="0"></div>
+<div class="locator" id="bagHelp"></div>
+<div class="packActions"><button id="grab" class="outline">Take</button><button id="backPlay" class="deploy">Resume</button></div>
+</div>
+</section>
+<dialog id="itemInspect" aria-labelledby="itemTitle">
+ <header class="lockerTop">Field kit &nbsp; / &nbsp; Inspection <button type="button" id="itemDone" autofocus>Close &nbsp; ×</button></header>
+ <div class="kitHeading"><h2 id="itemTitle"></h2><b class="kitTag" id="itemCount"></b></div>
+ <div id="itemMat">
+  <canvas id="itemCanvas" width="400" height="400" aria-label="Item preview"></canvas>
+  <div id="itemFallback" hidden></div>
+ </div>
+ <div id="itemTools"><button id="itemLeft" aria-label="Rotate left">↶</button><button id="itemCenter">Reset view</button><button id="itemRight" aria-label="Rotate right">↷</button></div>
+ <div id="itemHint" class="kitTag">Drag to rotate &nbsp; · &nbsp; Scroll to zoom</div>
+ <p id="itemInfo"></p>
+</dialog>

@@ -1,0 +1,37 @@
+{
+  "fixture": "two isolated game pages with real WebRTC, direct scene entry and accelerated extraction",
+  "timing": {},
+  "trace": [
+    {
+      "name": "Both isolated game pages loaded",
+      "ms": 31795
+    },
+    {
+      "name": "Room deployed",
+      "ms": 42741,
+      "states": [
+        [
+          "play",
+          "landing",
+          "opening",
+          0.14370000000000374,
+          "SPACE   /   SKIP",
+          null,
+          false,
+          "The squad is ready."
+        ],
+        [
+          "play",
+          "landing",
+          "opening",
+          0.15070000000000164,
+          "SPACE   /   SKIP",
+          null,
+          false,
+          "The squad is ready."
+        ]
+      ]
+    }
+  ],
+  "errors": []
+}

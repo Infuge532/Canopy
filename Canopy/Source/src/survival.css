@@ -1,0 +1,111 @@
+#survival{position:absolute;left:3vw;top:calc(4vh + 48px);min-width:156px;background:linear-gradient(90deg,#0b1a16e3,#0d1b1688);border-left:2px solid var(--hot);padding:8px 13px;font:bold 11px/1.55 Consolas,monospace;letter-spacing:.075em;text-transform:uppercase}
+#sunPhase{font:21px Barlow,Impact;color:#ffe1a9}
+#cycleLine{height:2px;background:var(--hot);transform-origin:left;margin-top:5px}
+#teamInfo{color:#8bffdd;margin-top:4px}
+#partnerLabel,#teamWait{position:absolute;z-index:5;background:#071b18e3;color:#93ffe5;padding:5px 8px;transform:translate(-50%,-100%);font:700 12px Consolas,monospace;white-space:nowrap}
+#teamWait{top:31%;left:50%;font-size:16px;padding:12px 20px}
+#basinHome{width:auto;padding:0 13px}
+@media(max-width:815px){#tools .square{font-size:11px!important}#basinHome{padding:0 6px}#survival{font-size:9px;min-width:106px;padding:4px 7px}#sunPhase{font-size:16px}}
+
+/* One visual system from loading screen to pause and inventory. */
+#load{background:radial-gradient(ellipse at 50% 120%,#26533d,#102a22 48%,#071411);text-align:center;letter-spacing:.03em}
+#load [role=status]{display:grid;place-items:center;gap:10px}
+#load svg{width:58px;fill:#f3c475}
+#load strong{font:clamp(64px,10vw,136px)/1 Barlow}
+#load small{font:700 12px Consolas,monospace;letter-spacing:.22em;color:#d9e6d8;text-transform:uppercase}
+#load i{width:92%;height:2px;background:#bed4be30;overflow:hidden;margin-top:12px}
+#load i::before{content:'';display:block;width:45%;height:100%;background:var(--hot);animation:fieldStream 1.35s ease-in-out infinite alternate}
+@keyframes fieldStream{to{translate:123%}}
+#menu{background:linear-gradient(90deg,#041611ed,#06181287 37%,transparent 79%),linear-gradient(0deg,#02160edd,transparent 30%);overflow:auto}
+#menu header,#menu footer{padding-block:15px;border-block:1px solid #f0f9e532}
+#menu header{padding-top:0;border-top:none}
+#menu footer{padding-bottom:0;border-bottom:none}
+#menu footer .row:has(#entry[hidden]){display:none}
+#menu footer #foot{margin-left:auto}
+#menu main{margin-block:20px;animation:fieldReveal .24s ease-out}
+#menu #title{letter-spacing:-.022em;font-size:clamp(74px,min(14vw,20vh),220px)}
+#menu #brief{max-width:46ch;text-wrap:balance}
+#menu #brief,#menu #help p{color:#d8e5d9}
+#menu:has(#reset:not([hidden])){background:linear-gradient(90deg,#071912ee,#09221986 56%,#0b201863)}
+#help{z-index:1;background:#0c1d18;outline:1px solid #d4deb72b}
+#menu .controls{margin-top:clamp(14px,4vh,44px);flex-wrap:wrap;gap:9px}
+#menu .controls button{height:clamp(40px,7vh,58px)}
+#menu .square{border-color:#dce6c955;background:#081c15a6}
+#menu #lookName{color:#ffcf88}
+#menu .square:hover,#menu .outline:hover{border-color:var(--hot);background:#112b21}
+#menu #keys,#menu #inventoryButton,#menu #reset{padding:0 clamp(12px,2vw,25px)}
+#hud{animation:fieldReveal .19s ease-out;--hud-font:700 11px/1.45 Consolas,monospace}
+#nav{bottom:calc(4vh + 133px);--side:clamp(124px,21vh,189px);filter:drop-shadow(0 2px 5px #001407a8)}
+#area{letter-spacing:.13em;background:linear-gradient(90deg,transparent,#04100ccc 16% 84%,transparent)}
+#survey{height:auto;width:min(92vw,139vh,1080px)}
+#surveyHint,#mapTarget{position:absolute;left:92%;background:#071911d9;padding:4px 7px;color:#e6eedc;font:var(--hud-font);letter-spacing:.06em;white-space:nowrap;text-transform:uppercase}
+#surveyHint{bottom:5%}
+#mapTarget{bottom:calc(5% + 27px);color:#ffce71;border-left:2px solid #ffce71}
+#stat,#survival{border-color:#f8ca82;background:linear-gradient(90deg,#04100edb,#0a1b14ad)}
+#survival{min-width:155px}
+#cycleLine{transition:transform .3s linear}
+#partnerLabel,#teamWait{border:1px solid #73e0c54f}
+#survival #sunPhase{color:#ffd692}
+#pauseHint{max-width:25vw;line-height:1.5;text-align:right;font-size:10px}
+#toast{max-width:min(460px,50vw);text-align:center;white-space:normal;line-height:1.45;border-bottom:2px solid #fcce83}
+#pick,#woodCue,#furnCue,#pullCue,#toast{background:linear-gradient(110deg,#071511f5,#13231fea);box-shadow:0 4px 16px #03150d4f}
+#pick{top:59%;padding:9px 14px}
+#pick kbd,#woodCue kbd{border:1px solid #ffe2ae66;padding:3px 6px;background:#f1dfac15;color:#ffda9d}
+#woodCue{border-color:var(--hot)}
+#slots .slot{transition:translate .16s,border-color .18s,background .18s,transform .18s}
+#slots .slot.active{translate:0 -2px}
+#bagKey{bottom:calc(4vh + 91px);text-align:left}
+#mag,#health{padding:5px 11px 8px;background:#081912b8}
+#health{border-left:2px solid #d3dfc2}
+#supplyGrid .kitRow:hover{background:#fbdf9d0b}
+.kitRow button,#beltEditor button{transition:background-color .14s,color .14s,border-color .14s}
+body button:focus-visible,body select:focus-visible,body summary:focus-visible,body input:focus-visible,body [data-pad-focus]{outline:2px solid #f9da9b;outline-offset:2px}
+body .deploy:focus-visible,body .lb-primary:focus-visible,body .deploy[data-pad-focus],body .lb-primary[data-pad-focus]{box-shadow:inset 0 0 0 3px white}
+@media(max-width:920px),(max-height:680px){
+ #nav{--side:115px;bottom:calc(4vh + 121px)}
+ #bagKey{bottom:calc(4vh + 87px);font-size:10px}
+ #surveyHint,#mapTarget{font-size:10px}
+ #menu .controls button{font-size:16px}
+ #slots .slot{width:6.8vw}
+ #health{padding-inline:7px}
+ #slots .slot.active{translate:0}
+ #pauseHint{font-size:9px}
+ #stat{font-size:10px;gap:8px;padding:4px 8px}
+ #stat b{font-size:20px}
+ #survival{min-width:119px;top:calc(4vh + 36px);font-size:10px}
+ #menu #tools{gap:5px}
+}
+@media(max-height:520px){
+ #nav{--side:96px;bottom:calc(4vh + 115px)}
+ #area{display:none}
+ #survival{line-height:1.28}
+ #cycleLine{display:none}
+ #health,#mag{padding-block:3px}
+ #appetite{margin-top:2px}
+ #bagKey{bottom:calc(4vh + 77px)}
+}
+@media(max-width:720px){
+ #menu header{flex-wrap:wrap;gap:8px}
+ #menu #tools{flex-wrap:wrap}
+ #menu #tools .square{height:36px;min-width:32px}
+ #mag,#health{font-size:12px}
+ #nav{--side:100px}
+ #surveyHint,#mapTarget{left:85%}
+ #slots .slot{width:6.6vw}
+ #bagKey{bottom:calc(4vh + 83px)}
+ #pack{font-size:10px;line-height:1.25}
+}
+@media(max-width:570px){
+ #slots .slot{width:12vw}
+ #nav{bottom:calc(3vh + 167px)}
+ #bagKey{bottom:calc(3vh + 135px)}
+ #menu header>.row{display:none}
+ #menu header{padding-bottom:8px}
+ #menu #tools{justify-content:space-between;gap:4px;width:100%}
+ #menu #tools .square{padding-inline:6px;width:auto}
+ #menu #tools #mode{max-width:68px}
+ #health,#mag{bottom:calc(3vh + 50px)}
+ #pack{bottom:calc(3vh + 128px)}
+ #toast{top:29%;max-width:80vw}
+}
+

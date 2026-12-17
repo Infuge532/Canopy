@@ -1,0 +1,50 @@
+{
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002544) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "profiles": {
+    "fox": 3,
+    "bird": 8,
+    "villager": 10,
+    "bear": 8
+  },
+  "turns": [
+    0,
+    0.35439154319439625
+  ],
+  "independent": 29,
+  "checks": true,
+  "flightSpeed": 3.9489496508532334,
+  "villagerNear": true,
+  "leg": "leg",
+  "suppression": 0.5955172413793104,
+  "counts": [
+    10,
+    11,
+    3,
+    11
+  ],
+  "sample": [
+    15,
+    15,
+    15,
+    15
+  ],
+  "complete": true,
+  "landed": true,
+  "start": {
+    "created": 0,
+    "freed": 0,
+    "steps": 0,
+    "partial": 0,
+    "rejected": 0
+  },
+  "end": {
+    "created": 4,
+    "freed": 4,
+    "steps": 312,
+    "partial": 0,
+    "rejected": 0
+  },
+  "stored": true,
+  "cleared": true,
+  "errors": []
+}

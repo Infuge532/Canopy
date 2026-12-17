@@ -1,0 +1,100 @@
+{
+  "a": {
+    "active": true,
+    "tiles": 42,
+    "created": 217155,
+    "count": 217155,
+    "visible": 116059,
+    "near": 16301,
+    "radius": 25.3,
+    "lastBuild": 0,
+    "p": [
+      -9,
+      1.3414007333608766,
+      18
+    ],
+    "error": 0,
+    "roots": 217155,
+    "mismatch": 0,
+    "bad": 0,
+    "near3m": 2000,
+    "median": 0,
+    "p90": 5.0999999940395355
+  },
+  "b": {
+    "active": true,
+    "tiles": 46,
+    "created": 432712,
+    "count": 274487,
+    "visible": 140220,
+    "near": 23259,
+    "radius": 25.3,
+    "lastBuild": 0,
+    "p": [
+      -52,
+      6.039980484889105,
+      44
+    ],
+    "error": 0,
+    "roots": 274487,
+    "mismatch": 0,
+    "bad": 0,
+    "near3m": 3280,
+    "median": 0,
+    "p90": 5.699999995529652
+  },
+  "c": {
+    "active": true,
+    "tiles": 41,
+    "created": 729331,
+    "count": 296619,
+    "visible": 171743,
+    "near": 41090,
+    "radius": 25.3,
+    "lastBuild": 0,
+    "p": [
+      30,
+      4.078298495366024,
+      30
+    ],
+    "error": 0,
+    "roots": 296619,
+    "mismatch": 0,
+    "bad": 0,
+    "near3m": 2904,
+    "median": 1.8999999985098839,
+    "p90": 5.200000002980232
+  },
+  "d": {
+    "active": true,
+    "tiles": 21,
+    "created": 729331,
+    "count": 161478,
+    "visible": 21604,
+    "near": 2851,
+    "radius": 12.2,
+    "lastBuild": 0,
+    "p": [
+      30,
+      4.078298495366024,
+      30
+    ],
+    "error": 0,
+    "roots": 161478,
+    "mismatch": 0,
+    "bad": 0,
+    "near3m": 2904,
+    "median": 0,
+    "p90": 0
+  },
+  "stop": {
+    "active": false,
+    "tiles": 0,
+    "created": 0,
+    "count": 0,
+    "visible": 0,
+    "near": 0,
+    "radius": 12.2,
+    "lastBuild": 0
+  }
+}

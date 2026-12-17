@@ -1,0 +1,14 @@
+{
+  "id": "fox",
+  "model": "redfox",
+  "skeleton": "fox",
+  "motion": "redfox-clips",
+  "stats": {
+    "armor": 0,
+    "stride": 0.72,
+    "near": 18,
+    "foot": 0.3
+  },
+  "ai": "forage",
+  "voice": "fox"
+}

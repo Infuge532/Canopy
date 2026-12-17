@@ -1,0 +1,19 @@
+{
+  "errors": [],
+  "mapKeys": [
+    "m",
+    "v",
+    "n",
+    "g",
+    "Tab"
+  ],
+  "legacyBindings": true,
+  "waypoint": true,
+  "reset": true,
+  "sound": true,
+  "inventory": true,
+  "hiddenHUD": true,
+  "customMap": true,
+  "survival": true,
+  "passed": true
+}

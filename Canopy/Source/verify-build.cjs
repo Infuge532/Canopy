@@ -1,0 +1,11 @@
+const fs=require('fs'),crypto=require('node:crypto')
+process.chdir(__dirname)
+const buffer=fs.readFileSync('../Canopy.html')
+if(buffer.includes('window.inspectWorld='))throw Error('QA hooks present in production')
+const version=require('./package.json').version
+if(version!==require('./desktop/package.json').version)throw Error('Version mismatch')
+for(const marker of ['<title>Canopy '+version,'id="chooseJapan"','id="missionSingle"','const SquadPlay=','const VoiceDesk=','const Flight=','const Boarding=','const CapturedStride=','const Meadow=', 'm01-opening-01-solo'])if(!buffer.includes(marker))throw Error('Missing marker '+marker)
+const hash=crypto.createHash('sha256').update(buffer).digest('hex')
+const record=fs.readFileSync('release.sha256','utf8').trim()
+if(record!==hash)throw Error('Output differs from the archived game. Expected after edits.')
+console.log('Verified production HTML',hash)

@@ -1,0 +1,47 @@
+{
+  "propeller": {
+    "seconds": 12.0,
+    "sampleRate": 32000,
+    "channels": 2,
+    "peak": 0.576292097568512,
+    "rms": 0.15217152316989996,
+    "seamDelta": 0.011589497327804565,
+    "bytes": 157852
+  },
+  "quiet": {
+    "seconds": 45.0,
+    "sampleRate": 32000,
+    "channels": 2,
+    "peak": 0.6969922780990601,
+    "rms": 0.15290714802193422,
+    "seamDelta": 0.007623918354511261,
+    "bytes": 616346
+  },
+  "tension": {
+    "seconds": 36.0,
+    "sampleRate": 32000,
+    "channels": 2,
+    "peak": 0.6535065770149231,
+    "rms": 0.15309454770758216,
+    "seamDelta": 0.01900927722454071,
+    "bytes": 481222
+  },
+  "combat": {
+    "seconds": 32.0,
+    "sampleRate": 32000,
+    "channels": 2,
+    "peak": 0.6495475769042969,
+    "rms": 0.15359250170301444,
+    "seamDelta": 0.009955435991287231,
+    "bytes": 438208
+  },
+  "hope": {
+    "seconds": 50.0,
+    "sampleRate": 32000,
+    "channels": 2,
+    "peak": 0.7829790711402893,
+    "rms": 0.1524121919587734,
+    "seamDelta": 0.019756391644477844,
+    "bytes": 713405
+  }
+}

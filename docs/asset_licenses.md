@@ -1,0 +1,61 @@
+# Canopy • asset and tool register
+
+## Phase 0 additions • 16 December 2026
+
+No new third-party game art, video, recordings, commercial character licenses, voices or sample levels were acquired. The following are project work. Original contributions retain the project's terms. All underlying third-party notices remain applicable.
+
+| Deliverable | Origin and changes | Related files |
+| --- | --- | --- |
+| First-person sleeves and gloves | Original sewn sleeve geometry and weave. Glove topology derived from DanlyVostok's tactical suit, CC BY 4.0. Uses the existing Microsoft hand-pose samples under MIT. Updated finger controls, poses and fit. | source_assets/Canopy_Hands.blend, Canopy/Source/cast/handMotion.json |
+| Patrol fit study | Same suit, adapted gear, blended skin weights and posture correction. Motion references below. | source_assets/PatrolFit.blend, tools/blender/PatrolFit.py |
+| Loop repair | Derived from the existing BAMEN motion donor and adapted 100STYLE and Quaternius clips, as credited below. Corrected early rotations and ankle swing in four clips. | source_assets/Locomotion.blend, Canopy/Source/cast/locomotion-repair.json |
+| Low vault | Original trajectory and timing. Existing project jump donor from the Quaternius library, CC0. | source_assets/LowVault.blend, tools/blender/low-vault.py |
+| Bird | Original geometry, UVs, vertex colors, skeleton and Flight action, with a procedural path in the game. | source_assets/FlightBird.blend, Canopy/Source/assets/flightBird.glb |
+| Smoke study and two atlases | Original procedural density, lighting and timing. No footage. | source_assets/Plume.blend, tools/blender/plume.py, Canopy/Source/assets/plume* |
+| Map, HUD, recorded test evidence | Original changes and captures of this project, including the assets credited here. | Canopy/Source/src/trail.js, Canopy/Source/src/damageInfo.css, evidence/ |
+
+## Retained game sources
+
+- [Characters and motion credits](../Canopy/Source/src/cast-credits.md) give source links, creators and transformations. DanlyVostok and BAMEN suit and rig sources, and Ian Mason, Sebastian Starke and Taku Komura's 100STYLE movement library, are credited under CC BY 4.0. Quaternius movements and the Mint fox are CC0. The earlier alternate Fox sample has [separate model and animation credits](../Canopy/Source/src/fox-license.md) for PixelMannen, tomkranis, AsoboStudio and scurest. Original notices remain in place.
+- [MakeHuman resident sources and modifications](../Canopy/Source/assets/source-art/Residents/SOURCES.md) and [portrait data](../Canopy/Source/assets/source-art/Portraits/index.json) document CC0 anatomy, hair and clothing sources and custom bakes. These remain the input for the runtime skin consolidation. Existing project bear and fox layers are consolidated at runtime.
+- [Microsoft Mixed Reality Toolkit](../Canopy/Source/cast/mrtk-license.md) and [Animate.css](../Canopy/Source/cast/LICENSE) retain their MIT notices. [Additional notices](../Canopy/Source/src/overhaul-credits.md) cover WebXR hands, Poly Haven and Mint. [Environment and kit register](../Canopy/Source/src/camp-credits.md) lists the individual Poly Haven sources and CC0 materials. Existing bundle notices are retained.
+- This register follows the bundled source records. It does not certify an independent audit of every historical asset or confer a license to redistribute third-party source material beyond its terms.
+
+## Development dependencies
+
+The [package manifest](../tools/animation/package.json) and [frozen lock](../tools/animation/pnpm-lock.yaml) identify the experimental tool stack. The development install stays outside the packaged app. Entries below are the installed direct packages' declared licenses.
+
+| Package | Version | License |
+| --- | --- | --- |
+| three | 0.170.0 | MIT |
+| three-mesh-bvh | 0.10.1 | MIT |
+| three.quarks | 0.16.0 | MIT |
+| @dimforge/rapier3d-compat | 0.21.0 | Apache-2.0 |
+| recast-navigation | 0.44.0 | MIT |
+| postprocessing | 6.39.6 | Zlib |
+| lil-gui | 0.21.0 | MIT |
+| @gltf-transform/core, extensions, functions | 4.5.1 | MIT |
+| meshoptimizer | 1.3.0 | MIT |
+| gltf-validator | 2.0.0-dev.3.10 | Apache-2.0 |
+
+Blender 5.2.6 LTS via bpy is the authoring tool. No Blender runtime is bundled. Node, Python, pnpm, Playwright and Sharp run builds and tests. The existing Electron distribution retains its own runtime license files and third-party notices. Preserve those files in any subsequent build.
+
+## Phase 0.5
+
+Grade curve adapted from [postprocessing](https://github.com/pmndrs/postprocessing), version 6.39.6. The Zlib license and modification notice accompany the shader in Canopy/Source/src/lighting.js. Stride motion authored for Canopy on the existing rig.
+
+## Phase 0.6
+
+Rapier JavaScript compatible runtime 0.21.0, Apache 2.0. [Source](https://github.com/dimforge/rapier.js) and [bundled license](../Canopy/Source/src/RAPIER-LICENSE.txt).
+
+QA builds include [lil-gui](https://github.com/georgealways/lil-gui) for live response adjustments. [MIT terms](../Canopy/Source/src/lil-gui-LICENSE.md).
+
+## Pacific mission assets, phases 1–5
+
+Transport, wardrobe, props, runway and flight control tracks are original project work. Portraits use the existing licensed Canopy resident head library and morph performances. Human bodies reuse the field suit and associated animations. Refer to [cast credits](../Canopy/Source/src/cast-credits.md) and [additional game credits](../Canopy/Source/src/overhaul-credits.md). The mission script is supplied by the project owner. No new external models were added in these phases.
+
+## Pacific mission, phases 6–11
+
+* The [CMU Graphics Lab motion capture library](http://mocap.cs.cmu.edu/) supplied the Vicon movement data. The database was created with funding from NSF EIA-0196217. See the [transfer log](../evidence/cast-refit/capture/provenance.json). [Rokoko Studio Live for Blender](https://github.com/Rokoko/rokoko-studio-live-blender) is a development tool. Its code and the unprocessed motion data are excluded from the archives.
+* Local voice synthesis used [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The model is published under Apache 2.0. The game carries Vorbis outputs and derived mouth timing. See [voice sources and dependency versions](../tools/audio/README.md). The audio model, phonemizers and inference libraries stay outside the distributed game.
+* Music and propeller sounds were synthesized for this project using [score.py](../tools/audio/score.py). The rebuilt aircraft, stair assembly, clothing additions, expressions, canopy extension, grass, saw and gate were made for this project. See earlier entries for materials, rig and resident head sources.

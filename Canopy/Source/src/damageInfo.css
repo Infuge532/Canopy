@@ -1,0 +1,5 @@
+#ping{display:none}
+#impactArc{position:absolute;pointer-events:none;left:50%;top:50%;width:clamp(166px,36vmin,440px);aspect-ratio:1;transform:translate(-50%,-50%)}
+#impactArc i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -28deg,transparent,#fa3723 15deg,#fff1cf 28deg,#fa3723 41deg,transparent 56deg);mask-image:radial-gradient(closest-side,transparent 82%,#000 96%,transparent 100%)}
+#down #downCause{font:600 clamp(14px,1.8vw,22px) Barlow,sans-serif;color:#fff4de;letter-spacing:.02em;text-shadow:0 2px 7px #0a0b0d;text-transform:none}
+#startGrace{position:absolute;left:50%;top:19%;transform:translateX(-50%);color:#f6edcb;background:#0b151be0;border-left:3px solid #ceaf72;padding:6px 12px;font:600 13px Barlow,sans-serif;letter-spacing:.14em}

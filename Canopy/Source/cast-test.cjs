@@ -1,0 +1,8 @@
+const inspect=fn=>p.evaluate(s=>window.inspectWorld(s),fn)
+await p.locator('#mode').click();await p.locator('#start').click()
+await inspect('pitch=-1.558;yaw=0;updatePlayer(.02)')
+await p.waitForTimeout(420);await snap('body')
+await p.keyboard.down('c');await p.waitForTimeout(560);await snap('kneel');await p.keyboard.up('c')
+await p.keyboard.down('w');await p.waitForTimeout(710);await snap('step');await p.keyboard.up('w')
+await inspect('place(player,...startPos());pitch=-.235;let a=actors[1];place(a,-8.16,13.3);a.root.rotation.y=PI+.3;a.hp=0;overlay.visible=false;for(let i=0;i<19;i++)animateActor(a,.024,1.5)')
+await p.waitForTimeout(280);await snap('stride')

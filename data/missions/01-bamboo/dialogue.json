@@ -1,0 +1,3634 @@
+{
+  "opening": [
+    {
+      "id": "m01-opening-01",
+      "speaker": "Miller",
+      "text": "Jackson, we're two minutes out. Visibility's pretty bad down there. You might want to get everyone ready.",
+      "subtitle": "Jackson, we're two minutes out. Visibility's pretty bad down there. You might want to get everyone ready.",
+      "emotion": "easy warning",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 20,
+      "channel": "intercom"
+    },
+    {
+      "id": "m01-opening-02",
+      "speaker": "Jackson",
+      "text": "You heard the man. Wake up, boys. We're almost there.",
+      "subtitle": "You heard the man. Wake up, boys. We're almost there.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 28.5,
+      "solo": "You heard the man. Wake up, son. We're almost there.",
+      "pair": "You heard the man. Wake up, you two. We're almost there.",
+      "group": "You heard the man. Wake up, boys. We're almost there."
+    },
+    {
+      "id": "m01-opening-03",
+      "speaker": "Jackson",
+      "text": "Three days ago, we lost contact with an American patrol somewhere beyond that river. Yesterday, we finally found out what happened to them.",
+      "subtitle": "Three days ago, we lost contact with an American patrol somewhere beyond that river. Yesterday, we finally found out what happened to them.",
+      "emotion": "grave",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 36,
+      "solo": "Three days ago, we lost contact with an American patrol somewhere beyond that river. Yesterday, we finally found out what happened to them.",
+      "pair": "Three days ago, we lost contact with an American patrol somewhere beyond that river. Yesterday, we finally found out what happened to them.",
+      "group": "Three days ago, we lost contact with an American patrol somewhere beyond that river. Yesterday, we finally found out what happened to them."
+    },
+    {
+      "id": "m01-opening-04",
+      "speaker": "Jackson",
+      "text": "Ten of our boys are being held in a Japanese prison camp, deep inside that jungle. Intelligence says they're being moved tomorrow morning.",
+      "subtitle": "Ten of our boys are being held in a Japanese prison camp, deep inside that jungle. Intelligence says they're being moved tomorrow morning.",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 48,
+      "solo": "Ten of our boys are being held in a Japanese prison camp, deep inside that jungle. Intelligence says they're being moved tomorrow morning.",
+      "pair": "Ten of our boys are being held in a Japanese prison camp, deep inside that jungle. Intelligence says they're being moved tomorrow morning.",
+      "group": "Ten of our boys are being held in a Japanese prison camp, deep inside that jungle. Intelligence says they're being moved tomorrow morning."
+    },
+    {
+      "id": "m01-opening-05",
+      "speaker": "Able",
+      "text": "What happens if they move them?",
+      "subtitle": "What happens if they move them?",
+      "emotion": "concerned",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 58,
+      "playerTurn": 0
+    },
+    {
+      "id": "m01-opening-06",
+      "speaker": "Jackson",
+      "text": "We lose them. And I'm not about to let that happen.",
+      "subtitle": "We lose them. And I'm not about to let that happen.",
+      "emotion": "resolute",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 61.5,
+      "solo": "We lose them. And I'm not about to let that happen.",
+      "pair": "We lose them. And I'm not about to let that happen.",
+      "group": "We lose them. And I'm not about to let that happen."
+    },
+    {
+      "id": "m01-opening-07",
+      "speaker": "Baker",
+      "text": "How far are we going?",
+      "subtitle": "How far are we going?",
+      "emotion": "curious",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "pair",
+        "group"
+      ],
+      "at": 67,
+      "playerTurn": 1,
+      "solo": "",
+      "pair": "How far are we going?",
+      "group": "How far are we going?"
+    },
+    {
+      "id": "m01-opening-08",
+      "speaker": "Jackson",
+      "text": "Far enough that you're going to wish you'd stayed on this airplane.",
+      "subtitle": "Far enough that you're going to wish you'd stayed on this airplane.",
+      "emotion": "dry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "pair",
+        "group"
+      ],
+      "at": 69.7,
+      "solo": "",
+      "pair": "Far enough that you're going to wish you'd stayed on this airplane.",
+      "group": "Far enough that you're going to wish you'd stayed on this airplane."
+    },
+    {
+      "id": "m01-opening-09",
+      "speaker": "Jackson",
+      "text": "We find our boys, we bring them back, and we all fly home together. Understood?",
+      "subtitle": "We find our boys, we bring them back, and we all fly home together. Understood?",
+      "emotion": "firm",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 77,
+      "solo": "We find our boys, we bring them back, and we all fly home together. Understood?",
+      "pair": "We find our boys, we bring them back, and we all fly home together. Understood?",
+      "group": "We find our boys, we bring them back, and we all fly home together. Understood?"
+    },
+    {
+      "id": "m01-opening-10",
+      "speaker": "Able",
+      "text": "Yes, sir.",
+      "subtitle": "Yes, sir.",
+      "emotion": "in unison",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 84,
+      "chorus": true,
+      "staggerMs": 95
+    },
+    {
+      "id": "m01-opening-11",
+      "speaker": "Miller",
+      "text": "Thirty seconds! Everybody hold on!",
+      "subtitle": "Thirty seconds! Everybody hold on!",
+      "emotion": "alert",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 86,
+      "channel": "intercom"
+    }
+  ],
+  "landing": [
+    {
+      "id": "m01-landing-01",
+      "speaker": "Jackson",
+      "text": "All right, boys. Welcome to the jungle.",
+      "subtitle": "All right, boys. Welcome to the jungle.",
+      "emotion": "welcoming",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 17,
+      "solo": "All right, son. Welcome to the jungle.",
+      "pair": "All right, you two. Welcome to the jungle.",
+      "group": "All right, boys. Welcome to the jungle."
+    }
+  ],
+  "brief": [
+    {
+      "id": "m01-brief-01",
+      "speaker": "Jackson",
+      "text": "Listen up. That airplane is our only ride home. Miller's staying here. The rest of us are going into that jungle, and we're coming back with ten more men than we started with.",
+      "subtitle": "Listen up. That airplane is our only ride home. Miller's staying here. The rest of us are going into that jungle, and we're coming back with ten more men than we started with.",
+      "emotion": "confident",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.4,
+      "solo": "Listen up. That airplane is our only ride home. Miller's staying here. You and me are going into that jungle, and we're coming back with ten more men than we started with.",
+      "pair": "Listen up. That airplane is our only ride home. Miller's staying here. The three of us are going into that jungle, and we're coming back with ten more men than we started with.",
+      "group": "Listen up. That airplane is our only ride home. Miller's staying here. The rest of us are going into that jungle, and we're coming back with ten more men than we started with."
+    },
+    {
+      "id": "m01-brief-02",
+      "speaker": "Jackson",
+      "text": "Stay together. Keep your eyes open. Let's move.",
+      "subtitle": "Stay together. Keep your eyes open. Let's move.",
+      "emotion": "watchful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 15,
+      "solo": "Stay close to me. Keep your eyes open. Let's move.",
+      "pair": "Stay together. Keep your eyes open. Let's move.",
+      "group": "Stay together. Keep your eyes open. Let's move."
+    }
+  ],
+  "camp": [
+    {
+      "id": "m01-camp-01",
+      "speaker": "Jackson",
+      "text": "That's Hayes' bag. I'd recognize that ugly thing anywhere.",
+      "subtitle": "That's Hayes' bag. I'd recognize that ugly thing anywhere.",
+      "emotion": "recognition",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.1,
+      "solo": "That's Hayes' bag. I'd recognize that ugly thing anywhere.",
+      "pair": "That's Hayes' bag. I'd recognize that ugly thing anywhere.",
+      "group": "That's Hayes' bag. I'd recognize that ugly thing anywhere."
+    },
+    {
+      "id": "m01-camp-02",
+      "speaker": "Able",
+      "text": "You know him?",
+      "subtitle": "You know him?",
+      "emotion": "curious",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 4.8,
+      "playerTurn": 2
+    },
+    {
+      "id": "m01-camp-03",
+      "speaker": "Jackson",
+      "text": "Known him for fifteen years. Promised his wife I'd bring him home.",
+      "subtitle": "Known him for fifteen years. Promised his wife I'd bring him home.",
+      "emotion": "quiet resolve",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 6.9,
+      "solo": "Known him for fifteen years. Promised his wife I'd bring him home.",
+      "pair": "Known him for fifteen years. Promised his wife I'd bring him home.",
+      "group": "Known him for fifteen years. Promised his wife I'd bring him home."
+    }
+  ],
+  "river": [
+    {
+      "id": "m01-river-01",
+      "speaker": "Jackson",
+      "text": "There it is. A prison compound beyond the old trenches. They're still here.",
+      "subtitle": "There it is. A prison compound beyond the old trenches. They're still here.",
+      "emotion": "relieved",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.1,
+      "solo": "There it is. A prison compound beyond the old trenches. They're still here.",
+      "pair": "There it is. A prison compound beyond the old trenches. They're still here.",
+      "group": "There it is. A prison compound beyond the old trenches. They're still here."
+    }
+  ],
+  "trench": [
+    {
+      "id": "m01-trench-01",
+      "speaker": "Able",
+      "text": "Jackson. You hear that?",
+      "subtitle": "Jackson. You hear that?",
+      "emotion": "hushed",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.2,
+      "playerTurn": 3
+    },
+    {
+      "id": "m01-trench-02",
+      "speaker": "Jackson",
+      "text": "Yeah. That's them.",
+      "subtitle": "Yeah. That's them.",
+      "emotion": "listening",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 3.2,
+      "solo": "Yeah. That's them.",
+      "pair": "Yeah. That's them.",
+      "group": "Yeah. That's them."
+    }
+  ],
+  "cage": [
+    {
+      "id": "m01-cage-01",
+      "speaker": "Hayes",
+      "text": "Jackson? Is that really you?",
+      "subtitle": "Jackson? Is that really you?",
+      "emotion": "incredulous",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 1.2
+    },
+    {
+      "id": "m01-cage-02",
+      "speaker": "Jackson",
+      "text": "You look terrible, Hayes.",
+      "subtitle": "You look terrible, Hayes.",
+      "emotion": "dry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 3.9,
+      "solo": "You look terrible, Hayes.",
+      "pair": "You look terrible, Hayes.",
+      "group": "You look terrible, Hayes."
+    },
+    {
+      "id": "m01-cage-03",
+      "speaker": "Hayes",
+      "text": "You took your sweet time.",
+      "subtitle": "You took your sweet time.",
+      "emotion": "weary amusement",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 6
+    },
+    {
+      "id": "m01-cage-04",
+      "speaker": "Jackson",
+      "text": "Had a little trouble finding parking.",
+      "subtitle": "Had a little trouble finding parking.",
+      "emotion": "warm smile",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 8.6,
+      "solo": "Had a little trouble finding parking.",
+      "pair": "Had a little trouble finding parking.",
+      "group": "Had a little trouble finding parking."
+    }
+  ],
+  "rescue": [
+    {
+      "id": "m01-rescue-01",
+      "speaker": "Jackson",
+      "text": "Everybody accounted for?",
+      "subtitle": "Everybody accounted for?",
+      "emotion": "checking",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.4,
+      "solo": "Everybody accounted for?",
+      "pair": "Everybody accounted for?",
+      "group": "Everybody accounted for?"
+    },
+    {
+      "id": "m01-rescue-02",
+      "speaker": "Hayes",
+      "text": "All ten of us. Barely.",
+      "subtitle": "All ten of us. Barely.",
+      "emotion": "exhausted",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 2.6
+    },
+    {
+      "id": "m01-rescue-03",
+      "speaker": "Jackson",
+      "text": "Then let's get you boys home.",
+      "subtitle": "Then let's get you boys home.",
+      "emotion": "reassuring",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 5.2,
+      "solo": "Then let's get you boys home.",
+      "pair": "Then let's get you boys home.",
+      "group": "Then let's get you boys home."
+    }
+  ],
+  "escort": [
+    {
+      "id": "m01-escort-01",
+      "speaker": "Soldier",
+      "text": "Never thought I'd see the outside of that place again.",
+      "subtitle": "Never thought I'd see the outside of that place again.",
+      "emotion": "relieved",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.1,
+      "prisoner": 2,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-escort-02",
+      "speaker": "Soldier",
+      "text": "First thing I'm doing when we get home is eating a proper breakfast.",
+      "subtitle": "First thing I'm doing when we get home is eating a proper breakfast.",
+      "emotion": "wistful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 5.5,
+      "prisoner": 3,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-escort-03",
+      "speaker": "Jackson",
+      "text": "You can have whatever you want, son. Just keep walking.",
+      "subtitle": "You can have whatever you want, son. Just keep walking.",
+      "emotion": "encouraging",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 11,
+      "solo": "You can have whatever you want, son. Just keep walking.",
+      "pair": "You can have whatever you want, son. Just keep walking.",
+      "group": "You can have whatever you want, son. Just keep walking."
+    }
+  ],
+  "extract": [
+    {
+      "id": "m01-extract-01",
+      "speaker": "Miller",
+      "text": "Jackson, I can see you! And it looks like you've brought company.",
+      "subtitle": "Jackson, I can see you! And it looks like you've brought company.",
+      "emotion": "delighted",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 0.4,
+      "channel": "radio"
+    },
+    {
+      "id": "m01-extract-02",
+      "speaker": "Jackson",
+      "text": "Ten passengers, Miller. Hope you've got room.",
+      "subtitle": "Ten passengers, Miller. Hope you've got room.",
+      "emotion": "dry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 5.8,
+      "solo": "Ten passengers, Miller. Hope you've got room.",
+      "pair": "Ten passengers, Miller. Hope you've got room.",
+      "group": "Ten passengers, Miller. Hope you've got room.",
+      "channel": "radio"
+    },
+    {
+      "id": "m01-extract-03",
+      "speaker": "Miller",
+      "text": "For those boys? Always.",
+      "subtitle": "For those boys? Always.",
+      "emotion": "warm",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 9.3,
+      "channel": "radio"
+    }
+  ],
+  "ending": [
+    {
+      "id": "m01-ending-01",
+      "speaker": "Jackson",
+      "text": "Ten out of ten.",
+      "subtitle": "Ten out of ten.",
+      "emotion": "quiet satisfaction",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 4,
+      "solo": "Ten out of ten.",
+      "pair": "Ten out of ten.",
+      "group": "Ten out of ten."
+    },
+    {
+      "id": "m01-ending-02",
+      "speaker": "Jackson",
+      "text": "That's what I call a good day's work.",
+      "subtitle": "That's what I call a good day's work.",
+      "emotion": "proud",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 7.2,
+      "solo": "That's what I call a good day's work.",
+      "pair": "That's what I call a good day's work.",
+      "group": "That's what I call a good day's work."
+    },
+    {
+      "id": "m01-ending-03",
+      "speaker": "Hayes",
+      "text": "You really came all this way for us?",
+      "subtitle": "You really came all this way for us?",
+      "emotion": "grateful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 12.3
+    },
+    {
+      "id": "m01-ending-04",
+      "speaker": "Jackson",
+      "text": "Would've gone farther.",
+      "subtitle": "Would've gone farther.",
+      "emotion": "sincere",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 16.2,
+      "solo": "Would've gone farther.",
+      "pair": "Would've gone farther.",
+      "group": "Would've gone farther."
+    },
+    {
+      "id": "m01-ending-05",
+      "speaker": "Jackson",
+      "text": "All right, boys. Let's go home.",
+      "subtitle": "All right, boys. Let's go home.",
+      "emotion": "content",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 43,
+      "solo": "All right, boys. Let's go home.",
+      "pair": "All right, boys. Let's go home.",
+      "group": "All right, boys. Let's go home."
+    }
+  ],
+  "japanese": [
+    {
+      "id": "m01-japanese-01",
+      "speaker": "Soldier",
+      "text": "誰だ！",
+      "subtitle": "Who's there!",
+      "emotion": "suspicious",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Dare da!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-02",
+      "speaker": "Soldier",
+      "text": "敵襲！",
+      "subtitle": "Enemy attack!",
+      "emotion": "alarmed",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Tekishū!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-03",
+      "speaker": "Soldier",
+      "text": "伏せろ！",
+      "subtitle": "Get down!",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Fusero!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-04",
+      "speaker": "Soldier",
+      "text": "撃て！",
+      "subtitle": "Fire!",
+      "emotion": "commanding",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Ute!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-05",
+      "speaker": "Soldier",
+      "text": "あそこだ！",
+      "subtitle": "Over there!",
+      "emotion": "alert",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Asoko da!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-06",
+      "speaker": "Soldier",
+      "text": "囲め！",
+      "subtitle": "Surround them!",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Kakome!",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-07",
+      "speaker": "Soldier",
+      "text": "静かにしろ。",
+      "subtitle": "Be quiet.",
+      "emotion": "stern",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Shizuka ni shiro.",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-08",
+      "speaker": "Soldier",
+      "text": "雨がひどいな。",
+      "subtitle": "This rain is terrible.",
+      "emotion": "weary",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Ame ga hidoi na.",
+      "cooldown": 45
+    },
+    {
+      "id": "m01-japanese-09",
+      "speaker": "Soldier",
+      "text": "明日、捕虜を移送するそうだ。",
+      "subtitle": "I hear they're moving the prisoners tomorrow.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Ashita, horyo o isō suru sō da.",
+      "cooldown": 45
+    }
+  ],
+  "groupReactions": [
+    {
+      "id": "m01-groupReactions-01",
+      "speaker": "Charlie",
+      "text": "Copy that.",
+      "subtitle": "Copy that.",
+      "emotion": "affirming",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "group"
+      ],
+      "playerTurn": 4,
+      "solo": "",
+      "pair": "",
+      "group": "Copy that."
+    },
+    {
+      "id": "m01-groupReactions-02",
+      "speaker": "Dog",
+      "text": "Let's go get 'em.",
+      "subtitle": "Let's go get 'em.",
+      "emotion": "affirming",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "group"
+      ],
+      "playerTurn": 5,
+      "solo": "",
+      "pair": "",
+      "group": "Let's go get 'em."
+    }
+  ],
+  "orders": [
+    {
+      "id": "m01-orders-01",
+      "speaker": "Jackson",
+      "text": "Able, take the search team. Baker, follow the tracks. Charlie, keep watch from the rise.",
+      "subtitle": "Able, take the search team. Baker, follow the tracks. Charlie, keep watch from the rise.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Able, search the camp. I'll keep watch.",
+      "pair": "Able, search the camp. Baker, follow those footprints.",
+      "group": "Able, take the search team. Baker, follow the tracks. Charlie, keep watch from the rise.",
+      "chapter": "02"
+    },
+    {
+      "id": "m01-orders-02",
+      "speaker": "Jackson",
+      "text": "Able, lead the crossing. Baker, cover them. Charlie, look for that outpost.",
+      "subtitle": "Able, lead the crossing. Baker, cover them. Charlie, look for that outpost.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Able, cross the river. I've got you.",
+      "pair": "Able, take the far bank. Baker, cover him.",
+      "group": "Able, lead the crossing. Baker, cover them. Charlie, look for that outpost.",
+      "chapter": "03"
+    },
+    {
+      "id": "m01-orders-03",
+      "speaker": "Jackson",
+      "text": "Able, the main trench is yours. Baker, take the side path. Charlie, take the tree line. Meet at the far end.",
+      "subtitle": "Able, the main trench is yours. Baker, take the side path. Charlie, take the tree line. Meet at the far end.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Stay with me, son. We'll go through together.",
+      "pair": "Able, take the trench. Baker, take the path. Meet us at the far end.",
+      "group": "Able, the main trench is yours. Baker, take the side path. Charlie, take the tree line. Meet at the far end.",
+      "chapter": "04"
+    },
+    {
+      "id": "m01-orders-04",
+      "speaker": "Jackson",
+      "text": "Able, get the saw. Baker, hold the gate. Charlie, watch the yard. Check the command building when you can.",
+      "subtitle": "Able, get the saw. Baker, hold the gate. Charlie, watch the yard. Check the command building when you can.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Able, free those men. I'll stand guard.",
+      "pair": "Able, cut the ropes. Baker, hold that gate for him.",
+      "group": "Able, get the saw. Baker, hold the gate. Charlie, watch the yard. Check the command building when you can.",
+      "chapter": "05"
+    },
+    {
+      "id": "m01-orders-05",
+      "speaker": "Jackson",
+      "text": "Keep count of your men, boys. Nobody walks alone.",
+      "subtitle": "Keep count of your men, boys. Nobody walks alone.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Able, all ten are with you. Set an easy pace.",
+      "pair": "Able, Baker, five men each. Give them time.",
+      "group": "Keep count of your men, boys. Nobody walks alone.",
+      "chapter": "06"
+    },
+    {
+      "id": "m01-orders-06",
+      "speaker": "Jackson",
+      "text": "Take your posts, boys. Give these men room to board.",
+      "subtitle": "Take your posts, boys. Give these men room to board.",
+      "emotion": "direct",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "solo": "Able, watch the door until they're all aboard.",
+      "pair": "Able, watch the door. Baker, watch the tree line.",
+      "group": "Take your posts, boys. Give these men room to board.",
+      "chapter": "07"
+    }
+  ],
+  "ambient": [
+    {
+      "id": "m01-ambient-01",
+      "speaker": "Hayes",
+      "text": "Take my arm, Brooks.",
+      "subtitle": "Take my arm, Brooks.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-02",
+      "speaker": "Hayes",
+      "text": "Count off at the next bend.",
+      "subtitle": "Count off at the next bend.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-03",
+      "speaker": "Hayes",
+      "text": "All ten. Good.",
+      "subtitle": "All ten. Good.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-04",
+      "speaker": "Hayes",
+      "text": "I owe that man a letter.",
+      "subtitle": "I owe that man a letter.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-05",
+      "speaker": "Hayes",
+      "text": "Jackson never did like being late.",
+      "subtitle": "Jackson never did like being late.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-06",
+      "speaker": "Hayes",
+      "text": "Let the boys catch their breath.",
+      "subtitle": "Let the boys catch their breath.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-07",
+      "speaker": "Hayes",
+      "text": "My wife'll get a kick out of this.",
+      "subtitle": "My wife'll get a kick out of this.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-08",
+      "speaker": "Hayes",
+      "text": "It's the other boot that's giving out.",
+      "subtitle": "It's the other boot that's giving out.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-09",
+      "speaker": "Hayes",
+      "text": "Watch your step there, son.",
+      "subtitle": "Watch your step there, son.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-10",
+      "speaker": "Hayes",
+      "text": "I can still walk, Captain.",
+      "subtitle": "I can still walk, Captain.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-11",
+      "speaker": "Hayes",
+      "text": "I kept the picture dry.",
+      "subtitle": "I kept the picture dry.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-12",
+      "speaker": "Hayes",
+      "text": "That's the river I remember.",
+      "subtitle": "That's the river I remember.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-13",
+      "speaker": "Hayes",
+      "text": "Don't hurry on my account.",
+      "subtitle": "Don't hurry on my account.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-14",
+      "speaker": "Hayes",
+      "text": "Somebody get Grant up front.",
+      "subtitle": "Somebody get Grant up front.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-15",
+      "speaker": "Hayes",
+      "text": "Fifteen years, and he still owes me a dollar.",
+      "subtitle": "Fifteen years, and he still owes me a dollar.",
+      "emotion": "protective",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 1,
+      "cooldown": 110,
+      "voice": "hayes"
+    },
+    {
+      "id": "m01-ambient-16",
+      "speaker": "Soldier",
+      "text": "Leave the bandage. It's holding.",
+      "subtitle": "Leave the bandage. It's holding.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-17",
+      "speaker": "Soldier",
+      "text": "Left arm still works.",
+      "subtitle": "Left arm still works.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-18",
+      "speaker": "Soldier",
+      "text": "There's a little blue bird up there.",
+      "subtitle": "There's a little blue bird up there.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-19",
+      "speaker": "Soldier",
+      "text": "Thought I'd forgotten that smell.",
+      "subtitle": "Thought I'd forgotten that smell.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-20",
+      "speaker": "Soldier",
+      "text": "I could sleep a week.",
+      "subtitle": "I could sleep a week.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-21",
+      "speaker": "Soldier",
+      "text": "That's the first breeze I've felt in days.",
+      "subtitle": "That's the first breeze I've felt in days.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-22",
+      "speaker": "Soldier",
+      "text": "Morning already?",
+      "subtitle": "Morning already?",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-23",
+      "speaker": "Soldier",
+      "text": "I can manage the strap.",
+      "subtitle": "I can manage the strap.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-24",
+      "speaker": "Soldier",
+      "text": "It's quiet when the rain lets up.",
+      "subtitle": "It's quiet when the rain lets up.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-25",
+      "speaker": "Soldier",
+      "text": "Save a little water for Ellis.",
+      "subtitle": "Save a little water for Ellis.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-26",
+      "speaker": "Soldier",
+      "text": "That's kind of you.",
+      "subtitle": "That's kind of you.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-27",
+      "speaker": "Soldier",
+      "text": "Haven't seen my own shadow in a while.",
+      "subtitle": "Haven't seen my own shadow in a while.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-28",
+      "speaker": "Soldier",
+      "text": "Couple more steps. That's it.",
+      "subtitle": "Couple more steps. That's it.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-29",
+      "speaker": "Soldier",
+      "text": "I can hear my boots again.",
+      "subtitle": "I can hear my boots again.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-30",
+      "speaker": "Soldier",
+      "text": "Feels good to have somewhere to go.",
+      "subtitle": "Feels good to have somewhere to go.",
+      "emotion": "thoughtful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 2,
+      "cooldown": 110,
+      "voice": "brooks"
+    },
+    {
+      "id": "m01-ambient-31",
+      "speaker": "Soldier",
+      "text": "I'd settle for half a biscuit.",
+      "subtitle": "I'd settle for half a biscuit.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-32",
+      "speaker": "Soldier",
+      "text": "Two eggs. That's all I ask.",
+      "subtitle": "Two eggs. That's all I ask.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-33",
+      "speaker": "Soldier",
+      "text": "I can practically smell the coffee.",
+      "subtitle": "I can practically smell the coffee.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-34",
+      "speaker": "Soldier",
+      "text": "Don't tell me that's our lunch.",
+      "subtitle": "Don't tell me that's our lunch.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-35",
+      "speaker": "Soldier",
+      "text": "My mother's got a pan this big.",
+      "subtitle": "My mother's got a pan this big.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-36",
+      "speaker": "Soldier",
+      "text": "I worked mornings at a diner.",
+      "subtitle": "I worked mornings at a diner.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-37",
+      "speaker": "Soldier",
+      "text": "Even the cook hated our coffee.",
+      "subtitle": "Even the cook hated our coffee.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-38",
+      "speaker": "Soldier",
+      "text": "I take mine black these days.",
+      "subtitle": "I take mine black these days.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-39",
+      "speaker": "Soldier",
+      "text": "Pierce, you owe me a pie.",
+      "subtitle": "Pierce, you owe me a pie.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-40",
+      "speaker": "Soldier",
+      "text": "I'd eat the plate, too.",
+      "subtitle": "I'd eat the plate, too.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-41",
+      "speaker": "Soldier",
+      "text": "Anybody else hungry?",
+      "subtitle": "Anybody else hungry?",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-42",
+      "speaker": "Soldier",
+      "text": "Think the pilot packed sandwiches?",
+      "subtitle": "Think the pilot packed sandwiches?",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-43",
+      "speaker": "Soldier",
+      "text": "Look at that fruit up there.",
+      "subtitle": "Look at that fruit up there.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-44",
+      "speaker": "Soldier",
+      "text": "I'd walk another mile for hot bread.",
+      "subtitle": "I'd walk another mile for hot bread.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-45",
+      "speaker": "Soldier",
+      "text": "Breakfast's on me when we get back.",
+      "subtitle": "Breakfast's on me when we get back.",
+      "emotion": "hungry humor",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 3,
+      "cooldown": 110,
+      "voice": "ortiz"
+    },
+    {
+      "id": "m01-ambient-46",
+      "speaker": "Soldier",
+      "text": "This lace used to be a shirt.",
+      "subtitle": "This lace used to be a shirt.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-47",
+      "speaker": "Soldier",
+      "text": "Give me a second on that step.",
+      "subtitle": "Give me a second on that step.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-48",
+      "speaker": "Soldier",
+      "text": "Slow and steady, fellas.",
+      "subtitle": "Slow and steady, fellas.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-49",
+      "speaker": "Soldier",
+      "text": "That mud nearly kept my boot.",
+      "subtitle": "That mud nearly kept my boot.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-50",
+      "speaker": "Soldier",
+      "text": "I was a fair runner once.",
+      "subtitle": "I was a fair runner once.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-51",
+      "speaker": "Soldier",
+      "text": "Keep going. I'll holler if I need you.",
+      "subtitle": "Keep going. I'll holler if I need you.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-52",
+      "speaker": "Soldier",
+      "text": "It's easing up now.",
+      "subtitle": "It's easing up now.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-53",
+      "speaker": "Soldier",
+      "text": "My knee says rain.",
+      "subtitle": "My knee says rain.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-54",
+      "speaker": "Soldier",
+      "text": "Never mind, the sky beat me to it.",
+      "subtitle": "Never mind, the sky beat me to it.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-55",
+      "speaker": "Soldier",
+      "text": "This stick'll do nicely.",
+      "subtitle": "This stick'll do nicely.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-56",
+      "speaker": "Soldier",
+      "text": "I can see the path again.",
+      "subtitle": "I can see the path again.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-57",
+      "speaker": "Soldier",
+      "text": "One foot, then the other.",
+      "subtitle": "One foot, then the other.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-58",
+      "speaker": "Soldier",
+      "text": "Taylor, take the smooth side.",
+      "subtitle": "Taylor, take the smooth side.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-59",
+      "speaker": "Soldier",
+      "text": "You set a good pace.",
+      "subtitle": "You set a good pace.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-60",
+      "speaker": "Soldier",
+      "text": "That last stretch was a long one.",
+      "subtitle": "That last stretch was a long one.",
+      "emotion": "wry",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 4,
+      "cooldown": 110,
+      "voice": "walker"
+    },
+    {
+      "id": "m01-ambient-61",
+      "speaker": "Soldier",
+      "text": "I told you they'd come.",
+      "subtitle": "I told you they'd come.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-62",
+      "speaker": "Soldier",
+      "text": "What day did we agree it was?",
+      "subtitle": "What day did we agree it was?",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-63",
+      "speaker": "Soldier",
+      "text": "I've lost a bet, haven't I?",
+      "subtitle": "I've lost a bet, haven't I?",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-64",
+      "speaker": "Soldier",
+      "text": "We got a roof on this airplane?",
+      "subtitle": "We got a roof on this airplane?",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-65",
+      "speaker": "Soldier",
+      "text": "First class for me, please.",
+      "subtitle": "First class for me, please.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-66",
+      "speaker": "Soldier",
+      "text": "I look better after a shave.",
+      "subtitle": "I look better after a shave.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-67",
+      "speaker": "Soldier",
+      "text": "Don't laugh. This is my good shirt.",
+      "subtitle": "Don't laugh. This is my good shirt.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-68",
+      "speaker": "Soldier",
+      "text": "The mosquitoes know my name.",
+      "subtitle": "The mosquitoes know my name.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-69",
+      "speaker": "Soldier",
+      "text": "I think one just waved.",
+      "subtitle": "I think one just waved.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-70",
+      "speaker": "Soldier",
+      "text": "I'll take the window seat.",
+      "subtitle": "I'll take the window seat.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-71",
+      "speaker": "Soldier",
+      "text": "You boys ever hear of a road?",
+      "subtitle": "You boys ever hear of a road?",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-72",
+      "speaker": "Soldier",
+      "text": "Some vacation this turned out to be.",
+      "subtitle": "Some vacation this turned out to be.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-73",
+      "speaker": "Soldier",
+      "text": "I never liked camping.",
+      "subtitle": "I never liked camping.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-74",
+      "speaker": "Soldier",
+      "text": "That's the last time I volunteer.",
+      "subtitle": "That's the last time I volunteer.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-75",
+      "speaker": "Soldier",
+      "text": "Hayes, you still snore.",
+      "subtitle": "Hayes, you still snore.",
+      "emotion": "playful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 5,
+      "cooldown": 110,
+      "voice": "pierce"
+    },
+    {
+      "id": "m01-ambient-76",
+      "speaker": "Soldier",
+      "text": "I kept my glasses safe.",
+      "subtitle": "I kept my glasses safe.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-77",
+      "speaker": "Soldier",
+      "text": "Hang on. They're fogging up.",
+      "subtitle": "Hang on. They're fogging up.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-78",
+      "speaker": "Soldier",
+      "text": "There's a bridge, isn't there?",
+      "subtitle": "There's a bridge, isn't there?",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-79",
+      "speaker": "Soldier",
+      "text": "I can read that from here.",
+      "subtitle": "I can read that from here.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-80",
+      "speaker": "Soldier",
+      "text": "The ink ran on my last letter.",
+      "subtitle": "The ink ran on my last letter.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-81",
+      "speaker": "Soldier",
+      "text": "I hope they got the first one.",
+      "subtitle": "I hope they got the first one.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-82",
+      "speaker": "Soldier",
+      "text": "I'd give anything for a pencil.",
+      "subtitle": "I'd give anything for a pencil.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-83",
+      "speaker": "Soldier",
+      "text": "I'm writing all this down someday.",
+      "subtitle": "I'm writing all this down someday.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-84",
+      "speaker": "Soldier",
+      "text": "What's the date back home?",
+      "subtitle": "What's the date back home?",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-85",
+      "speaker": "Soldier",
+      "text": "I used to walk to school in rain like this.",
+      "subtitle": "I used to walk to school in rain like this.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-86",
+      "speaker": "Soldier",
+      "text": "It's easier with the light behind us.",
+      "subtitle": "It's easier with the light behind us.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-87",
+      "speaker": "Soldier",
+      "text": "Did I leave anything?",
+      "subtitle": "Did I leave anything?",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-88",
+      "speaker": "Soldier",
+      "text": "No, it's here in my pocket.",
+      "subtitle": "No, it's here in my pocket.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-89",
+      "speaker": "Soldier",
+      "text": "Would you read this bit for me?",
+      "subtitle": "Would you read this bit for me?",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-90",
+      "speaker": "Soldier",
+      "text": "Thanks for coming back.",
+      "subtitle": "Thanks for coming back.",
+      "emotion": "tentative",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 6,
+      "cooldown": 110,
+      "voice": "ellis"
+    },
+    {
+      "id": "m01-ambient-91",
+      "speaker": "Soldier",
+      "text": "Listen to those birds.",
+      "subtitle": "Listen to those birds.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-92",
+      "speaker": "Soldier",
+      "text": "That's a different call.",
+      "subtitle": "That's a different call.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-93",
+      "speaker": "Soldier",
+      "text": "See the pale leaves underneath?",
+      "subtitle": "See the pale leaves underneath?",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-94",
+      "speaker": "Soldier",
+      "text": "Wind's turning.",
+      "subtitle": "Wind's turning.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-95",
+      "speaker": "Soldier",
+      "text": "The river's running high.",
+      "subtitle": "The river's running high.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-96",
+      "speaker": "Soldier",
+      "text": "That branch is still green.",
+      "subtitle": "That branch is still green.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-97",
+      "speaker": "Soldier",
+      "text": "I used to sketch trees.",
+      "subtitle": "I used to sketch trees.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-98",
+      "speaker": "Soldier",
+      "text": "Hard to get the color right.",
+      "subtitle": "Hard to get the color right.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-99",
+      "speaker": "Soldier",
+      "text": "Those roots go clear across the path.",
+      "subtitle": "Those roots go clear across the path.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-100",
+      "speaker": "Soldier",
+      "text": "There's a patch of blue up there.",
+      "subtitle": "There's a patch of blue up there.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-101",
+      "speaker": "Soldier",
+      "text": "Smells like wet cedar.",
+      "subtitle": "Smells like wet cedar.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-102",
+      "speaker": "Soldier",
+      "text": "That little frog's loud for his size.",
+      "subtitle": "That little frog's loud for his size.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-103",
+      "speaker": "Soldier",
+      "text": "Hear the rain on the leaves?",
+      "subtitle": "Hear the rain on the leaves?",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-104",
+      "speaker": "Soldier",
+      "text": "Look how fast those clouds go.",
+      "subtitle": "Look how fast those clouds go.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-105",
+      "speaker": "Soldier",
+      "text": "I want to remember this part.",
+      "subtitle": "I want to remember this part.",
+      "emotion": "observant",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 7,
+      "cooldown": 110,
+      "voice": "chen"
+    },
+    {
+      "id": "m01-ambient-106",
+      "speaker": "Soldier",
+      "text": "Here. Lean on me.",
+      "subtitle": "Here. Lean on me.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-107",
+      "speaker": "Soldier",
+      "text": "You steady now?",
+      "subtitle": "You steady now?",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-108",
+      "speaker": "Soldier",
+      "text": "We've got time.",
+      "subtitle": "We've got time.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-109",
+      "speaker": "Soldier",
+      "text": "I can carry that.",
+      "subtitle": "I can carry that.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-110",
+      "speaker": "Soldier",
+      "text": "Pass the canteen back when you're done.",
+      "subtitle": "Pass the canteen back when you're done.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-111",
+      "speaker": "Soldier",
+      "text": "Short steps on the wet boards.",
+      "subtitle": "Short steps on the wet boards.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-112",
+      "speaker": "Soldier",
+      "text": "It's a little cooler here.",
+      "subtitle": "It's a little cooler here.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-113",
+      "speaker": "Soldier",
+      "text": "Best keep that wrist dry.",
+      "subtitle": "Best keep that wrist dry.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-114",
+      "speaker": "Soldier",
+      "text": "I'm right behind you.",
+      "subtitle": "I'm right behind you.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-115",
+      "speaker": "Soldier",
+      "text": "Take a breath with me.",
+      "subtitle": "Take a breath with me.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-116",
+      "speaker": "Soldier",
+      "text": "There you go.",
+      "subtitle": "There you go.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-117",
+      "speaker": "Soldier",
+      "text": "My kid brother's about your age.",
+      "subtitle": "My kid brother's about your age.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-118",
+      "speaker": "Soldier",
+      "text": "You remind me of him.",
+      "subtitle": "You remind me of him.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-119",
+      "speaker": "Soldier",
+      "text": "Save me a seat, will you?",
+      "subtitle": "Save me a seat, will you?",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-120",
+      "speaker": "Soldier",
+      "text": "I won't let you fall.",
+      "subtitle": "I won't let you fall.",
+      "emotion": "gentle",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 8,
+      "cooldown": 110,
+      "voice": "taylor"
+    },
+    {
+      "id": "m01-ambient-121",
+      "speaker": "Soldier",
+      "text": "You think they'll let us write home tonight?",
+      "subtitle": "You think they'll let us write home tonight?",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-122",
+      "speaker": "Soldier",
+      "text": "I know just what I'll say.",
+      "subtitle": "I know just what I'll say.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-123",
+      "speaker": "Soldier",
+      "text": "My little girl's walking by now.",
+      "subtitle": "My little girl's walking by now.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-124",
+      "speaker": "Soldier",
+      "text": "She was still crawling when I left.",
+      "subtitle": "She was still crawling when I left.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-125",
+      "speaker": "Soldier",
+      "text": "I got her picture sewn in here.",
+      "subtitle": "I got her picture sewn in here.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-126",
+      "speaker": "Soldier",
+      "text": "The corners are about worn through.",
+      "subtitle": "The corners are about worn through.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-127",
+      "speaker": "Soldier",
+      "text": "I used to sing her to sleep.",
+      "subtitle": "I used to sing her to sleep.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-128",
+      "speaker": "Soldier",
+      "text": "My voice wasn't always this bad.",
+      "subtitle": "My voice wasn't always this bad.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-129",
+      "speaker": "Soldier",
+      "text": "That's our tune, almost.",
+      "subtitle": "That's our tune, almost.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-130",
+      "speaker": "Soldier",
+      "text": "Wait till I tell my sister.",
+      "subtitle": "Wait till I tell my sister.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-131",
+      "speaker": "Soldier",
+      "text": "She'll never believe half of it.",
+      "subtitle": "She'll never believe half of it.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-132",
+      "speaker": "Soldier",
+      "text": "I'd like to hear a piano again.",
+      "subtitle": "I'd like to hear a piano again.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-133",
+      "speaker": "Soldier",
+      "text": "Imagine a clean pillow.",
+      "subtitle": "Imagine a clean pillow.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-134",
+      "speaker": "Soldier",
+      "text": "One long bath, that's the dream.",
+      "subtitle": "One long bath, that's the dream.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-135",
+      "speaker": "Soldier",
+      "text": "We're really going home.",
+      "subtitle": "We're really going home.",
+      "emotion": "hopeful",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 9,
+      "cooldown": 110,
+      "voice": "lewis"
+    },
+    {
+      "id": "m01-ambient-136",
+      "speaker": "Soldier",
+      "text": "Still here.",
+      "subtitle": "Still here.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-137",
+      "speaker": "Soldier",
+      "text": "I'll bring up the rear.",
+      "subtitle": "I'll bring up the rear.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-138",
+      "speaker": "Soldier",
+      "text": "All clear behind us.",
+      "subtitle": "All clear behind us.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-139",
+      "speaker": "Soldier",
+      "text": "Nobody's missing.",
+      "subtitle": "Nobody's missing.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-140",
+      "speaker": "Soldier",
+      "text": "I see the bend.",
+      "subtitle": "I see the bend.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-141",
+      "speaker": "Soldier",
+      "text": "Water's cold.",
+      "subtitle": "Water's cold.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-142",
+      "speaker": "Soldier",
+      "text": "Not much farther.",
+      "subtitle": "Not much farther.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-143",
+      "speaker": "Soldier",
+      "text": "Need a hand?",
+      "subtitle": "Need a hand?",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-144",
+      "speaker": "Soldier",
+      "text": "I'll wait with you.",
+      "subtitle": "I'll wait with you.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-145",
+      "speaker": "Soldier",
+      "text": "Good boots, these.",
+      "subtitle": "Good boots, these.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-146",
+      "speaker": "Soldier",
+      "text": "Left a pair just like them in Kansas.",
+      "subtitle": "Left a pair just like them in Kansas.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-147",
+      "speaker": "Soldier",
+      "text": "Miss those wide skies.",
+      "subtitle": "Miss those wide skies.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-148",
+      "speaker": "Soldier",
+      "text": "I can see daylight.",
+      "subtitle": "I can see daylight.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-149",
+      "speaker": "Soldier",
+      "text": "Sounds like home.",
+      "subtitle": "Sounds like home.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    },
+    {
+      "id": "m01-ambient-150",
+      "speaker": "Soldier",
+      "text": "Much obliged, Captain.",
+      "subtitle": "Much obliged, Captain.",
+      "emotion": "quiet",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "prisoner": 10,
+      "cooldown": 110,
+      "voice": "grant"
+    }
+  ],
+  "ambush": [
+    {
+      "id": "m01-japanese-05",
+      "speaker": "Soldier",
+      "text": "あそこだ！",
+      "subtitle": "Over there!",
+      "emotion": "alert",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Asoko da!",
+      "cooldown": 45,
+      "at": 1.1
+    },
+    {
+      "id": "m01-japanese-02",
+      "speaker": "Soldier",
+      "text": "敵襲！",
+      "subtitle": "Enemy attack!",
+      "emotion": "alarmed",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Tekishū!",
+      "cooldown": 45,
+      "at": 3.0
+    },
+    {
+      "id": "m01-japanese-06",
+      "speaker": "Soldier",
+      "text": "囲め！",
+      "subtitle": "Surround them!",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Kakome!",
+      "cooldown": 45,
+      "at": 5.2
+    },
+    {
+      "id": "m01-ambush-01",
+      "speaker": "Jackson",
+      "text": "They're coming out of the trees! Grab a rifle, all of you!",
+      "subtitle": "They're coming out of the trees! Grab a rifle, all of you!",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 7.6
+    },
+    {
+      "id": "m01-japanese-04",
+      "speaker": "Soldier",
+      "text": "撃て！",
+      "subtitle": "Fire!",
+      "emotion": "commanding",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "language": "ja",
+      "romaji": "Ute!",
+      "cooldown": 45,
+      "at": 11.0
+    },
+    {
+      "id": "m01-ambush-02",
+      "speaker": "Jackson",
+      "text": "Protect that airplane! Open fire!",
+      "subtitle": "Protect that airplane! Open fire!",
+      "emotion": "urgent",
+      "audio": null,
+      "viseme": null,
+      "squadSize": [
+        "solo",
+        "pair",
+        "group"
+      ],
+      "at": 12.2
+    }
+  ]
+}

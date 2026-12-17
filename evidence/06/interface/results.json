@@ -1,0 +1,22 @@
+{
+  "errors": [],
+  "legacyBindings": true,
+  "body": [
+    96,
+    1,
+    "hidden",
+    "hidden",
+    "flex"
+  ],
+  "motion": {
+    "min": -0.05167131944444444,
+    "max": 0.0035282793094333458,
+    "room": true,
+    "light": 1.41,
+    "transition": 1.3777991308861282,
+    "outdoorLight": 0.9700954430758998,
+    "paths": 2
+  },
+  "muffle": 2509.0224609375,
+  "passed": true
+}

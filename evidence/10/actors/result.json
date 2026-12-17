@@ -1,0 +1,30 @@
+{
+  "accepted": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "stored": [
+    -24.6,
+    0.9733511806342564,
+    7.42
+  ],
+  "invalid": false,
+  "hp": 150,
+  "after": 122,
+  "replay": true,
+  "hurt": true,
+  "bytes": 1669,
+  "replicated": true,
+  "injured": true,
+  "removed": true,
+  "party": 10,
+  "npc": 10,
+  "passed": true
+}

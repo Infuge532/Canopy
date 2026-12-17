@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canopy __CANOPY_VERSION__ · Jungle Patrol</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,FONTDATA)}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#11241b;color:#fffef2;font:16px Barlow,Impact,sans-serif;user-select:none;--hot:#ff662e;--milk:#f8f7e9;--dark:#101913}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:.065em;text-transform:uppercase}button:hover{color:var(--hot)}button:focus-visible{outline:2px solid white}canvas,#hud,#menu,#vignette,#dmg,#load{position:absolute;inset:0;width:100%;height:100%}[hidden]{display:none!important}#vignette,#dmg{pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,#06130e55)}#dmg{background:radial-gradient(ellipse,transparent 40%,#e11c09af);opacity:0}#load{display:grid;place-content:center;background:#13261f;font-size:26px;letter-spacing:.2em}
+#menu{padding:5.4vh 5.6vw;background:linear-gradient(90deg,#061811da,#0a211768 32%,transparent 69%),linear-gradient(0deg,#0116108c,transparent 27%);display:flex;flex-direction:column;justify-content:space-between}
+.row,.controls,.label,.slot,.rail,.stat,header,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between}header,footer,.label,.tag,.mini{font:700 11px/1.5 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+#crest{width:42px;height:40px;fill:var(--hot);margin-right:15px}
+#tools{display:flex;gap:10px}.square{width:44px;height:44px;display:grid;place-items:center;background:#0c1b17a6;border:1px solid #fff5}.square svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85}.square:hover,.outline:hover{background:#18221ccc;border-color:var(--hot)}
+#title{margin:0 0 1vh -0.04em;font:clamp(80px,min(13.8vw,22vh),240px)/.97 Barlow,Impact,sans-serif;letter-spacing:-.027em;color:#fbf9e9;filter:drop-shadow(0 4px 12px #07181125)}
+#eyebrow{color:#ffd1ac;font-size:13px;letter-spacing:.25em;gap:13px}#eyebrow:before{content:'';background:var(--hot);height:3px;width:41px}
+#brief{font:500 clamp(15px,1.3vw,20px)/1.5 Arial,sans-serif;color:#fffcf1e8;text-shadow:0 1px 5px #071811aa}
+.controls{gap:12px;margin-top:5vh}.deploy,.outline{height:56px;padding:0 26px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:22px}.deploy{background:var(--hot);color:#120f09;min-width:191px;justify-content:space-between;clip-path:polygon(0 0,100% 0,100% 78%,94% 100%,0 100%)}.deploy:hover{color:#161a12;background:#ff9361}.deploy svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.25}.outline{border:1px solid #fff7;background:#0c1b176b;font-size:17px}
+footer{color:#fffdf1d1}footer i,.tag i{display:inline-block;width:7px;height:7px;background:var(--hot);margin-right:11px}footer span{font:18px Barlow;letter-spacing:.08em;color:#fff}
+#help{position:absolute;width:min(450px,92vw);left:50%;top:50%;transform:translate(-50%,-50%);background:#10211df7;padding:28px 34px;box-shadow:0 20px 50px #0006;border-top:3px solid var(--hot);max-height:96vh;overflow:auto}#help h2{font-size:31px;margin:0 0 18px;display:flex;justify-content:space-between}#help .row{justify-content:space-between;border-bottom:1px solid #ffffff20;padding:9px 0;font:15px Arial}kbd{font:700 12px Consolas,monospace;color:#ffd1af;letter-spacing:.05em}input{accent-color:var(--hot)}#help p{font:13px/1.5 Arial;color:#ccdbce}
+#hud{pointer-events:none;text-shadow:0 2px 5px #0009}
+#compass,#mark,#slots,#status,#toast,#ping{position:absolute;left:50%;transform:translateX(-50%)}
+#compass{top:20px;width:min(390px,44vw);height:52px;border-radius:4px;background:linear-gradient(90deg,#06130fb8,#06120ee0 22% 78%,#06130fb8);box-shadow:0 1px 0 #ffffff30}
+#stat{position:absolute;left:3vw;top:4vh;gap:20px;background:#09130eb3;border-left:3px solid var(--hot);padding:8px 18px 10px}.stat b{font-size:25px;margin-right:6px}.mini{font-size:10px;color:#f8f7e3}
+#pauseHint{position:absolute;top:5vh;right:3vw}#mark,#ping{top:50%;transform:translate(-50%,-50%);width:32px;height:32px;filter:drop-shadow(0 1px 2px #0006)}#mark{opacity:0;width:40px;height:40px}#ping{width:214px;height:214px;border-top:4px solid #ff5127;clip-path:polygon(25% 0,75% 0,50% 20%);border-radius:100%;opacity:0}
+#slots{bottom:4vh;display:flex;gap:6px}.slot{position:relative;width:109px;height:60px;background:#07140f9e;border:1px solid #fff5;justify-content:center}.slot svg{width:74%;height:40px;fill:#eef1df;opacity:.67}.slot span{position:absolute;top:3px;left:7px;font-size:13px}.slot.active{background:#271d12bd;border:1px solid var(--hot);box-shadow:inset 0 -3px var(--hot)}.active svg{opacity:1}.active span{color:#ff9567}#health,#mag{position:absolute;bottom:4.2vh}#health{left:3vw}#mag{right:3vw;text-align:right}#hp,#ammo{font-size:42px;line-height:1}#cross{color:#ff7644;font-size:30px;margin-right:10px}#ammoLabel{padding-left:7px;font-size:21px}.rail{width:180px;background:#0007;height:7px;margin-top:7px}.rail div{height:100%;background:var(--milk);width:100%}#status{bottom:16vh}.tag{background:#0c1a15ce;padding:8px 14px;white-space:nowrap}#toast{top:15vh}#msg{font:13px Arial;margin-top:13px;color:#ffd6b7}
+@media(max-width:760px){.slot{width:68px;height:48px}.rail{width:100px}#compass{width:30vw}.deploy,.outline{padding:0 13px;min-width:0;height:44px}footer .mini,#pauseHint{display:none}#stat{gap:7px;padding:4px 8px}#stat b{font-size:18px}#title{font-size:17vw}}
+#down{position:absolute;bottom:15vh;left:50%;transform:translateX(-50%);text-align:center;letter-spacing:.09em;font-size:36px}
+#downBar,#reloadBar{height:3px;background:#ff7049;transform-origin:left;width:100%;transition:transform .06s linear}
+#downBar{margin:7px 0;width:216px}
+#blackout{position:absolute;inset:0;background:#070303;opacity:0;pointer-events:none}
+.rail div{transition:width .24s ease-out,background .35s}
+.slot{transition:transform .18s,background .2s,border .2s}
+.slot.active{transform:translateY(-5px)}
+#toast:not([hidden]){animation:unfold .23s ease-out}
+@keyframes unfold{from{opacity:0;translate:0 -12px}to{opacity:1;translate:0 0}}
+#health.critical{animation:pulse 1s infinite alternate}
+@keyframes pulse{to{color:#ff6230;text-shadow:0 0 22px #ff563a}}
+@media(max-width:650px){#tools{gap:4px}#tools .square{font-size:11px!important;max-width:76px}#crest{width:30px;margin-right:6px}header{letter-spacing:0}}
+
+body{--hot:#f3b356}
+#eyebrow,kbd{color:#ffe1ad}.deploy:hover{background:#fdd597}
+#menu{background:linear-gradient(90deg,#041712e3,#09191077 32%,transparent 67%),linear-gradient(0deg,#02150ec4,transparent 29%)}
+#menu button{transition:color .17s,border-color .17s,background .2s}#entry{border-bottom:1px solid #ecc78d88;padding:8px 0}
+#nav{--side:clamp(108px,19vh,166px);position:absolute;left:calc(3vw - 5px);bottom:calc(4.2vh + 57px);width:var(--side);filter:drop-shadow(0 2px 8px #0009);animation:unfold .35s ease-out}
+#topo{display:block;position:relative;inset:auto;width:100%;height:auto}
+#area{text-align:center;line-height:2;white-space:nowrap;font-size:clamp(9px,1.34vh,12px);color:#fff6df}
+#stat{padding:5px 13px;gap:15px;background:linear-gradient(90deg,#0b1a16c2,#0d1b166b);border-left-width:2px}
+#hp{font-size:29px}#cross{font-size:21px;color:var(--hot);margin-right:7px}
+.rail{height:5px;width:clamp(98px,18vh,156px);mask-image:repeating-linear-gradient(90deg,black 0 19%,transparent 19% 20%)}
+.slot{height:48px;width:93px;border:0;border-bottom:2px solid #ffffff63;background:linear-gradient(0deg,#071913be,#0a19155c)}
+.slot svg{height:31px}.slot.active{border:0;box-shadow:inset 0 -2px var(--hot);background:linear-gradient(0deg,#423118c9,#251f1561)}.active span{color:var(--hot)}
+#pauseHint{opacity:.8;letter-spacing:.1em}#status{bottom:calc(4vh + 70px)}#compass{filter:drop-shadow(0 1px 2px #000)}
+#reloadBar{background:var(--hot)}#mag{padding:5px 12px;background:linear-gradient(90deg,transparent,#0716119c);border-right:2px solid var(--hot)}
+@media(max-width:680px){.slot{width:57px;height:39px}#nav{--side:98px}#hp,#ammo{font-size:22px}#mag{padding:4px 6px}#weaponLabel{font-size:8px}.rail{width:90px}}
+@media(max-height:410px){#nav{--side:82px;bottom:17vh}#area{display:none}}
+/*ANIMATION*/
+#stance{margin-left:12px;min-width:58px;position:relative;font-size:10px;color:#eeeeda;letter-spacing:.16em;text-transform:uppercase}
+#pace{height:2px;transform-origin:left;background:var(--hot);margin-top:3px;transition:transform .13s ease-out}
+#gait{display:block}
+#health,#mag{animation:fadeInUp .39s cubic-bezier(.2,.68,.24,1)}
+.slot.active svg{animation:kitPulse .32s ease-out}
+#health.critical #cross{animation:kitPulse .72s infinite}
+@media(max-width:680px){#stance{display:none}}
+@media(prefers-reduced-motion:reduce){#health,#mag,.slot.active svg,#health.critical #cross{animation:none}}
+#pick,#pack{position:absolute;padding:9px 15px;border-left:2px solid var(--hot);background:#071411d9;color:#fffdec;font:600 13px Barlow;letter-spacing:.12em;text-transform:uppercase}
+#pick{top:61%;left:50%;translate:-50% 0;animation:fadeInUp .2s ease-out}#pick kbd{margin-right:9px}
+#pack{right:3vw;bottom:calc(4vh + 72px);font-size:11px;max-width:31vw;line-height:1.7}
+#help{max-height:92vh;overflow:auto}
+#mapSheet{width:100vw;height:100vh;max-width:none;max-height:none;position:fixed;inset:0;margin:0;padding:0;border:0;color:#f7f3df;background:#0c1d18;--sand:#f8cb79;--soft:#a7c3b5;--divider:#abc5b42e;--space:clamp(13px,2.2vw,38px);--guide:clamp(11px,.9vw,14px);overflow:hidden}
+#mapSheet[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#mapSheet::backdrop{background:#07130f}
+.sheetHead,.sheetRight,.sheetBrand,.sheetTabs,#mapGuide,.sheetTop{display:flex;align-items:center;justify-content:space-between}
+.sheetHead,#mapGuide{padding:0 var(--space);gap:12px}
+.sheetHead{height:clamp(64px,10vh,96px);border-bottom:1px solid var(--divider)}
+#mapTitle,.sheetTop span{font:clamp(22px,2vw,32px)/1 Barlow;text-transform:uppercase;letter-spacing:.055em}
+.sheetHead button,.sheetTop button{font-size:clamp(16px,1.25vw,20px);padding:.6em .88em;white-space:nowrap;border:1px solid transparent}
+#mapSheet button:hover,#mapSheet button:focus-visible{color:var(--sand);background:#2c4436}
+#mapSheet button:focus-visible{outline:2px solid var(--sand);outline-offset:-2px}
+.sheetBrand,.sheetRight{width:30%;gap:12px}
+.sheetBrand{justify-content:start}
+.sheetBrand svg{color:var(--sand)}
+.sheetBrand small{display:block;color:var(--soft);font:600 var(--guide)/1.1 Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;margin-top:5px}
+.sheetTabs,#mapClose{border:1px solid var(--divider)}
+.sheetTabs button{min-width:6.1em}
+#mapSheet .sheetTabs [aria-pressed=true]{color:#14221b;background:var(--sand)}
+.sheetRight{justify-content:end}
+#mapSheet #mapClose{border-color:#b9ccba66}
+#mapMini{color:var(--soft)}
+#mapSheet kbd{font:700 var(--guide)/1 Consolas,monospace;color:var(--sand);text-transform:uppercase}
+#mapClose kbd{margin-left:.4em}
+#mapPane{display:grid;grid-template-columns:minmax(0,1fr) clamp(235px,23vw,382px);overflow:hidden}
+#mapPlot{position:relative;isolation:isolate;overflow:hidden;background:#1b352a}
+#mapPlot #survey{width:100%;height:100%;inset:0;cursor:crosshair}
+#mapNorth,#mapScale,#mapCoords{position:absolute;background:#091a14e6;padding:6px 11px;color:#f2edda;font:700 var(--guide) Consolas,monospace;pointer-events:none}
+#mapNorth{top:14px;left:14px;color:var(--sand)}
+#mapScale{bottom:14px;left:14px;text-align:center;border-bottom:2px solid #eee0bb}
+#mapCoords{bottom:14px;right:14px}
+.sheetSites{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-left:1px solid var(--divider);min-height:0}
+.sheetTop{padding:9px 12px 9px 18px;border-bottom:1px solid var(--divider)}
+.sheetTop span{font-size:clamp(18px,1.5vw,23px)}
+.sheetTop button{font-size:15px;color:var(--sand)}
+.sheetTop button:disabled{opacity:.37;cursor:default}
+#mapList{overflow:auto;scrollbar-width:thin;scrollbar-color:#78927b #10231d}
+#mapList button{display:grid;grid-template-columns:2.1em 1fr auto;align-items:center;gap:10px;text-align:left;letter-spacing:.025em;width:100%;padding:clamp(8px,1.35vh,19px) 14px;border-bottom:1px solid var(--divider);font:clamp(16px,1.34vw,23px) Barlow}
+#mapList button[aria-pressed=true]{color:var(--sand);background:#453d26;box-shadow:inset 3px 0 var(--sand)}
+#mapList b,#mapList small{font:700 var(--guide) Consolas,monospace;color:var(--soft)}
+#mapList b{padding:.42em 0;color:#f5daa7;text-align:center;border:1px solid #eac78966}
+#mapList .mapTown b{color:#9cf2cd;border-color:#9cf2cd77}
+#mapChoice{background:#182f25;padding:16px;color:var(--sand);font:18px Barlow;letter-spacing:.055em;text-transform:uppercase}
+#mapGuide{height:clamp(40px,7vh,66px);border-top:1px solid var(--divider);font:600 var(--guide) Consolas,monospace;color:#d0dacf}
+#mapGuide b{color:var(--sand)}#mapGuide b:nth-child(2){color:white}#mapGuide b:nth-child(3){color:#ff9e65}#mapGuide b:nth-child(4){color:#78ecc4}
+@media(max-width:900px){#mapMini{font-size:14px}.sheetRight{gap:2px}.sheetTabs button{min-width:5em}#mapList button{gap:6px;padding:8px 10px}.sheetHead #mapClose{padding:8px}#mapSheet{--space:12px}}
+@media(max-width:730px){#mapMini,#mapGuide .mapLegend,.sheetBrand svg,#mapClose kbd{display:none}#mapPane{grid-template-columns:minmax(0,1fr) 187px}#mapList button{grid-template-columns:1.7em 1fr}#mapList small{display:none}#mapTitle{font-size:18px}.sheetTabs button{min-width:0}.sheetBrand,.sheetRight{width:auto}.sheetBrand small{font-size:10px}}
+#surveyHint{position:absolute;left:92%;bottom:7%;white-space:nowrap;color:#eddbab;font-size:9px}
+#woodCue{position:absolute;top:65%;left:50%;transform:translateX(-50%);width:230px;padding:10px 13px;background:linear-gradient(105deg,#0a1513f2,#10211ee0);border-left:2px solid #ff8d4d;color:#fff7db;box-shadow:0 5px 20px #0003}
+#woodCue div,#woodCue section{display:flex;align-items:center;gap:6px}
+#woodCue kbd{font:11px Consolas,monospace;text-transform:uppercase;padding:3px 5px;letter-spacing:0;margin:0}
+#woodCue b{font:16px Barlow;text-transform:uppercase;letter-spacing:.06em}
+#woodCount{margin-left:auto;color:#ffd298;font:12px Consolas,monospace}
+#woodCue i{height:4px;background:#ffffff38;flex:1;margin-top:8px;transition:background .11s}
+#woodCue .cut{background:#ff9b52}
+#hud.wildHold :is(#slots,#fieldKeys,#compass,#bagKey,#nav,#pack,#mag,#stat,#pauseHint){visibility:hidden}
+#trailInfo{position:absolute;left:50%;bottom:max(19%,129px);transform:translateX(-50%);font:600 clamp(12px,1.16vw,17px) Barlow,sans-serif;letter-spacing:.05em;text-transform:uppercase;line-height:1.38;text-align:center;color:#fff9df;background:linear-gradient(90deg,transparent,#141611dd 12% 88%,transparent);padding:8px 44px;max-width:82vw;text-shadow:0 1px 5px #000;pointer-events:none}
+</style></head><body>
+<canvas id="view" tabindex="-1" style="outline:none"></canvas><div id="vignette"></div><div id="glassView" hidden aria-hidden="true"><canvas id="glassLens"></canvas></div><canvas id="spatter" width="1280" height="720" style="pointer-events:none;position:fixed;inset:0;width:100%;height:100%;opacity:0;filter:blur(1.3px)"></canvas><div id="dmg"></div>
+<dialog id="mapSheet" aria-labelledby="mapTitle" aria-describedby="mapGuide">
+ <div class="sheetHead">
+  <div class="sheetBrand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor"/><path fill="currentColor" d="M20 4 27 30 20 25 13 30Z"/></svg><div><span id="mapTitle">Field map</span><small id="mapPlace"></small></div></div>
+  <div class="sheetTabs"><button id="mapLocal" type="button" aria-pressed="true">Local</button><button id="mapRegion" type="button" aria-pressed="false">Region</button></div>
+  <div class="sheetRight"><button type="button" id="mapMini">Minimap on</button><button id="mapClose" type="button" autofocus>Close <kbd>Esc</kbd></button></div>
+ </div>
+ <div id="mapPane">
+  <div id="mapPlot">
+   <canvas id="survey" width="1080" height="640" hidden aria-label="North-up terrain, trails and landmarks"></canvas>
+   <div id="mapNorth" aria-hidden="true">↑ &nbsp;N</div>
+   <div id="mapScale"></div><div id="mapCoords"></div>
+  </div>
+  <div class="sheetSites">
+   <div class="sheetTop"><span>Waypoints</span><button id="mapClear" type="button">Clear</button></div>
+   <div id="mapList" aria-label="Destinations"></div>
+   <div id="mapChoice" role="status"></div>
+  </div>
+ </div>
+ <div id="mapGuide"><div class="mapLegend"><b>◆</b> Waypoint &nbsp; <b>✚</b> Supply &nbsp; <b>▲</b> Fire &nbsp; <b>●</b> Teammate</div><div><kbd>← →</kbd> Waypoint &nbsp; <kbd>Space</kbd> View &nbsp; <kbd>↑ ↓</kbd> Navigate</div></div>
+</dialog>
+<div id="hud" hidden>
+<div id="vitalsEdge" aria-hidden="true"></div>
+<div id="quickWheel" hidden role="status"><canvas id="wheelDial" width="900" height="900"></canvas><div><span id="wheelCaption">EQUIPMENT</span><strong id="wheelName"></strong><small id="wheelTip">Release to select</small></div></div>
+<div id="feed" aria-live="polite"></div>
+<div id="reloadDial" hidden aria-label="Reloading"></div>
+<div id="alertToken" hidden><span>!</span><strong id="alertRange"></strong></div>
+<div id="breathMeter" hidden>AIR <span id="airText"></span><i></i></div>
+<div id="survival" hidden><div id="sunPhase"></div><div id="sunLeft"></div><div id="cycleLine"></div><div id="teamInfo" hidden></div></div>
+<div id="partnerLabel" hidden></div><div id="teamWait" hidden></div>
+
+<div id="trailInfo" hidden role="status"></div>
+<div id="pullCue" hidden>Drag down or release &nbsp; LMB</div>
+<div id="woodCue" hidden><div><kbd id="woodKey"></kbd><b id="woodAction"></b><span id="woodCount"></span></div><section><i></i><i></i><i></i></section></div>
+<div id="pick" hidden><kbd id="interactKey">E</kbd> <span id="pickName"></span></div>
+<button id="bagKey"><strong>I</strong>Inventory</button><div id="pack" hidden></div>
+<canvas id="compass" width="780" height="104"></canvas>
+<div id="stat" class="stat"><div><b id="alive">8</b><span class="mini">Rivals</span></div><div><b id="kills">0</b><span class="mini">Kills</span></div></div>
+<div id="fieldKeys" aria-label="Equipment and movement"><span id="hintKeyC"></span> <span id="hintKeyP"></span> <span id="hintDigit7"></span> <span id="hintDigit8"></span> <span id="hintDigit9"></span> <span id="hintKeyT"></span></div><div id="pauseHint" class="mini">M &nbsp; MAP &nbsp; / &nbsp; ESC &nbsp; PAUSE</div>
+<div id="ping"></div><div id="impactArc" aria-hidden="true"></div><div id="startGrace" hidden></div>
+<div id="crosshair" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><svg id="mark" viewBox="0 0 40 40"><path d="M6 6l8 8m12 12l8 8M6 34l8-8m12-12l8-8" stroke="currentColor" stroke-width="2.8"/></svg>
+<div id="toast" role="status" class="tag" hidden></div><div id="status" class="tag" hidden></div>
+<div id="nav"><div id="area" class="mini"></div><canvas width="304" height="304" id="topo"></canvas><span class="mini" id="surveyHint">M · MAP</span><span id="mapTarget" hidden></span></div>
+<div id="health"><div class="row"><b id="cross">✚</b><b id="hp">100</b><div id="stance"><span id="gait">Standing</span><div id="pace"></div></div></div><div class="rail"><div id="hpbar"></div></div><div id="appetite">HUNGER <b id="fed">100</b></div><div class="rail"><div id="foodRail"></div></div></div>
+<div id="slots">
+<div class="slot" id="slot0" aria-label="Unarmed combat"><span>0</span><svg aria-hidden="true" viewBox="0 0 48 40"><path d="M7 18v-7a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0Zm8-2V7a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8-1V6a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8 1V9a3 3 0 0 1 6 0v8l-6-1ZM8 23l5-1 2-2 5 1 3-2 3 1-4 1c-4 1-4 6 0 7l6 1-2-3-4-.5c-1-.3-1-2 0-2.5l9-5 7 2c2 5-1 9-5 13l-1 4H15l-1-5Z"/></svg><b>COMBAT</b></div>
+<div class="slot" id="slot1"><span>1</span><svg viewBox="0 0 100 40"><path d="M8 18h32v-5h4v4h47Q84 30 48 28l-4-3v6h-4v-6H8z"/></svg></div>
+<div class="slot active" id="slot2"><span>2</span><svg viewBox="0 0 100 40"><path d="M1 14h21l4-3h10V8h9v3h22l4 3h15v2h12v3H75v2H56l4 12-10 2-5-13H34l-4 11-8-1 3-10h-8L4 29H1z"/></svg></div>
+</div><div id="mag"><div id="reloadBar"></div><span id="ammo"></span><span id="ammoLabel"></span><div id="weaponLabel" class="mini"></div></div>
+</div>
+<div id="blackout"></div><div id="down" hidden><div id="downText">DOWNED</div><div id="downBar"></div><div id="downCause" aria-live="polite"></div><span id="downKey" class="mini">F8 &nbsp; / &nbsp; Reset</span></div><div id="menu"><aside id="lastView" hidden><div><b>LAST MOMENTS</b><span id="lastTime"></span></div><canvas width="480" height="270" id="lastClip"></canvas><div><i></i></div></aside>
+<header><div class="row"><svg id="crest" viewBox="0 0 48 44"><path d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg><div>Canopy<br>v__CANOPY_VERSION__</div></div>
+<div id="tools"><button class="square" id="basinHome">Lobby</button><button class="square" id="mode" style="width:124px;font-size:15px" title="Toggle patrols for the next deployment">Patrols on</button><button id="quality" class="square" title="Health and graphics settings" aria-haspopup="dialog">Settings <span id="lookName">Low power</span></button><button id="mute" class="square" aria-label="Toggle sound" title="Toggle sound (U)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="speaker" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button class="square" id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></header>
+<main><div id="eyebrow" class="label">Jungle skirmish</div><h1 id="title">CANOPY</h1>
+<div id="brief">Explore the cabins, stockades and trenches. Watch for patrols.</div>
+<div class="controls"><button id="start" class="deploy"><span id="action">Deploy</span><svg viewBox="0 0 24 24"><path d="M2 12h18m-7-7 7 7-7 7"/></svg></button><button class="outline" id="reset" hidden>Reset</button><button class="outline" id="inventoryButton" hidden>Inventory</button><button class="outline" id="keys">Controls</button></div><div id="msg"></div></main>
+<footer><div class="row"><i></i><button style="font:18px Barlow;letter-spacing:.08em" id="entry" title="Next start • Shift-click for previous start and villages">TEMPLE TRAIL &nbsp; ⇄</button>&nbsp; &nbsp; / &nbsp; <b id="entryNo">01 / 17</b></div><div class="mini" id="foot">First person &nbsp; + &nbsp; Jungle patrol</div></footer>
+<section id="help" hidden aria-label="Controls" role="dialog"><h2>CONTROLS<button id="close" aria-label="Close controls">×</button></h2>
+<div class="commandGrid">
+ <section>
+  <h3>Movement</h3>
+  <div class="row">Move <kbd data-actions="KeyW KeyA KeyS KeyD">W A S D</kbd></div>
+  <div class="row">Look around <kbd>MOUSE / ARROWS</kbd></div>
+  <div class="row">Sprint / crouch <kbd data-actions="ShiftLeft ControlLeft">SHIFT / CTRL</kbd></div>
+  <div class="row">Tactical sprint <kbd data-actions="ShiftLeft">DOUBLE SHIFT</kbd></div>
+  <div class="row">Slide while sprinting <kbd data-actions="ControlLeft">CTRL</kbd></div>
+  <div class="row">Walk / lean <kbd data-actions="AltLeft KeyA KeyD">ALT / ALT + A D</kbd></div>
+  <div class="row">Toggle prone <kbd data-actions="KeyL">L</kbd></div>
+  <div class="row">Roll <kbd data-actions="KeyC">C</kbd></div>
+  <div class="row">Jump / vault <kbd data-actions="Space">SPACE</kbd></div>
+  <h3>Equipment</h3>
+  <div class="row">Hold equipment wheel <kbd data-actions="Wheel">MIDDLE MOUSE</kbd></div>
+  <div class="row">Quick slots <kbd data-actions="Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6">0 – 6 OR WHEEL</kbd></div>
+  <div class="row">Sidearm <kbd data-actions="KeyP">P</kbd></div>
+  <div class="row">SMG / sniper <kbd data-actions="Digit7 Digit8">7 / 8</kbd></div>
+  <div class="row">Reload / inspect <kbd data-actions="KeyR KeyF">R / F</kbd></div>
+  <div class="row">Primary action <kbd data-actions="Mouse0">LEFT CLICK</kbd></div>
+  <div class="row">Aim / zoom <kbd data-actions="Mouse2">HOLD RIGHT CLICK</kbd></div>
+  <div class="row">Grenade / sticky <kbd data-actions="Digit9 KeyT">9 / T</kbd></div>
+  <div class="row">Trigger stickies <kbd data-actions="KeyY">Y</kbd></div>
+  <p>Hold primary to aim, then release. For a sticky, face a nearby surface and tap primary. Secondary cancels.</p>
+  <h3>Unarmed</h3>
+  <div class="row">Unarmed combat <kbd data-actions="Digit0">0 / NUMPAD 0</kbd></div>
+  <div class="row">Punch <kbd data-actions="Mouse0">LEFT CLICK</kbd></div>
+  <div class="row">Grapple <kbd data-actions="Mouse2">HOLD RIGHT CLICK</kbd></div>
+  <p>Use the secondary action at short range. Release it to break the grapple.</p>
+ </section>
+ <section>
+  <h3>Field kit</h3>
+  <div class="row">Inventory <kbd data-actions="KeyI">I</kbd></div>
+  <div class="row">Take item / field dressing <kbd data-actions="KeyE KeyQ">E / Q</kbd></div>
+  <div class="row">Place item <kbd data-actions="KeyZ">Z</kbd></div>
+  <div class="row">Drop load / pack fire <kbd data-actions="KeyX">X</kbd></div>
+  <div class="row">Bury carried NPC <kbd data-actions="KeyB">B</kbd></div>
+  <h3>Navigation</h3>
+  <div class="row">Full-screen map <kbd data-actions="MapMain MapView MapNorth KeyG MapTab">M V N G TAB</kbd></div>
+  <div class="row">Local / region <kbd>SPACE OR WHEEL</kbd></div>
+  <div class="row">Choose waypoint <kbd>← / →</kbd></div>
+  <div class="row">Minimap / HUD <kbd data-actions="KeyV KeyH">J / H</kbd></div>
+  <div class="row">Reset waypoint <kbd>DELETE</kbd></div>
+  <h3>Game</h3>
+  <div class="row">Pause / new round <kbd data-actions="KeyN">ESC / F8</kbd></div>
+  <div class="row">Sound <kbd data-actions="KeyM">U</kbd></div>
+  <div class="row">Mouse sensitivity<input aria-label="Mouse sensitivity" id="sens" type="range" min="25" max="200" value="90"></div>
+  <p>Press crouch again to stand. For hold controls, turn off Toggle crouch in Settings. Roll follows your movement or goes forward from a standstill.</p>
+  <p>Use the D-pad and A / B in menus. Use a keyboard for profile and room fields.</p>
+ </section>
+</div>
+<details><summary>Survival and exploration</summary><p>Survive ten nights. Supplies return at dawn. In a duo, use the Take key near a downed teammate to use a field dressing. Both players pause together. An orange exclamation marks a falling tree. In Free Roam, change the start location and patrols from the menu, then reset the round.</p></details></section>
+</div>
+<div id="load"><div role="status"><svg viewBox="0 0 48 44"><path d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg><strong>CANOPY</strong><small>Entering the basin</small><i></i></div></div>
+<script>window.addEventListener("error",()=>{const el=document.getElementById("load");if(!el.hidden)el.textContent="Open in Chrome or Edge with hardware acceleration enabled."})</script><script type="module">/*SCRIPT*/</script>
+<!-- Birds forest.ogg by Barracuda1983, public domain, https://commons.wikimedia.org/wiki/File:Birds_forest.ogg. Three.js engine and addons, MIT. Character and motion credits below. Terrain and sky by Poly Haven. Red Fox by Mint. Barlow Condensed by Jeremy Tribby.
+/*LICENSE*/ -->
+</body></html>

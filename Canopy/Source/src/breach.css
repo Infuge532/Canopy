@@ -1,0 +1,13 @@
+#breachMenu{background:linear-gradient(145deg,#192b25fa,#0b1613fa);color:var(--milk);border:1px solid #cce0d34a;box-shadow:0 26px 76px #02070696;padding:27px;width:min(380px,93vw);max-height:95vh;cursor:auto}
+#breachMenu::backdrop{background:#05110e59;backdrop-filter:blur(3px)}
+#breachSite{color:#ffb080;letter-spacing:.135em}
+#breachTitle{display:flex;gap:13px;align-items:center;font:39px/1 Barlow,sans-serif;margin:11px 0 23px;text-transform:uppercase}
+#breachTitle svg{width:27px;stroke:var(--hot);stroke-width:2.7;fill:none}
+.breachList{display:grid;gap:7px}
+#breachMenu button{display:flex;align-items:center;gap:17px;width:100%;padding:12px 14px;min-height:48px;font:22px Barlow,sans-serif;background:#bedec010;border:1px solid #eaf8ec29;text-align:left;color:var(--milk)}
+#breachMenu kbd{padding:3px 6px;border:1px solid currentColor;font:700 12px monospace}
+.breachList button:after{content:'›';margin-left:auto}
+#breachMenu #cancelBreach{font-size:17px;justify-content:center;color:#bdd0c3;border-color:transparent;background:transparent;margin-top:12px;gap:9px;padding:4px;min-height:31px}
+#breachMenu button:is(:hover,:focus-visible),#breachMenu #cancelBreach:is(:hover,:focus-visible){background:var(--hot);color:#13201c;outline:none}
+#breachStrip{position:fixed;bottom:8vh;left:50%;transform:translateX(-50%);width:215px;padding:10px 0;text-align:center;font:700 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.18em;pointer-events:none;background:#07140ccd}
+#breachProgress{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--hot);transform-origin:left}

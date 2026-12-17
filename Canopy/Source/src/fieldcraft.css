@@ -1,0 +1,10 @@
+/* Binocular mask and marks shared by the added field supplies. */
+#spyMask{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:#020504;
+ -webkit-mask:radial-gradient(circle at 37% 50%,transparent 37vh,#0009 38.5vh,#000 40vh),radial-gradient(circle at 63% 50%,transparent 37vh,#0009 38.5vh,#000 40vh);
+ mask:radial-gradient(circle at 37% 50%,transparent 37vh,#0009 38.5vh,#000 40vh),radial-gradient(circle at 63% 50%,transparent 37vh,#0009 38.5vh,#000 40vh);
+ -webkit-mask-composite:source-in;mask-composite:intersect}
+#craftMarks i{position:absolute;transform:translate(-50%,-100%);font:700 11px Consolas,monospace;white-space:nowrap;color:#ff9c5e;text-shadow:0 1px 3px #000d;text-align:center;pointer-events:none}
+#craftMarks i::after{content:'';display:block;width:8px;height:8px;margin:3px auto 0;background:currentColor;transform:rotate(45deg);box-shadow:0 0 4px #000a}
+#craftMarks i.bear{color:#ffd06a}
+#craftMarks i.flare{color:#ff6a54}
+#hud.spyView :is(#fieldKeys,#slots,#status){visibility:hidden}

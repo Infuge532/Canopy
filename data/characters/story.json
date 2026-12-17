@@ -1,0 +1,1106 @@
+{
+  "id": "story",
+  "roles": {
+    "jackson": [
+      {
+        "role": "jackson",
+        "index": 0,
+        "name": "Jackson",
+        "voice": "jackson",
+        "trait": "Protective and stubborn, with a dry wit and a tired smile. After fifteen years of friendship, he promised Hayes’ wife he would bring him home.",
+        "age": 55,
+        "height": 1.83,
+        "width": 1.105,
+        "build": "Strong shoulders, thick waist",
+        "face": {
+          "skin": "#be8767",
+          "hair": "#a29f94",
+          "eyes": "#818888",
+          "beard": "stubble",
+          "style": "Short gray military cut, longer on top",
+          "detail": "Square jaw, weathered porous skin, age spots, forehead creases, crow’s feet, heavy gray brows, old scar through left eyebrow and gray-white stubble"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches, rolled sleeves",
+        "gear": {
+          "helmet": "bare",
+          "kit": "Captain’s collar bars, worn leather map case, chest binoculars, holster, wristwatch"
+        },
+        "ai": "commander",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.52,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "rank": "Captain",
+        "voiceStyle": "Warm, confident American gravel",
+        "bearing": "Upright, economical movements. Checks watch, rests hands on hips, points with two fingers and checks over his shoulder.",
+        "missions": [
+          "01",
+          "02",
+          "03",
+          "04"
+        ]
+      }
+    ],
+    "miller": [
+      {
+        "role": "miller",
+        "index": 0,
+        "name": "Miller",
+        "voice": "miller",
+        "trait": "An experienced pilot with a calm radio voice.",
+        "age": 35,
+        "height": 1.78,
+        "width": 1,
+        "build": "Relaxed",
+        "face": {
+          "skin": "#c89171",
+          "hair": "#543627",
+          "eyes": "#64777b",
+          "beard": "none",
+          "style": "Side part",
+          "detail": "Easy grin and dimple in left cheek"
+        },
+        "uniform": "Khaki shirt under a leather flight jacket",
+        "gear": {
+          "helmet": "flight",
+          "kit": "Headset, boom microphone, raised aviators"
+        },
+        "ai": "pilot",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.48,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceStyle": "Easygoing American",
+        "filterChannels": [
+          "radio",
+          "intercom"
+        ]
+      }
+    ],
+    "hayes": [
+      {
+        "role": "hayes",
+        "index": 0,
+        "name": "Hayes",
+        "voice": "hayes",
+        "trait": "A protective veteran with a dry wit, graying beard, healing forehead cut and a boot tied with cord.",
+        "age": 48,
+        "height": 1.86,
+        "width": 0.92,
+        "build": "Tall and hollow-cheeked",
+        "face": {
+          "skin": "#b47858",
+          "hair": "#433833",
+          "eyes": "#695238",
+          "beard": "full",
+          "style": "Graying dark crop",
+          "detail": "Healing forehead cut, cracked lips, gray in his dark beard and tired eyes that brighten around Jackson"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Ripped sleeves, cord bootlace"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.54,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned",
+        "rank": "Sergeant",
+        "voiceStyle": "Tired, mature and emotional with dry humor"
+      }
+    ],
+    "prisoner": [
+      {
+        "role": "prisoner",
+        "index": 0,
+        "name": "Hayes",
+        "voice": "hayes",
+        "trait": "A protective veteran with a dry wit, graying beard, healing forehead cut and a boot tied with cord.",
+        "age": 48,
+        "height": 1.86,
+        "width": 0.92,
+        "build": "Tall and hollow-cheeked",
+        "face": {
+          "skin": "#b47858",
+          "hair": "#433833",
+          "eyes": "#695238",
+          "beard": "full",
+          "style": "Graying dark crop",
+          "detail": "Healing forehead cut, cracked lips, gray in his dark beard and tired eyes that brighten around Jackson"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Ripped sleeves, cord bootlace"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.54,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned",
+        "rank": "Sergeant",
+        "voiceStyle": "Tired, mature and emotional with dry humor"
+      },
+      {
+        "role": "prisoner",
+        "index": 1,
+        "name": "Brooks",
+        "voice": "brooks",
+        "trait": "Soft-spoken and grateful. Keeps his bandaged right arm close and notices small comforts.",
+        "age": 27,
+        "height": 1.74,
+        "width": 0.95,
+        "build": "Wiry",
+        "face": {
+          "skin": "#804c33",
+          "hair": "#201914",
+          "eyes": "#432913",
+          "beard": "stubble",
+          "style": "Very close crop",
+          "detail": "Round chin and high brow"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Bandaged right arm"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.44,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 2,
+        "name": "Ortiz",
+        "voice": "ortiz",
+        "trait": "A cheerful former diner cook with a faded cloth bandana and elaborate breakfast plans.",
+        "age": 31,
+        "height": 1.72,
+        "width": 1.03,
+        "build": "Stocky",
+        "face": {
+          "skin": "#ad6a43",
+          "hair": "#2e2219",
+          "eyes": "#472920",
+          "beard": "goatee",
+          "style": "Waves",
+          "detail": "Smile creases"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "bandana",
+          "kit": "Faded bandana"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.43,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 3,
+        "name": "Walker",
+        "voice": "walker",
+        "trait": "A former runner with a limp and a wry sense of humor about his worn boot.",
+        "age": 24,
+        "height": 1.81,
+        "width": 0.91,
+        "build": "Lean runner",
+        "face": {
+          "skin": "#72422b",
+          "hair": "#231d19",
+          "eyes": "#39221b",
+          "beard": "none",
+          "style": "Short curls",
+          "detail": "Prominent cheekbones"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Worn boot"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.5,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 4,
+        "name": "Pierce",
+        "voice": "pierce",
+        "trait": "A freckled redhead who cracks jokes when the others are uneasy.",
+        "age": 21,
+        "height": 1.77,
+        "width": 0.98,
+        "build": "Narrow waist",
+        "face": {
+          "skin": "#e4ac87",
+          "hair": "#9e4624",
+          "eyes": "#6b866c",
+          "beard": "stubble",
+          "style": "Red fringe",
+          "detail": "Freckles across nose"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Frayed cuffs"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.47,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 5,
+        "name": "Ellis",
+        "voice": "ellis",
+        "trait": "A tentative letter writer who keeps adjusting his round glasses.",
+        "age": 19,
+        "height": 1.68,
+        "width": 0.9,
+        "build": "Slight",
+        "face": {
+          "skin": "#d39876",
+          "hair": "#704526",
+          "eyes": "#655338",
+          "beard": "none",
+          "style": "Swept fringe",
+          "detail": "Youthful rounded cheeks"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Round glasses"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.39,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 6,
+        "name": "Chen",
+        "voice": "chen",
+        "trait": "An observant sketch artist with a torn collar who knows birds by their calls.",
+        "age": 26,
+        "height": 1.75,
+        "width": 0.94,
+        "build": "Compact",
+        "face": {
+          "skin": "#ba805b",
+          "hair": "#201c19",
+          "eyes": "#362017",
+          "beard": "stubble",
+          "style": "Short straight cut",
+          "detail": "High cheekbones and thin lips"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Torn collar"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.45,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 7,
+        "name": "Taylor",
+        "voice": "taylor",
+        "trait": "Tall and soft-spoken, with a forearm tattoo. Offers a steady arm to tired friends.",
+        "age": 34,
+        "height": 1.88,
+        "width": 0.97,
+        "build": "Long-limbed",
+        "face": {
+          "skin": "#915739",
+          "hair": "#33261e",
+          "eyes": "#4a3327",
+          "beard": "goatee",
+          "style": "Cropped curls",
+          "detail": "Narrow jaw"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Forearm tattoo"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.56,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 8,
+        "name": "Lewis",
+        "voice": "lewis",
+        "trait": "A hopeful young father with a bent nose and a photograph sewn inside his jacket.",
+        "age": 23,
+        "height": 1.79,
+        "width": 1.01,
+        "build": "Solid",
+        "face": {
+          "skin": "#cb9570",
+          "hair": "#4d3627",
+          "eyes": "#697977",
+          "beard": "stubble",
+          "style": "Unkempt waves",
+          "detail": "Bent nose"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Photo sewn inside jacket"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.49,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      },
+      {
+        "role": "prisoner",
+        "index": 9,
+        "name": "Grant",
+        "voice": "grant",
+        "trait": "A quiet, broad-shouldered farmhand with a missing sleeve. Keeps count from the back of the group.",
+        "age": 40,
+        "height": 1.83,
+        "width": 1.09,
+        "build": "Broad-shouldered",
+        "face": {
+          "skin": "#b57e54",
+          "hair": "#766151",
+          "eyes": "#575637",
+          "beard": "full",
+          "style": "Coarse thinning hair",
+          "detail": "Deep brow furrows"
+        },
+        "uniform": "Torn, dirt-stained HBT fatigues",
+        "gear": {
+          "helmet": "none",
+          "kit": "Missing sleeve"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.52,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 2.25
+        },
+        "condition": "Exhausted, hungry, dirty and sunburned"
+      }
+    ],
+    "player": [
+      {
+        "role": "player",
+        "index": 0,
+        "name": "Able",
+        "voice": "composed",
+        "trait": "Composed and steady",
+        "age": 22,
+        "height": 1.8,
+        "width": 1,
+        "build": "Athletic",
+        "face": {
+          "skin": "#cb9068",
+          "hair": "#543729",
+          "eyes": "#6a777d",
+          "beard": "none",
+          "style": "Side part",
+          "detail": "Firm jaw"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "netted",
+          "kit": "M1 helmet and backpack, left canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.49,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 0
+      },
+      {
+        "role": "player",
+        "index": 1,
+        "name": "Baker",
+        "voice": "wry",
+        "trait": "Wry, quick with a joke",
+        "age": 23,
+        "height": 1.76,
+        "width": 1.02,
+        "build": "Compact",
+        "face": {
+          "skin": "#dcab85",
+          "hair": "#754932",
+          "eyes": "#677855",
+          "beard": "stubble",
+          "style": "Tight waves",
+          "detail": "Lopsided grin"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "canvas",
+          "kit": "M1 helmet and backpack, right canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.46,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 1
+      },
+      {
+        "role": "player",
+        "index": 2,
+        "name": "Charlie",
+        "voice": "clear",
+        "trait": "Speaks clearly",
+        "age": 20,
+        "height": 1.84,
+        "width": 0.98,
+        "build": "Rangy",
+        "face": {
+          "skin": "#72432e",
+          "hair": "#1e1916",
+          "eyes": "#392719",
+          "beard": "none",
+          "style": "Short curls",
+          "detail": "Long chin"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "bare",
+          "kit": "M1 helmet and backpack, forward pouch"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.53,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 2
+      },
+      {
+        "role": "player",
+        "index": 3,
+        "name": "Dog",
+        "voice": "measured",
+        "trait": "Takes time to think",
+        "age": 24,
+        "height": 1.73,
+        "width": 1.05,
+        "build": "Broad",
+        "face": {
+          "skin": "#b57d52",
+          "hair": "#36281e",
+          "eyes": "#553822",
+          "beard": "stubble",
+          "style": "Crew cut",
+          "detail": "Heavy brows"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "netted",
+          "kit": "M1 helmet and backpack, side pouch"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.44,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 3
+      },
+      {
+        "role": "player",
+        "index": 4,
+        "name": "Easy",
+        "voice": "low",
+        "trait": "Low and direct",
+        "age": 21,
+        "height": 1.82,
+        "width": 0.95,
+        "build": "Lithe",
+        "face": {
+          "skin": "#955839",
+          "hair": "#33251e",
+          "eyes": "#51351b",
+          "beard": "none",
+          "style": "Close crop",
+          "detail": "Narrow jaw"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "canvas",
+          "kit": "M1 helmet and backpack, left canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.51,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 4
+      },
+      {
+        "role": "player",
+        "index": 5,
+        "name": "Fox",
+        "voice": "steady",
+        "trait": "Even-tempered",
+        "age": 22,
+        "height": 1.74,
+        "width": 0.97,
+        "build": "Wiry",
+        "face": {
+          "skin": "#d4a285",
+          "hair": "#ac7642",
+          "eyes": "#5e7188",
+          "beard": "none",
+          "style": "Sandy crop",
+          "detail": "Dimpled chin"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "bare",
+          "kit": "M1 helmet and backpack, right canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.44,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 5
+      },
+      {
+        "role": "player",
+        "index": 6,
+        "name": "George",
+        "voice": "gravel",
+        "trait": "Gravelly laugh",
+        "age": 24,
+        "height": 1.88,
+        "width": 1.07,
+        "build": "Tall",
+        "face": {
+          "skin": "#a16847",
+          "hair": "#271d1a",
+          "eyes": "#553721",
+          "beard": "stubble",
+          "style": "Short waves",
+          "detail": "Broad nose"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "netted",
+          "kit": "M1 helmet and backpack, forward pouch"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.56,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 6
+      },
+      {
+        "role": "player",
+        "index": 7,
+        "name": "How",
+        "voice": "soft",
+        "trait": "Soft-spoken",
+        "age": 20,
+        "height": 1.71,
+        "width": 0.92,
+        "build": "Slim",
+        "face": {
+          "skin": "#bc8459",
+          "hair": "#1b1612",
+          "eyes": "#452619",
+          "beard": "none",
+          "style": "Fringe",
+          "detail": "Round cheeks"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "canvas",
+          "kit": "M1 helmet and backpack, side pouch"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.42,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 7
+      },
+      {
+        "role": "player",
+        "index": 8,
+        "name": "Item",
+        "voice": "brisk",
+        "trait": "Brisk and alert",
+        "age": 21,
+        "height": 1.79,
+        "width": 1.03,
+        "build": "Solid",
+        "face": {
+          "skin": "#e1b08d",
+          "hair": "#833e2a",
+          "eyes": "#5c765e",
+          "beard": "none",
+          "style": "Red crop",
+          "detail": "Strong cheekbones"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "bare",
+          "kit": "M1 helmet and backpack, left canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.49,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 8
+      },
+      {
+        "role": "player",
+        "index": 9,
+        "name": "Jig",
+        "voice": "warm",
+        "trait": "Warm and reassuring",
+        "age": 23,
+        "height": 1.85,
+        "width": 0.99,
+        "build": "Long-limbed",
+        "face": {
+          "skin": "#81472d",
+          "hair": "#241b16",
+          "eyes": "#37281c",
+          "beard": "stubble",
+          "style": "Cropped curls",
+          "detail": "Smile lines"
+        },
+        "uniform": "Olive drab HBT fatigues, canvas leggings, web belt, canteen, ammunition and first aid pouches",
+        "gear": {
+          "helmet": "netted",
+          "kit": "M1 helmet and backpack, right canteen"
+        },
+        "ai": "local",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.54,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "voiceIndex": 9
+      }
+    ],
+    "guard": [
+      {
+        "role": "guard",
+        "index": 0,
+        "name": "Sato",
+        "voice": "ja-1",
+        "trait": "Observant",
+        "age": 26,
+        "height": 1.71,
+        "width": 0.98,
+        "build": "Lean",
+        "face": {
+          "skin": "#b07a54",
+          "hair": "#26221f",
+          "eyes": "#39231c",
+          "beard": "none",
+          "style": "Short crop",
+          "detail": "Angular jaw"
+        },
+        "uniform": "Light khaki tropical tunic and trousers",
+        "gear": {
+          "helmet": "type90",
+          "kit": "Wrap puttees, canvas and leather web gear, Type 90 steel helmet"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.42,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      },
+      {
+        "role": "guard",
+        "index": 1,
+        "name": "Mori",
+        "voice": "ja-2",
+        "trait": "Patient",
+        "age": 34,
+        "height": 1.67,
+        "width": 1.04,
+        "build": "Stocky",
+        "face": {
+          "skin": "#c18b66",
+          "hair": "#221d19",
+          "eyes": "#462c20",
+          "beard": "stubble",
+          "style": "Side part",
+          "detail": "Wide cheekbones"
+        },
+        "uniform": "Faded olive tropical tunic and trousers",
+        "gear": {
+          "helmet": "cap",
+          "kit": "Wrap puttees, canvas and leather web gear, field cap with neck cloth"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.39,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      },
+      {
+        "role": "guard",
+        "index": 2,
+        "name": "Kato",
+        "voice": "ja-3",
+        "trait": "Watchful",
+        "age": 21,
+        "height": 1.74,
+        "width": 0.93,
+        "build": "Lanky",
+        "face": {
+          "skin": "#ce976e",
+          "hair": "#211c19",
+          "eyes": "#36201b",
+          "beard": "none",
+          "style": "Buzz cut",
+          "detail": "Rounded chin"
+        },
+        "uniform": "Rolled khaki tunic and olive trousers",
+        "gear": {
+          "helmet": "type90",
+          "kit": "Wrap puttees, canvas and leather web gear, Type 90 steel helmet"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.44,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      },
+      {
+        "role": "guard",
+        "index": 3,
+        "name": "Ueda",
+        "voice": "ja-4",
+        "trait": "Reserved",
+        "age": 38,
+        "height": 1.7,
+        "width": 1.02,
+        "build": "Solid",
+        "face": {
+          "skin": "#a16b4b",
+          "hair": "#38312b",
+          "eyes": "#41251e",
+          "beard": "stubble",
+          "style": "Receding hairline",
+          "detail": "Brow furrows"
+        },
+        "uniform": "Light khaki tropical tunic and trousers",
+        "gear": {
+          "helmet": "cap",
+          "kit": "Wrap puttees, canvas and leather web gear, field cap with neck cloth"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.41,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      },
+      {
+        "role": "guard",
+        "index": 4,
+        "name": "Aoki",
+        "voice": "ja-5",
+        "trait": "Restless",
+        "age": 24,
+        "height": 1.76,
+        "width": 0.96,
+        "build": "Athletic",
+        "face": {
+          "skin": "#bb8158",
+          "hair": "#1e1815",
+          "eyes": "#4b3028",
+          "beard": "none",
+          "style": "Close crop",
+          "detail": "Long nose"
+        },
+        "uniform": "Faded olive tropical tunic and trousers",
+        "gear": {
+          "helmet": "type90",
+          "kit": "Wrap puttees, canvas and leather web gear, Type 90 steel helmet"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.46,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      },
+      {
+        "role": "guard",
+        "index": 5,
+        "name": "Yamada",
+        "voice": "ja-6",
+        "trait": "Quiet",
+        "age": 29,
+        "height": 1.65,
+        "width": 0.99,
+        "build": "Compact",
+        "face": {
+          "skin": "#b87b55",
+          "hair": "#31241e",
+          "eyes": "#422c1e",
+          "beard": "stubble",
+          "style": "Short waves",
+          "detail": "Thick brows"
+        },
+        "uniform": "Rolled khaki tunic and olive trousers",
+        "gear": {
+          "helmet": "cap",
+          "kit": "Wrap puttees, canvas and leather web gear, field cap with neck cloth"
+        },
+        "ai": "patrol",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0.09,
+          "stride": 1.37,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "language": "ja"
+      }
+    ]
+  }
+}

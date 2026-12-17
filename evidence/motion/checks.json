@@ -1,0 +1,73 @@
+{
+  "meshes": 1,
+  "skeletons": 1,
+  "groups": 15,
+  "vertices": 26445,
+  "triangles": 41023,
+  "independent": true,
+  "maxWeightError": 4.470348358154297e-8,
+  "samples": 3268,
+  "simulatedTimeStep": 0.004166666666666667,
+  "stats": {
+    "ready_idle": {
+      "frames": 240,
+      "minElbowToSpine": 0.3444169920148253,
+      "minWristToHead": 0.3391810827713684,
+      "minWristToSpine": 0.35094751156080284
+    },
+    "aim_idle": {
+      "frames": 240,
+      "minElbowToSpine": 0.33653439897961424,
+      "minWristToHead": 0.33834737290022876,
+      "minWristToSpine": 0.34478390652384144
+    },
+    "jump_loop": {
+      "frames": 600,
+      "minElbowToSpine": 0.3180934444567784,
+      "minWristToHead": 0.32152475600694874,
+      "minWristToSpine": 0.3329224729592096
+    },
+    "crouch_idle": {
+      "frames": 705,
+      "minElbowToSpine": 0.3628981026169739,
+      "minWristToHead": 0.25436205674480805,
+      "minWristToSpine": 0.3509474829561689
+    },
+    "mocap_crouch_F": {
+      "frames": 289,
+      "minElbowToSpine": 0.34043688569952263,
+      "minWristToHead": 0.37433258844595596,
+      "minWristToSpine": 0.34092976048224255
+    },
+    "mocap_walk_F": {
+      "frames": 289,
+      "minElbowToSpine": 0.341306453509854,
+      "minWristToHead": 0.41761133795024025,
+      "minWristToSpine": 0.33766952920721344
+    },
+    "mocap_walk_L": {
+      "frames": 240,
+      "minElbowToSpine": 0.31303809127068155,
+      "minWristToHead": 0.42187817190856997,
+      "minWristToSpine": 0.32170316943260835
+    },
+    "mocap_walk_R": {
+      "frames": 232,
+      "minElbowToSpine": 0.31395271117788803,
+      "minWristToHead": 0.4295924618339632,
+      "minWristToSpine": 0.3510534898852654
+    },
+    "mocap_walk_B": {
+      "frames": 265,
+      "minElbowToSpine": 0.33601593370649907,
+      "minWristToHead": 0.4238072851532191,
+      "minWristToSpine": 0.34721773173112824
+    },
+    "mocap_run_F": {
+      "frames": 168,
+      "minElbowToSpine": 0.3177850592658125,
+      "minWristToHead": 0.3559354129346622,
+      "minWristToSpine": 0.32138212933175897
+    }
+  }
+}
