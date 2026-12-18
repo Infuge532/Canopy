@@ -18,12 +18,13 @@ const wildSites=[
  {name:'Crown Ridge',x:-9,z:-56,tag:'16',kind:'landmark'}]
 // Waypoint tags never depend on the current level of detail or stream order.
 const villages=[
- {x:-140,z:98,name:'Mango Crossing',tag:'17',kind:'village'},
+ {x:-150,z:98,name:'Mango Crossing',tag:'17',kind:'village'},
  {x:143,z:-95,name:'Orchid Flats',tag:'18',kind:'village'}
 ]
 for(let [i,town] of villages.entries()){
  town.homes=[];town.workshops=[];town.buildings=[]
- for(let [k,[u,v]] of [[-12,-11],[12,-11],[-12,11],[12,11],[0,-11],[0,11]].entries()){
+ for(let [k,[u,v]] of (i?[[-16,12],[17.5,14.5],[-15,-14],[17.5,1],[-12.8,-2],[12.5,-13.5]]:
+  [[-20,-12.5],[23,-13],[-9.5,13],[10.5,13.6],[-6,-13.8],[14,-16]]).entries()){
   let x=town.x+u,z=town.z+v,kind=k<4?'home':'workshop'
   let name=k<4?['Palm House','Fern House','Cedar House','Moon House'][k]:
    (i?['Pottery Studio','Cloth Market']:['Produce Hall','Repair Shop'])[k-4]
@@ -31,13 +32,20 @@ for(let [i,town] of villages.entries()){
   town.buildings.push(building);(k<4?town.homes:town.workshops).push(building)
  }
 }
-const settlementRoutes=villages.map(({name,x,z})=>({name,x,z,routes:[
- [[-12,-5],[-5,-4],[4,-4],[12,-5],[12,2],[3,3],[-7,2],[-12,1]],
- [[-12,4],[-5,4],[-5,-5],[-12,-5]],
- [[4,-4],[12,-5],[13,3],[6,5]],
- [[-6,5],[-3,1],[3,-3],[6,0],[4,4]],
- [[-4,-5],[0,-5],[6,-4],[6,3],[0,4],[-5,2]]
-].map(loop=>loop.map(([u,v])=>[x+u,z+v]))}))
+// Daily rounds follow the streets. Each loop stays clear of walls and stalls.
+const settlementRoutes=villages.map(({name,x,z},t)=>({name,x,z,routes:(t?[
+ [[-16,18],[-7,18.4],[.5,18.5],[.2,10],[1.6,4],[1.6,-6],[1,10],[0,18]],
+ [[-12.8,4.8],[-6,4.6],[1,4],[2,-7.4],[-8,-7.9],[2,-7.4],[0,4]],
+ [[12.5,-7.8],[7,-7.2],[2,-7],[2,1],[2.4,-7]],
+ [[17.5,6.2],[10,6.8],[3,4.6],[.4,10],[2.6,4.4]],
+ [[.3,-19],[1.6,-9],[1.8,-1],[.2,8],[1.8,-1],[1.6,-9]]
+]:[
+ [[-20,-6],[-10,-5.4],[0,-5.4],[10,-6.8],[18,-6],[9,-6.4],[-2,-4.8]],
+ [[-9.5,19.2],[1,19.8],[1.3,12],[1,7],[1.4,13],[0,19.4]],
+ [[22,-6.4],[14,-6.4],[6,-5.8],[1,-2],[7,-6]],
+ [[10.5,19.8],[19.4,18.4],[25.5,16.6],[26,12],[25.5,16.6],[19.4,18.4],[1.6,19.6]],
+ [[-24.6,-3],[-26.2,4],[-25.4,11.6],[-19.4,18],[-25,11],[-25.8,3]]
+]).map(loop=>loop.map(([u,v])=>[x+u,z+v]))}))
 const frontierSites=[
  [-72,-30], [73,-31], [-85,36],[86,38],
  [-39,-81],[38,-86],[-42,83],[44,84],

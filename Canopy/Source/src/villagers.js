@@ -14,15 +14,15 @@ const residentWardrobe=[
  ['Nico',0xb17956,0x88734a,0x534333,0x5f554a,'Crop Linen GardenHat MarketBag Spectacles']
 ]
 const residentLines=[
- 'Welcome to Mango Crossing. The produce hall is on the north side.',
+ 'Welcome to Mango Crossing. The produce hall is on the main street, across from the bakery.',
  'Have a look around. You can rest at Palm House.',
- 'Good day! The produce hall opens onto the north lane.',
- 'Passing through? The repair shop is just south of here.',
+ 'Good day! Try the bakery. The bread is still warm.',
+ 'Passing through? The repair shop is up the street, past the inn.',
  'Take a break in the shade. There’s room for everyone.',
- 'Welcome to Orchid Flats. Our cloth market is to the south.',
- 'Looking for pottery? Take the north lane.',
+ 'Welcome to Orchid Flats. Our cloth market is up the lane, before the shrine.',
+ 'Looking for pottery? Follow the kiln smoke, west of the square.',
  'We’ve just opened the studio. Come on in.',
- 'The cloth market is on the south lane.',
+ 'The cloth market is by the dye racks. You can\u2019t miss the colours.',
  'Hello, traveler. The road is yours to explore.'
 ]
 // The atlas stores one skin per quadrant. Profile weights are Blender shape

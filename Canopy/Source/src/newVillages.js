@@ -2,13 +2,13 @@
 // by a small spatial grid so the procedural forest can grow without a site scan.
 const lotGrid=new Map()
 function lotKey(x,z){return Math.floor(x/16)+Math.floor(z/16)*65536}
-function inVillage(x,z,r=0){return villages.some(t=>abs(x-t.x)<19+r&&abs(z-t.z)<19+r)}
+function inVillage(x,z,r=0){return villages.some(t=>abs(x-t.x)<townSize+r&&abs(z-t.z)<townSize+r)}
 function indexOutposts(){
  if(outpostReady)return
  for(let t of [...frontierSites,...villages]){
   t.h=ground(t.x,t.z)+.18
   if(t.buildings)for(let b of t.buildings)b.h=t.h
-  let reach=t.buildings?30:14
+  let reach=t.buildings?46:14
   for(let i=Math.floor((t.x-reach)/16);i<=Math.floor((t.x+reach)/16);i++)
   for(let j=Math.floor((t.z-reach)/16);j<=Math.floor((t.z+reach)/16);j++){
    let key=i+j*65536
@@ -22,8 +22,8 @@ function lotSurface(x,z,y){
  let lots=lotGrid.get(lotKey(x,z))
  if(!lots)return y
  for(let t of lots){
-  let d=max(abs(x-t.x),abs(z-t.z-.49)),town=t.kind==='village'
-  let weight=town?1-smooth((d-19)/8):1-smooth((d-5.6)/6.9)
+  let town=t.kind==='village',d=max(abs(x-t.x),abs(z-t.z-.49))
+  let weight=town?1-smooth((d-townSize)/9):1-smooth((d-5.6)/6.9)
   if(weight>0)y=mix(y,t.h-.18,weight)
  }
  return y
@@ -34,8 +34,10 @@ function lotClear(x,z,r){
  for(let t of lots){
   let u=abs(x-t.x),v=z-t.z
   if(t.kind==='village'){
-   let clear=(r>=1?23:19.7)+r
-   if(u<clear&&abs(v)<clear)return true
+   // Short grass grows right through the village. Bushes, rocks and trees are
+   // placed by the town plan instead.
+   let clear=(r>=1?townSize+3:townSize+.7)+r
+   if(u<clear&&abs(v)<clear&&(r>0||townBusy(t,x,z)))return true
   }else if(u<5.42+r&&v>-4.55-r&&v<6.41+r)return true
  }
  return false
@@ -55,11 +57,7 @@ function lotRoad(x,z){
  for(let t of lots){
   let u=abs(x-t.x),v=z-t.z
   if(t.buildings){
-   if(u<20&&abs(v)<20){
-    let lane=min(abs(u-6),abs(u-17))
-    let walk=min(abs(v+5.4),abs(v-4.6),abs(v-16.6))
-    d=min(d,walk,lane,v>0?max(abs(v-9),abs(u-6)):99)
-   }
+   d=min(d,townRoad(t,x,z))
   }else if(v>2&&v<12)d=min(d,abs(x-t.x+.56*sin(v*.67))+.51*max(0,v-9))
  }
  return d
@@ -67,7 +65,9 @@ function lotRoad(x,z){
 function outpostArea(x,z){
  let home=lotBuilding(x,z,.92)
  if(home)return home.name
- for(let v of villages)if(abs(x-v.x)<21&&abs(z-v.z)<21)return v.name
+ let site=townSite(x,z,.4)
+ if(site)return site.name
+ for(let v of villages)if(abs(x-v.x)<townSize&&abs(z-v.z)<townSize)return v.name
 }
 
 
@@ -91,10 +91,10 @@ function buildOutposts(){
  }
  for(let c of remoteBuildings){
   let {x,h,z,kind,variant:i}=c
-  let g=group(scene,x,h,z),tone=paint[(i+(c.village?1:0))%paint.length],roof=roofs[(i+Math.floor(i/4))%3]
+  let g=group(scene,x,h,z),look=c.village&&TownKit.looks[i],tone=look?TownKit.mat(look.trim):paint[i%paint.length],roof=roofs[(i+Math.floor(i/4))%3]
   g.name=c.name;c.group=g
   let home=kind==='home',market=kind==='workshop',open=kind==='shelter'||market
-  let shell=kind==='office'?plaster:i%3===1?splitWood:tone
+  let shell=look?TownKit.mat(look.wall):kind==='office'?plaster:i%3===1?splitWood:tone
   let piece=(m,x,y,z,w,H,d,solid=false,angle=0)=>part(g,m,x,y,z,w,H,d,angle,solid)
   let beam=(x,z,y=1.37,length=2.74)=>piece(lumber,x,y,z,.158,length,.164)
   piece(cement,0,-.285,.555,7.71,.41,7.11)
@@ -142,8 +142,9 @@ function buildOutposts(){
   piece(tone,0,2.523,2.91,opening*2,.409,.155,true)
   piece(lumber,0,2.367,3.015,opening*2+.34,.139,.178)
   // Twin sloping sheets and progressively shorter siding close both gables.
+  if(look)TownKit.crown(g,c,look)
   let angle=.214+.035*(i%4),rise=Math.tan(angle),apex=2.784+3.84*rise
-  for(let s of [-1,1]){
+  if(!look)for(let s of [-1,1]){
    piece(roof,s*2.063,apex-2.063*rise,.57,4.19/cos(angle),.125,7.95).rotation.z=-s*angle
    piece(lumber,0,2.674,s<0?-3:3.94,7.8,.176,.226)
    for(let j=0;j<7;j++){
@@ -153,8 +154,9 @@ function buildOutposts(){
    piece(blackMetal,s*4.1,apex-4.1*rise,.57,.107,.158,8.06)
    piece(lumber,s*2.055,apex-2.055*rise-.034,4.568,4.14/cos(angle),.186,.115).rotation.z=-s*angle
   }
-  piece(roof,0,apex+.041,.57,.217,.141,8.065)
-  if(market||kind==='store')paintLabel(g,c,2.364,5.28)
+  if(!look)piece(roof,0,apex+.041,.57,.217,.141,8.065)
+  if(look?.sign){}
+  else if(market||kind==='store')paintLabel(g,c,2.364,5.28)
   else paintLabel(g,c,2.645,4.111)
   if(market||kind==='store'){
    // Alternating woven canopy strips, a sewn valance and two braces.
@@ -237,6 +239,7 @@ function buildOutposts(){
   consolidate(g)
   if(c.village&&home)buildHomeDoor(c)
  }
+ TownKit.build()
 }
 
 

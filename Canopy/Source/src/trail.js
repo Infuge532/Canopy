@@ -39,6 +39,12 @@ function bakeMap(cx,cz,async=false,span=80,output=null){
   c.strokeRect(b.x-3.86,b.z-3.04,7.72,7.23)
   c.fillStyle='#dec7a0';c.fillRect(b.x-1,b.z+2.84,2,1.39)
  }
+  for(let t of villages)for(let s of t.plan.sites){
+   if(abs(s.x-cx)>span/2+8||abs(s.z-cz)>span/2+8)continue
+   c.save();c.translate(s.x,s.z);c.rotate(-s.a)
+   c.fillStyle=s.type==='field'?'#7d8a45':s.sign?'#a8673c':'#6c6a58';c.fillRect(-s.w/2,-s.d/2,s.w,s.d)
+   c.strokeStyle=s.sign?'#ffd79a':'#d8d2b4';c.lineWidth=.28;c.strokeRect(-s.w/2,-s.d/2,s.w,s.d);c.restore()
+  }
   c.fillStyle='#f1e7cead'
   for(let i=0;i<16;i++)c.fillRect(templeX-1.53,3.48+i*.5,3.06,.15)
   for(let s of [-1,1])c.fillRect(templeX+1.96*s-.42,2,.84,2.18)
@@ -514,9 +520,9 @@ function renderSurvey(c){
   avoid(u,v,6,6)
  }
  if(!region){
-  for(let v of villages)for(let b of v.buildings){
+  for(let v of villages)for(let b of [...v.buildings,...v.plan.sites.filter(s=>s.sign||s.type==='chapel'||s.type==='shrine')]){
    let [u,w]=location(b)
-   if(abs(u)<X-13&&abs(w)<Z-12)labels.push([storyMap.active()?storyMap.rename(b):b.name,u,w,0,false])
+   if(abs(u)<X-13&&abs(w)<Z-12)labels.push([storyMap.active()&&b.tag?storyMap.rename(b):b.name,u,w,0,false])
   }
   for(let o of fieldObjects.values())if(o.type==='fire'){
    let [u,v]=location(o.position)

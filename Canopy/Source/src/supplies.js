@@ -200,6 +200,7 @@ for(let g of forts){
  let limit=prefs.detail===0?36:prefs.detail===1?49:63
  // Long trench geometry extends fourteen metres to either side.
  if(g.position.z===0)limit+=10
+ limit+=g.userData.reach||0
  g.visible=dx*dx+dz*dz<limit*limit
 }}
 function campChart(c){
