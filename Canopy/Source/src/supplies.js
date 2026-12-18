@@ -187,7 +187,7 @@ if(d>2.55)continue
   let v=g.position.clone().sub(p).normalize(),dot=v.dot(look),score=d*(1.5-dot)
   if(dot>.24&&score<closest&&wallRay(p,v,d)>d-.1){nearItem=o;closest=score}}
 $('pick').hidden=!nearItem
-fieldPrompt();roomPrompt();breachPrompt();if(typeof Economy!=='undefined')Economy.prompt()
+fieldPrompt();roomPrompt();breachPrompt();if(typeof Economy!=='undefined')Economy.prompt();if(typeof TownLife!=='undefined')TownLife.prompt()
 let text=[dressings?keyName('KeyQ')+'  Dressing ×'+dressings:'',guard?'Vest  '+Math.ceil(guard):'',boost?'Recovery  '+Math.ceil(boost)+'s':'',intel?'Intel  '+Math.ceil(intel)+'s':'',...craftStatus()].filter(Boolean).join('   /   ')
 $('pack').hidden=!text;setText('pack',text);setText('bagKey',keyName('KeyI')+'   Inventory  ·  '+(dressings+Object.values(stock).reduce((a,b)=>a+b,0)))}
 function campusLighting(){

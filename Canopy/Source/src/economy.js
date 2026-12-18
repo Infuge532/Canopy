@@ -320,6 +320,7 @@ const Economy=(()=>{
   if(f.kind==='trade'){
    if(night()){toast('The trader has gone home   /   Come back at dawn');return true}
    if(!trader(f.s.t)){toast('Nobody is at the counter right now');return true}
+   if(typeof TownLife!=='undefined'&&TownLife.hostile(f.s.t)){toast(traderOf(f.s.t).name+' won\u2019t trade with you after what you did');return true}
    open('trade',f.s.t);return true
   }
   if(f.kind==='board'){open('board',f.s.t);return true}
