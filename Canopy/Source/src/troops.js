@@ -60,10 +60,10 @@ function fitTorso(a){
 }
 function pose(a,dt){
 fitTorso(a)
-let contact=meleeFX?.held===a?meleeFX:null
+let contact=meleeFX?.held===a&&!takedown?meleeFX:null
 let slack=0
 if(contact){
-let age=contact.age-.18,back=withdrawal(contact)
+let age=contact.age-(contact.lockAt??.18),back=withdrawal(contact)
 let recoil=sin(PI*clamp(age/.235)),brace=smooth(age/.22)
 let tension=contact.tension||0
 let drag=tension*(1-smooth((back-.10)/.125))
@@ -74,6 +74,7 @@ a.chest.rotateZ(side*(.085*recoil+.053*brace+.041*drag))
 a.head.rotateX(-.17*recoil+.18*brace)
 a.head.rotateZ(-side*(.083*brace+.1*drag))
 a.hips.position.y-=.036*brace+.039*drag+.064*smooth((back-.106)/.12)
+knifeReaction(a,contact,recoil,brace,drag)
 }
 a.root.updateMatrixWorld(true)
 const local=bone=>a.root.worldToLocal(bone.getWorldPosition(new V()))

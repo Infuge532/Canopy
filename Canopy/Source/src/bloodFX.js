@@ -384,6 +384,7 @@ function bloodHit(a,amount,source,point,surface){
  const b=bleedState(a)
  b.hits++
  if(source)b.by=source
+ if(takedown?.a===a)return // the throat has already bled
  const lethal=a.hp<=0,mode=prefs.effects|0
  const power=clamp((amount||30)/60,.3,1.4)*(1+.22*min(b.hits-1,2))
  const from=source?.root?(source.player?camera.position.clone():eye(source)):null

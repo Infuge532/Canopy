@@ -167,7 +167,7 @@ const SquadActors=(()=>{
   const origin=eye(peer.a),dir=contact.clone().sub(origin),range=dir.length()
   if(range>(m.n===110||peer.pose.u?2.7:m.w===3?gunReach[3]+1:69)||obstacle(origin,dir.normalize(),range)<range-.42)return
   const surface=anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null
-  const amount=anchor?CharacterCore.power(a,anchor.part===3?105:Math.abs(anchor.part)===1?28:41,range,anchor):m.n
+  const amount=anchor?CharacterCore.power(a,anchor.part===3?105:Math.abs(anchor.part)===1?28:41,range,anchor):m.n===110?max(110,a.hp):m.n
   peer.lastHit=elapsed
   damage(a,amount,peer.a,contact,surface)
   s.room.send({kind:'actor-hit',eliminated:a.hp===0},who)
