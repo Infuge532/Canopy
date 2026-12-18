@@ -199,6 +199,12 @@ function beginSuitSim(a,f){
  prepareContacts(a,f)
  const sim=createRagdoll(points,suitSegments,velocities,{contacts:f.contacts,yaw:a.root.rotation.y})
  if(!sim)return
+ // Severed forearms and shins stay in the solver but no longer touch anything.
+ const cut=a.cut||a.load?.cut
+ if(cut)for(const part of sim.bodies)if(/(ForeArm|(Left|Right)Leg)$/.test(part.a)&&boneRegion(part.a)&cut){
+  for(let i=0;i<part.body.numColliders();i++)part.body.collider(i).setSensor(true)
+  part.body.setGravityScale(0,true)
+ }
  // Careful stacked drops start with the carrier supporting the torso.
  // Let go when the first points contact the settled pile. This conserves
  // release momentum while avoiding an arbitrary kick off rounded surfaces.

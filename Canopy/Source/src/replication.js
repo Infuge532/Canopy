@@ -58,7 +58,7 @@ function receiveAvatar(a,r){
     a.replica=a.sample=null
     if(a.hp>0){
       if(!isMate&&dist(a,player)>37&&r[5]===0){a.root.visible=a.shadow.visible=false}
-      else{startFall(a,player);if(a.pendingCut){a.pendingCut=false;breakCostume(a)}}
+      else{startFall(a,player);if(a.pendingCut){a.pendingCut=false;breakCostume(a)}releaseGib(a)}
     }
     a.hp=0;return
   }
@@ -72,6 +72,7 @@ function receiveBasin(m){
   if(trailMessage(m)||craftMessage(m))return
   if(typeof handleSaveMessage==='function'&&handleSaveMessage(m))return
   if(m.t==='reaction'&&basin?.guest){readImpact(m);return}
+  if(m.t==='gib'&&basin?.guest){receiveGib(m);return}
   if(m.t==='field'||m.t==='order'){handleField(m);return}
   const b=basin
   if(handleRefugeMessage(m,b))return

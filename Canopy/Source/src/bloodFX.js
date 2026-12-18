@@ -225,7 +225,7 @@ function followExits(a,inv){
  if(!list?.length)return
  const show=(prefs.effects|0)>1
  for(const m of list){
-  m.obj.visible=(m.exit?show:true)&&m.o.visible
+  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!(show&&cutHas(a.cut,m.part))
   if(!m.obj.visible)continue
   const n=new V(),v=skinPoint(m,n)
   if(n.dot(v.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
@@ -303,13 +303,13 @@ function makeHole(list,root,hit,exit,cap=16){
  list.push(m)
  return m
 }
-function followHoles(list,root,center){
+function followHoles(list,root,center,cut=0){
  if(!list?.length)return
  const show=(prefs.effects|0)>1
  root.updateMatrixWorld(true)
  const inv=root.getWorldQuaternion(new T.Quaternion()).invert()
  for(const m of list){
-  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!!m.o.parent
+  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!!m.o.parent&&!(show&&cutHas(cut,m.part))
   if(!m.obj.visible)continue
   const n=new V(),v=skinPoint(m,n)
   if(!Number.isFinite(v.x)){m.obj.visible=false;continue}
@@ -375,7 +375,7 @@ function corpseHit(target,ray,p){
 // Kept bodies are not actors, so their holes follow here every frame.
 function followBodies(){
  if(typeof fieldObjects==='undefined')return
- for(const o of fieldObjects.values())if(o.type==='body'&&o.holes?.length)followHoles(o.holes,o.root,bodyCenter(o))
+ for(const o of fieldObjects.values())if(o.type==='body'&&o.holes?.length)followHoles(o.holes,o.root,bodyCenter(o),o.cut)
 }
 
 // Called from damage() after the existing reaction. `point` is the hit point.
@@ -665,5 +665,17 @@ if(clothWoundState.x>.5){
  diffuseColor.rgb=mix(cloth,soaked,stain*.93);
  diffuseColor.rgb*=1.-.3*rim*detailDye;
  roughnessFactor=mix(roughnessFactor,mix(.62,.24,clothWoundState.y),stain*mix(.45,1.,detailDye));
+}
+if(clothBurn.x>0.){
+ vec2 bp=clothBind.xy+clothBind.z*vec2(.61,-.37);
+ float bn=clothNoise(bp*23.)+.5*clothNoise(bp*71.);
+ float heavy=smoothstep(.5-1.05*clothBurn.x,.95-1.05*clothBurn.x,bn+.2);
+ float rawFlesh=smoothstep(.2,.36,clothNoise(bp*13.+7.3))*clothBurn.x*detailDye;
+ diffuseColor.rgb*=1.-.55*clothBurn.x;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.011,.01),heavy*.9);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.005,.009),rawFlesh*.85);
+ roughnessFactor=mix(mix(roughnessFactor,.94,heavy),.24,rawFlesh);
+ float glowing=smoothstep(.36,.58,clothNoise(bp*58.)+.6*clothNoise(bp*149.))*(1.-rawFlesh)*clothBurn.x*clothBurn.y;
+ totalEmissiveRadiance+=vec3(.8,.11,.01)*glowing*glowing;
 }
 `
