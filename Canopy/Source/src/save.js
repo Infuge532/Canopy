@@ -156,7 +156,7 @@ function encodeWorld(){
  }
  return {expedition:expeditionRow(true),elapsed,seed,entrance,patrols,activePatrols,round,cleared,fieldSeq,
   day:basin?.day||1,survival:basin&&saveFields(basin,'clock day spawned wait team endDelay'),
-  npc:actors.slice(1).map(encodePatrol),items:gear.map(o=>+o.g.visible),cuts:[...treeHistory],objects,
+  npc:actors.slice(1).filter(a=>!a.campGuard).map(encodePatrol),items:gear.map(o=>+o.g.visible),cuts:[...treeHistory],objects,
   doors:shutters.map(d=>[d.open,d.t]),refuge:writeRefuge(),
   locals:villagers.map(r=>({
    p:saveVector(r.root.position),angle:r.root.rotation.y,route:r.route.map(saveVector),visitor:r.home.visitor===r,
@@ -194,7 +194,7 @@ function restoreFieldObjects(w){
 }
 function restoreCheckpoint(record){
  const w=record.world,d=record.mode==='join'?record.guest:record.host
- if(!validSurvivor(d)||w.npc.length!==actors.length-1||w.items.length!==gear.length&&w.items.length!==gear.length-craftGear().length)throw Error('Incompatible save')
+ if(!validSurvivor(d)||w.npc.length<actors.slice(1).filter(a=>!a.campGuard).length||w.items.length!==gear.length&&w.items.length!==gear.length-craftGear().length)throw Error('Incompatible save')
  elapsed=w.elapsed;entrance=w.entrance;round=w.round;patrols=w.patrols;activePatrols=w.activePatrols;cleared=w.cleared
  if(basin&&w.survival){
   Object.assign(basin,w.survival)
@@ -208,7 +208,7 @@ function restoreCheckpoint(record){
   setText('mode',patrols?'Patrols on':'Explore only')
   $('stat').hidden=!activePatrols
  }
- w.npc.forEach((a,i)=>restorePatrol(actors[i+1],a))
+ {const crew=actors.slice(1).filter(a=>!a.campGuard);w.npc.forEach((a,i)=>{if(crew[i])restorePatrol(crew[i],a)})}
  w.items.forEach((v,i)=>gear[i].g.visible=!!v)
  w.doors.forEach(([open,t],i)=>{let d=shutters[i];if(d){d.open=open;d.t=t;moveShutter(d)}})
  readRefuge(w.refuge)
@@ -355,7 +355,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==18||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==19||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

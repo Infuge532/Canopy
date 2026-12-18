@@ -6,7 +6,7 @@ function makeRegion(i,j){
 let cx=i*26+13,cz=j*26+13,root=group(scene,cx,0,cz),items=new Map(),barriers=[]
 let tile={cx,cz,root,barriers}
 if(abs(cx)>52||abs(cz)>52){
-tile.ground=landSurface(cx,cz,26,88)
+tile.ground=LodgeLand.carve(landSurface(cx,cz,26,88),cx,cz)
 mesh(root,tile.ground,soilMaterial).receiveShadow=true}
 regions.set(i+','+j,tile)
 if(!catalog){
@@ -239,6 +239,18 @@ renderer.shadowMap.needsUpdate=true}}
 
 // Only plants belong to the streamed cells. Their positions come from each
 // lot rather than stream order; desks, labels and interaction ids stay fixed.
+// Brush hugging the walls, thicker the longer nobody has lived there.
+function lodgeGarden(b,tile,plant){
+ if(abs(b.x-tile.cx)>21||abs(b.z-tile.cz)>21)return
+ const wild=b.form==='ruin'?1.7:b.form==='block'?1.25:1,len=2*(b.w+b.d),n=Math.round(len*1.25*wild)
+ for(let i=0;i<n;i++){
+  let s=(i+.5*sin(i*7.3))/n*len,u,w,o=1.02+.3*sin(i*4.7)
+  if(s<b.d){u=-b.w/2-o;w=s-b.d/2}else if(s<b.d+b.w){u=s-b.d-b.w/2;w=-b.d/2-o}
+  else if(s<2*b.d+b.w){u=b.w/2+o;w=s-b.d-b.w-b.d/2}else{u=s-2*b.d-b.w-b.w/2;w=b.d/2+b.porch+o;if(abs(u)<1.7||b.form==='barn')continue}
+  const p=lodgeWorld(b,u,w),k=b.n*31+i
+  plant(p.x,p.z,k,(.4+.42*(1+sin(k*1.35)))*(.8+.2*wild))
+ }
+}
 function lotGardens(tile,add,catalog){
  const {cx,cz}=tile
  const owned=(x,z)=>x>=cx-13&&x<cx+13&&z>=cz-13&&z<cz+13
@@ -252,6 +264,7 @@ function lotGardens(tile,add,catalog){
   add(b,x,skinY(x,z)-.083,z,s,s*(1+.2*cos(n*1.48)),n*2.41,[0xb5c583,0x96b16d,0x84a25c][n%3],'plant')
  }
  for(let b of remoteBuildings){
+  if(b.lodge){lodgeGarden(b,tile,plant);continue}
   if(abs(b.x-cx)>19||abs(b.z-cz)>19)continue
   for(let side of [-1,1]){
    for(let i=0;i<11;i++){

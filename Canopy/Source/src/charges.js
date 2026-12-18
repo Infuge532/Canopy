@@ -210,7 +210,7 @@ function popToken(o){
   else damage(a,n,a.player?null:o.side===2?basinPeer:player,null,null,'blast',p)
   if(a!==basinPeer&&!a.player&&a.clothFX){if(a.hp<=0)torn.set(a,n);else scorchBody(a,.15+.4*n/100)}
  }
- for(let r of villagers){
+ for(let r of [...villagers,...hermits]){
   if(!r.hp)continue
   let n=pulse(r.root.position,.84)
   if(!n)continue

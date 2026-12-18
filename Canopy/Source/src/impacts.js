@@ -56,11 +56,11 @@ function surfaceShot(from,dir,limit){
 let end=limit
 for(let t=.09;t<limit;t+=.139){
 let x=from.x+t*dir.x,z=from.z+t*dir.z,y=from.y+t*dir.y
-if(y<max(0,skinY(x,z))){
+if(y<max(0,skinY(x,z))&&!LodgeLand.hollow(x,y,z)){
 let low=max(0,t-.139),high=t
 for(let n=0;n<8;n++){
 let m=(low+high)*.5,X=from.x+dir.x*m,Z=from.z+dir.z*m
-if(from.y+dir.y*m<max(0,skinY(X,Z)))high=m;else low=m}
+if(from.y+dir.y*m<max(0,skinY(X,Z))&&!LodgeLand.hollow(X,from.y+dir.y*m,Z))high=m;else low=m}
 end=high;break}}
 let ray=new T.Raycaster(from,dir,.015,end+.055),objects=structures.filter(o=>o.visible&&(!o.userData.extent||ray.ray.intersectsBox(o.userData.extent)))
 for(let t of regions.values())for(let m of t.root.children)if(m.visible&&['stone','wood'].includes(m.userData.kind))objects.push(m)

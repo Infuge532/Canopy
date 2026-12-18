@@ -252,7 +252,7 @@ function updateAnkleContact(){
   for(let foot of a.feet){
    if(!foot||ankleContact.count>=64)continue
    foot.getWorldPosition(contactJoint)
-   let {x,y,z}=contactJoint,h=stairY(x,z)
+   let {x,y,z}=contactJoint,h=stairY(x,z,y)
    if(h<0||y<h-.1||y>h+.38)continue
    let opacity=(1-smooth((y-h-.109)/.266))*.54
    contactShade.setRGB(opacity,0,0)

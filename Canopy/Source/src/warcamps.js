@@ -13,30 +13,9 @@ const Warcamps=(()=>{
  // Deterministic, so both Duo players build the same camps in the same spots.
  function findSites(){
   if(sites)return sites
-  const ok=(x,z)=>{
-   if(abs(x)>160||abs(z)>160)return false
-   if(abs(x)<60&&abs(z)<55)return false
-   if(inVillage(x,z,30))return false
-   if(frontierSites.some(c=>hypot(c.x-x,c.z-z)<26))return false
-   // Leave the story theatre's strip and jungle alone.
-   if(x< -40&&z> -30&&z<160)return false
-   if(bank(x,z)<5||rawReserved(x,z,4))return false
-   const h=ground(x,z)
-   for(let k=0;k<12;k++){
-    const u=x+10*cos(k*PI/6),v=z+10*sin(k*PI/6)
-    if(bank(u,v)<2.5||abs(ground(u,v)-h)>1.6)return false
-    const m=x+5*cos(k*PI/6),n=z+5*sin(k*PI/6)
-    if(abs(ground(m,n)-h)>.9)return false
-   }
-   return true
-  }
-  // Best open ground first, keeping the camps well apart.
-  const all=[]
-  for(let x=-156;x<=156;x+=4)for(let z=-156;z<=156;z+=4)if(ok(x,z))all.push({x,z,s:abs(hypot(x,z)-118)+.2*abs(ground(x,z)-ground(x+6,z+6))})
-  all.sort((a,b)=>a.s-b.s)
-  const found=[]
-  for(const p of all){if(found.length<3&&found.every(q=>hypot(q.x-p.x,q.z-p.z)>=100))found.push(p)}
-  sites=found.map((p,i)=>({x:p.x,z:p.z,name:NAMES[i],crew:[],leader:null,clearedAt:-1e9,manned:false,face:Math.atan2(-p.x,-p.z)}))
+  // Picked once as the best open ground, well apart and clear of the villages,
+  // then fixed here so moving lodges about never moves a camp.
+  sites=[[76,-80],[80,68],[-12,136]].map(([x,z],i)=>({x,z,name:NAMES[i],crew:[],leader:null,clearedAt:-1e9,manned:false,face:Math.atan2(-x,-z)}))
   return sites
  }
 
@@ -236,7 +215,7 @@ const Warcamps=(()=>{
 
  // ---------- map marks
  const pins=()=>(sites&&live?sites:[]).map(c=>({x:c.x,z:c.z,glyph:'X',ink:c.manned?'#ff6a55':'#9aa39a',name:c.name+(c.manned?'':' (cleared)')}))
- return {step,reset,heard,pins,
+ return {step,reset,heard,pins,outfit,
   get sites(){return sites},get live(){return live},
   inspect(){return {built,live,pool:pool.length,actors:actors.length,
    sites:(sites||[]).map(c=>[c.name,c.x,c.z,+(c.y??0).toFixed(1),c.manned?1:0,left(c),c.leader?Math.ceil(c.leader.hp):0])}}}

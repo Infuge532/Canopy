@@ -46,22 +46,15 @@ const settlementRoutes=villages.map(({name,x,z},t)=>({name,x,z,routes:(t?[
  [[10.5,19.8],[19.4,18.4],[25.5,16.6],[26,12],[25.5,16.6],[19.4,18.4],[1.6,19.6]],
  [[-24.6,-3],[-26.2,4],[-25.4,11.6],[-19.4,18],[-25,11],[-25.8,3]]
 ]).map(loop=>loop.map(([u,v])=>[x+u,z+v]))}))
+// Two huts the story's airstrip is built around stay where they were. The rest
+// are the scattered lodges in lodgePlan.js. Tags run on from the villages.
 const frontierSites=[
- [-72,-30], [73,-31], [-85,36],[86,38],
- [-39,-81],[38,-86],[-42,83],[44,84],
- [-101,-66],[102,-59],[-87,92],[92,93],
- [-119,-18],[114,9],[-62,-124],[68,-121],
- [-48,132],[40,135],[-142,-98],[148,74],
- [-152,-43],[143,26],[-161,22],[155,-32],
- [-93,-139],[99,-149],[-102,142],[111,137],
- [-25,-154],[29,-163],[-24,166],[23,169],
- [-172,-134],[175,126],[-166,155],[177,-153]
-].map(([x,z],i)=>{
- let prefix=['Amber','Harbor','Stone','Lagoon','Cocoa','Silver','Cloud','Hill','Orchid'][Math.floor(i/4)]
- let suffix=['Lodge','Store','Shelter','Office'][i%4]
- return {x,z,h:0,name:prefix+' '+suffix,tag:String(19+i),kind:['home','store','shelter','office'][i%4],
- variant:i,entry:{x,z:z+4.9},guarded:[1,6,13,24,30].includes(i)}
-})
+ ...lodgeSites.slice(0,2),
+ {x:-85,z:36,h:0,name:'Amber Shelter',kind:'shelter',variant:2,entry:{x:-85,z:40.9}},
+ ...lodgeSites.slice(2,9),
+ {x:-87,z:92,h:0,name:'Stone Shelter',kind:'shelter',variant:10,entry:{x:-87,z:96.9}},
+ ...lodgeSites.slice(9)
+].map((c,i)=>Object.assign(c,{tag:String(19+i),variant:c.variant??i,guarded:!!c.guarded}))
 const remoteBuildings=[...frontierSites,...villages.flatMap(t=>t.buildings)]
 const destinations=[...camps,...ditches,...wildSites,...villages,...frontierSites]
 
@@ -105,7 +98,10 @@ function bridgeZone(x,z,pad=0){
 }
 function deckHeight(x,z,feet=-Infinity){
 if(ridgeLand){const y=ridgeLand.deck(x,z,feet);if(y!==undefined)return y}
-if(outpostReady){let b=lotBuilding(x,z);if(b)return b.h}
+if(outpostReady){
+ const y=LodgeLand.floor(x,z,feet);if(y!==undefined)return y
+ const b=lotBuilding(x,z);if(b)return b.lodge?b.fl:b.h
+ const s=lodgeSteps(x,z);if(s!==undefined)return s}
 if(abs(x)<10||abs(z)>31)return
 for(let c of camps)if(abs(x-c.x)<3.92&&z-c.z>=-3.05&&z-c.z<=4.21)return c.h
 if(abs(z)>14.3||abs(x)<20||abs(x)>31)return

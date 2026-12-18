@@ -13,8 +13,8 @@ module.exports=async(html,fn,{w=960,h=540}={})=>{
   const q=s=>p.evaluate(x=>window.inspectWorld(x),s)
   // Stepped by hand so every check sees the same frames.
   await q(`window.kq={
-   step(n=1,f=1/60){for(let i=0;i<n;i++){state='play';now+=f;tick(f);if(state!=='play')return;animateWorld(now);Skydive.render(f);Dropzone.step(f);Economy.step(f);TownLife.step(f);TownLook.step(f);Gunsmith.step(f);Warcamps.step(f);Helidrop.step(f);if(typeof Crates!=='undefined')Crates.step(f);tickThroats(f);hands(f);state='paused'}},
-   show(){state='play';hud();openForest();campusLighting();updateGrowth();treeDetail();draw();drawCrosshair();state='paused'},
+   step(n=1,f=1/60){for(let i=0;i<n;i++){state='play';now+=f;tick(f);if(state!=='play')return;animateWorld(now);Skydive.render(f);Dropzone.step(f);Economy.step(f);TownLife.step(f);TownLook.step(f);Gunsmith.step(f);Warcamps.step(f);Helidrop.step(f);if(typeof Crates!=='undefined')Crates.step(f);if(typeof Lodges!=='undefined'){Lodges.step(f);Lodges.light()}tickThroats(f);hands(f);state='paused'}},
+   show(){state='play';hud();openForest();campusLighting();if(typeof Lodges!=='undefined')Lodges.light();updateGrowth();treeDetail();draw();drawCrosshair();state='paused'},
    live(f){state='play';const r=f();state='paused';return r}};0`)
   const shot=(name,o={})=>p.screenshot({path:'Checks/'+name+'.jpg',type:'jpeg',quality:88,...o})
   const start=async(mode='classic')=>{

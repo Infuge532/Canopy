@@ -33,6 +33,13 @@ function bakeMap(cx,cz,async=false,span=80,output=null){
   campChart(c)
  for(let b of remoteBuildings){
   if(abs(b.x-cx)>span/2+5||abs(b.z-cz)>span/2+5)continue
+  if(b.lodge){
+   c.save();c.translate(b.x,b.z);c.rotate(-b.a)
+   c.fillStyle=b.form==='ruin'||b.form==='block'?'#72756c':'#795a40';c.strokeStyle='#f1cf92';c.lineWidth=.31
+   if(b.form==='round'){c.beginPath();c.arc(0,0,3.2,0,TAU);c.fill();c.stroke()}
+   else{c.fillRect(-b.w/2,-b.d/2,b.w,b.d+b.porch);c.strokeRect(-b.w/2,-b.d/2,b.w,b.d+b.porch)}
+   c.fillStyle='#dec7a0';c.fillRect(-.7,b.d/2+b.porch-.3,1.4,1.2);c.restore();continue
+  }
   c.fillStyle=b.village?'#447d70':'#795a40'
   c.fillRect(b.x-3.86,b.z-3.04,7.72,7.23)
   c.strokeStyle=b.village?'#99efd9':'#f1cf92';c.lineWidth=.31

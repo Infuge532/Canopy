@@ -171,7 +171,7 @@ const PacificDetail=(()=>{
    block(lumber,x,1.397,z+.086,.29,.304,.055)
    put(card,photo,x,1.362,z+.121,.251,.188,1)
   }
-  for(let c of [...camps,...remoteBuildings]){
+  for(let c of [...camps,...remoteBuildings.filter(b=>!b.lodge)]){
    let station=c.kind==='station',cell=c.kind==='cells',cabin=c.kind==='cabin',s=c.tag==='11'?1:-1
    let minor=c.variant!=null
    start('Interior '+c.tag,c.x,c.h,c.z,17)

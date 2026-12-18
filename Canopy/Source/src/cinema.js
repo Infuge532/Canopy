@@ -269,7 +269,7 @@ function lensMount(dt,p,vel,framing,pan){
  if(m.age<=0){
   m.age=.067
   const building=outpostReady&&lotBuilding(p.x,p.z)||camps.find(c=>abs(p.x-c.x)<3.75&&p.z-c.z> -3&&p.z-c.z<3)
-  m.room=!!building&&p.z-building.z<3.01&&p.y<building.h+3.05
+  m.room=!!LodgeLand.view||!!building&&(building.lodge?building.form!=='ruin'&&lodgeLocal(building,p.x,p.z)[1]<building.d/2:p.z-building.z<3.01&&p.y<building.h+3.05)
  }
  const target=m.room?tune.indoorExposure:tune.outdoorExposure
  m.adaptation=fresh?target:mix(m.adaptation,target,1-Math.exp(-dt*(target<m.adaptation?tune.lightAdapt:tune.darkAdapt)))

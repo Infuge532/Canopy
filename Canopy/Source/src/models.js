@@ -271,7 +271,7 @@ a.spark.visible=a.flare>0;a.flare-=dt
 if(a.condition)conditionPose(a,dt)
 if(typeof partialRagdoll==="function")partialRagdoll(a,dt)
 }
-let {x,z}=a.root.position;a.shadow.position.set(x,max(.012,stairY(x,z)+.08),z)}
+let {x,z}=a.root.position;a.shadow.position.set(x,max(.012,stairY(x,z,a.root.position.y)+.08),z)}
 function wildlife(model,aviary){
  spawnWildlife(model)
  const colors=[0xbe3417,0x1b7683,0xe89512],plumage=new Map()

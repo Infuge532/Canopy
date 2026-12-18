@@ -59,7 +59,7 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
 
  // ---- crates
  await q('resetRound();state="paused";cq.clear();kq.step(3);0')
- const fresh=await j('[Arsenal.list(),Crates.inspect().map(c=>c[2]),Crates.plan.slice().sort()]')
+ const fresh=await j('[Arsenal.list(),Crates.inspect().filter(c=>c[0][0]!=="L").map(c=>c[2]),Crates.plan.slice().sort()]')
  check('a new run takes the guns back and locks the crates',()=>{assert.deepEqual(fresh[0],[0]);assert.equal(fresh[1].filter(s=>s==='locked').length,6);assert.equal(fresh[1].filter(s=>s==='shut').length,9);assert.equal(fresh[2].filter(k=>k==='midas').length,1)})
  const openOne=id=>j(`(()=>{const c=Crates.all.get('${id}'),a=c.a;cq.clear();cq.player();place(player,c.x+1.5*sin(a),c.z+1.5*cos(a));yaw=a;pitch=-.4;kq.step(4);const log=[$('pickName').textContent]
   const E=()=>{kq.live(()=>inputAction(bindings.KeyE,true));kq.live(()=>inputAction(bindings.KeyE,false))}
