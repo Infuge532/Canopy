@@ -56,7 +56,7 @@ try{
  const rest=await q(`(()=>{
   const {check,list}=gib,body=[...fieldObjects.values()].find(o=>o.type==='body')
   check(body&&body.cut>=30,'kept body stays cut')
-  const gaps=list().map(o=>+(o.root.position.y-solidY(o.position.x,o.position.z)).toFixed(3))
+  const gaps=list().map(o=>+(o.root.position.y-max(solidY(o.position.x,o.position.z),rockTop(o.root.position,o.root.position.y))).toFixed(3)) // pieces may rest on rocks
   check(gaps.every(g=>g>-.02&&g<.3),'on ground '+gaps)
   gib.body=body
   return {gaps,spread:list().map(o=>+dist({root:o.root},{root:{position:new V(gib.spot.x,0,gib.spot.z-3)}}).toFixed(1))}
