@@ -120,7 +120,7 @@ fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
 if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();resetDamage();clearLens();pickupTime=0
-$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
+resetKnifeKills();$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
 $('blackout').style.opacity='0';$('down').hidden=true;$('hud').hidden=hideHUD;$('stat').hidden=!patrols
 
 for(let b of steam){scene.remove(b.s);b.s.material.dispose()}steam.length=0;flareLamp.intensity=0
@@ -238,6 +238,7 @@ let effort=fx?.tension||0,release=sin(PI*clamp((back-.073)/.29))*contactWeight
 let lean=.29+.178*smooth((-pitch-.81)/.68)
 if(fx?.held){
 let center=fx.held.chest.getWorldPosition(new V())
+center.y+=.9*(knifeTakes[fx.kind]?.aim[1]||0)
 let gap=hypot(center.x-p.x,center.z-p.z)
 fx.distance=clamp(gap-.93,-.18,.43)
 fx.center=center
@@ -324,6 +325,7 @@ let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.sca
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
 if(a.ally&&Ambush.shields(a,source,point))return
 if(a===player){
+ if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
  amt=fieldHealth.incoming(amt,source,kind)
  if(amt<=0)return
@@ -350,7 +352,7 @@ if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})
 hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
 }else if(source){
-if(point)particles(point,true,source.player?12:5)
+if(point&&takedown?.a!==a)particles(point,true,source.player?12:5)
 syncImpact(a,amt,point)
 if(source.player){hit=.19;$('mark').style.color=a.hp?'#fff':'#ff642b';if(!a.closeContact)tone(a.hp?550:860,210,.13,.135)}
 noteCondition(a,source,surface)
@@ -370,7 +372,7 @@ if(carrying||weapon>2){fieldUse();shoot=false;return}
 let melee=weapon==1
 if(!melee&&!ammo){refill();return}
 fireWait=melee?.52:gunWait[propIndex]
-if(melee){meleeFX={age:0,held:false,contact:false,...nextContactStyle()};noise(840,.19,.17,.044,.16);return}
+if(melee){if(beginTakedown())return;meleeFX={age:0,held:false,contact:false,...nextKnifeTake()};noise(840,.19,.17,.044,.16);return}
 else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;fxShot(false);Dropzone.heard(player.root.position);if(compactActive&&propIndex!==2)shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
@@ -448,7 +450,7 @@ if(a.think<=0||a.target?.hp<=0){
 // Rivals are bolder at night and pick fights from further off.
 a.target=null;let closest=Ambush.active?Ambush.sees:skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
 for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
-if(a===b||b.hp<=0)continue
+if(a===b||b.hp<=0||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
 if(fieldHealth.screen(origin,eye(b))<runRules.rivals.dense){a.target=b;closest=d}}
@@ -485,8 +487,8 @@ if(a.post&&!enemy&&hypot(p.x-a.post.x,p.z-a.post.z)>(a.roving?8:3.3))dest.set(a.
 // Drop-zone rivals hold their spot until they have seen a survivor.
 if((a.dropIn||a.holdPost)&&a.target)a.alerted=true
 if(basin&&!enemy&&(!(a.dropIn||a.holdPost)||a.alerted)){
-let q=nearestSurvivor(a).root.position
-dest.set(q.x-p.x,0,q.z-p.z).normalize()
+let mate=nearestSurvivor(a),q=mate.root.position
+if(unseenBehind(a,mate))dest.set(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y));else dest.set(q.x-p.x,0,q.z-p.z).normalize()
 a.navTime=max(0,(a.navTime||0)-dt)
 dest.applyAxisAngle(upAxis,a.navTime>0?a.navTurn:.39*sin(basin.clock*.8+(a.phase||0)))}
 if(!basin&&!a.post&&(rad>25||p.z< -13.7)){dest.set(-p.x,0,-p.z).normalize();dest.applyAxisAngle(upAxis,a.strafe*.69)}
@@ -524,6 +526,7 @@ let status=reload?'Reloading':!ammo&&weapon==2?keyName('KeyR')+'   /   Reload':'
 $('reloadBar').style.transform='scaleX('+(reload?1-reload/1.56:0)+')'
 $('health').classList.toggle('critical',player.hp<30)
 if(!status&&!traversal&&!restingAt&&!rolling){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
+if(!status&&takedownTarget())status=keyName('Mouse0')+'   /   Slit throat'
 $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
 fieldHud()
@@ -535,7 +538,7 @@ if(basin)basinHud()
 trailHud();craftDrawMarks();bleedHud()
 }
 function tick(dt){
-if(Campaign.cinematic){elapsed+=dt;return}
+if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
@@ -546,16 +549,19 @@ hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
 if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
+else if(takedown)stepTakedown(dt)
 else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
 if(state!='play')break
 tickClothFX(a,dt)
+if(takedown?.a===a&&a.hp>0){followCloth(a);continue}
 if(a.hp<=0){
 if(a.fall){poseFall(a,dt);followCloth(a);if(a.fall.time>=3.85&&!basin?.guest)keepFallen(a)}
 continue}
 if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
 }
+partnerTakedown(dt)
 for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){
 let a=list[i];a.life-=dt
 if(a.vel){
@@ -613,7 +619,7 @@ grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;
 if(typeof Flight!=='undefined')await Flight.prepare(model)
 await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()
-player.ambushModel=model
+player.ambushModel=model;prepareTakedown(model)
 if(typeof StoryCast!=='undefined')await StoryCast.prepare(model)
 if(typeof RescueSaw!=='undefined')await RescueSaw.prepare()
 updatePlayer(0);overlay.visible=!lobbyIsOpen();$('load').hidden=true;

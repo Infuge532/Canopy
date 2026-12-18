@@ -12,6 +12,7 @@ function publishBasin(){
   let b=basin
   if(!b?.duo||b.ended)return
   let m={t:'sync',me:avatarRow(player),paused:state!=='play',held:meleeFX?.held?actors.indexOf(meleeFX.held):0}
+  m.cut=takedownRow()
   m.prone=Math.round(stride.prone*100);m.armed=!!weaponShown()||!!heldToken
   if(craftState.cloak)m.cloak=craftCloaked()?2:1
   if(heldToken)m.take=[trailNames.indexOf(heldToken.take),+min(heldToken.time,43).toFixed(3),heldToken.kind,+heldToken.released]
@@ -99,6 +100,7 @@ function receiveBasin(m){
     receiveAvatar(basinPeer,m.me)
     basinPeer.prone=Number.isFinite(m.prone)?clamp(m.prone*.01):0
     readSeat(basinPeer,m.seat)
+    readTakedown(basinPeer,m)
     if(b.guest&&Number.isInteger(m.doors))for(let d of shutters)setDoor(d,!!(m.doors&(1<<d.id)),true)
     if(b.host){for(let i=1;i<actors.length;i++)actors[i].partnerHeld=(m.held===i||basinPeer.combo?.[3]===i)&&basinPeer.hp>0&&dist(basinPeer,actors[i])<2.1}
     else{
@@ -165,7 +167,7 @@ function receiveBasin(m){
        if(range>(m.w===3?gunReach[3]+1:69)||obstacle(origin,delta.normalize(),range)<range-.38)return
       }
       const amount=anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n
-      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null)
+      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null)
       publishBasin()
     }
   }

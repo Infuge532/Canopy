@@ -24,6 +24,7 @@ off.position.y-=.11*w}
 let fx=meleeFX
 bladeCover.value=0
 if(!fx)return
+if(knifeTakePose(hand,off,fx))return
 let t=fx.age,back=withdrawal(fx)
 let prep=smooth(t/.089)*(1-smooth((t-.085)/.096))
 let reach=smooth((t-.078)/.134)*(1-smooth(back/.205))
@@ -62,7 +63,8 @@ function holdFrame(a,point){
 let fx=meleeFX
 fx.held=a;fx.contact=true;fx.drag=0;fx.tension=0;fx.detachTime=.193
 fx.side=a.flinch||choose([-1,1]);fx.start=player.root.position.clone()
-fx.patch=garmentPatch(a,point)
+knifeLanded(fx)
+fx.patch=garmentPatch(a,point,knifeTakes[fx.kind]?.aim)
 if(fx.patch.rest)startClothFX(a,fx.patch.rest)
 a.vel.setScalar(0);a.flare=0;a.reaction=0
 contactAudio();shake=.009;hit=.08
@@ -103,7 +105,7 @@ fx.rustle=true;releaseClothFX(a);noise(2350,.10,.09,0,.08);noise(573,.17,.15,.03
 if(back>=fx.detachTime){
 let p=garmentPoint(fx.patch)
 fx.held=false;bladeFilm.value=0;shake=.009
-a.contactStyle=fx.style;a.closeContact=true;damage(a,110,player,p)}}
+a.contactStyle=fx.style;a.closeContact=true;damage(a,knifeAmount(a),player,p)}}
 if(withdrawal(fx)>(fx.contact?.536:.3))meleeFX=null}
 
 let lensTime=0
