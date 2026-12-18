@@ -223,6 +223,7 @@ const Skydive=(()=>{
   // QA builds keep their old instant starts unless a check asks for the intro.
   if(/[?&]nointro\b/.test(q)||window.LiveCanopyTest&&!/[?&]intro\b/.test(q))return false
   reset()
+  if(typeof Dropzone!=='undefined')Dropzone.populate()
   const p=player.root.position
   const heading=yaw,dir=vec(-sin(heading),0,-cos(heading)),port=vec(-cos(heading),0,sin(heading))
   const land=p.clone();land.y=ground(p.x,p.z)

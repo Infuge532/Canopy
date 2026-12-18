@@ -112,6 +112,7 @@ a.vel.set(0,0,0);CharacterCore.attach(a,a.player?"player":a.partner?"partner":"r
 function resetRound(){
 clearStride()
 if(typeof Skydive!=='undefined')Skydive.reset()
+if(typeof Dropzone!=='undefined')Dropzone.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
@@ -367,7 +368,7 @@ let melee=weapon==1
 if(!melee&&!ammo){refill();return}
 fireWait=melee?.52:gunWait[propIndex]
 if(melee){meleeFX={age:0,held:false,contact:false,...nextContactStyle()};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;fxShot(false);if(compactActive&&propIndex!==2)shoot=false;report()
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;fxShot(false);Dropzone.heard(player.root.position);if(compactActive&&propIndex!==2)shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:68,gun=propIndex){
@@ -477,7 +478,9 @@ trace(tip,point)
 a.cool=(Ambush.active?rand(1.05,2.3):rand(.43,.93))*skill.tempo*(1+.29*(a.condition?.body||0))}
 }
 if(a.post&&!enemy&&hypot(p.x-a.post.x,p.z-a.post.z)>(a.roving?8:3.3))dest.set(a.post.x-p.x,0,a.post.z-p.z).normalize()
-if(basin&&!enemy){
+// Drop-zone rivals hold their spot until they have seen a survivor.
+if(a.dropIn&&a.target)a.alerted=true
+if(basin&&!enemy&&(!a.dropIn||a.alerted)){
 let q=nearestSurvivor(a).root.position
 dest.set(q.x-p.x,0,q.z-p.z).normalize()
 a.navTime=max(0,(a.navTime||0)-dt)
@@ -560,7 +563,7 @@ if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
 a.life=-1}}
 if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
 
-if(!basin&&!cleared&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
+if(!basin&&!cleared&&!Dropzone.armed&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
 cleared=true;toast('Area clear   /   '+keyName('KeyN')+' for new patrols')}
 }
 let last=0,due=0,previousState=''
@@ -584,7 +587,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
