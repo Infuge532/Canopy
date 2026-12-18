@@ -48,7 +48,8 @@ function triangleRegions(m){
  out=new Uint8Array(idx.count/3)
  const u=new V(),v=new V(),w=new V()
  const slots=m.userData.slots
- const groups=g.groups.length?g.groups:[{start:0,count:idx.count,materialIndex:0}]
+ // A resident's groups change with distance, so cover the whole index.
+ const groups=g.groups.length&&m.name!=='Resident'?g.groups:[{start:0,count:idx.count,materialIndex:0}]
  for(const q of groups){
   const mask=patrolMaskParts.has(slots?.[q.materialIndex]??m.name)
   for(let j=q.start;j<q.start+q.count;j+=3){
@@ -163,7 +164,7 @@ function scorchBody(o,amount){
    const slot=m.userData.slots?.[i]??m.name
    // Head coverings already have their own material per soldier.
    if(patrolMaskParts.has(slot)){o.scorched.push({mat,color:mat.color.clone()});mat.color.multiplyScalar(.3);return}
-   if(!mat.visible||drapeLayers.has(slot)&&mat.customProgramCacheKey?.().includes('cloth'))return
+   if(!mat.visible||mat.userData.bodyFX||drapeLayers.has(slot)&&mat.customProgramCacheKey?.().includes('cloth'))return
    const burnt=burntTwin(mat)
    if(Array.isArray(m.material))m.material[i]=burnt;else m.material=burnt
    o.scorched.push({m,i,mat,burnt})
@@ -343,7 +344,7 @@ function chooseCut(o,power,p,seed){
 }
 // Runs the same way for the host, a solo game and a guest replaying a message.
 function dismember(o,id,bits,p,seed,power){
- const solo=!basin?.duo
+ const solo=!basin?.duo,torn=power>60
  bits&=~(o.cut|0)
  if(prefs.effects<2&&solo)return
  const r=gibRandom(seed+7)
@@ -351,7 +352,7 @@ function dismember(o,id,bits,p,seed,power){
  const mid=gibBone(o,'Spine2').getWorldPosition(new V())
  const away=mid.clone().sub(p);away.y=0
  away.lengthSq()>1e-4?away.normalize():away.set(r(-1,1),0,r(-1,1)).normalize()
- const force=.65+.5*clamp(power/blastPower)
+ const force=torn?.65+.5*clamp(power/blastPower):.6*power/60
  for(const part of gibParts)if(bits&part.bit){
   const made=bakePiece(o,part)
   if(!made)continue
@@ -370,8 +371,8 @@ function dismember(o,id,bits,p,seed,power){
  }
  if(bits&1&&o.fall)breakCostume(o)
  else if(bits&1)severHead(o)
- scorchBody(o,1)
- addCut(o,bits)
+ scorchBody(o,torn?1:.15+.5*power/60)
+ if(bits)addCut(o,bits)
  trimLimbs()
  // Throw what is left of the body, then let the shared ragdoll settle it.
  let f=o.fall
@@ -383,7 +384,9 @@ function dismember(o,id,bits,p,seed,power){
   const kick=away.clone().multiplyScalar(3.6*force);kick.y=2.9*force
   for(const n of f.body)n.old.copy(n.p).addScaledVector(kick,-dollFixedDt)
  }
- if(prefs.effects<2||camera.position.distanceToSquared(mid)>bleedRange**2)return
+ // Already falling: the solver has the body, so the blast pushes that.
+ else if(f?.sim?.world)throwFalling(o,f,away,force)
+ if(!torn||prefs.effects<2||camera.position.distanceToSquared(mid)>bleedRange**2)return
  contactSpray(mid,true)
  // The long spatter rays cost the most, so a crowd shares a few of them.
  if(elapsed!==gibBurstAt){gibBurstAt=elapsed;gibBursts=0}
@@ -393,6 +396,20 @@ function dismember(o,id,bits,p,seed,power){
   throwPiece(mid.clone(),i%6===0?fxLight:i%2?fxDark:fxWet,fxr(.012,.042),fxr(9,15),v,.65)
  }
  for(let i=0;i<9;i++){const a=fxr(0,TAU),d=fxr(.3,2.6);queueSplat(mid.x+d*cos(a),mid.z+d*sin(a),fxr(.22,.55),.15+d*.14)}
+}
+function throwFalling(o,f,away,force){
+ for(const part of f.sim.bodies){
+  const v=part.body.linvel(),k=force*(part.a==='Hips'?1:.85)
+  part.body.setLinvel(new V(v.x+3.6*k*away.x,v.y+2.9*k,v.z+3.6*k*away.z),true)
+  if(/(ForeArm|(Left|Right)Leg)$/.test(part.a)&&boneRegion(part.a)&(o.cut|0)){
+   for(let i=0;i<part.body.numColliders();i++)part.body.collider(i).setSensor(true)
+   part.body.setGravityScale(0,true)
+  }
+ }
+ // Leave time to land again before the pose is kept.
+ const late=f.time-1.1
+ if(late>0){f.startTime-=late;f.time-=late}
+ f.landed=false
 }
 // Kept bodies have no fall to pass to breakCostume, so the neck is closed here.
 function severHead(o){
@@ -407,16 +424,15 @@ function severHead(o){
 // Called by popToken on the machine that owns the fight.
 function blastBodies(p,pulse,killed){
  const jobs=[]
- for(const a of actors)if(a.fall&&!a.player&&!a.partner&&a!==basinPeer&&a.hp<=0){
+ for(const a of everybody())if(a.fall&&!a.player&&!a.partner&&a!==basinPeer&&a.hp<=0){
   const n=killed.get(a)||pulse(a.fall.nodes.Hips.p,.15)
-  if(n)jobs.push([a,'body'+actors.indexOf(a)+'/'+(a.generation||0),n])
+  if(n)jobs.push([a,bodyId(a),n])
  }
  for(const o of fieldObjects.values())if(o.type==='body'&&!o.owner){
-  const n=pulse(o.position,.2);if(n>60)jobs.push([o,o.id,n])
+  const n=pulse(bodyCenter(o)||o.position,.1);if(n>25)jobs.push([o,o.id,n])
  }
  for(const [o,id,n] of jobs){
-  const seed=1+Math.floor(Math.random()*2e9),bits=chooseCut(o,n,p,seed)
-  if(!bits)continue
+  const seed=1+Math.floor(Math.random()*2e9),bits=n>60?chooseCut(o,n,p,seed):0 // too far to tear: singed and thrown only
   dismember(o,id,bits,p,seed,n)
   if(basin?.host)sendBasin({t:'gib',id,bits,p:p.toArray(),seed,n})
  }
@@ -430,9 +446,9 @@ function blastBodies(p,pulse,killed){
  }
 }
 function receiveGib(m){
- if(typeof m.id!=='string'||!/^body\d+\/\d+$/.test(m.id)||!Number.isInteger(m.bits)||m.bits<1||m.bits>31||
+ if(typeof m.id!=='string'||!/^body\d+\/\d+$/.test(m.id)||!Number.isInteger(m.bits)||m.bits<0||m.bits>31||
    !trailVector(m.p)||!Number.isInteger(m.seed)||!Number.isFinite(m.n)||m.n<=0||m.n>blastPower)return
- const [i,gen]=m.id.slice(4).split('/').map(Number),a=actors[i],body=fieldObjects.get(m.id)
+ const [i,gen]=m.id.slice(4).split('/').map(Number),a=bodyActor(i),body=fieldObjects.get(m.id)
  if(body?.type==='body'){dismember(body,m.id,m.bits,new V().fromArray(m.p),m.seed,m.n);return}
  if(!a||a.player||(a.generation||0)!==gen)return
  if(a.fall)dismember(a,m.id,m.bits,new V().fromArray(m.p),m.seed,m.n)
@@ -541,14 +557,14 @@ function stepGibs(dt){
    if(puff&&heat>0&&near(o.position))smokeFrom(bodyCenter(o)||o.position,heat)
   }
  }
- for(const a of actors)if(a.burnAt!==undefined&&a.clothFX?.burn.value.x){
+ for(const a of everybody())if(a.burnAt!==undefined&&a.clothFX?.burn.value.x){
   const heat=cool(elapsed-a.burnAt);a.clothFX.burn.value.y=heat
   if(puff&&heat>0&&a.root.visible&&near(a.root.position))smokeFrom(a.chest.getWorldPosition(new V()),heat)
  }
 }
 // Impact effects changed: show or hide cuts on every body.
 function syncGibs(){
- for(const a of actors)if(!a.player&&a.skin&&a.cut)showCut(a)
+ for(const a of everybody())if(!a.player&&a.skin&&a.cut)showCut(a)
  for(const o of fieldObjects.values())if(o.type==='body'&&o.cut)showCut(o)
 }
 

@@ -326,8 +326,9 @@ const tracerMat=flat(0xffda78,{transparent:true,opacity:.52}),tracerGeo=new T.Bo
 function trace(a,b){
 let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
-if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
-if(a.ally&&(Ambush.shields(a,source,point)||Ridge.shields(a,point)))return
+ if(a.villager){residentHit(a,amt,source||player,point,surface,kind);return}
+ if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
+ if(a.ally&&(Ambush.shields(a,source,point)||Ridge.shields(a,point)))return
 if(a===player){
  if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
@@ -412,7 +413,7 @@ let contact=ray.intersectSphere(new T.Sphere(center,r),new V())
 if(!contact||contact.distanceTo(from)>=best)return false
 best=contact.distanceTo(from);return true}
 if(!melee){
-for(let a of actors.slice(1))if(a.fall){
+for(let a of everybody().slice(1))if(a.fall){
 let f=a.fall
 for(let n of f.body){
 if(n===f.nodes.HeadTop_End)continue
@@ -440,7 +441,12 @@ let point=ray.at(best,new V())
 if(!melee)CharacterCore.pass(from,point,actors,player)
 if(token){hit=.15;$('mark').style.color='#ff642b';issueTrail({op:'shoot',id:token.o.id})}
 else if(wild)strikeWild(wild,melee,gun)
-else if(resident)residentHit(resident.r,resident.amount)
+else if(resident&&melee)holdFrame(resident.r,point)
+else if(resident){
+ // The quick spheres pick the resident, the figure itself gives the exact wound.
+ const skin=clothRay(resident.r,ray,limit)
+ residentHit(resident.r,skin?.value??resident.amount,player,skin?.point||point,{...(skin||{part:resident.amount===105?3:resident.amount===28?1:0}),gun})
+}
 else if(winged)requestField('hunt',winged.cargo)
 else if(animal)requestField('hunt',animal.cargo)
 else if(settled)restingContact(settled,point,head,ray)

@@ -141,7 +141,7 @@ function stepExchange(dt){
   let a=clinch?.a||closeOpponent(1.55)
   const dir=forward(),origin=camera.position
   const target=!clinch&&residentContact(new T.Ray(origin,dir),obstacle(origin,dir,a?min(dist(player,a),1.55):1.55),true)
-  if(target)residentHit(target.r,28)
+  if(target)residentHit(target.r,28,player,target.point)
   else if(a){
    let p=a.chest.getWorldPosition(new V()).addScaledVector(upAxis,.13)
    damage(a,28,player,p)

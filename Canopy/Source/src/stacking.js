@@ -44,10 +44,10 @@ function stackNeighbors(exclude,hip,f){
 }
 function prepareContacts(a,f){
  f.contacts=stackNeighbors(a.load,f.nodes.Hips.p,f)
- if(!a.load)for(let other of actors){
+ if(!a.load)for(let other of everybody()){
   let g=other.fall
   if(!g||g===f||g.nodes.Hips.p.distanceToSquared(f.nodes.Hips.p)>7.84)continue
-  if(g.time<f.time||g.time===f.time&&actors.indexOf(other)>actors.indexOf(a))continue
+  if(g.time<f.time||g.time===f.time&&bodyIndex(other)>bodyIndex(a))continue
   f.contacts.push({points:refreshShell(g.shell??=bodyShell(g.nodes))})
  }
  if(f.contacts.length)f.shell??=bodyShell(f.nodes)
@@ -144,10 +144,11 @@ function replicateBody(o){
 }
 function restoreBody(data){
  if(!data||typeof data.id!=='string'||!/^body\d+\/\d+$/.test(data.id)||!Number.isFinite(data.expires))return
- let {id,expires,pose}=data,a=actors[+id.slice(4,id.indexOf('/'))]
+ let {id,expires,pose}=data,a=bodyActor(+id.slice(4,id.indexOf('/')))
  let o=fieldObjects.get(id)
  if(!a?.skin||a.player||o&&(o.type!=='body'||o.owner)||!Array.isArray(pose)||pose.length>2500||!pose.every(x=>Number.isFinite(x)&&abs(x)<1e5))return
  if(!o){
+  if(a.villager){residentLevel(a,1);showCut(a)}
   let root=new T.Group(),skin=S.clone(a.skin),skeleton
   root.add(skin)
   if(bodyTransforms(root).length*10!==pose.length)return
@@ -170,7 +171,7 @@ function restoreBody(data){
   m.scale.fromArray(pose,i*10+7)
  }
  const lost=Number.isInteger(data.cut)&&data.cut>0&&data.cut<32?data.cut&~(o.cut|0):0
- if(lost){o.root.updateMatrixWorld(true);if(lost&1)severHead(o);scorchBody(o,1);addCut(o,lost);o.burnAt=undefined;if(o.clothFX?.burn)o.clothFX.burn.value.y=0}
+ if(lost){o.root.updateMatrixWorld(true);if(lost&1)severHead(o);if(lost&30)scorchBody(o,1);addCut(o,lost);o.burnAt=undefined;if(o.clothFX?.burn)o.clothFX.burn.value.y=0}
  o.expires=expires;o.support=typeof data.support==='string'?data.support:null
  o.root.updateMatrixWorld(true);o.cradle=o.flex=null
  o.shell=measuredShell(o)

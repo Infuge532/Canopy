@@ -610,7 +610,7 @@ function updateBleeding(dt){
  groundSplats.tick(dt);tickWallSplats();followBodies()
  if((bleedClock+=dt)<.05)return
  const step=bleedClock;bleedClock=0
- for(const a of actors){
+ for(const a of everybody()){
   if(a.player||!a.root)continue
   const b=a.wounds?.length?bleedState(a):a.bleed
   if(!b)continue

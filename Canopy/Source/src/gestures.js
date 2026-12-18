@@ -101,8 +101,8 @@ origin.y=center.y+clamp((origin.y-center.y)*.62,-.21,.24)
 let meshes=a.webbing?[a.webbing]:[]
 let ray=new T.Raycaster(origin,center.clone().sub(origin).normalize())
 let hits=ray.intersectObjects(meshes,false)
-let panel=h=>h.object.userData.slots[h.face.materialIndex]
-let hit=hits.find(h=>['Object_105','Object_103'].includes(panel(h)))||hits.find(h=>panel(h)==='Object_107')
+let panel=h=>h.object.userData.slots?.[h.face.materialIndex]
+let hit=hits.find(h=>['Object_105','Object_103'].includes(panel(h)))||hits.find(h=>panel(h)==='Object_107')||a.villager&&hits[0]
 if(!hit)return {bone:a.chest,offset:a.chest.worldToLocal(center)}
 let {object:mesh,face,barycoord}=hit
 let ids=[face.a,face.b,face.c],weights=barycoord.toArray()

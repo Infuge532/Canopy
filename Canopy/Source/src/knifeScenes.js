@@ -57,7 +57,7 @@ function dropReady(){
  if(state!=='play'||weapon!==1||unarmed||carrying||meleeFX||takedown||player.hp<=0||rolling||traversal||restingAt||collapse||useFX||swap>0||stride.low||stride.swim||Campaign.cinematic||Skydive.air||bearGrip||breachBusy()||basin?.paused)return null
  const p=player.root.position
  let best=null,near=2.7
- for(const a of actors){
+ for(const a of everybody()){
   if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.partnerHeld||a.condition?.yielded)continue
   const v=a.root.position,h=p.y-v.y,d=hypot(v.x-p.x,v.z-p.z)
   // A plain jump is enough once you are off the ground.
@@ -374,7 +374,7 @@ function sceneRow(){
  return [sceneKinds.indexOf(s.kind),s.t,s.O.x,s.O.y,s.O.z,s.face,s.gap,s.spin,s.wall,s.h].map(v=>+v.toFixed(3))
 }
 function readScene(peer,m){
- const v=m.act,a=Number.isInteger(m.held)&&m.held>0?actors[m.held]:null
+ const v=m.act,a=Number.isInteger(m.held)&&m.held>0?bodyActor(m.held)||null:null
  const ok=a&&Array.isArray(v)&&v.length===10&&v.every(n=>Number.isFinite(n)&&abs(n)<1e4)&&sceneKinds[v[0]]
   &&v[1]>=0&&v[1]<4&&v[6]>=0&&v[6]<3.2&&abs(v[7])<3.2&&v[8]>=0&&v[8]<2&&v[9]>=0&&v[9]<7.1
   &&hypot(a.root.position.x-v[2],a.root.position.z-v[4])<3.5&&abs(a.root.position.y-v[3])<2

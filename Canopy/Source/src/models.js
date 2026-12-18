@@ -254,6 +254,7 @@ stitch(a.prop);a.spark=flash.clone();a.prop.add(a.spark);a.spark.scale.setScalar
 }
 actors.push(a);return a}
 function animateActor(a,dt,speed){
+if(a.villager){CharacterCore.step(a,dt);a.time+=dt;poseResident(a,0,dt);return}
 CharacterCore.step(a,dt)
 fieldMotion(a,dt,speed)
 if(a.prop){

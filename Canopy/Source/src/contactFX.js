@@ -20,7 +20,7 @@ function setEffectsMode(){
  priorFX=prefs.effects;costumeDye.value=prefs.effects===2?1:0
  if(!player)return
  resetContacts();clearMist()
- for(let a of actors)if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!(a.broken||a.cut))
+ for(let a of everybody())if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!(a.broken||a.cut))
  for(let o of fieldObjects.values())if(o.type==='body')syncCostume(o.root,prefs.effects>1)
  syncGibs()
 }
@@ -69,6 +69,9 @@ function breakCostume(a){
   let m=a.skin.getObjectByName('Object_'+id)
   if(m?.visible){a.covered.push(m);m.userData.covered=true;m.visible=false}
  }
+ // A resident's head is part of the one skin, so it is cut out of the mesh.
+ const whole=a.load||a
+ if(whole.villager){whole.cut=(whole.cut|0)|1;showCut(whole)}
  let local=bone.worldToLocal(top.p.clone())
  if(local.lengthSq()>.000001)trim.quaternion.setFromUnitVectors(upAxis,local.normalize())
  let scale=bone.getWorldScale(new V())
@@ -213,12 +216,12 @@ function restingContact(o,point,high,ray){
  }
  if(d.proxy)fallenContact(d.proxy,point,high,ray)
 }
-function syncImpact(a,amount,point){
+function syncImpact(a,amount,point,anchor){
  if(!basin?.host||a.player||a.partner)return
- sendBasin({t:'reaction',i:actors.indexOf(a),gen:a.generation||0,amount,point:point?.toArray().map(x=>Math.round(x*100)/100)})
+ sendBasin({t:'reaction',i:bodyIndex(a),gen:a.generation||0,amount,point:point?.toArray().map(x=>Math.round(x*100)/100),...(a.villager&&anchor?{anchor}:{})})
 }
 function readImpact(m){
- let a=actors[m.i]
+ let a=bodyActor(m.i)
  if(!Number.isInteger(m.i)||m.i<=0||!a||m.gen!==(a.generation||0)||!Number.isFinite(m.amount))return
  let p=a.chest.getWorldPosition(new V())
  if(Array.isArray(m.point)&&m.point.length===3&&m.point.every(Number.isFinite)){
@@ -228,4 +231,5 @@ function readImpact(m){
  if(a.hp>0)impactMotion(a,basinPeer)
  contactSpray(p)
  bloodHit(a,m.amount,basinPeer,p,null)
+ if(a.villager&&m.anchor)addClothMark(a,m.anchor)
 }

@@ -167,7 +167,7 @@ function resetField(){
 function keepFallen(a){
  let f=a.fall
  if(!f||a.player||a===basinPeer)return
- let p=f.nodes.Hips.p.clone(),id='body'+actors.indexOf(a)+'/'+(a.generation||0)
+ let p=f.nodes.Hips.p.clone(),id=bodyId(a)
  let root=group(scene);root.position.set(p.x,stairY(p.x,p.z),p.z)
  a.root.updateMatrixWorld(true)
  let skin=S.clone(a.skin),skeleton
@@ -205,7 +205,7 @@ function fieldHud(){
  for(let i=0;i<=6;i++)$('slot'+i).classList.toggle('active',!carrying&&weapon===i&&!(i===2&&compactActive))
  if(weapon>2||carrying||useFX){
   setText('ammo','');setText('ammoLabel','')
-  setText('weaponLabel',carrying?'CARRYING  /  '+(carrying.type==='fox'?'FOX':carrying.type==='limb'?carrying.part.name.toUpperCase()+'  /  '+keyName('Mouse0')+'  THROW':'PATROL'):kitNames[useFX?.kind||belt[weapon-3]].toUpperCase()+'  /  '+keyName('Mouse0'))
+  setText('weaponLabel',carrying?'CARRYING  /  '+(carrying.type==='fox'?'FOX':carrying.type==='limb'?carrying.part.name.toUpperCase()+'  /  '+keyName('Mouse0')+'  THROW':carrying.villager?carrying.villager.toUpperCase():'PATROL'):kitNames[useFX?.kind||belt[weapon-3]].toUpperCase()+'  /  '+keyName('Mouse0'))
  }
 }
 
@@ -240,10 +240,10 @@ function fieldPrompt(){
   else if(stock.fish)text='Cook fish  ·  2 servings     /     '+x+'  Pack fire'
   else{text='Pack campfire';key='KeyX'}
  }else if(carrying){
-  key='KeyX';text=carrying.type==='limb'?'Drop '+carrying.part.name+'    /    '+keyName('Mouse0')+'  Throw    /    Fire to burn':'Drop '+(carrying.type==='fox'?'fox  ·  Bring to a fire':'patrol    /    '+keyName('KeyB')+'  Bury    /    Fire to burn')
+  key='KeyX';text=carrying.type==='limb'?'Drop '+carrying.part.name+'    /    '+keyName('Mouse0')+'  Throw    /    Fire to burn':'Drop '+(carrying.type==='fox'?'fox  ·  Bring to a fire':(carrying.villager||'patrol')+'    /    '+keyName('KeyB')+'  Bury    /    Fire to burn')
  }else if(o?.type==='tree'){key='Mouse0';text='Chop  ·  '+(cuts.get(o.id)||0)+' / 3'}
  else if(o?.type==='stored')text='Take '+kitNames[o.kind]
- else if(o)text=o.type==='fox'?'Carry fox':o.type==='bird'?'Store game bird':o.type==='limb'?'Pick up '+o.part.name:'Carry fallen patrol'
+ else if(o)text=o.type==='fox'?'Carry fox':o.type==='bird'?'Store game bird':o.type==='limb'?'Pick up '+o.part.name:'Carry '+(o.villager||'fallen patrol')
  else if(nearItem)text='Take '+kitNames[nearItem.kind]
  else if(belt[weapon-3]==='fire'&&stock.fire){key='Mouse0';text='Place campfire'}
  if(!carrying){let cue=craftPrompt(o);if(cue)[key,text]=cue}
@@ -387,7 +387,7 @@ function applyField({op,id,x,z,side,at,load,count,bearing,dish,quiet=false}){
   return
  }
  if(op==='settle'&&basin?.guest){
-  let a=actors.slice(1).find(a=>'body'+actors.indexOf(a)+'/'+(a.generation||0)===id)
+  let a=everybody().slice(1).find(a=>bodyId(a)===id)
   if(!a||a.hp>0)return
   if(a.fall){for(let n=0;n<200&&a.fall.time<3.85;n++)poseFall(a,.02);keepFallen(a)}
   let body=fieldObjects.get(id)
@@ -425,7 +425,7 @@ function applyField({op,id,x,z,side,at,load,count,bearing,dish,quiet=false}){
   if(op==='bury'){
    let root=markerTemplate.clone();root.position.copy(groundPos());scene.add(root)
    fieldObjects.set(id,{type:'marker',id,root,position:root.position,expires:at+2*basinCycle})
-   say('Patrol buried')
+   say((o.villager||'Patrol')+' buried')
   }else say('Remains burned')
  }else if(op==='pack'&&o.type==='fire'){
   if(mine)stock.fire++

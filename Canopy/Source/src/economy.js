@@ -146,7 +146,7 @@ const Economy=(()=>{
  // ---------- loot from fallen rivals
  function bodies(){
   const list=[]
-  for(const a of actors){
+  for(const a of everybody()){
    if(a.player||a.hp>0){if(a.lootKey&&a.hp>0)a.lootKey=0;continue}
    if(!a.fall?.nodes?.Hips||a.fall.time<.9)continue
    if(!a.lootKey)a.lootKey=++lootSeq
@@ -162,15 +162,15 @@ const Economy=(()=>{
  // A body taken over by the field system keeps its loot state.
  const keepBody=keepFallen
  keepFallen=function(a){
-  const key=a?.lootKey,id='body'+actors.indexOf(a)+'/'+(a?.generation||0)
+  const key=a?.lootKey,id=bodyId(a)
   keepBody(a)
   if(key&&looted.has(key)&&fieldObjects.get(id)?.type==='body')looted.add(id)
   if(key)a.lootKey=0
  }
- function rollLoot(rich){
+ function rollLoot(rich,villager){
   const got=[],add=(k,n=1)=>{for(let i=0;i<n;i++)storeItem(k);got.push(kitNames[k]+(n>1?' ×'+n:''))}
   const money=Math.round(rand(6,30)*(rich?4:1))
-  if(rnd()<.62)add('tags')
+  if(!villager&&rnd()<.62)add('tags')
   if(rnd()<.26)add('lighter')
   if(rnd()<(rich?.6:.12))add('watch')
   if(rnd()<.38)add(['can','ration','aid','water'][Math.floor(rnd()*4)])
@@ -180,7 +180,7 @@ const Economy=(()=>{
  function search(b){
   looted.add(b.key)
   const rich=!!(b.a?.leader||b.o?.leader)
-  const {money,got}=rollLoot(rich)
+  const {money,got}=rollLoot(rich,!!(b.a||b.o)?.villager)
   earn(money)
   noise(900,.12,.16);noise(2400,.05,.1,.06);tone(620,880,.06,.08,.12)
   toast('Searched   /   $'+money+(got.length?'   ·   '+got.join(', '):''))

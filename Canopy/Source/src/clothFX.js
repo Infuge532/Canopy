@@ -139,6 +139,8 @@ if(clothPhase.x>0.){
 // Detached uniforms preserve the captured garment when the original actor
 // is reused. Deform the cloth only, never the skeleton or its floor contacts.
 function drapeSuit(o,a){
+ // A resident stays down, so the kept body goes on using its burns and stains.
+ if(a.villager){o.villager=a.name;o.clothFX=a.clothFX}
  const motion=o.fabric={value:new T.Vector4(0,0,0,0)}
  o.drapeMaterials=[]
  o.root.traverse(m=>{

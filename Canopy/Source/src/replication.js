@@ -11,7 +11,7 @@ function validRow(row){
 function publishBasin(){
   let b=basin
   if(!b?.duo||b.ended)return
-  let m={t:'sync',me:avatarRow(player),paused:state!=='play',held:meleeFX?.held?actors.indexOf(meleeFX.held):0}
+  let m={t:'sync',me:avatarRow(player),paused:state!=='play',held:meleeFX?.held?bodyIndex(meleeFX.held):0}
   m.cut=takedownRow();m.act=sceneRow()
   m.prone=Math.round(stride.prone*100);m.armed=!!weaponShown()||!!heldToken
   if(craftState.cloak)m.cloak=craftCloaked()?2:1
@@ -102,7 +102,8 @@ function receiveBasin(m){
     readSeat(basinPeer,m.seat)
     readTakedown(basinPeer,m);readScene(basinPeer,m)
     if(b.guest&&Number.isInteger(m.doors))for(let d of shutters)setDoor(d,!!(m.doors&(1<<d.id)),true)
-    if(b.host){for(let i=1;i<actors.length;i++)actors[i].partnerHeld=(m.held===i||basinPeer.combo?.[3]===i)&&basinPeer.hp>0&&(dist(basinPeer,actors[i])<2.1||basinPeer.scene?.a===actors[i])}
+    if(b.host){for(const r of villagers)r.partnerHeld=m.held===bodyIndex(r)&&basinPeer.hp>0&&(dist(basinPeer,r)<2.1||basinPeer.scene?.a===r)
+      for(let i=1;i<actors.length;i++)actors[i].partnerHeld=(m.held===i||basinPeer.combo?.[3]===i)&&basinPeer.hp>0&&(dist(basinPeer,actors[i])<2.1||basinPeer.scene?.a===actors[i])}
     else{
       b.clock=m.clock;b.team=m.team
       if(Array.isArray(m.wild))foxes.forEach((f,i)=>{let v=m.wild[i];if(f.alive&&Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&abs(n)<500)){let [x,z,r]=v;f.root.position.set(x,stairY(x,z)+.016,z);f.root.rotation.y=r}})

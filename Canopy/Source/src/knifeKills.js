@@ -319,7 +319,7 @@ function takedownTarget(reach=takedownReach,sliding=false){
  if(state!=='play'||takedown||carrying||meleeFX||exchange||clinch||cutting||placement||pickupTime>0||bearGrip||breachBusy()||basin?.paused||player.hp<=0||jump||rolling||traversal||restingAt||collapse||useFX||swap>0||stride.low||stride.slide&&!sliding||stride.swim||Campaign.cinematic)return null
  const p=player.root.position,look=new V(-sin(yaw),0,-cos(yaw))
  let best=null,near=reach
- for(const a of actors){
+ for(const a of everybody()){
   if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.partnerHeld||a.condition?.yielded)continue
   const v=a.root.position.clone().sub(p)
   if(abs(v.y)>.7)continue
@@ -346,7 +346,7 @@ function stepLunge(){
 // Somebody close enough ahead to be worth waiting for in the air.
 function lungeAhead(reach=5){
  const p=player.root.position
- return actors.some(a=>{
+ return everybody().some(a=>{
   if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.condition?.yielded)return false
   const x=a.root.position.x-p.x,z=a.root.position.z-p.z,d=hypot(x,z)
   return d<reach&&p.y-a.root.position.y>-.5&&(d<.6||-(x*sin(yaw)+z*cos(yaw))/d>.6)
@@ -651,8 +651,8 @@ function tickThroats(dt){
 function takedownRow(){return takedown&&!takedown.kind&&!takedown.released?+takedown.t.toFixed(3):undefined}
 function readTakedown(peer,m){
  const t=m.cut
- if(!Number.isFinite(t)||t<0||t>cutTime.end||!Number.isInteger(m.held)||!(m.held>0&&m.held<actors.length)){peer.kill=null;return}
- const a=actors[m.held]
+ if(!Number.isFinite(t)||t<0||t>cutTime.end||!Number.isInteger(m.held)||!(m.held>0&&bodyActor(m.held))){peer.kill=null;return}
+ const a=bodyActor(m.held)
  if(peer.kill?.a!==a)peer.kill={a,t,memo:{},facing:a.root.rotation.y}
  else if(abs(peer.kill.t-t)>.25)peer.kill.t=t
 }
