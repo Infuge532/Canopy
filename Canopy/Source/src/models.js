@@ -207,6 +207,7 @@ camo.normalMap=maps.denim_fabric_norm;camo.normalScale.set(.74,.74)
 let light=new T.DirectionalLight(0xfff2e1,2.94);light.position.set(-3,5,1)
 overlay.add(light,new T.HemisphereLight(0xdbeaff,0xb6b08e,2.16))
 kitRifle(rig)
+rig.userData.gunParts=rig.children.length
 const support=group(rig)
 const contact=glove(support,-.016,-.058,-.249,true,-.48)
 sleeve(support,new V(-.47,-.32,.17),contact)

@@ -26,7 +26,7 @@ const gunHold={
  10:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.108}}
 const Arsenal=(()=>{
  const FIRST=4,owned=new Set([0])
- let last=0,M=null,card=null,rack=null,rackStamp=''
+ let M=null,card=null
  const story=()=>typeof Campaign!=='undefined'&&Campaign.active||typeof TheatreWorld!=='undefined'&&TheatreWorld.active
  // Story missions keep the squad's issued weapons.
  const has=i=>i===0||owned.has(i)||i<4&&story()
@@ -313,18 +313,11 @@ const Arsenal=(()=>{
  // ---------- having and picking guns
  function give(i,quiet){
   if(!gunCards[i]||has(i))return false
-  owned.add(i);propStock[i]=propCapacity[i]
+  owned.add(i);propStock[i]=propCapacity[i];slotIn(i)
   if(!quiet){tone(392,392,.07,.18);tone(523,523,.07,.2,.1);tone(784,784,.08,.34,.2)}
   return true
  }
  function missing(i){toast(gunCards[i].name+' not found yet   /   Look in bandit camps, supply drops and hidden stashes');noise(420,.06,.08)}
- // Key 2: bring up the last gun used, then step through the ones you have.
- function two(){
-  const guns=list()
-  if(weapon===2&&!unarmed&&!carrying){if(guns.length>1)chooseVariant(guns[(guns.indexOf(propIndex)+1)%guns.length]);return}
-  if(has(last)&&last)chooseVariant(last);else equip(2)
- }
- function picked(i){last=i}
 
  // ---------- damage numbers shown on the card
  const bars=i=>{
@@ -338,11 +331,9 @@ const Arsenal=(()=>{
    '#gunCard.on{opacity:1;transform:none}#gunCard small{display:block;letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:#ffc77d}#gunCard b{display:block;font-size:27px;letter-spacing:.06em;text-transform:uppercase;margin:3px 0 4px}'+
    '#gunCard p{margin:0 0 10px;font-size:13px;opacity:.85}#gunCard i{display:grid;grid-template-columns:78px 1fr;align-items:center;font-style:normal;font-size:12px;margin:5px 0}#gunCard i u{height:5px;background:#ffffff22;display:block}#gunCard i u:before{content:"";display:block;height:5px;width:var(--v);background:var(--hot)}'+
    '#gunCard.gold{border-color:#ffd25a}#gunCard.gold b{color:#ffd25a}'+
-   '#gunRack{position:absolute;right:3vw;bottom:calc(4vh + 78px);display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;transition:opacity .22s}#gunRack span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;background:#0a1611b8;border-right:2px solid #ffffff30;opacity:.75}#gunRack span.on{opacity:1;border-color:var(--hot);color:#ffd9a0;font-weight:bold}'+
-   'body:not(.fullHud) #hud:not(.recent) #gunRack,body[data-camera="2"] #hud #gunRack{opacity:0}'
+   ''
   document.head.appendChild(css)
   card=document.createElement('div');card.id='gunCard';card.setAttribute('role','status');$('hud').appendChild(card)
-  rack=document.createElement('div');rack.id='gunRack';rack.setAttribute('aria-hidden','true');$('hud').appendChild(rack)
  }
  let cardTime=0
  function showCard(i,title='New gun'){
@@ -351,30 +342,22 @@ const Arsenal=(()=>{
   const add=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;card.append(e);return e}
   add('small',title);add('b',c.name);add('p',c.about)
   for(const [n,v] of bars(i)){const row=add('i',n),u=document.createElement('u');u.style.setProperty('--v',Math.round(v*100)+'%');row.append(u)}
-  add('small',keyName('Digit2')+'  switches guns')
+  const at=loadout.indexOf(i);add('small',at<0?keyName('KeyI')+'  inventory':'Slot '+slotKey(at)+'   ·   '+keyName('KeyI')+'  to move it')
   void card.offsetWidth;card.classList.add('on');cardTime=5
  }
  function step(dt){
   ui()
   if(cardTime>0&&(cardTime-=dt)<=0)card.classList.remove('on')
-  const guns=list(),stamp=guns.join()+'/'+propIndex+'/'+(weapon===2&&!unarmed)
-  if(stamp!==rackStamp){
-   rackStamp=stamp;rack.replaceChildren()
-   rack.hidden=guns.length<2||story()
-   for(const i of guns){const s=document.createElement('span');s.textContent=gunCards[i].name;s.className=i===propIndex&&weapon===2&&!unarmed?'on':'';rack.append(s)}
-   for(const [id,i] of [['hintKeyP',1],['hintDigit7',2],['hintDigit8',3]])$(id).style.opacity=has(i)?'':'.32'
-  }
  }
- function reset(){owned.clear();owned.add(0);last=0;cardTime=0;card?.classList.remove('on');rackStamp=''}
+ function reset(){owned.clear();owned.add(0);cardTime=0;card?.classList.remove('on')}
  const save=()=>[...owned]
  function load(d){
   owned.clear();owned.add(0)
   // Runs saved before guns had to be found keep the four they had.
   for(const i of Array.isArray(d)?d:[0,1,2,3])if(Number.isInteger(i)&&gunCards[i])owned.add(i)
-  last=has(propIndex)?propIndex:0;rackStamp=''
  }
- return {has,list,give,missing,two,picked,prepare,worldModel,frame,showCard,step,reset,save,load,story,
-  get owned(){return [...owned]},get last(){return last}}
+ return {has,list,give,missing,bars,prepare,worldModel,frame,showCard,step,reset,save,load,story,
+  get owned(){return [...owned]}}
 })()
 
 // One pull of a shotgun is several rays. The wounds land one by one here; for

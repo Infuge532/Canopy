@@ -20,7 +20,9 @@ const kitInfo={
  aid:['Restores 45 health.','Use'],armor:['Adds 60 protection.','Wear'],water:['Faster recovery for 75 seconds.','Drink'],
  chart:['Reveals patrols for 120 seconds.','Read'],bird:['Cook at a campfire for one serving.'],wood:['Three logs make a portable campfire.','Craft']}
 const stock={},belt=['axe','fire','can','aid']
-let returnPaused=false,hunger=85,editSlot=-1
+// Quick slots on keys 2 to 6. See loadout.js.
+const loadout=[0,'axe','fire','can','aid']
+let returnPaused=false,hunger=85,slotSeen=null,slotPhotoReady=false
 const qty=k=>k==='aid'?dressings:stock[k]||0
 const kitPhotos={}
 const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">':'<svg viewBox="0 0 80 80" aria-hidden="true">'+packIcons[k]+'</svg>'
@@ -56,49 +58,59 @@ const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">
  }
  const packAngles={armor:[1.15,.07,-.15],water:[.16,.29,.1],axe:[.08,-1.22,-.64],chart:[.99,-.22,.04],aid:[.65,.38,-.08],bird:[.23,1.24,.22],meal:[.89,.26,-.2],wood:[.54,-.61,.25],fire:[.32,-.2,0],can:[.24,-.12,.12]}
 function prepareKitIcons(){
- if(Object.keys(kitPhotos).length)return
- const size=160,studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,50)
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=size
- const ctx=canvas.getContext('2d')
+ if(slotPhotoReady||!viewModels[10])return
+ slotPhotoReady=true
+ const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,50),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  if(!ctx)return
- const pixels=new Uint8Array(size*size*4),img=ctx.createImageData(size,size)
- const target=new T.WebGLRenderTarget(size,size,{colorSpace:T.SRGBColorSpace})
  const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
  const light=(c,p,x,y,z)=>{let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);studio.add(l)}
  studio.environment=scene.environment;studio.environmentIntensity=.65
  studio.add(new T.HemisphereLight(0xe4f2ff,0xd6ba99,1.2))
  light(0xffe3bc,3.3,-3,5,4);light(0x99d8ff,4,3,3,-2)
  lens.position.z=12
- try{
-  renderer.shadowMap.enabled=false;renderer.setRenderTarget(target);renderer.setClearColor(0,0)
-  let frame=group(studio),pivot=group(frame)
-  for(let k of Object.keys(kitInfo)){
-   try{
-    let g=packSubject(k);if(!g)continue
-    g.visible=true;g.position.set(0,0,0);g.rotation.set(0,0,0)
-    frame.position.set(0,0,0);pivot.clear();pivot.add(g)
-    pivot.rotation.set(...(packAngles[k]||[.4,.36,-.08]),'ZXY')
-    frame.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(pivot,true),dims=bounds.getSize(new V())
-    frame.position.copy(bounds.getCenter(new V())).negate()
-    lens.zoom=1.82/max(dims.x,dims.y,.001);lens.updateProjectionMatrix()
-    renderer.clear();renderer.render(studio,lens)
-    renderer.readRenderTargetPixels(target,0,0,size,size,pixels)
-    for(let y=0;y<size;y++)img.data.set(pixels.subarray(y*size*4,(y+1)*size*4),(size-y-1)*size*4)
-    if(k==='fire')for(let i=0;i<img.data.length;i+=4)img.data[i+3]=max(img.data[i+3],img.data[i])
-    if(!pixels.some((v,i)=>i%4===3&&v>120))continue;ctx.putImageData(img,0,0);kitPhotos[k]=canvas.toDataURL('image/png')
-   }catch(e){console.warn('Using field symbol for '+k,e)}
-  }
- }finally{
-  renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows
-  target.dispose();slotStamp=''
+ const frame=group(studio),pivot=group(frame)
+ function shoot(id,g,angle,w,h,fill){
+  const target=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace,samples:4}),pixels=new Uint8Array(w*h*4)
+  canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h)
+  try{
+   g.visible=true;g.position.set(0,0,0);g.rotation.set(0,0,0)
+   frame.position.set(0,0,0);pivot.clear();pivot.add(g);pivot.rotation.set(...angle,'ZXY')
+   frame.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(pivot,true),dims=bounds.getSize(new V())
+   frame.position.copy(bounds.getCenter(new V())).negate()
+   lens.left=-w/h;lens.right=w/h;lens.zoom=fill*min(w/h/max(dims.x,.001),1/max(dims.y,.001));lens.updateProjectionMatrix()
+   renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,lens)
+   renderer.readRenderTargetPixels(target,0,0,w,h,pixels)
+   for(let y=0;y<h;y++)img.data.set(pixels.subarray(y*w*4,(y+1)*w*4),(h-y-1)*w*4)
+   if(id==='fire')for(let i=0;i<img.data.length;i+=4)img.data[i+3]=max(img.data[i+3],img.data[i])
+   if(!pixels.some((v,i)=>i%4===3&&v>120))return
+   ctx.putImageData(img,0,0);kitPhotos[id]=canvas.toDataURL('image/png')
+  }catch(e){console.warn('Using field symbol for '+id,e)}
+  finally{target.dispose()}
  }
+ try{
+  renderer.shadowMap.enabled=false
+  for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
+  // Dark metal on coloured tiles needs more light than the supplies do.
+  studio.environmentIntensity=1.5;for(const l of studio.children)if(l.isLight)l.intensity*=2.1
+  for(let i=0;i<gunCards.length;i++){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
+ }finally{
+  pivot.clear();renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows
+ }
+}
+// The gun alone, muzzle to the right, without hands or muzzle flash.
+function gunSubject(i){
+ if(i>3)return Arsenal.worldModel(i)
+ if(i)return viewModels[i].clone()
+ const g=rig.clone();g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);g.visible=true
+ for(const o of g.children.slice(rig.userData.gunParts))o.removeFromParent()
+ return g
 }
 function stockReset(){
  for(let k in kitInfo)stock[k]=0
  Object.assign(stock,{axe:1,fire:1,can:1})
  belt.splice(0,4,'axe','fire','can','aid')
- hunger=85;editSlot=-1;$('inventory').hidden=true
+ loadoutReset()
+ hunger=85;$('inventory').hidden=true
  toggleBadge(false);lampOn=false;resetField()
 }
 function storeItem(k){
@@ -131,13 +143,6 @@ function useStored(k){
  if(k!=='badge'&&k!=='lamp')playItemUse(k)
  if(state==='pack')inventoryView(k)
 }
-function assignItem(k){
- if(carrying||meleeFX?.held)return
- let old=belt.indexOf(k),i=editSlot
- if(i<0)i=old>=0?old:weapon>2?weapon-3:3
- if(old>=0)belt[old]=belt[i]
- cancelChopping();belt[i]=k;editSlot=-1;equip(i+3);inventoryView(k)
-}
 function inventoryView(changed){
  let info={aid:player.hp>=100?'Health full':'',water:boost?Math.ceil(boost)+'s active':'',chart:intel?Math.ceil(intel)+'s active':'',armor:guard?Math.ceil(guard)+' protection':'',...craftInfo()}
  for(let [id,value] of [['kitHealth',player.hp],['kitFood',hunger]]){
@@ -145,43 +150,8 @@ function inventoryView(changed){
   $(id).parentNode.style.setProperty('--fill',value+'%')
   $(id).parentNode.classList.toggle('low',value<=20)
  }
- let editor=$('beltEditor'),grid=$('supplyGrid'),offset=grid.scrollTop
- let focus=document.activeElement?.dataset.packFocus
- grid.replaceChildren();editor.replaceChildren()
- let note=document.createElement('div')
- note.setAttribute('aria-live','polite')
- note.textContent=carrying?'Hands full · Drop your load before equipping':editSlot<0?'Select a quick slot, then choose Equip':'Equipping to slot '+keyName('Digit'+(editSlot+3))
- editor.append(note)
- belt.forEach((k,i)=>{
-  let b=document.createElement('button');b.className=(editSlot===i||editSlot<0&&weapon===i+3)?'selected':''
-  b.innerHTML='<kbd></kbd>'+icon(k)+'<span></span><small></small>'
-  b.querySelector('kbd').textContent=keyName('Digit'+(i+3))
-  b.querySelector('span').textContent=kitNames[k]
-  b.querySelector('small').textContent='×'+qty(k)
-  b.classList.toggle('empty',!qty(k));b.disabled=!!carrying
-  b.setAttribute('aria-pressed',String(editSlot===i));b.dataset.packFocus='slot'+i
-  b.onclick=()=>{editSlot=i===editSlot?-1:i;inventoryView()};editor.append(b)
- })
- for(let k in kitInfo){
-  let count=qty(k),slot=belt.indexOf(k)
-  if(!count&&craftKinds.has(k)&&craftStory())continue
-  let row=document.createElement('div')
-  row.dataset.item=k
-  row.className='kitRow'+(!count?' empty':'')+(slot>=0&&weapon===slot+3?' current':'')
-  row.innerHTML=icon(k)+'<div><h3>'+kitNames[k]+'</h3><p>'+kitInfo[k][0]+'</p><div class="kitTag"></div></div><aside></aside>'
-  row.querySelector('.kitTag').textContent=[count+' stored',slot>=0?'Slot '+keyName('Digit'+(slot+3)):'',info[k]].filter(Boolean).join(' / ')
-  function button(label,disabled,fn){let b=document.createElement('button');b.textContent=label;b.dataset.packFocus=k+row.lastChild.childElementCount;b.disabled=!!(disabled||carrying||meleeFX?.held);b.onclick=fn;row.lastChild.append(b)}
-  if(craftRecipes[k])button('Craft',!canCraft(k),()=>craftMake(k))
-  if(!['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch'].includes(k))button(slot>=0&&weapon===slot+3&&editSlot<0?'Active':'Equip',!count,()=>assignItem(k))
-  button('Inspect',false,()=>inspectPack(k))
-  if(typeof placeableItem==='function'&&placeableItem(k))button('Place',!count||!!carrying,()=>{returnPaused=false;closeInventory();beginPlacement(k)})
-  if(kitInfo[k][1])button(k==='badge'&&badgeOn||k==='cloak'&&craftState.cloak?'Remove':k==='lamp'&&lampOn?'Switch off':kitInfo[k][1],!canUse(k),()=>useStored(k))
-  grid.append(row)
-  if(k===changed)row.animate([{backgroundColor:'#d3b87748'},{backgroundColor:'transparent'}],{duration:500})
- }
-
- grid.scrollTop=offset
- if(focus)Array.from($('inventory').querySelectorAll('[data-pack-focus]')).find(b=>b.dataset.packFocus===focus)?.focus({preventScroll:true})
+ if(changed&&ownEntry(changed))packPick=changed
+ paintPack(info)
 let nearest=gear.filter(o=>o.g.visible).sort((a,b)=>a.g.position.distanceTo(camera.position)-b.g.position.distanceTo(camera.position))[0]
 $('grab').hidden=!nearItem
 if(nearItem)setText('grab','Take '+kitNames[nearItem.kind])
@@ -191,20 +161,16 @@ let p=nearest.g.position,dx=p.x-camera.position.x,dz=p.z-camera.position.z
 let dir=['N','NE','E','SE','S','SW','W','NW'][(Math.round(Math.atan2(dx,-dz)*4/PI)+8)%8]
 help=nearItem?'Within reach   /   '+kitNames[nearItem.kind]:'Nearest   /   '+kitNames[nearest.kind]+'   ·   '+Math.ceil(hypot(dx,dz))+' m '+dir+(locationName(p.x,p.z)?'   ·   '+locationName(p.x,p.z):'')}
 setText('bagHelp',help+(nearest?'   ·   '+keyName('KeyE')+' to collect':''))
-setText('backPlay',returnPaused?'Back to pause':'Resume')
-if(changed)revealKitRow(changed)}
-function revealKitRow(k){
- let row=Array.from($('supplyGrid').children).find(o=>o.dataset.item===k)
- row?.scrollIntoView({block:'nearest',inline:'nearest'})
-}
+setText('backPlay',returnPaused?'Back to pause':'Resume')}
 function openInventory(){
  prepareKitIcons()
 if(bearGrip||collapse||!['play','paused'].includes(state))return
 returnPaused=state==='paused';state='pack';sanitize();captured=false
 if(document.pointerLockElement)document.exitPointerLock()
 $('view').style.cursor='';$('menu').hidden=true;$('hud').hidden=true
-editSlot=-1;inventoryView();$('inventory').hidden=false;$('supplyGrid').scrollTop=0;revealKitRow(belt[weapon-3]);$('backPlay').focus({preventScroll:true})}
+packPick=packHover=null;packNote('Drag to move   ·   Right click to swap in or out');inventoryView();$('inventory').hidden=false;$('supplyGrid').scrollTop=0;$('backPlay').focus({preventScroll:true})}
 function closeInventory(){
+ endDrag(false)
  if(typeof closeInspect==='function')closeInspect()
 if(state!=='pack')return
 $('inventory').hidden=true

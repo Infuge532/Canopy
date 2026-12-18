@@ -189,7 +189,7 @@ if(d>2.55)continue
 $('pick').hidden=!nearItem
 fieldPrompt();roomPrompt();breachPrompt();if(typeof Economy!=='undefined')Economy.prompt();if(typeof TownLife!=='undefined')TownLife.prompt();if(typeof Crates!=='undefined')Crates.prompt()
 let text=[dressings?keyName('KeyQ')+'  Dressing ×'+dressings:'',guard?'Vest  '+Math.ceil(guard):'',boost?'Recovery  '+Math.ceil(boost)+'s':'',intel?'Intel  '+Math.ceil(intel)+'s':'',...craftStatus()].filter(Boolean).join('   /   ')
-$('pack').hidden=!text;setText('pack',text);setText('bagKey',keyName('KeyI')+'   Inventory  ·  '+(dressings+Object.values(stock).reduce((a,b)=>a+b,0)))}
+$('pack').hidden=!text;setText('pack',text);setText('bagKey',keyName('KeyI')+'   Inventory')}
 function campusLighting(){
 let p=camera.position,d=Infinity
 for(let l of lamps){let r=l.distanceTo(p);if(r<d){d=r;lanternLight.position.copy(l)}}

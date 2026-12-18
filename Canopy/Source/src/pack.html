@@ -1,12 +1,19 @@
 <section id="inventory" role="dialog" aria-modal="true" aria-labelledby="packTitle" hidden>
 <div class="locker">
-<div class="lockerTop"><span>CANOPY &nbsp; / &nbsp; FIELD KIT</span><button id="bagBack" aria-label="Close inventory">CLOSE &nbsp; ×</button></div>
-<div class="kitHeading"><h2 id="packTitle">Inventory</h2>
-<div id="kitStats" aria-live="polite"><span>Health <b id="kitHealth"></b></span><span>Hunger <b id="kitFood"></b></span></div></div>
-<div id="beltEditor" role="group" aria-label="Quick slots"></div><div id="supplyGrid" role="region" aria-label="Field supplies" tabindex="0"></div>
-<div class="locator" id="bagHelp"></div>
-<div class="packActions"><button id="grab" class="outline">Take</button><button id="backPlay" class="deploy">Resume</button></div>
+<header class="lockerTop"><h2 id="packTitle">Inventory</h2>
+<div id="kitStats" aria-live="polite"><span>Health <b id="kitHealth"></b></span><span>Hunger <b id="kitFood"></b></span></div>
+<button id="bagBack" aria-label="Close inventory">CLOSE &nbsp; ×</button></header>
+<div class="packBody">
+<div class="packMain">
+<div id="supplyGrid" role="region" aria-label="Backpack" tabindex="0"></div>
+<div class="slotHead"><b>Quick slots</b><span id="slotNote" aria-live="polite"></span></div>
+<div id="beltEditor" role="group" aria-label="Quick slots"></div>
 </div>
+<aside id="packDetail" aria-label="Selected item"></aside>
+</div>
+<footer class="packActions"><div class="locator" id="bagHelp"></div><button id="grab" class="outline">Take</button><button id="backPlay" class="deploy">Resume</button></footer>
+</div>
+<div id="packGhost" aria-hidden="true" hidden></div>
 </section>
 <dialog id="itemInspect" aria-labelledby="itemTitle">
  <header class="lockerTop">Field kit &nbsp; / &nbsp; Inspection <button type="button" id="itemDone" autofocus>Close &nbsp; ×</button></header>

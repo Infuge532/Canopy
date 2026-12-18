@@ -36,7 +36,7 @@ body[data-vision="3"]{--alarm:#ff628f;--friendly:#b7f291;--gold:#ffedb5}
 #hud #slots .slot.active{border-color:#ffd58c}
 #hud #slots .slot.active>span{color:var(--gold)}
 #hud :is(#slots,#fieldKeys,#pauseHint,#bagKey,#stat,#survival,#pack,#nav){transition:opacity .22s ease,visibility .22s ease}
-body:not(.fullHud) #hud:not(.recent) :is(#slots,#fieldKeys,#stat,#pauseHint,#pack),body:not(.fullHud) #hud:not(.recent,.tracking,.navPinned) #nav,body:not(.fullHud) #hud:not(.recent,.supplies) #bagKey,body:not(.fullHud) #hud:not(.recent,.tracking) #survival{visibility:hidden;opacity:0!important}
+body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body:not(.fullHud) #hud:not(.recent,.tracking,.navPinned) #nav,body:not(.fullHud) #hud:not(.recent,.supplies) #bagKey,body:not(.fullHud) #hud:not(.recent,.tracking) #survival{visibility:hidden;opacity:0!important}
 #hud #feed{position:absolute;right:3vw;top:10vh;display:grid;gap:4px;justify-items:end}
 #feed div,#alertToken,#breathMeter{font:17px Barlow;letter-spacing:.07em;text-transform:uppercase;background:linear-gradient(90deg,#08171591,#071511e8);padding:6px 11px;color:#fff9e2}
 #feed div{border-right:2px solid var(--gold);animation:uiRise .18s ease-out}

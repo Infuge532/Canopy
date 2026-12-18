@@ -1,7 +1,7 @@
 // World resources use stable IDs so both players can interact with the same objects.
 const fieldObjects=new Map(),woods=new Map(),cuts=new Map()
 const handTool=group(overlay),loadHands=group(overlay),axeArm=group(overlay),fireLight=new T.PointLight(0xff963b,0,5,1.7)
-let carrying=null,fieldFocus=null,axeCuff,chopTime=0,loadModel=null,fieldSeq=0,starve=0,flameTemplate,markerTemplate,slotStamp=''
+let carrying=null,fieldFocus=null,axeCuff,chopTime=0,loadModel=null,fieldSeq=0,starve=0,flameTemplate,markerTemplate
 const mySide=()=>basin?.guest?2:1
 const fieldTime=()=>basin?.clock??elapsed
 // Cache cross sections in model space. Some photogrammetry sets have a
@@ -150,7 +150,7 @@ function resetField(){
  if(carrying)releaseLoad(carrying);for(let o of fieldObjects.values())discardObject(o,true)
  for(let id of cuts.keys()){let o=woods.get(id);if(o){o.last=-1;o.fall=0;treePose(o,0)}}
  clearTimber()
- cuts.clear();lastCell='';carrying=fieldFocus=null;chopTime=starve=fieldSeq=0;slotStamp=''
+ cuts.clear();lastCell='';carrying=fieldFocus=null;chopTime=starve=fieldSeq=0
  for(let animal of [...foxes,...flight]){
   let type=animal.root?'fox':'bird',root=animal.root||animal.bird
   root.visible=true
@@ -193,16 +193,7 @@ function fieldHud(){
  woodHud()
  let food=Math.ceil(hunger)
  setText('fed',food);$('foodRail').style.width=food+'%';$('foodRail').style.background=food<=20?'#ff6337':'#e8ae52'
- let stamp=belt.map(k=>k+qty(k)).join('/')+keyName('Digit1')+[2,3,4,5,6].map(i=>keyName('Digit'+i)).join()
- if(stamp!==slotStamp){
-  slotStamp=stamp
-  for(let i=1;i<=6;i++){
-   let el=$('slot'+i),k=belt[i-3]
-   if(k){el.innerHTML='<span></span>'+icon(k)+'<small>'+qty(k)+'</small>';el.classList.toggle('depleted',!qty(k))}
-   el.firstChild.textContent=keyName('Digit'+i)
-  }
- }
- for(let i=0;i<=6;i++)$('slot'+i).classList.toggle('active',!carrying&&weapon===i&&!(i===2&&compactActive))
+ paintSlots()
  if(weapon>2||carrying||useFX){
   setText('ammo','');setText('ammoLabel','')
   setText('weaponLabel',carrying?'CARRYING  /  '+(carrying.type==='fox'?'FOX':carrying.type==='limb'?carrying.part.name.toUpperCase()+'  /  '+keyName('Mouse0')+'  THROW':carrying.villager?carrying.villager.toUpperCase():'PATROL'):kitNames[useFX?.kind||belt[weapon-3]].toUpperCase()+'  /  '+keyName('Mouse0'))
@@ -447,6 +438,7 @@ function applyField({op,id,x,z,side,at,load,count,bearing,dish,quiet=false}){
 function stepField(dt){
  stepPlacement(dt)
  if(useFX&&(useFX.age+=dt)>=useFX.duration)useFX=null
+ loadoutStep()
  let time=fieldTime();flameClock.value=time;fireScreenHeight.value=film.height*.53
  advanceChopping(dt)
  if(basin&&!collapse&&player.hp>0){

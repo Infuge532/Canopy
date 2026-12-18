@@ -157,7 +157,6 @@ async function prepareVariants(){
 function chooseVariant(i){
  if(carrying||restingAt||rolling||traversal||meleeFX||useFX||reload||!propNames[i]&&i!==0)return
  if(!Arsenal.has(i)){Arsenal.missing(i);return}
- Arsenal.picked(i)
  if(weapon!==2)equip(2)
  if(i===propIndex)return
  propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i];compactActive=i!==0

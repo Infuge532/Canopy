@@ -325,7 +325,7 @@ const Crates=(()=>{
    const i=got.gun;Arsenal.give(i)
    // Straight into the hands, held up to look at.
    if(weapon!==2||unarmed){unarmed=false;weapon=2}
-   propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i]=propCapacity[i];compactActive=i!==0;$('fieldKeys').dataset.active=propNames[i];Arsenal.picked(i)
+   propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i]=propCapacity[i];compactActive=i!==0;$('fieldKeys').dataset.active=propNames[i]
    swap=0;inspection=2.2;inspectWeight=.75;clack();Arsenal.showCard(i,i===10?'One of a kind':'New gun')
   }
  }

@@ -79,7 +79,7 @@ function encodeSurvivor(){
  const rest=restingAt
  return {p:saveVector(player.root.position),v:saveVector(player.vel),hp:player.hp,yaw,pitch,kills,
   craft:craftSave(),hunger,starve,dressings,guard,boost,intel,badgeOn,lampOn,weapon,ammo,propIndex,propStock:propStock.slice(),guns:Arsenal.save(),unarmed,
-  previousTool,previousVariant,stock:{...stock},belt:belt.slice(),jump,up,walk,stance,step,crouchLatch,rollCooldown,lastDamage,
+  previousTool,previousVariant,stock:{...stock},belt:belt.slice(),loadout:loadout.slice(),jump,up,walk,stance,step,crouchLatch,rollCooldown,lastDamage,
   deathReport:player.hp?'':fieldHealth.cause,fireWait,reload,carry:carrying?.id||'',waypoint:prefs.waypoint,
   seat:rest&&{id:rest.s.id,origin:saveVector(rest.start),...saveFields(rest,'angle weight lie flat out')}}
 }
@@ -104,8 +104,9 @@ function restoreSurvivor(d){
  toggleBadge(d.badgeOn===true);lampOn=d.lampOn===true
  for(let k of Object.keys(kitInfo))stock[k]=d.stock[k]||0
  craftRestore(d.craft)
- belt.splice(0,4,...d.belt);slotStamp=''
+ belt.splice(0,4,...d.belt)
  propStock.splice(0,propStock.length,...d.propStock,...propCapacity.slice(d.propStock.length));propIndex=d.propIndex;Arsenal.load(d.guns);if(!Arsenal.has(propIndex))propIndex=0;compactActive=propIndex>0
+ loadoutRestore(d.loadout)
  unarmed=d.unarmed===true;weapon=d.weapon;ammo=d.ammo
  previousTool=Number.isInteger(d.previousTool)&&d.previousTool>=1&&d.previousTool<=6?d.previousTool:2
  previousVariant=validGun(d.previousVariant)?d.previousVariant:0

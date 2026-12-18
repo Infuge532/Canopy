@@ -38,10 +38,10 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
  console.log('shots to drop [soldier, villager]',JSON.stringify(out.shots))
  check('damage differs by gun',()=>{const s=i=>out.shots[i][0];assert.ok(s(0)>=3&&s(2)>s(0)&&s(4)===2&&s(5)<=2&&s(6)<=2&&s(7)<=3&&s(9)===1&&s(10)===1&&s(3)===1);for(const [a,b] of Object.values(out.shots))assert.ok(b<40&&abs(a-b)<=1,a+'/'+b);function abs(x){return Math.abs(x)}})
  const far=await q('cq.shots(actors[3],5,11)');check('the shotgun fades with range',()=>assert.ok(far>=out.shots[5][0]))
- const cyc=await q(`(()=>{cq.player();kq.live(()=>chooseVariant(0));kq.step(30);const seen=[];for(let i=0;i<11;i++){kq.live(()=>inputAction(bindings.Digit2,true));kq.step(30);kq.live(()=>inputAction(bindings.Digit2,false));seen.push(propIndex)}return seen.join()})()`)
- check('2 steps through every gun',()=>assert.equal(cyc,'1,2,3,4,5,6,7,8,9,10,0'))
- const knife=await q(`(()=>{kq.live(()=>chooseVariant(7));kq.step(30);kq.live(()=>equip(1));kq.step(30);kq.live(()=>inputAction(bindings.Digit2,true));kq.step(30);return [weapon,propIndex].join()})()`)
- check('2 brings back the last gun after the knife',()=>assert.equal(knife,'2,7'))
+ const cyc=await q(`(()=>{cq.player();loadout.splice(0,5,0,4,7,9,10);kq.live(()=>chooseVariant(0));kq.step(30);const seen=[];for(const n of [3,4,5,6,2]){kq.live(()=>inputAction(bindings['Digit'+n],true));kq.step(30);kq.live(()=>inputAction(bindings['Digit'+n],false));seen.push(propIndex)}return seen.join()})()`)
+ check('2 to 6 draw the gun in each slot',()=>assert.equal(cyc,'4,7,9,10,0'))
+ const knife=await q(`(()=>{kq.live(()=>chooseVariant(7));kq.step(30);kq.live(()=>equip(1));kq.step(30);kq.live(()=>inputAction(bindings.Digit4,true));kq.step(30);return [weapon,propIndex].join()})()`)
+ check('a slot key brings its gun back after the knife',()=>assert.equal(knife,'2,7'))
 
  // ---- villagers die like soldiers
  for(const kind of ['flurry','backhand','overhead','gut','switch','counter','sweep','neckspin','throat']){

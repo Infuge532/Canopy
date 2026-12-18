@@ -19,7 +19,7 @@ const fieldDisplay=(()=>{
  // Only the guns in hand are offered. Each sector is [name, action, kind, index].
  let sectors=[]
  function stockWheel(){
-  sectors=[...Arsenal.list().map(i=>[gunCards[i].name,kit[i]&&i<4?kit[i][1]:'Digit2','gun',i]),
+  sectors=[...Arsenal.list().map(i=>[gunCards[i].name,loadout.includes(i)?'Digit'+(loadout.indexOf(i)+2):kit[i]&&i&&i<4?kit[i][1]:'KeyI','gun',i]),
    ...kit.slice(4).map(([n,k],i)=>[n,k,i<2?'token':'tool',i<2?i:i===2?0:1])]
  }
  const current=()=>{
