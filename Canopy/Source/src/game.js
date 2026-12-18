@@ -600,7 +600,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt);Helidrop.step(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt);Helidrop.step(dt);tickThroats(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }

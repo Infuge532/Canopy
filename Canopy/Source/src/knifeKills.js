@@ -21,7 +21,7 @@ const knifeTakes={
 }
 const knifeNames=['heart',...Object.keys(knifeTakes)]
 let knifeBag=['heart'],knifeLast=null,knifeSpun=0
-function resetKnifeKills(){endTakedown();nextKnifeTake.full=false;knifeBag=['heart'];knifeLast=null}
+function resetKnifeKills(){endTakedown();throatBleeds.length=0;nextKnifeTake.full=false;knifeBag=['heart'];knifeLast=null}
 function shuffled(list){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list
@@ -109,7 +109,9 @@ function knifeReaction(a,fx,recoil,brace,drag){
 
 // ---------------------------------------------------------------------------
 // Takedown from behind.
-const cutTime={hook:f60(8),lock:f60(38),blade:f60(62),cut:f60(76),open:f60(91),sag:f60(96),drop:f60(132),home:f60(140),end:f60(174)}
+// The blade goes in at cut, is dragged across the throat to open, sawn back
+// and through again, then ripped out before the body is let go at drop.
+const cutTime={hook:f60(8),lock:f60(38),blade:f60(60),cut:f60(70),open:f60(116),saw:f60(150),sag:f60(118),rip:f60(166),drop:f60(214),home:f60(224),end:f60(258)}
 const takedownGap=.33
 let takedown=null,knifeStandIn=null
 // An enemy that has not noticed you cannot see behind its back while you crouch,
@@ -199,12 +201,15 @@ function stepTakedown(dt){
  takedownFrame(k,a,t,dt,s.released,s.prior)
  const neck=s.prior.neck
  if(t>=cutTime.lock-.2&&!s.grab){s.grab=true;noise(430,.3,.16);noise(1500,.1,.1,.03);tone(150,90,.16,.12)}
- if(t>=cutTime.cut&&!s.cut){s.cut=true;shake=.006;contactAudio();noise(5200,.12,.16,.01,.1);startThroatBlood(a,neck,s.fwd)}
+ if(t>=cutTime.cut&&!s.cut){s.cut=true;shake=.012;bladeFilm.value=1;contactAudio();noise(5200,.12,.16,.01,.1);startThroatBlood(a,neck,s.fwd)}
+ // Each pass of the blade is heard and felt; then the breath turns to gurgling.
+ for(const d of cutDraws)if(t>=d&&!(s.draws??=new Set).has(d)){s.draws.add(d);shake=.011;noise(780,.17,.34,0,.1,false,2);noise(3300,.07,.24,.03,.1)}
+ if(s.cut&&t>cutTime.sag&&t<cutTime.drop&&t-(s.gurgle??0)>.3){s.gurgle=t;noise(fxr(170,320),.09,.2,0,0,false,9)}
  if(s.cut&&!s.released)throatBlood(a,neck,s.fwd,t,dt,s.prior)
  if(t>=cutTime.drop&&!s.released){
   s.released=true;s.fx.held=false;a.lowPose=0
   a.closeContact=true;a.vel.copy(s.fwd).multiplyScalar(.5)
-  damage(a,knifeAmount(a),player,neck.clone());releaseClothFX(a)
+  damage(a,knifeAmount(a),player,neck.clone());releaseClothFX(a);bleedThroat(a)
   roomSound(a.root.position,'sit')
  }
  takedownCamera(s)
@@ -233,7 +238,8 @@ function takedownCamera(s){
  const first=home>0?new T.Quaternion().setFromEuler(new T.Euler(pitch,s.face,0,'YXZ')):s.look
  camera.quaternion.slerpQuaternions(first,view,home>0?1-smooth(home):smooth(t/.34))
  if(shake)camera.rotateZ(shake*(Math.random()-.5)*(prefs.motion??1))
- camera.fov=mix(home>0?prefs.fov??80:s.fov,52,w);camera.updateProjectionMatrix()
+ const close=smooth((t-cutTime.blade+.15)/.35)*(1-smooth((t-cutTime.rip)/.45))
+ camera.fov=mix(home>0?prefs.fov??80:s.fov,52-11*close,w);camera.updateProjectionMatrix()
 }
 function endTakedown(keepHidden=false){
  const s=takedown
@@ -250,14 +256,21 @@ function endTakedown(keepHidden=false){
 
 // Pose both bodies for time t. Pure animation, also used for a partner's kill.
 const cutPath=[ // seconds, right / up / forward from the neck, blade point
- [0,.3,-.62,-.1,-.1,.1,1],[f60(24),.4,-.42,.1,-.3,.5,.8],[cutTime.blade-.06,.27,.0,.2,-.96,.16,-.1],
- [cutTime.cut,.2,.025,.165,-.96,.14,-.16],[cutTime.open,.42,.07,.16,-.82,.35,.35],
- [f60(108),.46,-.2,.05,-.4,.1,.9],[cutTime.drop,.36,-.5,0,-.2,-.2,.95],[cutTime.end,.3,-.6,-.1,-.1,.1,1]]
+ [0,.3,-.62,-.1,-.1,.1,1],[f60(24),.4,-.42,.1,-.3,.5,.8],
+ // Up beside the left side of the throat, then the point bites in.
+ [cutTime.blade-.06,.02,.07,.25,-.96,.16,-.1],[cutTime.blade,-.02,.04,.16,-.95,.1,-.25],
+ [cutTime.cut,.02,.03,.085,-.9,.05,-.42],
+ // A slow, deep drag across, back again, and through a second time.
+ [f60(100),.2,.022,.074,-.92,.02,-.38],[cutTime.open,.34,.015,.078,-.95,0,-.3],
+ [f60(134),.17,.022,.072,-.93,.03,-.36],[cutTime.saw,.37,.004,.08,-.95,-.02,-.3],
+ // Ripped out forward, then the arm drops away.
+ [cutTime.rip,.5,-.1,.2,-.5,.1,.85],[cutTime.drop,.36,-.5,0,-.2,-.2,.95],[cutTime.end,.3,-.6,-.1,-.1,.1,1]]
+const cutDraws=new Set([cutTime.cut,f60(100),f60(134),cutTime.saw])
 function cutSample(t){
  let i=0;while(i<cutPath.length-2&&t>cutPath[i+1][0])i++
  const a=cutPath[i],b=cutPath[i+1],u=clamp((t-a[0])/(b[0]-a[0]))
- // The draw is the one fast, linear move.
- const w=a[0]===cutTime.cut?1-(1-u)**2:smooth(u)
+ // The draws are the hard, even moves; everything else eases.
+ const w=cutDraws.has(a[0])?1-(1-u)**1.6:smooth(u)
  return a.slice(1).map((v,j)=>mix(v,b[j+1],w))
 }
 function poseArm(a,i,goal,pole,w){
@@ -280,14 +293,17 @@ function takedownFrame(k,a,t,dt,free,memo){
   const kick=hold*(1-smooth((t-cutTime.blade)/.2)*.6),jolt=sin(t*23)*.5+sin(t*37+1)*.5
   bendBone(a.spine,r,.11*hook-.05*sag);bendBone(a.chest,r,.1*hook-.1*sag+.03*kick*jolt)
   bendBone(a.chest,upAxis,.07*kick*sin(t*17))
-  bendBone(a.neck,r,.14*hook-.1*cut);bendBone(a.head,r,.26*hook-.5*sag-.1*cut+.04*kick*jolt)
+  // The head is wrenched back to open the throat, and the body bucks with every pass.
+  const pass=smooth((t-cutTime.cut+.05)/.12)*(1-smooth((t-cutTime.saw-.1)/.3)),buck=pass*(sin(t*31)*.6+sin(t*47+2)*.4)
+  bendBone(a.chest,r,.05*buck);bendBone(a.chest,f,.04*pass*sin(t*13))
+  bendBone(a.neck,r,.14*hook+.08*pass-.1*cut*(1-pass));bendBone(a.head,r,.26*hook+.14*pass-.5*sag-.1*cut*(1-pass)+.04*kick*jolt+.05*buck)
   bendBone(a.head,f,.06*kick*sin(t*19)+.22*sag)
   a.root.updateMatrixWorld(true)
   memo.neck=a.neck.getWorldPosition(new V()).addScaledVector(upAxis,.045)
   const n=memo.neck
   for(const [i,[,,,s]] of a.joints.entries()){
-   // Both hands claw at the arm, then go to the throat, then drop.
-   const goal=at(n,s<0?-.13:.15,(s<0?-.1:-.2)+.014*kick*sin(t*29+i*2),.17).lerp(at(n,s*.045,-.03,.135),cut).lerp(at(n,s*.27,-.62,.06),smooth((t-cutTime.sag-.12)/.4))
+   // Both hands claw at the arm, then grab at the collar under the cut, then drop.
+   const goal=at(n,s<0?-.13:.15,(s<0?-.1:-.2)+.014*kick*sin(t*29+i*2),.17).lerp(at(n,s*.12,-.1,.1),cut).lerp(at(n,s*.27,-.62,.06),smooth((t-cutTime.sag-.12)/.4))
    poseArm(a,i,goal,at(new V(),s*.9,-.75,.25),smooth((t-cutTime.hook-.1)/.26))
   }
   if(a.helmet){const h=a.root.worldToLocal(a.head.getWorldPosition(new V()));a.helmet.position.copy(h).add(new V(0,.143,-.026));a.helmet.rotation.x=.4*hook-.6*sag}
@@ -327,8 +343,17 @@ function takedownFrame(k,a,t,dt,free,memo){
 
 // Blood follows the Impact effects setting like every other wound.
 function startThroatBlood(a,neck,f){
+ a.throatCut=null
  contactSpray(neck.clone().addScaledVector(f,.08),true)
- if(!prefs.effects||!a.webbing)return
+ const mode=prefs.effects|0
+ if(!mode)return
+ // The open cut itself, on the skin at the front of the throat.
+ if(mode>1&&a.skin){
+  a.root.updateMatrixWorld(true)
+  const hit=skinHit(a.root,new T.Ray(neck.clone().addScaledVector(f,.45).addScaledVector(upAxis,.03),f.clone().negate()),.6)
+  if(hit){const m=makeHole(bleedState(a).exits,a.root,hit,true);m.throat=true;m.reveal=0;a.throatCut=m}
+ }
+ if(!a.webbing)return
  const from=neck.clone().addScaledVector(f,.9).addScaledVector(upAxis,-.13)
  const hit=new T.Raycaster(from,f.clone().negate(),0,1.2).intersectObject(a.webbing,false)[0]
  if(!hit?.barycoord)return
@@ -337,18 +362,61 @@ function startThroatBlood(a,neck,f){
  startClothFX(a,rest)
 }
 function throatBlood(a,neck,f,t,dt,memo){
- const mode=prefs.effects|0,age=t-cutTime.cut
- if(!mode||age>.85)return
+ const mode=prefs.effects|0,age=t-cutTime.cut,m=a.throatCut
+ // The cut opens behind the blade on the first pass.
+ if(m)m.reveal=max(m.reveal,t>=cutTime.open?1:clamp((cutSample(t)[0]-.02)/.3))
+ if(!mode||t>cutTime.drop+.05)return
  memo.bloodClock=(memo.bloodClock||0)+dt
  if(memo.bloodClock<.03)return
  memo.bloodClock=0
- // Pulses that weaken as the body goes limp.
- const pulse=(.45+.55*max(0,sin(age*17)))*(1-age/.95),r=new V(-f.z,0,f.x)
- for(let i=0,count=Math.ceil((mode>1?8:3)*pulse);i<count;i++){
-  const v=f.clone().multiplyScalar(fxr(.5,2.6)*pulse+.2).addScaledVector(r,fxr(-.5,.75));v.y=fxr(-.3,1.1)*pulse
-  bloodDrop(neck.clone().addScaledVector(f,.08).addScaledVector(r,fxr(-.05,.05)),v,fxr(.003,mode>1?.009:.005))
+ // Heartbeat spurts over a steady pour, weaker as the body goes limp.
+ const r=new V(-f.z,0,f.x),open=m?max(.25,m.reveal):clamp(age/.6)
+ const beat=max(0,sin(age*9.5))**3,fade=1-.55*smooth((t-cutTime.sag)/(cutTime.drop-cutTime.sag))
+ const pulse=(.35+.95*beat)*fade,full=mode>1
+ const at=neck.clone().addScaledVector(f,.065).addScaledVector(upAxis,.02)
+ for(let i=0,count=Math.ceil((full?12:4)*pulse);i<count;i++){
+  const side=fxr(-.06,.06)*open,v=f.clone().multiplyScalar(fxr(.3,1.9)*pulse+.12).addScaledVector(r,side*7+fxr(-.3,.3))
+  v.y=fxr(-.6,.9)*pulse
+  bloodDrop(at.clone().addScaledVector(r,side),v,fxr(.0025,full?.008:.005))
  }
- if(mode>1&&Math.random()<.3){const d=fxr(.35,1.1);queueSplat(neck.x+f.x*d+r.x*fxr(-.3,.3),neck.z+f.z*d+r.z*fxr(-.3,.3),fxr(.08,.2),.3)}
+ if(!full)return
+ // A sheet pouring down over the chest.
+ for(let i=0;i<3;i++)bloodDrop(at.clone().addScaledVector(r,fxr(-.05,.05)*open),new V(f.x*.25,-fxr(.2,.9),f.z*.25),fxr(.004,.009))
+ if(Math.random()<.45){const d=fxr(.15,1.1);queueSplat(neck.x+f.x*d+r.x*fxr(-.3,.3),neck.z+f.z*d+r.z*fxr(-.3,.3),fxr(.08,.24),.3)}
+}
+// After the body drops the cut keeps pumping for a few seconds, slowing with
+// the heart, and the pool under the head spreads.
+const throatBleeds=[]
+function bleedThroat(a){
+ if(!(prefs.effects|0)||throatBleeds.some(b=>b.a===a))return
+ throatBleeds.push({a,m:a.throatCut,age:0,beat:0,clock:0,pool:0})
+}
+function handThroat(m,made){for(const b of throatBleeds)if(b.m===m){b.m=made;b.a=null}}
+function tickThroats(dt){
+ const mode=prefs.effects|0
+ for(let i=throatBleeds.length-1;i>=0;i--){
+  const b=throatBleeds[i],o=b.m?.obj
+  b.age+=dt
+  if(b.age>8.5||!mode||b.a&&(b.a.hp>0||!b.a.root.visible)||b.m&&!o?.parent){throatBleeds.splice(i,1);continue}
+  b.clock+=dt
+  if(b.clock<.045)continue
+  const step=b.clock;b.clock=0
+  let at,n
+  if(o?.visible){o.updateWorldMatrix(true,false);at=o.getWorldPosition(new V());n=new V(0,0,1).transformDirection(o.matrixWorld)}
+  else if(b.a?.neck){at=b.a.neck.getWorldPosition(new V());n=upAxis.clone()}
+  else continue
+  if(camera.position.distanceToSquared(at)>bleedRange*bleedRange)continue
+  // The heart slows from about 100 to 40 beats a minute, and each beat weakens.
+  b.beat+=step*mix(1.7,.65,clamp(b.age/7))
+  const strength=Math.exp(-b.age/3.1),spurt=max(0,sin(b.beat*TAU))**4*strength,full=mode>1
+  for(let k=0,count=Math.round((full?10:3)*spurt+.7*strength);k<count;k++){
+   const v=n.clone().multiplyScalar(fxr(.3,1.6)*(.4+spurt));v.x+=fxr(-.25,.25);v.y+=fxr(.05,.5)*spurt;v.z+=fxr(-.25,.25)
+   bloodDrop(at.clone().addScaledVector(n,.01),v,fxr(.003,full?.01:.005))
+  }
+  if(full&&Math.random()<.5)bloodDrop(at,new V(fxr(-.05,.05),-.2,fxr(-.05,.05)),fxr(.003,.006))
+  // The pool spreads out from under the neck.
+  if(full&&b.age>b.pool*.7+.4){b.pool++;queueSplat(at.x+fxr(-.08,.08)+n.x*.1,at.z+fxr(-.08,.08)+n.z*.1,min(.55,.14+.045*b.pool),0)}
+ }
 }
 
 // Co-op: the sync packet carries only the victim (already there) and the time.
@@ -363,7 +431,7 @@ function readTakedown(peer,m){
 function partnerTakedown(dt){
  const s=basinPeer?.kill
  if(!s){if(basinPeer?.killKnife?.visible){basinPeer.killKnife.visible=false;basinPeer.lowPose=0}return}
- if(!basin?.duo||basinPeer.hp<=0||s.a.hp<=0){basinPeer.kill=null;return}
+ if(!basin?.duo||basinPeer.hp<=0||s.a.hp<=0){if(s.cut&&s.a.hp<=0)bleedThroat(s.a);basinPeer.kill=null;return}
  s.t=min(cutTime.drop,s.t+dt)
  // Both bodies were already advanced this tick, so only their pose is redone.
  takedownFrame(basinPeer,s.a,s.t,0,false,s.memo)

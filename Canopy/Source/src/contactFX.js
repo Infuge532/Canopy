@@ -1,9 +1,9 @@
 // Three levels of entirely fictional, local presentation. All geometry and
 // timing here are visual. They never change player controls or the score.
-const sprays=[],films=[],drops=[],dropletMatrix=new T.Object3D()
+const dropCap=480,sprays=[],films=[],drops=[],dropletMatrix=new T.Object3D()
 const fxWet=std(0x60060c,{roughness:.24,metalness:.04,side:T.DoubleSide})
 const fxDark=std(0x290709,{roughness:.37}),fxLight=std(0xb69370,{roughness:.33})
-const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),fxWet,192)
+const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),fxWet,dropCap)
 dropMesh.count=0;dropMesh.frustumCulled=false;dropMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dropMesh)
 let surgeGeometry,dropIndex=0,filmIndex=0,sprayIndex=0,filmClock=0,priorFX
 const surgeReady=glb('surge').then(asset=>{
@@ -93,7 +93,7 @@ function contactSpray(p,large=false){
  }
  let amount=(large?44:19)*(full?1:.45)
  for(let j=0;j<amount;j++){
-  let index=dropIndex++%192,o=drops[index]??(drops[index]={p:new V(),v:new V()})
+  let index=dropIndex++%dropCap,o=drops[index]??(drops[index]={p:new V(),v:new V()})
   o.live=true;o.p.copy(p);o.age=0
   let theta=rand(0,TAU),r=rand(.36,large?2.24:1.31)
   o.v.set(cos(theta)*r,rand(-.46,large?2:1.4),sin(theta)*r)

@@ -118,7 +118,7 @@ function tickWallSplats(){
 
 // Fling one droplet through the shared instanced pool in contactFX.js.
 function bloodDrop(p,v,size){
- const o=drops[dropIndex%192]??(drops[dropIndex%192]={p:new V(),v:new V()})
+ const o=drops[dropIndex%dropCap]??(drops[dropIndex%dropCap]={p:new V(),v:new V()})
  dropIndex++;o.live=true;o.p.copy(p);o.v.copy(v);o.age=0;o.size=size
 }
 
@@ -128,7 +128,8 @@ function bleedState(a){
  return a.bleed??={hits:0,stains:[],stagger:null,clutch:null,buckle:null,drip:0,pooled:0,wet:1,clutchMix:0,low:0,weak:0,exits:[],by:null}
 }
 function clearBleeding(a){
- for(const m of a.bleed?.exits||[])m.obj.removeFromParent()
+ for(const m of a.bleed?.exits||[]){m.obj.removeFromParent();if(m.throat)m.obj.geometry.dispose()}
+ a.throatCut=null
  a.bleed=null
  const fx=a.clothFX
  if(fx?.woundState){fx.woundState.value.set(0,0);for(const w of fx.wounds.value)w.set(0,0,0,0)}
@@ -185,15 +186,81 @@ const woundMaterial=new T.MeshStandardMaterial({map:woundTexture,transparent:tru
  roughness:.28,metalness:.05,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})
 // The hole sits at the plane's origin and the run hangs below it.
 const woundPatch=new T.PlaneGeometry(.12,.24).translate(0,-.06,0)
+// A cut throat: a long gaping slit, raw at the edges and dark inside, with
+// blood pouring over the lower lip. The patch is curved around the neck and
+// built column by column, so the cut can open it from one side to the other.
+const throatTexture=canvasTex(256,320,c=>{
+ // Ragged edges, so the cut reads as torn skin and not a drawn shape.
+ const cy=70,lens=(grow,up,down)=>{
+  const edge=(x,k)=>Math.sin(x*.71+k)*1.8+Math.sin(x*1.93+k*2)*1.1+Math.sin(x*.23+k)*1.4
+  c.beginPath();c.moveTo(12-grow,cy+2)
+  for(let x=16;x<=240;x+=4){const u=(x-12)/232,w=Math.sin(Math.PI*u)**.75;c.lineTo(x,cy-(up+grow)*w+edge(x,1)*w)}
+  c.lineTo(244+grow,cy-2)
+  for(let x=240;x>=16;x-=4){const u=(x-12)/232,w=Math.sin(Math.PI*u)**.75;c.lineTo(x,cy+(down+grow)*w+edge(x,4)*w*1.3)}
+  c.closePath()
+ }
+ // Wet film around the cut.
+ const film=c.createRadialGradient(128,cy+10,8,128,cy+10,128)
+ film.addColorStop(0,'#5a0408f0');film.addColorStop(.55,'#4a0306c0');film.addColorStop(1,'#3a020500')
+ c.fillStyle=film;c.save();c.scale(1,.42);c.beginPath();c.arc(128,(cy+12)/.42,128,0,Math.PI*2);c.fill();c.restore()
+ // Runs down the neck and chest from the lower lip.
+ for(let k=0;k<18;k++){
+  const x=26+k*11.8+Math.sin(k*7.3)*5,len=90+((k*61)%150),wd=2.5+((k*5)%5),y0=cy+8+Math.abs(x-128)*-.06+12
+  const g=c.createLinearGradient(0,y0,0,y0+len)
+  g.addColorStop(0,'#600409f4');g.addColorStop(.75,'#45030ad0');g.addColorStop(1,'#45030a00')
+  c.fillStyle=g;c.beginPath();c.moveTo(x-wd,y0);c.lineTo(x+wd,y0);c.lineTo(x+wd*.55,y0+len);c.lineTo(x-wd*.55,y0+len);c.fill()
+  c.beginPath();c.ellipse(x,y0+len-6,wd*.9,wd*1.4,0,0,Math.PI*2);c.fillStyle='#45030aa0';c.fill()
+ }
+ // Raw edges, muscle, then the dark open cut.
+ lens(2,24,34);c.fillStyle='#4c0a12';c.fill()
+ lens(0,23,32);c.fillStyle='#360609';c.fill()
+ lens(-3,21,29);c.fillStyle='#2a0407';c.fill()
+ c.save();lens(-2,18,26);c.clip()
+ for(let j=0;j<22;j++){
+  const y=cy-16+j*2,x=30+((j*37)%60)
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(128,y+(j%2?3:-3),226-((j*29)%60),y)
+  c.strokeStyle=j%3?'#8a1a2460':'#b0404a50';c.lineWidth=1.2;c.stroke()
+ }
+ c.restore()
+ lens(-6,18,25);c.fillStyle='#110203';c.fill()
+ lens(-14,14,19);c.fillStyle='#030000';c.fill()
+ // Pale cartilage showing deep in the middle.
+ for(let j=0;j<4;j++){c.beginPath();c.ellipse(128,cy+3,22-j*3,4+j*.6,0,.15,Math.PI-.15);c.strokeStyle='#cfa49c'+(j?'50':'80');c.lineWidth=1.6;c.stroke()}
+ // Blood brimming over the lower lip, and a wet shine on the upper one.
+ c.beginPath();c.moveTo(30,cy+12);c.bezierCurveTo(80,cy+40,176,cy+40,226,cy+12);c.strokeStyle='#4a0306e0';c.lineWidth=7;c.stroke()
+ c.beginPath();c.moveTo(48,cy-12);c.bezierCurveTo(90,cy-26,166,cy-26,208,cy-12);c.strokeStyle='#ffb0b048';c.lineWidth=2.4;c.stroke()
+})
+const throatMaterial=woundMaterial.clone();throatMaterial.map=throatTexture
+const throatColumns=24,throatRows=8
+const throatPatch=(()=>{
+ const W=.17,H=.2,top=.044,R=.12,pos=[],uv=[],index=[]
+ for(let i=0;i<=throatColumns;i++){
+  const u=i/throatColumns,a=(u-.5)*W/R
+  for(let j=0;j<=throatRows;j++){const v=j/throatRows;pos.push(R*Math.sin(a),top-v*H,R*Math.cos(a)-R);uv.push(u,1-v)}
+ }
+ // Columns run from +x, the victim's left, to -x, the way the blade travels.
+ for(let i=throatColumns-1;i>=0;i--)for(let j=0;j<throatRows;j++){
+  const a=i*(throatRows+1)+j,b=a+throatRows+1;index.push(a,b,a+1,b,b+1,a+1)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(index);g.computeVertexNormals()
+ return g
+})()
 const twistQ=new T.Quaternion(),downV=new V(),nowDown=new V(),crossV=new V()
 function woundLook(m,n,inv,exit){
  const gore=(prefs.effects|0)>1
- if(m.gore!==gore){
-  m.gore=gore
-  m.obj.geometry=gore?woundPatch:fabricPatch;m.obj.material=gore?woundMaterial:markClothMaterial
+ if(m.throat){
+  if(m.obj.material!==throatMaterial){m.obj.geometry=throatPatch.clone();m.obj.material=throatMaterial;m.obj.scale.setScalar(1)}
+  m.obj.geometry.setDrawRange(0,Math.ceil(throatColumns*clamp(m.reveal??1))*throatRows*6)
+ }else{
+  if(m.gore!==gore){
+   m.gore=gore
+   m.obj.geometry=gore?woundPatch:fabricPatch;m.obj.material=gore?woundMaterial:markClothMaterial
+  }
+  if(!gore)return
+  m.obj.scale.setScalar((exit?1.55:1.1)*(m.part===3?1.2:1))
  }
- if(!gore)return
- m.obj.scale.setScalar((exit?1.55:1.1)*(m.part===3?1.2:1))
  // Turn the plane about its normal so the blood runs toward the ground.
  downV.set(0,-1,0).applyQuaternion(inv)
  downV.addScaledVector(n,-downV.dot(n))
@@ -331,7 +398,9 @@ function copyHoles(o,a){
  for(const {m,exit} of from){
   const twin=o.root.getObjectByName(m.o.name)
   if(!twin?.isSkinnedMesh)continue
-  makeHole(o.holes,o.root,{o:twin,f:m.f,w:m.w,part:m.part},exit)
+  const made=makeHole(o.holes,o.root,{o:twin,f:m.f,w:m.w,part:m.part},exit)
+  // The kept body takes over the cut throat and whatever is still pouring from it.
+  if(m.throat){made.throat=true;made.reveal=1;handThroat(m,made)}
  }
 }
 // A shot into a body on the ground: an entry hole, an exit hole where the
