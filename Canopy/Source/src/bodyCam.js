@@ -31,7 +31,7 @@ function gaitCamera(dt,p,vel,k,contactWeight){
  camera.rotation.x+=k*(slide[3]+spring[3]+land[3]*c.impact+idle[3]*breath)
  const bankControl=clamp(max(abs(s.lean),abs(slide[5])/.069813))
  camera.rotation.z=camera.rotation.z*(1-bankControl)+k*(bend[5]*turn+slide[5]+spring[5]+land[5]*c.impact+water[11]*wet)
- camera.fov=mix(prefs.fov??80,39,zoom)-contactWeight*4+k*(s.rush*5+landing*2.2)
+ camera.fov=mix(prefs.fov??80,typeof Gunsmith!=='undefined'?Gunsmith.aimFov():39,zoom)-contactWeight*4+k*(s.rush*5+landing*2.2)
 }
 // Camera offsets are additive. Collision and actor coordinates remain in world space.
 const stepCamera={anchor:new V(),floor:0,ready:false,round:-1}

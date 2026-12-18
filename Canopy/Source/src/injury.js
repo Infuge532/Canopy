@@ -25,7 +25,7 @@ const reach=Ambush.active?70:33
 a.root.visible=a.shadow.visible=d<max(sight,reach)
 if(d>=reach){
  a.target=null;fieldHealth.focus(a,null)
- if(!basin&&d>=sight||fieldHealth.quiet()){a.accum=0;return}
+ if(!basin&&d>=sight&&!a.alerted||fieldHealth.quiet()||Skydive.hidden()){a.accum=0;return}
  // Offscreen travel uses the same pursuit and collision routine in short batches.
  a.accum=(a.accum||0)+dt
  if(a.accum<.19)return
@@ -42,10 +42,11 @@ let o=mesh(scene,fragmentShape,m)
 o.position.copy(p);o.scale.set(s,s*ratio,s*.51)
 shards.push({o,velocity,flightTime,spin:rand(-9,9)})
 if(shards.length>154)scene.remove(shards.shift().o)}
-function restoreCast(a){a.pendingCut=false;resetCostume(a)}
-function fallenContact(a,p,head){
+function restoreCast(a){a.pendingCut=false;healCut(a);resetCostume(a)}
+function fallenContact(a,p,head,ray){
 let f=a.fall
-if(head&&!a.broken)breakCostume(a)
+corpseHit(a.load||a,ray,p)
+if(head&&!a.broken){breakCostume(a);headBurst(a,forward(),p)}
 contactSpray(p);if(f.landed)wetSurface(p,.255)
 f.settleAt=f.time+.13
 if(f.time>=3.9)f.time=3.6

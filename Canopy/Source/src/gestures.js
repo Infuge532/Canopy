@@ -87,7 +87,7 @@ blade.rotation.z+=.058*stride-.021*sin(now*2.15)
 
 // Sample just the three vertices under the costume contact, even during a pose blend.
 // The same barycentric coordinates give us the position in the undeformed fabric.
-function garmentPatch(a,point){
+function garmentPatch(a,point,aim){
 a.root.updateMatrixWorld(true)
 let center=a.chest.getWorldPosition(new V())
 let bias=point.clone().sub(center)
@@ -95,6 +95,7 @@ bias.y=clamp(bias.y*.16,-.058,.036)
 let lateral=new V(1,0,0).applyQuaternion(camera.quaternion)
 center.addScaledVector(lateral,clamp(bias.dot(lateral)*.32,-.067,.067))
 center.y+=bias.y-.024
+if(aim){center.addScaledVector(lateral,aim[0]);center.y+=aim[1]}
 let origin=camera.position.clone()
 origin.y=center.y+clamp((origin.y-center.y)*.62,-.21,.24)
 let meshes=a.webbing?[a.webbing]:[]
@@ -136,7 +137,7 @@ point.multiplyScalar(poseDepth)
 point.x*=lens;point.y*=lens
 let contact=new V(0,.004,-.358+.269*bladeCover.value).multiplyScalar(blade.scale.x).applyQuaternion(blade.quaternion)
 let target=point.sub(contact)
-let blend=smooth((fx.age-.17)/.079)
+let blend=smooth((fx.age-(fx.lockAt??.17))/.079)
 blade.position.lerp(target,blend)
 fx.lastPosition=blade.position.clone()
 fx.lastRotation=blade.quaternion.clone()

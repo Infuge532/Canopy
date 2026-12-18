@@ -70,7 +70,7 @@ const StoryCast=(()=>{
   if(typeof WardrobeStory!=='undefined')WardrobeStory.frame?.(a,dt)
   const g=d.face
   d.dist=a.root.position.distanceTo(camera.position)
-  g.visible=d.dist<max(74,patrolSight())||Campaign.cinematic
+  g.visible=(d.dist<max(74,patrolSight())||Campaign.cinematic)&&!(prefs.effects>1&&(a.cut|0)&1)
   if(!g.visible)return
   const p=a.root.worldToLocal(a.head.getWorldPosition(new V()))
   const axis=a.crown?a.root.worldToLocal(a.crown.getWorldPosition(new V())).sub(p).normalize():new V(0,1,0)

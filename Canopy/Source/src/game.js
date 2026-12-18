@@ -41,10 +41,13 @@ if(typeof Campaign!=='undefined'&&Campaign.active)Campaign.pause()
 function requestPlay(reset){
 if(typeof saveBusy==='function'&&saveBusy())return
 if(state==='play')return
+const fresh=reset&&state==='menu'||!!basin?.introPending
 $('msg').textContent=''
 try{startAudio()}catch(e){console.warn('Audio unavailable',e)}
 if(reset)resetRound()
 state='play';$('menu').hidden=true;$('hud').hidden=hideHUD||!!collapse||!!breachPlay;$('help').hidden=true;sanitize()
+if(basin)basin.introPending=false
+if(fresh&&typeof Skydive!=='undefined')Skydive.arm()
 const view=$('view')
 view.focus({preventScroll:true});view.style.cursor='none'
 // Embedded browsers can reject pointer lock or never report a result.
@@ -66,18 +69,19 @@ $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFu
 addEventListener('blur',()=>{sanitize();if(state==='play')showMenu('paused')})
 document.oncontextmenu=e=>e.preventDefault()
 addEventListener('mousemove',e=>{
-if(state!='play'||Campaign.cinematic||collapse||bearGrip||breachBusy())return
+if(state!='play'||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy())return
 if(pullMotion(e.movementY))return
 let f=.0000225*Number($('sens').value)*(1-zoom*(compactActive&&propIndex===3?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
 swayX=clamp(swayX+e.movementX*f,-.114,.114);swayY=clamp(swayY+e.movementY*f,-.103,.103)
 weaponSpring.mouse(e.movementX*f,e.movementY*f)})
-function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();return}if(restInput(a,repeat))return
+function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();return}if(restInput(a,repeat))return
 if(rolling&&!['KeyM','KeyH','KeyV','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(a))return
 if(traversal&&['Mouse0','Mouse2','KeyR','KeyI','KeyQ','KeyX','KeyF','KeyB','Space'].includes(a)||traversal&&a.startsWith('Digit'))return;if(heldToken&&a==='KeyI')holsterToken();if(a==='KeyI'&&!repeat&&!placement&&$('help').hidden){openInventory();return}if(state!=='play'||collapse)return
 if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].includes(a))return
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
 if(a==='KeyE'&&!repeat&&openBreachMenu())return
+if(a==='KeyE'&&!repeat&&(Helidrop.use()||TownLife.use()||Economy.use()))return
 if(!repeat&&strideButton(a))return
 if(a==='ControlLeft'&&!repeat&&!keys.has(a)&&prefs.toggleCrouch)crouchLatch=!crouchLatch
 keys.add(a)
@@ -108,11 +112,17 @@ Object.assign(a,{hp:100,flare:0,cool:rand(1.2,2.1),think:0,target:null,strafe:ra
 a.vel.set(0,0,0);CharacterCore.attach(a,a.player?"player":a.partner?"partner":"rival",a.root);animateActor(a,.1,0)}
 function resetRound(){
 clearStride()
+if(typeof Skydive!=='undefined')Skydive.reset()
+if(typeof Dropzone!=='undefined')Dropzone.reset()
+if(typeof Economy!=='undefined')Economy.reset()
+if(typeof TownLife!=='undefined')TownLife.reset()
+if(typeof Warcamps!=='undefined')Warcamps.reset()
+if(typeof Helidrop!=='undefined')Helidrop.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
 if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();resetDamage();clearLens();pickupTime=0
-$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
+resetKnifeKills();$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
 $('blackout').style.opacity='0';$('down').hidden=true;$('hud').hidden=hideHUD;$('stat').hidden=!patrols
 
 for(let b of steam){scene.remove(b.s);b.s.material.dispose()}steam.length=0;flareLamp.intensity=0
@@ -183,7 +193,7 @@ for(let j=0;j<steps;j++){
   stuck=true
  }
 }
-if(a.player&&jump>0&&(lotBuilding(X,Z)||camps.some(c=>abs(c.x-X)<3.81&&abs(c.z-Z)<3))){
+if(a.player&&jump>0&&!(Skydive.air&&jump>2.2)&&(lotBuilding(X,Z)||camps.some(c=>abs(c.x-X)<3.81&&abs(c.z-Z)<3))){
 let ceiling=2.47-1.673*stance
 if(jump>ceiling){jump=ceiling;up=min(0,up)}}
 if(a.player&&jump>0){
@@ -212,7 +222,7 @@ strideVelocity(new V(dx,0,dz).normalize().applyAxisAngle(upAxis,yaw),sprinting,d
 rollCooldown=max(0,rollCooldown-dt)
 if(rolling)advanceRoll(dt);else if(restingAt)positionRest(dt,p);else if(traversal)advanceTravel(dt);else{
 let airborne=jump>0
-up-=dt*12;jump=max(0,jump+dt*up)
+if(!Skydive.fly(dt)){up-=dt*12;jump=max(0,jump+dt*up)}
 landing*=Math.exp(-dt*8.3);stagger*=Math.exp(-dt*8)
 if(!jump){if(airborne){landing=stride.land=clamp(-up/5.5);if(up< -7.6&&!stride.swim)startRoll();foot(p.y<.09);step=1.36;if(ground(p.x,p.z)<0)splash(p.x,p.z,1.5)}up=0}
 moveActor(player,dt)
@@ -223,6 +233,7 @@ player.root.rotation.y=yaw;player.root.scale.y=1
 animateActor(player,dt,vel)
 if(stride.prone&&typeof applyProneBody==='function')applyProneBody(player,stride.prone)
 if(rolling)rollBody(player,rolling.phase,rolling.heading)
+frenzyLeg()
 camera.position.copy(p);camera.position.y+=1.645*stance+sin(2*walk)*(player.motionSample ? .14 : 1)*(.021+.022*runWeight)*min(1,vel/3)*(jump||prefs.headBob===false||stride.swim?0:1)-.036*stagger
 let fx=meleeFX,back=withdrawal(fx)
 let contactWeight=fx?.contact?smooth((fx.age-.18)/.15)*(1-smooth((back-.12)/.39)):0
@@ -230,6 +241,7 @@ let effort=fx?.tension||0,release=sin(PI*clamp((back-.073)/.29))*contactWeight
 let lean=.29+.178*smooth((-pitch-.81)/.68)
 if(fx?.held){
 let center=fx.held.chest.getWorldPosition(new V())
+center.y+=.9*(knifeTakes[fx.kind]?.aim[1]||0)
 let gap=hypot(center.x-p.x,center.z-p.z)
 fx.distance=clamp(gap-.93,-.18,.43)
 fx.center=center
@@ -314,13 +326,15 @@ const tracerMat=flat(0xffda78,{transparent:true,opacity:.52}),tracerGeo=new T.Bo
 function trace(a,b){
 let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
+if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
 if(a.ally&&Ambush.shields(a,source,point))return
 if(a===player){
+ if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
  amt=fieldHealth.incoming(amt,source,kind)
  if(amt<=0)return
 }
-if(a.hp<=0||a===meleeFX?.held)return
+if(a.hp<=0||a===meleeFX?.held||a===frenzy?.a&&!frenzy.struck)return
 if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDamage(a,amt,source,surface))return
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
@@ -334,12 +348,15 @@ if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp)
 CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
-a.hp=max(0,a.hp-amt);impactMotion(a,source,point,amt)
+// A player's head shot always drops a living enemy, whatever its health.
+const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally
+a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
+if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
 if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})
 hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
 }else if(source){
-if(point)particles(point,true,source.player?12:5)
+if(point&&takedown?.a!==a)particles(point,true,source.player?12:5)
 syncImpact(a,amt,point)
 if(source.player){hit=.19;$('mark').style.color=a.hp?'#fff':'#ff642b';if(!a.closeContact)tone(a.hp?550:860,210,.13,.135)}
 noteCondition(a,source,surface)
@@ -353,14 +370,14 @@ a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
 if(stride.block>0||stride.slide>.31||stride.swim)return
-if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
+if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||frenzy||fireWait>0||swap>0||reload>0||player.hp<=0)return
 if(unarmed&&!carrying){beginPunch();shoot=false;return}
 if(carrying||weapon>2){fieldUse();shoot=false;return}
 let melee=weapon==1
 if(!melee&&!ammo){refill();return}
 fireWait=melee?.52:gunWait[propIndex]
-if(melee){meleeFX={age:0,held:false,contact:false,...nextContactStyle()};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;fxShot(false);if(compactActive&&propIndex!==2)shoot=false;report()
+if(melee){if(beginTakedown())return;meleeFX={age:0,held:false,contact:false,...nextKnifeTake()};noise(840,.19,.17,.044,.16);return}
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(compactActive&&propIndex!==2)shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:68,gun=propIndex){
@@ -397,7 +414,7 @@ if(!melee)for(let o of fieldObjects.values()){
  if(o.type!=='body'||o.owner||ray.distanceSqToPoint(o.position)>5)continue
  for(let [name,r] of [['Hips',.24],['Spine2',.25],['Head',.145],['LeftLeg',.126],['RightLeg',.126]]){
   let joint=o.root.getObjectByName('mixamorig'+name)
-  if(joint&&testSphere(joint.getWorldPosition(new V()),r)){settled=o;head=name==='Head'}
+  if(joint&&!(prefs.effects>1&&cutHas(o.cut,{Head:3,LeftLeg:-1,RightLeg:1}[name]))&&testSphere(joint.getWorldPosition(new V()),r)){settled=o;head=name==='Head'}
  }
 }
 for(let f of foxes)if(f.alive){
@@ -417,8 +434,8 @@ else if(wild)strikeWild(wild,melee,gun)
 else if(resident)residentHit(resident.r,resident.amount)
 else if(winged)requestField('hunt',winged.cargo)
 else if(animal)requestField('hunt',animal.cargo)
-else if(settled)restingContact(settled,point,head)
-else if(down)fallenContact(down,point,head)
+else if(settled)restingContact(settled,point,head,ray)
+else if(down)fallenContact(down,point,head,ray)
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
@@ -428,15 +445,16 @@ return best<limit
 function thinkAI(a,dt){
 const stress=CharacterCore.get(a).suppression
 a.lowPose=mix(a.lowPose||0,max(clamp((stress-.15)*1.42),Ambush.fighting?Ambush.crouch(a):0),1-Math.exp(-dt*8))
-if(fieldHealth.quiet()){a.target=null;fieldHealth.focus(a,null);animateActor(a,dt,0);return}
+if(fieldHealth.quiet()||Skydive.hidden()){a.target=null;fieldHealth.focus(a,null);animateActor(a,dt,0);return}
 if(withdrawPatrol(a,dt))return
 let skill=difficultyLevels[prefs.difficulty]
 let p=a.root.position,rad=hypot(p.x,p.z)
 a.think-=dt;a.cool-=dt;a.roam-=dt
 if(a.think<=0||a.target?.hp<=0){
-a.target=null;let closest=Ambush.active?Ambush.sees:skill.range,origin=eye(a)
+// Rivals are bolder at night and pick fights from further off.
+a.target=null;let closest=Ambush.active?Ambush.sees:skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
 for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
-if(a===b||b.hp<=0)continue
+if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
 if(fieldHealth.screen(origin,eye(b))<runRules.rivals.dense){a.target=b;closest=d}}
@@ -470,9 +488,11 @@ trace(tip,point)
 a.cool=(Ambush.active?rand(1.05,2.3):rand(.43,.93))*skill.tempo*(1+.29*(a.condition?.body||0))}
 }
 if(a.post&&!enemy&&hypot(p.x-a.post.x,p.z-a.post.z)>(a.roving?8:3.3))dest.set(a.post.x-p.x,0,a.post.z-p.z).normalize()
-if(basin&&!enemy){
-let q=nearestSurvivor(a).root.position
-dest.set(q.x-p.x,0,q.z-p.z).normalize()
+// Drop-zone rivals hold their spot until they have seen a survivor.
+if((a.dropIn||a.holdPost)&&a.target)a.alerted=true
+if(basin&&!enemy&&(!(a.dropIn||a.holdPost)||a.alerted)){
+let mate=nearestSurvivor(a),q=mate.root.position
+if(unseenBehind(a,mate))dest.set(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y));else dest.set(q.x-p.x,0,q.z-p.z).normalize()
 a.navTime=max(0,(a.navTime||0)-dt)
 dest.applyAxisAngle(upAxis,a.navTime>0?a.navTurn:.39*sin(basin.clock*.8+(a.phase||0)))}
 if(!basin&&!a.post&&(rad>25||p.z< -13.7)){dest.set(-p.x,0,-p.z).normalize();dest.applyAxisAngle(upAxis,a.strafe*.69)}
@@ -510,6 +530,7 @@ let status=reload?'Reloading':!ammo&&weapon==2?keyName('KeyR')+'   /   Reload':'
 $('reloadBar').style.transform='scaleX('+(reload?1-reload/1.56:0)+')'
 $('health').classList.toggle('critical',player.hp<30)
 if(!status&&!traversal&&!restingAt&&!rolling){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
+if(!status&&takedownTarget())status=keyName('Mouse0')+'   /   Slit throat'
 $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
 fieldHud()
@@ -518,29 +539,33 @@ if(unarmed&&!carrying&&!useFX){
  setText('ammo','');setText('ammoLabel',clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
 }
 if(basin)basinHud()
-trailHud();craftDrawMarks()
+trailHud();craftDrawMarks();bleedHud()
 }
 function tick(dt){
-if(Campaign.cinematic){elapsed+=dt;return}
+if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.ended)return}
+if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
-updateDamage(dt);updateContacts(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
+updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
 if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
-else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
+else if(takedown)stepTakedown(dt)
+else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepFrenzy(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
 if(state!='play')break
 tickClothFX(a,dt)
+if(takedown?.a===a&&a.hp>0){followCloth(a);continue}
 if(a.hp<=0){
 if(a.fall){poseFall(a,dt);followCloth(a);if(a.fall.time>=3.85&&!basin?.guest)keepFallen(a)}
 continue}
-if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
+if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a||a===frenzy?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
 }
+partnerTakedown(dt)
 for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){
 let a=list[i];a.life-=dt
 if(a.vel){
@@ -552,7 +577,7 @@ if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
 a.life=-1}}
 if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
 
-if(!basin&&!cleared&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
+if(!basin&&!cleared&&!Dropzone.armed&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
 cleared=true;toast('Area clear   /   '+keyName('KeyN')+' for new patrols')}
 }
 let last=0,due=0,previousState=''
@@ -573,10 +598,10 @@ now+=dt
 if(typeof TheatreWorld!=="undefined"&&TheatreWorld.active)TheatreWorld.frame(dt)
 if(state=='play'){
 for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
-if(!collapse&&state==='play'&&!Campaign.cinematic)hud()
+if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic)hands(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt);Helidrop.step(dt);tickThroats(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
@@ -592,12 +617,13 @@ await new Promise(requestAnimationFrame)
 const [raw,donor,fox]=await chars,model=fieldCast(raw,donor)
 await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves();daylight();handSource=armSource=null;wildlife(fox,await glb('flightBird'));player=soldier(model,true);place(player,...startPos())
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
-basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
+warmGibs();basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
-grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();prepareBreach(model);await prepareExpedition()
+grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition()
 if(typeof Flight!=='undefined')await Flight.prepare(model)
+await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()
-player.ambushModel=model
+player.ambushModel=model;prepareTakedown(model)
 if(typeof StoryCast!=='undefined')await StoryCast.prepare(model)
 if(typeof RescueSaw!=='undefined')await RescueSaw.prepare()
 updatePlayer(0);overlay.visible=!lobbyIsOpen();$('load').hidden=true;

@@ -1,9 +1,9 @@
 // Three levels of entirely fictional, local presentation. All geometry and
 // timing here are visual. They never change player controls or the score.
-const sprays=[],films=[],drops=[],dropletMatrix=new T.Object3D()
+const dropCap=480,sprays=[],films=[],drops=[],dropletMatrix=new T.Object3D()
 const fxWet=std(0x60060c,{roughness:.24,metalness:.04,side:T.DoubleSide})
 const fxDark=std(0x290709,{roughness:.37}),fxLight=std(0xb69370,{roughness:.33})
-const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),fxWet,192)
+const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),fxWet,dropCap)
 dropMesh.count=0;dropMesh.frustumCulled=false;dropMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dropMesh)
 let surgeGeometry,dropIndex=0,filmIndex=0,sprayIndex=0,filmClock=0,priorFX
 const surgeReady=glb('surge').then(asset=>{
@@ -13,14 +13,16 @@ function resetContacts(){
  for(let a of contactClouds)a.sprite.visible=false
  for(let pool of [sprays,films,drops])for(let a of pool){a.live=false;if(a.mesh)a.mesh.visible=false}
  dropMesh.count=0;filmIndex=dropIndex=sprayIndex=0
+ resetBleeding()
 }
 function setEffectsMode(){
  if(priorFX===prefs.effects)return
  priorFX=prefs.effects;costumeDye.value=prefs.effects===2?1:0
  if(!player)return
  resetContacts();clearMist()
- for(let a of actors)if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!a.broken)
+ for(let a of actors)if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!(a.broken||a.cut))
  for(let o of fieldObjects.values())if(o.type==='body')syncCostume(o.root,prefs.effects>1)
+ syncGibs()
 }
 function syncCostume(root,active){
  root.traverse(m=>{
@@ -91,7 +93,7 @@ function contactSpray(p,large=false){
  }
  let amount=(large?44:19)*(full?1:.45)
  for(let j=0;j<amount;j++){
-  let index=dropIndex++%192,o=drops[index]??(drops[index]={p:new V(),v:new V()})
+  let index=dropIndex++%dropCap,o=drops[index]??(drops[index]={p:new V(),v:new V()})
   o.live=true;o.p.copy(p);o.age=0
   let theta=rand(0,TAU),r=rand(.36,large?2.24:1.31)
   o.v.set(cos(theta)*r,rand(-.46,large?2:1.4),sin(theta)*r)
@@ -201,7 +203,7 @@ function updateContacts(dt){
  filmClock=0
 }
 
-function restingContact(o,point,high){
+function restingContact(o,point,high,ray){
  if(o.owner)return
  let d=carrySettling.get(o)
  if(!d){
@@ -209,7 +211,7 @@ function restingContact(o,point,high){
   releaseJoints(o,d);d.proxy.broken=!!o.root.getObjectByName('canopy_trim')?.userData.showCut
   carrySettling.set(o,d)
  }
- if(d.proxy)fallenContact(d.proxy,point,high)
+ if(d.proxy)fallenContact(d.proxy,point,high,ray)
 }
 function syncImpact(a,amount,point){
  if(!basin?.host||a.player||a.partner)return
@@ -225,4 +227,5 @@ function readImpact(m){
  if(m.amount===105){a.pendingCut=true;if(a.fall)breakCostume(a)}
  if(a.hp>0)impactMotion(a,basinPeer)
  contactSpray(p)
+ bloodHit(a,m.amount,basinPeer,p,null)
 }

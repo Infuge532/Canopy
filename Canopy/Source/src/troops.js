@@ -60,20 +60,22 @@ function fitTorso(a){
 }
 function pose(a,dt){
 fitTorso(a)
-let contact=meleeFX?.held===a?meleeFX:null
+let contact=meleeFX?.held===a&&!takedown?meleeFX:frenzyPose(a)
+let still=frenzy?.a===a&&(frenzy.n>0||contact!==meleeFX)
 let slack=0
 if(contact){
-let age=contact.age-.18,back=withdrawal(contact)
+let age=contact.age-(contact.lockAt??.18),back=withdrawal(contact)
 let recoil=sin(PI*clamp(age/.235)),brace=smooth(age/.22)
 let tension=contact.tension||0
 let drag=tension*(1-smooth((back-.10)/.125))
-slack=smooth(age/.175)
+slack=still?1:smooth(age/.175)
 let side=contact.side
 a.chest.rotateX(-.18*recoil+.067*brace+.096*drag)
 a.chest.rotateZ(side*(.085*recoil+.053*brace+.041*drag))
 a.head.rotateX(-.17*recoil+.18*brace)
 a.head.rotateZ(-side*(.083*brace+.1*drag))
 a.hips.position.y-=.036*brace+.039*drag+.064*smooth((back-.106)/.12)
+knifeReaction(a,contact,recoil,brace,drag)
 }
 a.root.updateMatrixWorld(true)
 const local=bone=>a.root.worldToLocal(bone.getWorldPosition(new V()))
@@ -93,7 +95,7 @@ if(a.target){let target=eye(a.target),d=target.clone().sub(eye(a))
 a.prop.rotation.x+=clamp(Math.atan2(d.y,hypot(d.x,d.z)),-.52,.52)*t}
 if(slack){
 // Let the carried prop drop away from the hands as the character recoils.
-let fall=clamp((contact.age-.224)/.49)
+let fall=still?1:clamp((contact.age-.224)/.49)
 a.prop.position.y=mix(a.prop.position.y-slack*(.28+.09*t),.067,fall*fall)
 a.prop.position.x+=slack*.22+.105*fall
 a.prop.position.z+=.108*slack
@@ -125,6 +127,8 @@ if(s<0){
  const clearance=end.clone().sub(shoulderPlane).dot(forward)
  if(clearance<.315)end.addScaledVector(forward,.315-clearance)
 }
+// A wounded soldier briefly presses the free hand on a torso wound.
+if(s<0)clutchTarget(a,end)
 let tip=hand.getWorldQuaternion(new T.Quaternion())
 solveBodyChain(a,{thigh:arm,shin:fore,foot:hand},s===1?1:0,start,hinge,wrist,end,pole,tip)}
 followPads(a)

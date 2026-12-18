@@ -140,6 +140,7 @@ function discardObject(o,clearing=false){
    for(let mat of o.drapeMaterials||[])mat.dispose()
   }
  }
+ if(o.type==='limb')freeLimb(o)
  carrySettling.delete(o)
  fieldObjects.delete(o.id)
 }
@@ -204,7 +205,7 @@ function fieldHud(){
  for(let i=0;i<=6;i++)$('slot'+i).classList.toggle('active',!carrying&&weapon===i&&!(i===2&&compactActive))
  if(weapon>2||carrying||useFX){
   setText('ammo','');setText('ammoLabel','')
-  setText('weaponLabel',carrying?'CARRYING  /  '+(carrying.type==='fox'?'FOX':'PATROL'):kitNames[useFX?.kind||belt[weapon-3]].toUpperCase()+'  /  '+keyName('Mouse0'))
+  setText('weaponLabel',carrying?'CARRYING  /  '+(carrying.type==='fox'?'FOX':carrying.type==='limb'?carrying.part.name.toUpperCase()+'  /  '+keyName('Mouse0')+'  THROW':'PATROL'):kitNames[useFX?.kind||belt[weapon-3]].toUpperCase()+'  /  '+keyName('Mouse0'))
  }
 }
 
@@ -224,7 +225,7 @@ function fieldPrompt(){
   if(score<best){best=score;fieldFocus=o}
  }
  for(let o of fieldObjects.values()){
-  if(o.owner||o.type==='marker'||carrying&&o.type!=='fire')continue
+  if(o.owner||o.type==='marker'||carrying&&o.type!=='fire'||o.type==='limb'&&(o.flight||prefs.effects<2))continue
   if(o.animal&&(o.animal.alive||!(o.animal.landed||o.animal.settled)))continue
   consider(o,2.95)
  }
@@ -234,15 +235,15 @@ function fieldPrompt(){
  if(o?.type==='fire'){
   let secs=Math.ceil(o.ready-fieldTime())
   if(o.portions)text=secs>0?'Cooking  ·  '+secs+'s':'Collect roast ×'+o.portions
-  else if(carrying)text=carrying.type==='body'?'Burn remains':'Cook fox  ·  4 servings'
+  else if(carrying)text=carrying.type==='body'||carrying.type==='limb'?'Burn remains':'Cook fox  ·  4 servings'
   else if(stock.bird)text='Cook bird  ·  1 serving     /     '+x+'  Pack fire'
   else if(stock.fish)text='Cook fish  ·  2 servings     /     '+x+'  Pack fire'
   else{text='Pack campfire';key='KeyX'}
  }else if(carrying){
-  key='KeyX';text='Drop '+(carrying.type==='fox'?'fox  ·  Bring to a fire':'patrol    /    '+keyName('KeyB')+'  Bury    /    Fire to burn')
+  key='KeyX';text=carrying.type==='limb'?'Drop '+carrying.part.name+'    /    '+keyName('Mouse0')+'  Throw    /    Fire to burn':'Drop '+(carrying.type==='fox'?'fox  ·  Bring to a fire':'patrol    /    '+keyName('KeyB')+'  Bury    /    Fire to burn')
  }else if(o?.type==='tree'){key='Mouse0';text='Chop  ·  '+(cuts.get(o.id)||0)+' / 3'}
  else if(o?.type==='stored')text='Take '+kitNames[o.kind]
- else if(o)text=o.type==='fox'?'Carry fox':o.type==='bird'?'Store game bird':'Carry fallen patrol'
+ else if(o)text=o.type==='fox'?'Carry fox':o.type==='bird'?'Store game bird':o.type==='limb'?'Pick up '+o.part.name:'Carry fallen patrol'
  else if(nearItem)text='Take '+kitNames[nearItem.kind]
  else if(belt[weapon-3]==='fire'&&stock.fire){key='Mouse0';text='Place campfire'}
  if(!carrying){let cue=craftPrompt(o);if(cue)[key,text]=cue}
@@ -254,7 +255,7 @@ function fieldAction(){
  let o=fieldFocus
  if(o?.type==='fire'){
   if(o.portions){if(carrying)return toast('Drop your load first');return requestField('collect',o)}
-  if(carrying?.type==='body')return requestField('burn',carrying,o.id)
+  if(carrying?.type==='body'||carrying?.type==='limb')return requestField('burn',carrying,o.id)
   if(carrying||stock.bird)return requestField(carrying?'large':'small',o)
   if(stock.fish)return requestField('small',o,'fish')
   return requestField('pack',o)
@@ -273,7 +274,7 @@ function fieldDrop(){
  else if(craftBuilt.includes(fieldFocus?.type))craftTouch('pack',fieldFocus)
 }
 function fieldUse(){
- if(carrying)return
+ if(carrying){tossLimb();return}
  let k=belt[weapon-3]
  if(!qty(k))return toast('No '+kitNames[k]+' left')
  if(craftKinds.has(k))return craftAction(k)
@@ -308,6 +309,7 @@ function handleField(m){
  }
 }
 function authorizeField(m,side){
+ if(m.op==='toss')return authorizeToss(m,side)
  let actor=side===1?player:basinPeer,p=actor.root.position
  let {op,id,other,x,z}=m
  let fail=(error='Out of reach')=>side===1?toast(error):sendBasin({t:'field',side,error})
@@ -331,7 +333,7 @@ function authorizeField(m,side){
   }
  }else if(op==='burn'){
   let fire=fieldObjects.get(other)
-  if(!o||o!==load||o.type!=='body'||fire?.type!=='fire'||fire.portions||fire.position.distanceTo(p)>3.4)return fail()
+  if(!o||o!==load||!['body','limb'].includes(o.type)||fire?.type!=='fire'||fire.portions||fire.position.distanceTo(p)>3.4)return fail()
  }else{
   if(!o||o.owner||o.position.distanceTo(p)>(op==='hunt'?90:3.6))return fail()
   if(op==='hunt'){
@@ -341,7 +343,7 @@ function authorizeField(m,side){
    if(load||o.fall||at-(o.last??-1)<.34)return fail()
    o.last=at;x=p.x;z=p.z
   }else if(op==='lift'){
-   if(load||!['fox','bird','body'].includes(o.type)||o.animal&&(o.animal.alive||!(o.animal.landed||o.animal.settled)))return fail()
+   if(load||!['fox','bird','body','limb'].includes(o.type)||o.flight||o.animal&&(o.animal.alive||!(o.animal.landed||o.animal.settled)))return fail()
   }else if(o.type==='fire'){
    if(op==='collect'){if(load||!o.portions||at<o.ready)return fail('Still cooking')}
    else if(o.portions)return fail('Collect the food first')
@@ -393,6 +395,17 @@ function applyField({op,id,x,z,side,at,load,count,bearing,dish,quiet=false}){
   return
  }
  if(!o)return
+ if(op==='toss'){
+  if(o.type==='limb'&&validToss(arguments[0]))applyToss(o,new V().fromArray(arguments[0].p),new V().fromArray(arguments[0].v))
+  return
+ }
+ if(op==='rest'){
+  if(o.type==='limb'&&!o.owner&&basin?.guest){
+   const y=arguments[0].y
+   o.flight=null;o.root.position.set(x,Number.isFinite(y)&&abs(y)<1e4?y:solidY(x,z)+o.r*.92,z);layLimb(o,1)
+  }
+  return
+ }
  if(op==='hunt'&&o.animal?.alive){
   if(o.type==='fox'){o.position.copy(groundPos());hitFox(o.animal,o.position.clone())}
   else if(o.type==='bird')birdFall(o.animal,o.position.clone())
@@ -452,7 +465,7 @@ function stepField(dt){
   if(o.expires<=time){discardObject(o);continue}
   if(o.type==='bird'||o.type==='fox')continue
   let d=o.position.distanceToSquared(camera.position)
-  o.root.visible=d<(o.type==='body'?22*22:35*35)
+  o.root.visible=d<(o.type==='body'?22*22:35*35)&&(o.type!=='limb'||prefs.effects>1)
   if(o.fabric&&o.root.visible)moveDrape(o,dt)
   if(o.type!=='fire'||!o.root.visible)continue
   o.ash.visible=d<(prefs.detail?196:81)
@@ -461,6 +474,7 @@ function stepField(dt){
   if(d<nearest){nearest=d;fireLight.position.copy(o.position);fireLight.position.y+=.55}
  }
  hearthFeedback(nearest,time)
+ stepGibs(dt)
  craftStep(dt)
  stepCarry(dt)
  if(typeof stepTossedProps==='function')stepTossedProps(dt)

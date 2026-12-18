@@ -3,7 +3,7 @@
 const basinDay=600,basinNight=300,basinCycle=basinDay+basinNight,basinGoal=10*basinCycle
 let basin=null,basinPeer=null,basinLink=null,basinTimer=null,roomTicket=0
 function updateBasin(source){
-  return window.canopyDesktop?.update(source)??Promise.resolve('Open the installed Canopy app to update from your shared folder.')}
+  return window.canopyDesktop?.update(source)??Promise.resolve('Open the installed Canopy app to update.')}
 function leaveBasin(){
   clearPlacement()
   clearSaveTask();$('saveLeave').hidden=true
@@ -62,7 +62,7 @@ function startBasin(mode,code,nickname,checkpoint=null){
        if(ticket===roomTicket){b.code=id;lobbyStatus(checkpoint?'Give your teammate the original room code.':'Share this code with your teammate.',id)}
       },
       onOpen:()=>{
-       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:12,name:b.name,host,
+       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:13,name:b.name,host,
         ...(host&&checkpoint?{checkpoint:checkpoint.id,nonce:b.nonce}:{})})
       },
       onClose:msg=>{
@@ -85,6 +85,7 @@ function beginBasin(){
   $('survival').hidden=false;$('nav').hidden=false
   if(b.duo){
     state='menu';resetRound()
+    b.introPending=!b.incoming&&!b.restore
     if(b.incoming){
      let local=b.restore?.world||encodeWorld()
      restoreCheckpoint({mode:'join',...b.incoming,world:{...local,...b.terrain,elapsed:b.incoming.elapsed,survival:b.incoming.survival}})
@@ -145,11 +146,11 @@ function spawnBasinActor(){
     if(actors.some(q=>q.hp>0&&hypot(x-q.root.position.x,z-q.root.position.z)<(q.player?10:2.3)))continue
     if(b.duo&&hypot(basinPeer.root.position.x-x,basinPeer.root.position.z-z)<10)continue
     if(!fieldHealth.validSpawn(x,z))continue
-    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
+    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
     a.root.visible=a.shadow.visible=false;a.root.rotation.y=Math.atan2(x-p.x,z-p.z);return
   }
 }
-function basinOpponents(){return actors.slice(1).filter(a=>a.hp>0).length}
+function basinOpponents(){return actors.slice(1).filter(a=>a.hp>0&&!a.camp).length}
 function nearestSurvivor(a){
   if(!basin?.duo||basinPeer.hp<=0)return player
   return player.hp<=0||dist(a,basinPeer)<dist(a,player)?basinPeer:player
@@ -193,9 +194,9 @@ function stepBasin(dt){
     let cap=min(17,2+Math.floor((day-1)*.67)+(dark?4:0)+(b.duo?2:0))
     b.wait-=dt
     if(b.wait<=0){
-      for(let a of actors.slice(1))if(a.hp>0&&dist(a,nearestSurvivor(a))>runRules.spawn.maxDistance+28){
+      for(let a of actors.slice(1))if(a.hp>0&&!a.dropIn&&!a.holdPost&&dist(a,nearestSurvivor(a))>runRules.spawn.maxDistance+28){
         a.hp=0;releaseRagdoll(a);a.fall=null;a.readyAfter=0;a.root.visible=a.shadow.visible=false}
-      if(basinOpponents()<cap)spawnBasinActor()
+      if(basinOpponents()<cap&&!Dropzone.holding())spawnBasinActor()
       b.wait=dark?max(3.2,8-.43*day):max(6,16-.84*day)
     }
   }

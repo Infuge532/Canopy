@@ -1,12 +1,15 @@
 'use strict'
 const fs = require('node:fs/promises')
 const { createReadStream } = require('node:fs')
-const { randomBytes, createHash, verify } = require('node:crypto')
+const { randomBytes, createHash, createPublicKey, verify } = require('node:crypto')
 const path = require('node:path')
 
 const APP = 'com.canopy.jungle'
 const MAX_HTML = 256 * 1024 * 1024
 const MAX_MANIFEST = 4096
+const STALL = 45000
+// Online releases. Nothing here is trusted: only a signed manifest is accepted.
+const ONLINE = {kind:'https',base:'https://github.com/Infuge532/Canopy/releases/latest/download/'}
 const versionRE = /^(?:0|[1-9]\d{0,6})(?:\.(?:0|[1-9]\d{0,6})){2}$/
 class UpdateError extends Error {}
 function requireUpdate(condition, message) {
@@ -25,14 +28,20 @@ const filename = m => 'Canopy-' + m.sha256 + '.html'
 function payload({app, format, version, bytes, sha256}) {
   return Buffer.from(JSON.stringify({app, format, version, bytes, sha256}))
 }
-function authenticate(m, key) {
+// The key file may hold several public keys (one PEM block each).
+function publicKeys(pem) {
+  const blocks = String(pem).match(/-----BEGIN PUBLIC KEY-----[^-]+-----END PUBLIC KEY-----/g)
+  requireUpdate(blocks?.length, 'The update key is missing.')
+  return blocks.map(block => createPublicKey(block))
+}
+function authenticate(m, keys) {
   requireUpdate(m && m.app === APP && m.format === 1 &&
     Number.isSafeInteger(m.bytes) && m.bytes > 0 && m.bytes <= MAX_HTML &&
     typeof m.sha256 === 'string' && /^[0-9a-f]{64}$/.test(m.sha256) &&
     typeof m.signature === 'string' && /^[A-Za-z0-9+/]{86}==$/.test(m.signature) &&
     Object.keys(m).length === 6, 'Invalid update manifest.')
   compare(m.version, '0.0.0')
-  requireUpdate(verify(null, payload(m), key, Buffer.from(m.signature,'base64')),
+  requireUpdate([].concat(keys).some(key => verify(null, payload(m), key, Buffer.from(m.signature,'base64'))),
     'Update signature check failed.')
   return m
 }
@@ -49,8 +58,15 @@ function httpsBase(input) {
   if (!url.pathname.endsWith('/')) url.pathname += '/'
   return url.href
 }
-async function readSource(source, name, limit) {
-  let stream
+async function readSource(source, name, limit, progress) {
+  let stream, timer, controller
+  // Large downloads may be slow. Give up only when no data arrives.
+  const alive = () => {
+    if (!controller) return
+    clearTimeout(timer)
+    timer = setTimeout(()=>controller.abort(new UpdateError('The download stopped. Check your internet connection and try again.')), STALL)
+  }
+  try {
   if (source.kind === 'folder') {
     requireUpdate(path.isAbsolute(source.base), 'Choose a shared updates folder.')
     const file = path.join(source.base, name)
@@ -60,10 +76,14 @@ async function readSource(source, name, limit) {
   } else {
     requireUpdate(source.kind === 'https', 'Choose a shared folder or HTTPS source.')
     const url = new URL(name, httpsBase(source.base))
-    const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(120000),
+    controller = new AbortController()
+    alive()
+    const response = await fetch(url, {redirect:'follow', signal:controller.signal,
       headers:{'cache-control':'no-cache'}, credentials:'omit'})
-    if (!response.ok || !response.body || Number(response.headers.get('content-length')) > limit) {
+    if (!response.ok || !response.body || !response.url.startsWith('https://') ||
+        Number(response.headers.get('content-length')) > limit) {
       await response.body?.cancel()
+      if (response.status === 404 && name === 'manifest.json') throw new UpdateError('No update has been published yet.')
       throw new UpdateError('The HTTPS source did not return a valid update file.')
     }
     stream = response.body
@@ -71,11 +91,19 @@ async function readSource(source, name, limit) {
   let size = 0
   const blocks = []
   for await (const block of stream) {
+    alive()
     size += block.length
     requireUpdate(size <= limit, 'Update file exceeds the expected size.')
     blocks.push(block)
+    progress?.(size)
   }
   return Buffer.concat(blocks, size)
+  } catch (e) {
+    if (e instanceof UpdateError) throw e
+    if (controller?.signal.aborted) throw controller.signal.reason
+    if (source.kind === 'https') throw new UpdateError('Could not reach the update server. Check your internet connection and try again.')
+    throw e
+  } finally { clearTimeout(timer) }
 }
 async function atomic(file, data) {
   const temp = file + '.' + randomBytes(12).toString('hex') + '.part'
@@ -98,11 +126,12 @@ async function readJSON(file) {
 class GameUpdates {
   constructor(directory, publicKey, bundledVersion) {
     this.directory = directory
-    this.key = publicKey
+    this.key = publicKeys(publicKey)
     this.bundledVersion = bundledVersion
     this.stateFile = path.join(directory, 'state.json')
     this.settingsFile = path.join(directory, 'source.json')
-    this.state = {active:null,previous:null,pending:null}
+    this.state = {active:null,previous:null,pending:null,failed:null}
+    this.progress = null
   }
   async init() {
     await fs.mkdir(this.directory, {recursive:true,mode:0o700})
@@ -117,7 +146,8 @@ class GameUpdates {
     }
     return this
   }
-  async save(state) {
+  async save(change) {
+    const state = {...this.state,...change}
     await atomic(this.stateFile, JSON.stringify(state))
     this.state = state
   }
@@ -128,7 +158,13 @@ class GameUpdates {
       path.isAbsolute(config.base)) return config
     return null
   }
-  async stage(source) {
+  // One check at a time. A click during the launch check joins that check.
+  // automatic: skip a version that already failed to start here.
+  online(automatic=false) {
+    if (!this.checking) this.checking = this.stage(ONLINE,{automatic,remember:false}).finally(()=>{this.checking=null})
+    return this.checking
+  }
+  async stage(source,{automatic=false,remember=true}={}) {
     const raw = await readSource(source, 'manifest.json', MAX_MANIFEST)
     let record
     try { record = JSON.parse(raw.toString('utf8')) }
@@ -138,22 +174,32 @@ class GameUpdates {
     const installed = active?.version || this.bundledVersion
     if (compare(m.version, installed) <= 0 ||
         pending && compare(m.version,pending.version) <= 0) {
-      await atomic(this.settingsFile, JSON.stringify(source))
-      return pending ? 'Version ' + pending.version + ' is ready. Quit and reopen Canopy to apply it.' :
+      if (remember) await atomic(this.settingsFile, JSON.stringify(source))
+      return pending ? 'Version ' + pending.version + ' is ready. Restart to update.' :
         'Canopy ' + installed + ' is up to date.'
     }
+    if (automatic && this.state.failed?.sha256 === m.sha256) return 'Version ' + m.version + ' did not start on this computer.'
     const name = filename(m)
-    const data = verifyPage(m, await readSource(source,name,m.bytes))
+    const data = verifyPage(m, await readSource(source,name,m.bytes,
+      size => this.progress?.(m.version, Math.floor(size / m.bytes * 100))))
     await atomic(path.join(this.directory,name),data)
-    await atomic(this.settingsFile, JSON.stringify(source))
-    await this.save({...this.state,pending:m})
-    return 'Verified version ' + m.version + '. Quit and reopen Canopy to apply it.'
+    if (remember) await atomic(this.settingsFile, JSON.stringify(source))
+    await this.save({pending:m})
+    return 'Version ' + m.version + ' is ready. Restart to update.'
+  }
+  // Each game file is large. Keep only the ones a launch could still use.
+  async prune() {
+    const keep = new Set(Object.entries(this.state).filter(([k,m])=>m&&k!=='failed').map(([,m])=>filename(m)))
+    for (const name of await fs.readdir(this.directory)) {
+      if (/^Canopy-[0-9a-f]{64}\.html$/.test(name) && !keep.has(name) || name.endsWith('.part'))
+        await fs.unlink(path.join(this.directory,name)).catch(()=>{})
+    }
   }
   // Record a trial as consumed before loading it. If the process dies before
   // readiness, the previous active version is still authoritative on disk.
   async launch(load) {
     const {pending,active,previous}=this.state
-    if (pending) await this.save({active,previous,pending:null})
+    if (pending) await this.save({pending:null,failed:pending})
     for (const m of [pending,active,previous]) {
       if (!m) continue
       try {
@@ -165,7 +211,8 @@ class GameUpdates {
         this.rolledBack = true
         continue
       }
-      if (m !== active) await this.save({active:m,previous:m === pending ? active : null,pending:null})
+      if (m !== active) await this.save({active:m,previous:m === pending ? active : null,pending:null,
+        failed:m === pending ? null : this.state.failed})
       return m.version
     }
     if (active || previous) await this.save({active:null,previous:null,pending:null})
@@ -173,4 +220,4 @@ class GameUpdates {
     return this.bundledVersion
   }
 }
-module.exports = {APP,MAX_HTML,digest,filename,payload,authenticate,atomic,compare,httpsBase,UpdateError,GameUpdates}
+module.exports = {APP,MAX_HTML,ONLINE,publicKeys,digest,filename,payload,authenticate,atomic,compare,httpsBase,UpdateError,GameUpdates}

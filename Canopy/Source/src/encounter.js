@@ -24,6 +24,7 @@ off.position.y-=.11*w}
 let fx=meleeFX
 bladeCover.value=0
 if(!fx)return
+if(knifeTakePose(hand,off,fx))return
 let t=fx.age,back=withdrawal(fx)
 let prep=smooth(t/.089)*(1-smooth((t-.085)/.096))
 let reach=smooth((t-.078)/.134)*(1-smooth(back/.205))
@@ -62,8 +63,10 @@ function holdFrame(a,point){
 let fx=meleeFX
 fx.held=a;fx.contact=true;fx.drag=0;fx.tension=0;fx.detachTime=.193
 fx.side=a.flinch||choose([-1,1]);fx.start=player.root.position.clone()
-fx.patch=garmentPatch(a,point)
+knifeLanded(fx)
+fx.patch=garmentPatch(a,point,knifeTakes[fx.kind]?.aim)
 if(fx.patch.rest)startClothFX(a,fx.patch.rest)
+if(frenzy?.a===a)frenzyHold(fx,a);else if(weapon===1&&!frenzy&&!a.partner&&!a.ally&&a.skin)startFrenzy(a,fx)
 a.vel.setScalar(0);a.flare=0;a.reaction=0
 contactAudio();shake=.009;hit=.08
 $('mark').style.color='white'
@@ -87,13 +90,13 @@ if(keys.has('ArrowDown')&&fx.age>.31)fx.drag=clamp(fx.drag+dt*2.15)
 let moved=dist(player,a)>1.86||fx.start.distanceToSquared(player.root.position)>.039||jump>.14
 let tension=.13*smooth((fx.age-.24)/.24)+.87*fx.drag
 fx.tension=mix(fx.tension,tension,1-Math.exp(-14*dt))
-if(fx.age>=(fx.holdTime||.49)&&(!shoot||moved||fx.drag>=.999||fx.age>2.36)){
+if(fx.age>=(fx.holdTime||.49)&&(fx.frenzy||!shoot||moved||fx.drag>=.999||fx.age>2.36)){
 fx.releaseAt=fx.age
 fx.detachTime=.193-.035*fx.drag
 fx.pullStart=fx.tension
 shoot=false;pullAudio()}
 let cue=$('pullCue')
-cue.hidden=fx.releaseAt!=null||fx.age<.49
+cue.hidden=fx.frenzy||fx.releaseAt!=null||fx.age<.49
 if(!cue.hidden)cue.style.setProperty('--progress',String(fx.drag))}
 let back=withdrawal(fx)
 if(fx.releaseAt!=null){
@@ -103,7 +106,7 @@ fx.rustle=true;releaseClothFX(a);noise(2350,.10,.09,0,.08);noise(573,.17,.15,.03
 if(back>=fx.detachTime){
 let p=garmentPoint(fx.patch)
 fx.held=false;bladeFilm.value=0;shake=.009
-a.contactStyle=fx.style;a.closeContact=true;damage(a,110,player,p)}}
+if(fx.frenzy)frenzyStab(a,p,fx);else{a.contactStyle=fx.style;a.closeContact=true;damage(a,knifeAmount(a),player,p)}}}
 if(withdrawal(fx)>(fx.contact?.536:.3))meleeFX=null}
 
 let lensTime=0

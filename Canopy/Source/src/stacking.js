@@ -137,7 +137,7 @@ function bodyTransforms(root){
 function saveBody(o){
  let transforms=[]
  for(let m of bodyTransforms(o.root))transforms.push(...m.position.toArray(),...m.quaternion.toArray(),...m.scale.toArray())
- return {id:o.id,expires:o.expires,settling:carrySettling.has(o),pose:transforms.map(x=>Math.round(x*1e6)/1e6),support:o.support}
+ return {id:o.id,expires:o.expires,settling:carrySettling.has(o),pose:transforms.map(x=>Math.round(x*1e6)/1e6),support:o.support,...(o.cut?{cut:o.cut}:{})}
 }
 function replicateBody(o){
  if(basin?.host&&!o.owner)sendBasin({t:'field',op:'pose',id:o.id,x:o.position.x,z:o.position.z,side:1,at:fieldTime(),record:saveBody(o)})
@@ -156,6 +156,10 @@ function restoreBody(data){
   o={id,root,type:'body',skeleton,position:root.position}
   fieldObjects.set(id,o)
   drapeSuit(o,a)
+  // The roster slot may have been blown apart itself. Start from a whole body.
+  o.cut=0;if(o.clothFX?.burn)o.clothFX.burn.value.set(0,0)
+  const extra=[];skin.traverse(m=>{if(m.name==='canopy_stump')extra.push(m)});for(const m of extra)m.removeFromParent()
+  showCut(o)
  }
  let bones=bodyTransforms(o.root)
  if(bones.length*10!==pose.length)return
@@ -165,6 +169,8 @@ function restoreBody(data){
   m.quaternion.fromArray(pose,i*10+3).normalize()
   m.scale.fromArray(pose,i*10+7)
  }
+ const lost=Number.isInteger(data.cut)&&data.cut>0&&data.cut<32?data.cut&~(o.cut|0):0
+ if(lost){o.root.updateMatrixWorld(true);if(lost&1)severHead(o);scorchBody(o,1);addCut(o,lost);o.burnAt=undefined;if(o.clothFX?.burn)o.clothFX.burn.value.y=0}
  o.expires=expires;o.support=typeof data.support==='string'?data.support:null
  o.root.updateMatrixWorld(true);o.cradle=o.flex=null
  o.shell=measuredShell(o)

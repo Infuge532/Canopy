@@ -201,13 +201,16 @@ function popToken(o){
   if(d>.3&&wallRay(p,dir.normalize(),d)<d-.16)return 0
   return Math.ceil(value)
  }
+ const torn=new Map()
  for(let a of [...actors,...(basin?.duo?[basinPeer]:[])]){
   if(!a.hp)continue
   let n=pulse(a.root.position,.81)
   if(!n)continue
   if(a===basinPeer)sendBasin({t:'trailHurt',points:n,kind:'blast',p:p.toArray()})
   else damage(a,n,a.player?null:o.side===2?basinPeer:player,null,null,'blast',p)
+  if(a!==basinPeer&&!a.player&&a.clothFX){if(a.hp<=0)torn.set(a,n);else scorchBody(a,.15+.4*n/100)}
  }
+ blastBodies(p,pulse,torn)
  for(let r of villagers){
   if(!r.hp)continue
   let n=pulse(r.root.position,.84)

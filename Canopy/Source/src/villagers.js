@@ -529,7 +529,7 @@ function poseResident(r,look,dt=0){
  s.hello+=dt
  if(!r.hp)target.Settle=1
  else if(r.mode==='shelter')target.Shelter=1
- else if(r.mode==='away')target.Cover=1
+ else if(r.mode==='away'||r.mode==='surrender')target.Cover=1
  else{
   target.Greet=clamp(r.wave)*(1-travel)
   target.Walk=travel*(1-run)

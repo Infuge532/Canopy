@@ -80,17 +80,20 @@ function addClothMark(a,v){
  obj.renderOrder=2;a.wounds.push({...anchor,v,obj})
 }
 function followCloth(a){
- if(!a.wounds?.length||!a.root.visible)return
+ if(!(a.wounds?.length||a.bleed?.exits?.length)||!a.root.visible)return
  a.root.updateMatrixWorld(true)
  const inv=a.root.getWorldQuaternion(new T.Quaternion()).invert()
  for(const m of a.wounds){
   const n=new V(),v=skinPoint(m,n)
-  m.obj.visible=m.o.visible
+  m.obj.visible=m.o.visible&&!(prefs.effects>1&&cutHas(a.cut,m.part))
   m.obj.position.copy(a.root.worldToLocal(v.addScaledVector(n,.0024)))
   m.obj.quaternion.setFromUnitVectors(new V(0,0,1),n.applyQuaternion(inv))
+  woundLook(m,n,inv)
  }
+ followExits(a,inv)
 }
 function clearCondition(a){
+ clearBleeding(a)
  for(const m of a.wounds||[])m.obj.removeFromParent()
  a.wounds=[];a.condition=null
  if(a.discard){a.discard.removeFromParent();a.discard=null}

@@ -15,7 +15,7 @@ function scopedIn(){return compactActive&&propIndex===3&&weapon===2&&!unarmed&&z
 function patrolSight(){return scopedIn()?gunReach[3]-10:spy>.2?95:33}
 function drawCrosshair(){
  const el=$('crosshair')
- const on=state==='play'&&weapon===2&&!unarmed&&!carrying&&!meleeFX&&!collapse&&!Campaign.cinematic&&!useFX&&!restingAt&&!traversal&&!rolling&&!heldToken&&!placement&&!bearGrip&&!breachBusy()&&!stride.swim&&pickupTime<=0&&zoom<.3
+ const on=state==='play'&&weapon===2&&!unarmed&&!carrying&&!meleeFX&&!collapse&&!Campaign.cinematic&&!Skydive.cinema&&!Skydive.air&&!useFX&&!restingAt&&!traversal&&!rolling&&!heldToken&&!placement&&!bearGrip&&!breachBusy()&&!stride.swim&&pickupTime<=0&&zoom<.3
  el.hidden=!on
  if(!on)return
  // Body camera lets the gun lead the view, so follow where the shot will go.

@@ -247,7 +247,7 @@ const visitedPosts=new Set()
 let nextPostCheck=0
 function guardBuilding(a,c){
  let x=c.x+2.29,z=c.z+5.03
- a.post=new V(x,0,z);a.roving=false
+ a.post=new V(x,0,z);a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0
  place(a,x,z);a.root.rotation.y=PI
  a.root.visible=a.shadow.visible=dist(a,nearestSurvivor(a))<33
  if(basin){a.generation=++basin.spawned;a.partnerHeld=false}
@@ -263,7 +263,7 @@ function resetFrontierPatrols(){
  woodlandPosts.forEach((c,i)=>guardBuilding(actors[i+3],c))
 }
 function stepFrontierPatrols(dt){
- if(!activePatrols||!basin||basin.guest||basin.ended)return
+ if(!activePatrols||!basin||basin.guest||basin.ended||Dropzone.holding())return
  for(let a of actors)if(a.woodlandPost&&a.generation!==a.woodlandPost.generation){a.post=null;a.woodlandPost=null}
  nextPostCheck-=dt
  if(nextPostCheck>0)return

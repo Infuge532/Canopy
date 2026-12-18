@@ -1,12 +1,15 @@
 {
   "name": "canopy-source",
   "private": true,
-  "version": "2.7.0",
+  "version": "2.8.0",
   "scripts": {
     "build": "node build.cjs",
     "test:portraits": "node portrait-data-qa.cjs",
     "test:expedition": "node build.cjs --out=Checks/Final210.html --qa && node expedition-qa.cjs && node duo-qa.cjs Final210 --village-only",
     "test:village": "node build.cjs --out=Checks/Final180.html --qa && node refuge-qa.cjs && node duo-qa.cjs Final180 --village-only",
+    "test:blood": "node build.cjs --out=Checks/After.html --qa && node blood-qa.cjs",
+    "test:gibs": "node build.cjs --out=Checks/After.html --qa && node gibs-qa.cjs",
+    "test:knife": "node build.cjs --out=Checks/Knife.html --qa && node knife-qa.cjs",
     "raw": "node build.cjs --raw",
     "test": "node build.cjs --out=Checks/After.html --qa && node trench-qa.cjs && node brawl-qa.cjs && node effects-qa.cjs && node rooms-qa.cjs"
   },
