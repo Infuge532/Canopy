@@ -373,7 +373,7 @@ let melee=weapon==1
 if(!melee&&!ammo){refill();return}
 fireWait=melee?.52:gunWait[propIndex]
 if(melee){if(beginTakedown())return;meleeFX={age:0,held:false,contact:false,...nextKnifeTake()};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;fxShot(false);Dropzone.heard(player.root.position);if(compactActive&&propIndex!==2)shoot=false;report()
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(compactActive&&propIndex!==2)shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:68,gun=propIndex){
@@ -597,7 +597,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }

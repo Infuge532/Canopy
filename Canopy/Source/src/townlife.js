@@ -248,7 +248,7 @@ const TownLife=(()=>{
   sheet.replaceChildren()
   const h=document.createElement('h2'),who=document.createElement('div'),text=document.createElement('p'),opts=document.createElement('div')
   who.className='who';opts.className='opts'
-  h.textContent=r.name;who.textContent=villages[t].name+(r===traderOf(t)?'   /   trader':SAGE.includes(r.id)?'   /   knows the area':'')
+  h.textContent=r.name;who.textContent=villages[t].name+(r===traderOf(t)?'   /   trader':SAGE.includes(r.id)?'   /   knows the area':typeof Gunsmith!=='undefined'&&Gunsmith.isSmith(r)?'   /   gunsmith':'')
   const angry=hostile[t]>elapsed
   const option=(label,fn,disabled)=>{
    const b=document.createElement('button');b.disabled=!!disabled
@@ -272,6 +272,8 @@ const TownLife=(()=>{
     topic.menu='main'
    },!!cache)
    option('Not now',()=>{topic.menu='main';topic.line='Suit yourself.'})
+  }else if(topic.menu==='smith'){
+   Gunsmith.menu(topic,option,text)
   }else{
    text.textContent=topic.line||(night()?'It is late. Make it quick.':residentLines[r.id])
    option('What is the news around here?',()=>{topic.line=rumor(t)})
@@ -281,6 +283,7 @@ const TownLife=(()=>{
    if(SAGE.includes(r.id))option(cache?'Where was that cache again?':'I hear you know where things are hidden.',()=>{
     if(cache){topic.line='Near '+cache.site.name+'. A crate under a green tarp. Go and get it before someone else does.';return}
     topic.menu='cache';topic.line='Maybe I do. Thirty dollars and I will tell you where a crew left their stash.'})
+   if(typeof Gunsmith!=='undefined'&&Gunsmith.isSmith(r))option('Show me what you have for my guns.',()=>{topic.menu='smith';topic.line=null})
    option('Goodbye.',()=>closeInventory())
   }
   sheet.append(h,who,text,opts)

@@ -8,7 +8,7 @@ const TownLook=(()=>{
   {awning:['#c8452f','#f3e3c0'],flags:[0xd2462f,0xf1c34a,0x2f7d5a,0xf3ead2,0x2d6fa3]},
   {awning:['#2f6f8f','#f1e6cc'],flags:[0x7d3f8f,0xf0b03c,0x2f8f7a,0xf3ead2,0xd85a3a]}
  ]
- const KEEPER=[4,9]
+ const KEEPER=[4,9],SMITHS=[3,6]
 
  function mats(){
   const m={
@@ -111,7 +111,15 @@ const TownLook=(()=>{
   valance.rotation.x=-.05
   plate(g,signMat(kind[0],kind[1]),0,2.75,-.6,1.9,.5)
   const goods=group(g,0,0,0)
-  for(let i=0;i<4;i++){
+  if(kind[0]==='GUNSMITH'){
+   // Gun parts laid out on a cloth: cans, scopes, magazines and a rifle body.
+   part(goods,M.cloth,0,.905,.55,2.3,.01,.6)
+   for(let i=0;i<3;i++){const o=cyl(goods,M.iron,-.95+i*.22,.94,.4,.025,.17,10);o.rotation.z=PI/2}
+   for(let i=0;i<2;i++){const o=cyl(goods,M.iron,-.3+i*.3,.95,.72,.03,.22,10);o.rotation.z=PI/2;cyl(goods,M.lampGlass,-.3+i*.3+.112,.95,.72,.032,.004,10).rotation.z=PI/2}
+   for(let i=0;i<4;i++)part(goods,M.iron,.45+i*.11,.96,.42,.04,.1,.05,0,false,.25)
+   part(goods,M.dark,.55,.935,.72,.75,.05,.07);part(goods,M.iron,.25,.935,.72,.5,.03,.03)
+   part(goods,M.iron,1.05,1.0,.55,.12,.16,.12)
+  }else for(let i=0;i<4;i++){
    const bx=-.9+i*.6
    cyl(goods,M.sack,bx,.94,.55,.2,.1,10,.16)
    fruitPile(goods,bx,.98,.55,i+(t?2:0))
@@ -188,6 +196,7 @@ const TownLook=(()=>{
    // Two stalls on the open sides of the square, facing the middle.
    stall(M,t,st,...W(-17,.5),PI/2,KIND[t*2])
    stall(M,t,st,...W(17,.5),-PI/2,KIND[t*2+1])
+   stall(M,t,{awning:['#2d3a2f','#c9b98f'],flags:st.flags},...W(-17,-4.6),PI/2,['GUNSMITH','SCOPES · SILENCERS · MAGS'])
    well(M,...W(0,1))
    // Bunting from four corner poles: two along the fronts and two across.
    const c=[W(-15.3,-5.4),W(15.3,-5.4),W(-15.3,6.9),W(15.3,6.9)].map(([x,z])=>pole(M,x,z))
@@ -199,18 +208,20 @@ const TownLook=(()=>{
    bench(M,...W(-3.4,6.8),PI);bench(M,...W(3.4,6.8),PI)
    planter(M,...W(-13.6,-5.6),0,t);planter(M,...W(13.6,-5.6),0,t+1)
    planter(M,...W(-13.6,7.2),0,t+2);planter(M,...W(13.6,7.2),0,t+3)
-   welcome(M,v,...W(-18.4,-3.6),-PI/2);welcome(M,v,...W(18.4,-3.6),PI/2)
+   welcome(M,v,...W(-18.4,-8.6),-PI/2);welcome(M,v,...W(18.4,-3.6),PI/2)
    // Barrels and sacks by the two workshops.
    const yard=(u,w)=>{const [x,z]=W(u,w);return group(scene,x,stairY(x,z),z)}
    const y1=yard(5.2,-5.9);barrel(M,y1,0,0);barrel(M,y1,.65,.1,.9);sack(M,y1,.3,0,.55);solid(v.x+5.5,stairY(v.x+5.5,v.z-5.9)+.45,v.z-5.9,1.3,.9,.7)
    const y2=yard(-5.4,7.5);barrel(M,y2,0,0,.95);sack(M,y2,.55,0,-.1);sack(M,y2,.4,.32,0,.8);solid(v.x-5.2,stairY(v.x-5.2,v.z+7.5)+.45,v.z+7.5,1.2,.9,.6)
    // One resident in each town keeps a stall by day.
-   const r=villagers.find(r=>r.id===KEEPER[t]),s=stalls[t*2]
+   for(const [rid,s] of [[KEEPER[t],stalls[t*3]],[SMITHS[t],stalls[t*3+2]]]){
+   const r=villagers.find(r=>r.id===rid)
    if(r&&s){
     r.keeper=t
     r.path=s.behind.map(p=>new V(p.x,solidY(p.x,p.z),p.z));r.next=1
     const p=r.path[0];r.root.position.set(p.x,p.y,p.z)
     keepers.push({r,s})
+   }
    }
   }
  }
