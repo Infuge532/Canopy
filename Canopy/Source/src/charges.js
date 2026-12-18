@@ -8,6 +8,11 @@ const guideMark=mesh(scene,new T.RingGeometry(.043,.051,40),guideColor)
 guideColor.side=T.DoubleSide
 guideMark.visible=guideDots.visible=false
 for(let i=0;i<23;i++)mesh(guideDots,guideShape,guideColor)
+// Placed stickies allowed per player: the kit holds few, the setting is only
+// capped so a save or a co-op update stays a sane size.
+const stickyLimit=100,burstStep=6
+let burstLeft=burstStep
+const endless=kind=>!!kind&&prefs.endlessSticky
 function newStock(){trailStock=[[4,3],[4,3]]}
 function holsterToken(){
  if(!heldToken)return
@@ -16,7 +21,7 @@ function holsterToken(){
 }
 function takeToken(kind){
  if(heldToken?.kind===kind){holsterToken();return}
- if(!trailStock[mySide()-1][kind]){toast('No more in your field kit');return}
+ if(!endless(kind)&&!trailStock[mySide()-1][kind]){toast('No more in your field kit');return}
  if(useFX||rolling||traversal||carrying||cutting||placement||meleeFX||restingAt||exchange||clinch||reload||pickupTime>0)return
  shoot=aim=false;inspection=0;guideAge=0
  heldToken={kind,take:kind?'DrawDisc':'DrawOrb',time:0,press:false,send:false,released:false}
@@ -32,6 +37,7 @@ function fieldTokenInput(a,repeat){
   }
   return true
  }
+ if(h?.take==='Set'&&a==='Mouse0'&&!repeat&&endless(h.kind))h.again=true
  if(h&&['Cast','Set'].includes(h.take))return !['KeyW','KeyA','KeyS','KeyD','ControlLeft','ShiftLeft','KeyV','KeyH','KeyM'].includes(a)
  if(a==='Digit9'||a==='KeyT'){
   if(!repeat)takeToken(Number(a==='KeyT'))
@@ -135,7 +141,7 @@ function moveToken(dt){
    if(h.kind){
     let spot=targetPatch()
     if(spot&&spot.p.distanceTo(h.spot.p)<.86){
-     issueTrail({op:'stick',p:spot.p.toArray(),v:spot.n.toArray()})
+     issueTrail({op:'stick',p:spot.p.toArray(),v:spot.n.toArray(),free:endless(1)})
      noise(310,.33,.126)
     }else toast('Surface out of reach')
    }else{
@@ -144,7 +150,11 @@ function moveToken(dt){
     else issueTrail({op:'cast',p:p.toArray(),v:v.toArray(),clock:h.clock||0})
    }
   }
-  if(h.time>41/60){holsterToken();swap=.19}
+  // With endless stickies the next one is already in hand.
+  if(h.take==='Set'&&endless(h.kind)&&h.time>30/60){
+   const again=!!h.again
+   heldToken={kind:1,take:'DrawDisc',time:34/60,press:again,send:again,released:false};guideAge=0
+  }else if(h.time>41/60){holsterToken();swap=.19}
  }else if(guideAge<=0){showGuide(h);guideAge=1/24}
 }
 function issueTrail(m){
@@ -155,7 +165,7 @@ function acceptToken(m,side){
  const actor=side===1?player:basinPeer
  if(!actor?.hp||basin?.paused)return
  if(m.op==='signal'){
-  for(let o of [...thrownTokens.values()])if(o.side===side&&o.kind)popToken(o)
+  for(let o of [...thrownTokens.values()])if(o.side===side&&o.kind)burst(o)
   return
  }
  if(m.op==='shoot'){
@@ -164,14 +174,15 @@ function acceptToken(m,side){
   return
  }
  if(!['cast','stick'].includes(m.op)||!trailVector(m.p)||!trailVector(m.v))return
- let kind=Number(m.op==='stick'),stock=trailStock[side-1],p=new V().fromArray(m.p),v=new V().fromArray(m.v)
- if(!stock[kind]||p.distanceTo(actor.root.position)>(kind?5.24:3.46)||v.length()>(kind?1.02:15.1))return
- if(kind&&[...thrownTokens.values()].filter(o=>o.side===side&&o.kind).length>=6){
+ let kind=Number(m.op==='stick'),stock=trailStock[side-1],free=!!kind&&m.free===true,p=new V().fromArray(m.p),v=new V().fromArray(m.v)
+ if(!free&&!stock[kind]||p.distanceTo(actor.root.position)>(kind?5.24:3.46)||v.length()>(kind?1.02:15.1))return
+ if(kind&&[...thrownTokens.values()].filter(o=>o.side===side&&o.kind).length>=(free?stickyLimit:6)){
   if(side===1)toast('Trigger the placed stickies first')
   else sendBasin({t:'trailFull'})
   return
  }
- stock[kind]--;addToken(++tokenSerial,kind,side,p,v,kind||!Number.isFinite(m.clock)?0:clamp(m.clock,0,2.2),false)
+ if(!free)stock[kind]--
+ addToken(++tokenSerial,kind,side,p,v,kind||!Number.isFinite(m.clock)?0:clamp(m.clock,0,2.2),false)
  if(kind&&side===1)toast('Sticky placed    /    '+keyName('KeyY')+'   Trigger')
 }
 function addToken(id,kind,side,p,v,time,rest){
@@ -188,6 +199,11 @@ function tokenContact(ray,best){
   if(d<best){best=d;found={o,distance:d}}
  }
  return found
+}
+// Goes off now, or within a few frames when a big cluster is triggered at once.
+function burst(o){
+ if(burstLeft>0){burstLeft--;popToken(o)}
+ else o.lit=true
 }
 function popToken(o){
  if(!thrownTokens.delete(o.id))return
@@ -233,14 +249,15 @@ function popToken(o){
  }
  // A blast sets off every sticky it reaches. Each one is removed before it
  // bursts, so a chain always ends.
- for(let near of [...thrownTokens.values()])if(near.kind&&pulse(near.p,0))popToken(near)
+ for(let near of [...thrownTokens.values()])if(near.kind&&!near.lit&&pulse(near.p,0))burst(near)
 }
 function stepTokens(dt){
  moveToken(dt)
  for(let a of embers)stepBloom(a,dt)
  for(let s of scorchPatch)if(s.visible){s.age+=dt;s.material.opacity=.81*(1-smooth((s.age-14)/7));s.visible=s.age<21}
- for(let o of thrownTokens.values()){
-  if(o.kind)continue
+ burstLeft=burstStep
+ for(let o of [...thrownTokens.values()]){
+  if(o.kind){if(o.lit&&burstLeft>0&&!basin?.guest&&thrownTokens.has(o.id)){burstLeft--;popToken(o)}continue}
   o.time+=dt
   if(!o.rest){
    if(castStep(o,dt)&&o.p.distanceTo(camera.position)<12)noise(514,.089,.078)
@@ -264,7 +281,7 @@ function trailHud(){
  if(box.hidden)return
  let info=[]
  if(h){
-  setText('ammo',String(h.craft?qty(h.craft):stack[h.kind]).padStart(2,'0'))
+  setText('ammo',endless(h.kind)?'∞':String(h.craft?qty(h.craft):stack[h.kind]).padStart(2,'0'))
   setText('ammoLabel',h.craft?'READY':h.kind?'STICKY':'GRENADE')
   setText('weaponLabel',h.craft?kitNames[h.craft].toUpperCase():h.kind?'ADHESIVE   /   FIELD KIT':'TIMED   /   FIELD KIT')
   $('status').hidden=$('pick').hidden=true

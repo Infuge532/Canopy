@@ -41,7 +41,7 @@ const fieldDisplay=(()=>{
    c.fillText(keyName(sectors[i][1]).toUpperCase(),0,-41,133)
    c.fillStyle=active?'#081c15':'#fffaf1';c.font=(sectors.length>9?32:42)+'px Barlow'
    c.fillText(sectors[i][0].toUpperCase(),0,0,min(183,1500/sectors.length))
-   const [,,kind,n]=sectors[i],stock=kind==='gun'?(n===propIndex?ammo:propStock[n]):kind==='token'?trailStock[mySide()-1][n]:''
+   const [,,kind,n]=sectors[i],stock=kind==='gun'?(n===propIndex?ammo:propStock[n]):kind==='token'?endless(n)?'∞':trailStock[mySide()-1][n]:''
    c.font='bold 22px Consolas, monospace'
    c.fillText(current()===i?'EQUIPPED':String(stock),0,43);c.restore()
   }

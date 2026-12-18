@@ -223,7 +223,7 @@ const TownLife=(()=>{
  }
  function open(r){
   ui()
-  topic={r,line:null,menu:'main'}
+  topic={r,line:null,menu:Gunsmith.isSmith(r)?'smith':'main'}
   returnPaused=false;state='pack';sanitize();captured=false
   if(document.pointerLockElement)document.exitPointerLock()
   $('view').style.cursor='';$('hud').hidden=true
@@ -241,11 +241,16 @@ const TownLife=(()=>{
  function draw(){
   if(!topic)return
   const {r}=topic,t=home(r),sheet=panel.querySelector('.sheet')
+  const angry=hostile[t]>elapsed,bench=topic.menu==='smith'&&!angry
+  panel.classList.toggle('bench',bench)
+  if(bench){
+   Gunsmith.shop(sheet,topic,{who:r.name+'   /   '+villages[t].name,talk:()=>{topic.menu='main';topic.line=null;draw()},leave:()=>closeInventory()})
+   return
+  }
   sheet.replaceChildren()
   const h=document.createElement('h2'),who=document.createElement('div'),text=document.createElement('p'),opts=document.createElement('div')
   who.className='who';opts.className='opts'
-  h.textContent=r.name;who.textContent=villages[t].name+(r===traderOf(t)?'   /   trader':SAGE.includes(r.id)?'   /   knows the area':typeof Gunsmith!=='undefined'&&Gunsmith.isSmith(r)?'   /   gunsmith':'')
-  const angry=hostile[t]>elapsed
+  h.textContent=r.name;who.textContent=villages[t].name+(r===traderOf(t)?'   /   trader':SAGE.includes(r.id)?'   /   knows the area':Gunsmith.isSmith(r)?'   /   gunsmith':'')
   const option=(label,fn,disabled)=>{
    const b=document.createElement('button');b.disabled=!!disabled
    const n=document.createElement('span');n.textContent=opts.children.length+1;b.append(n,label)
@@ -268,10 +273,9 @@ const TownLife=(()=>{
     topic.menu='main'
    },!!cache)
    option('Not now',()=>{topic.menu='main';topic.line='Suit yourself.'})
-  }else if(topic.menu==='smith'){
-   Gunsmith.menu(topic,option,text)
   }else{
    text.textContent=topic.line||(night()?'It is late. Make it quick.':residentLines[r.id])
+   if(Gunsmith.isSmith(r))option('Upgrade my guns.',()=>{topic.menu='smith';topic.line=null})
    option('What is the news around here?',()=>{topic.line=rumor(t)})
    option('Where can I find work?',()=>{topic.line='Try the bounty board by the '+marketOf(t).name+'. '+(traderOf(t)?.name||'The trader')+' pays the moment a job is done.'})
    option('Who runs the market?',()=>{topic.line=(r===traderOf(t)?'I do. Come round to the counter.':(traderOf(t)?.name||'Nobody')+' keeps the counter at the '+marketOf(t).name+'.')+' Shops close at nightfall.'})
@@ -279,7 +283,6 @@ const TownLife=(()=>{
    if(SAGE.includes(r.id))option(cache?'Where was that cache again?':'I hear you know where things are hidden.',()=>{
     if(cache){topic.line='Near '+cache.site.name+'. A crate under a green tarp. Go and get it before someone else does.';return}
     topic.menu='cache';topic.line='Maybe I do. Thirty dollars and I will tell you where a crew left their stash.'})
-   if(typeof Gunsmith!=='undefined'&&Gunsmith.isSmith(r))option('Show me what you have for my guns.',()=>{topic.menu='smith';topic.line=null})
    option('Goodbye.',()=>closeInventory())
   }
   sheet.append(h,who,text,opts)
@@ -301,7 +304,7 @@ const TownLife=(()=>{
    const s=inReach(chest(r).clone(),r.react?.kind==='surrender'?3.4:2.6)
    if(s>=best)continue
    if(r.react?.kind==='surrender'){best=s;focus={kind:'rob',r};label='Rob '+r.name}
-   else if(!r.react&&['daily','inside','visit','return'].includes(r.mode)){best=s;focus={kind:'talk',r};label='Talk to '+r.name}
+   else if(!r.react&&['daily','inside','visit','return'].includes(r.mode)){best=s;focus={kind:'talk',r};label=Gunsmith.isSmith(r)&&!(hostile[home(r)]>elapsed)?'Upgrade guns   /   '+r.name:'Talk to '+r.name}
   }
   if(!focus)return
   fieldFocus=nearItem=roomFocus=null

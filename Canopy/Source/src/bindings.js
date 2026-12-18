@@ -79,6 +79,7 @@ function activeMenuSurface(){
  if($('theatre')?.hidden===false)return $('theatre')
  if(lobbyIsOpen())return $('lobby')
  if(!$('inventory').hidden)return $('inventory')
+ if($('talk')?.hidden===false)return $('talk')
  if(!$('help').hidden)return $('help')
  return $('menu').hidden?null:$('menu')
 }
@@ -155,7 +156,7 @@ function pollMenuPad(ms){
   else if(root===$('breachMenu'))closeBreachMenu()
   else if(root===$('itemInspect'))closeInspect()
   else if(root===$('options'))$('options').close()
-  else if(root===$('inventory'))closeInventory()
+  else if(root===$('inventory')||root===$('talk'))closeInventory()
   else if(root===$('help'))$('close').click()
   else if(root===$('menu')&&state==='paused')$('start').click()
   else if(root===$('briefMenu'))Briefing.back()

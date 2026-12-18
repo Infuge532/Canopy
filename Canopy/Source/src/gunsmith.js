@@ -1,16 +1,17 @@
 // Gunsmith: scopes, silencers and bigger magazines for each gun, sold by one
 // resident in each town and fitted on the spot. Parts you buy are kept
-// between runs, and each one can be taken off again at the bench.
+// between runs, and each one can be taken off again at the bench. The shop
+// screen is one gun, three upgrades and one button on each.
 const Gunsmith=(()=>{
  const GUNS=['Rifle','Pistol','SMG','Sniper']
  const PARTS={
-  scope:{name:'Scope',price:120,guns:[0,1,2],about:'Closer zoom and a scope view when you aim.'},
-  silencer:{name:'Silencer',price:150,guns:[0,1,2,3],about:'Quiet shots. Enemies and villagers do not hear them.'},
-  mag:{name:'Extended mag',price:90,guns:[0,1,2,3],about:'Half again as many rounds before a reload.'}
+  scope:{name:'Scope',price:120,guns:[0,1,2],about:()=>'Zooms in closer when you aim.'},
+  silencer:{name:'Silencer',price:150,guns:[0,1,2,3],about:()=>'Nobody hears you shoot.'},
+  mag:{name:'Bigger mag',price:90,guns:[0,1,2,3],about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
  }
  const KEY='canopy.gunsmith.v1'
  const SMITH=[3,6] // Ivo in Mango Crossing, Kira in Orchid Flats
- const base=propCapacity.slice()
+ const base=propCapacity.slice(),bigMag=g=>Math.round(base[g]*1.5)
  let profile=read(),art=null,scopeView=null,built=false
 
  function read(){
@@ -27,7 +28,7 @@ const Gunsmith=(()=>{
  // Magazine size follows the fitted part. Rounds above the new size go back.
  function apply(){
   for(let g=0;g<4;g++){
-   const cap=Math.round(base[g]*(fitted(g,'mag')?1.5:1))
+   const cap=fitted(g,'mag')?bigMag(g):base[g]
    propCapacity[g]=cap
    if(g===propIndex){if(ammo>cap)ammo=cap}else if(propStock[g]>cap)propStock[g]=cap
   }
@@ -119,7 +120,7 @@ const Gunsmith=(()=>{
    const yaw=Math.atan2(f.dir.x,f.dir.z);m.rotation.y=yaw;m.rotation.x=.12
    out.mag=m
   }
-  for(const o of Object.values(out)){o.visible=false;o.traverse(m=>{m.userData.gunsmith=true;m.renderOrder=2});host.add(o)}
+  for(const [p,o] of Object.entries(out)){o.name='gs:'+p;o.visible=false;o.traverse(m=>{m.userData.gunsmith=true;m.renderOrder=2});host.add(o)}
   return out
  }
  function build(){
@@ -146,24 +147,70 @@ const Gunsmith=(()=>{
  // ---------- the bench, shown in the talk panel of the town's gunsmith
  const smithOf=t=>villagers.find(r=>r.id===SMITH[t])
  function isSmith(r){return SMITH.includes(r.id)}
- function menu(topic,option,text){
-  const g=topic.gun??(topic.gun=propIndex<4?max(0,propIndex):0)
-  text.textContent=topic.line||'Pick a gun and I will show you what fits it. Parts stay yours, I keep a record.'
-  for(let k=0;k<4;k++)if(Arsenal.has(k))option((k===g?'> ':'')+GUNS[k]+partsLine(k),()=>{topic.gun=k;topic.line=null})
-  for(const [p,part] of Object.entries(PARTS)){
-   if(!part.guns.includes(g))continue
-   if(!owns(g,p))option('Buy '+part.name+' for the '+GUNS[g]+'   $'+part.price+'   ('+part.about+')',()=>{
-    if(Economy.cash<part.price){topic.line='That one is $'+part.price+'. You have $'+Economy.cash+'.';return}
-    buy(g,p);topic.line='There. '+part.name+' fitted to your '+GUNS[g].toLowerCase()+'.'
-   },Economy.cash<part.price)
-   else option((fitted(g,p)?'Take off ':'Fit ')+part.name+' on the '+GUNS[g],()=>{toggle(g,p);topic.line=fitted(g,p)?'Back on.':'Off it comes. Bring it back any time.'})
+ const ICON={
+  scope:'<path d="M3 20l15 5h24l18-9v30l-18-9H18L3 42z"/><path d="M26 15h10v8H26zM20 39h6v11h-6zM36 39h6v11h-6zM15 50h32v5H15z"/>',
+  silencer:'<path d="M4 29h10v8H4z"/><path d="M16 23h42v20H16z"/><path d="M24 23v20M32 23v20M40 23v20" stroke="#0b1712" stroke-width="2.5"/>',
+  mag:'<path d="M20 6h22l-2 24 6 26-20 4-7-28z"/><path d="M22 18h17M22 28h16M24 38h17M26 48h17" stroke="#0b1712" stroke-width="2.5"/>'}
+ const photos=new Map()
+ // The gun as it looks right now, with the fitted parts on it.
+ function photo(g){
+  const parts=Object.keys(PARTS).filter(p=>fitted(g,p)),key='smith'+g+':'+parts
+  if(!photos.has(key)){
+   const o=gunSubject(g)
+   for(const c of [...o.children])if(c.name.startsWith('gs:')||g===0&&parts.includes('scope')&&c.isGroup&&c.children.some(m=>m.renderOrder===4))c.removeFromParent()
+   for(const p of parts)if(art?.[g]?.[p]){const c=art[g][p].clone();c.visible=true;o.add(c)}
+   photoGun(key,o,960,460);photos.set(key,kitPhotos[key]||kitPhotos['gun'+g]||'');delete kitPhotos[key]
   }
-  option('Back',()=>{topic.menu='main';topic.line=null})
+  return photos.get(key)
  }
- function partsLine(g){
-  const list=Object.keys(PARTS).filter(p=>fitted(g,p)).map(p=>PARTS[p].name.toLowerCase())
-  return list.length?'   ('+list.join(', ')+')':''
+ const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+ // Draws the whole shop into the talk panel's sheet.
+ function shop(sheet,topic,{who,talk,leave}){
+  const guns=GUNS.map((_,k)=>k).filter(Arsenal.has)
+  if(!guns.includes(topic.gun))topic.gun=guns.includes(propIndex)?propIndex:guns[0]
+  const g=topic.gun,held=sheet.contains(document.activeElement)&&document.activeElement.dataset.smith
+  const redraw=()=>shop(sheet,topic,{who,talk,leave})
+  const button=(id,cls,text,fn)=>{const b=make('button',cls,text);b.type='button';b.dataset.smith=id;b.onclick=fn;return b}
+  const top=make('header','smithTop'),title=make('div');title.append(make('h2','','Upgrade your guns'),make('div','who',who))
+  const purse=make('div','smithCash','$'+Economy.cash);purse.setAttribute('aria-label','Your cash: $'+Economy.cash)
+  top.append(title,purse)
+
+  const list=make('nav','smithGuns');list.setAttribute('aria-label','Your guns')
+  for(const k of guns){
+   const b=button('gun'+k,'smithGun'+(k===g?' on':''),null,()=>{topic.gun=k;redraw()})
+   b.setAttribute('aria-pressed',String(k===g))
+   if(kitPhotos['gun'+k]){const i=make('img');i.alt='';i.draggable=false;i.src=kitPhotos['gun'+k];b.append(i)}
+   const fits=Object.keys(PARTS).filter(p=>PARTS[p].guns.includes(k))
+   b.append(make('b','',gunCards[k].name),make('small','',fits.filter(p=>owns(k,p)).length+' of '+fits.length));list.append(b)
+  }
+  if(Arsenal.list().some(k=>k>3))list.append(make('p','smithNote','Other guns you found can’t be upgraded.'))
+
+  const view=make('div','smithView'),src=photo(g)
+  if(src){const i=make('img');i.alt=gunCards[g].name;i.draggable=false;i.src=src;view.append(i)}
+  view.append(make('h3','',gunCards[g].name))
+
+  const cards=make('div','smithCards')
+  for(const [p,part] of Object.entries(PARTS)){
+   const fits=part.guns.includes(g),own=owns(g,p),on=fitted(g,p),short=part.price-Economy.cash
+   const c=make('article','smithCard'+(on?' on':''))
+   const pic=make('div','smithIcon');pic.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true">'+ICON[p]+'</svg>'
+   c.append(pic,make('h4','',part.name),make('p','',fits?part.about(g):'This gun already has one.'))
+   if(!fits)c.append(make('div','smithState','Built in'))
+   else if(own){
+    c.append(make('div','smithState',on?'✓ On your gun':'Off, still yours'))
+    c.append(button(p,on?'ghost':'go',on?'Take off':'Put on',()=>{toggle(g,p);redraw()}))
+   }else{
+    const b=button(p,'go',short>0?'$'+part.price+'  ·  need $'+short+' more':'Buy  $'+part.price,()=>{if(buy(g,p))redraw()})
+    b.disabled=short>0;c.append(b)
+   }
+   cards.append(c)
+  }
+  const main=make('div','smithMain');main.append(view,cards)
+  const body=make('div','smithBody');body.append(list,main)
+  const foot=make('footer','smithFoot');foot.append(button('talk','ghost','Just talk',talk),button('done','ghost','Done',leave))
+  sheet.replaceChildren(top,body,foot)
+  if(held)[...sheet.querySelectorAll('button')].find(b=>b.dataset.smith===held&&!b.disabled)?.focus({preventScroll:true})
  }
  function inspect(){return {own:profile.own,on:profile.on,cap:propCapacity.slice(),art:!!art,scoped:scoped(),quiet:quiet()}}
- return {step,quiet,aimFov,shotSound,give,buy,toggle,isSmith,smithOf,menu,inspect,PARTS,GUNS,SMITH,reset(){profile={own:{},on:{}};write();apply()}}
+ return {step,quiet,aimFov,shotSound,give,buy,toggle,isSmith,smithOf,shop,inspect,PARTS,GUNS,SMITH,reset(){profile={own:{},on:{}};write();apply()}}
 })()

@@ -57,9 +57,9 @@ const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">
   return g
  }
  const packAngles={armor:[1.15,.07,-.15],water:[.16,.29,.1],axe:[.08,-1.22,-.64],chart:[.99,-.22,.04],aid:[.65,.38,-.08],bird:[.23,1.24,.22],meal:[.89,.26,-.2],wood:[.54,-.61,.25],fire:[.32,-.2,0],can:[.24,-.12,.12]}
-function prepareKitIcons(){
- if(slotPhotoReady||!viewModels[10])return
- slotPhotoReady=true
+// Pass one gun to photograph only that, into kitPhotos[one.id].
+function prepareKitIcons(one){
+ if(!one){if(slotPhotoReady||!viewModels[10])return;slotPhotoReady=true}
  const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,50),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  if(!ctx)return
  const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
@@ -89,14 +89,16 @@ function prepareKitIcons(){
  }
  try{
   renderer.shadowMap.enabled=false
-  for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
+  if(!one)for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
   // Dark metal on coloured tiles needs more light than the supplies do.
   studio.environmentIntensity=1.5;for(const l of studio.children)if(l.isLight)l.intensity*=2.1
-  for(let i=0;i<gunCards.length;i++){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
+  if(one){const hold=new T.Group();hold.add(one.g);shoot(one.id,hold,[.1,-PI/2,.12],one.w,one.h,1.86)}
+  else for(let i=0;i<gunCards.length;i++){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
  }finally{
   pivot.clear();renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows
  }
 }
+function photoGun(id,g,w,h){prepareKitIcons({id,g,w,h})}
 // The gun alone, muzzle to the right, without hands or muzzle flash.
 function gunSubject(i){
  if(i>3)return Arsenal.worldModel(i)

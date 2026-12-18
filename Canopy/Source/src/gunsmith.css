@@ -1,0 +1,40 @@
+/* The gunsmith's shop: your guns, the picked gun, and its three upgrades. */
+#talk.bench{align-items:center;padding:0;background:radial-gradient(ellipse at 50% 40%,#06150fc4,#030b08f2);backdrop-filter:blur(7px)}
+#talk.bench .sheet{box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);width:min(96vw,1140px);height:min(94vh,760px);padding:clamp(10px,2vh,22px) clamp(14px,2vw,28px);background:none;border:0}
+.bench .smithTop,.bench .smithFoot{display:flex;justify-content:space-between;align-items:center;gap:20px}
+#talk.bench h2{font:700 clamp(28px,5.4vh,46px)/1 Barlow;letter-spacing:0;margin:0 0 4px}
+#talk.bench .who{font:600 15px Barlow;letter-spacing:.04em;opacity:1;color:#c9d2c5}
+.smithCash{font:700 clamp(28px,5.4vh,44px)/1 Barlow;color:var(--gold)}
+.smithBody{flex:1;min-height:0;display:grid;grid-template-columns:clamp(150px,19vw,220px) minmax(0,1fr);gap:clamp(12px,2vw,26px)}
+.smithGuns{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
+#talk.bench button{font-family:Barlow;border-radius:3px;transition:background .12s,border-color .12s}
+#talk.bench button:focus-visible{outline:2px solid #fff3d0;outline-offset:-2px}
+#talk.bench .smithGun{flex:0 1 112px;min-height:62px;display:grid;grid-template:minmax(0,1fr) auto/1fr auto;align-items:end;gap:0 8px;padding:6px 10px 7px;color:#fffdf0;background:#13251ddd;border:1px solid #f2edce26}
+.smithGun img{grid-column:1/-1;width:100%;height:100%;min-height:0;object-fit:contain}
+.smithGun b{white-space:nowrap;font:700 17px/1.1 Barlow;text-transform:uppercase}
+.smithGun small{font:600 13px/1.2 Barlow;color:#c9d2c5;white-space:nowrap}
+#talk.bench .smithGun:hover{background:#21392e;color:#fffdf0}
+#talk.bench .smithGun.on{background:#2c4437;border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+#talk.bench .smithNote{font:14px/1.35 Arial;color:#b9c4b8;margin:4px 2px}
+.smithMain{display:flex;flex-direction:column;gap:clamp(8px,1.8vh,18px);min-height:0}
+.smithView{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#4a6b5980,transparent 70%)}
+.smithView img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.smithView h3{position:absolute;left:0;top:0;margin:0;font:700 clamp(20px,3.6vh,30px)/1 Barlow;text-transform:uppercase}
+.smithCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.smithCard{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto auto;gap:4px 12px;padding:clamp(10px,1.8vh,16px);background:#13251df0;border:1px solid #f2edce26;border-radius:3px}
+.smithCard.on{border-color:#7fd3b5}
+.smithIcon{grid-row:1/3;width:clamp(34px,6vh,50px)}.smithIcon svg{display:block;width:100%;fill:#e4e7db}.smithCard.on .smithIcon svg{fill:#7fd3b5}
+.smithCard h4{margin:0;font:700 clamp(18px,3vh,23px)/1.1 Barlow;text-transform:uppercase}
+#talk.bench .smithCard p{margin:0;font:14px/1.35 Arial;color:#d5dccf;min-height:2.7em}
+.smithState{grid-column:1/-1;font:700 15px/1.2 Barlow;color:#c9d2c5}.smithCard.on .smithState{color:#7fd3b5}
+#talk.bench .smithCard button{grid-column:1/-1;grid-row:4;text-align:center;font-weight:700;font-size:17px;padding:clamp(7px,1.4vh,12px) 8px;white-space:nowrap}
+#talk.bench .go{background:var(--hot);border:1px solid var(--hot);color:#16201a}
+#talk.bench .go:hover:not(:disabled){background:#ffdc97;color:#16201a}
+#talk.bench .go:disabled{opacity:1;background:#ffffff12;border-color:#ffffff1f;color:#c3ccc0;font-size:15px}
+#talk.bench .ghost{background:none;border:1px solid #f2edce4d;color:#fffdf0}
+#talk.bench .ghost:hover{background:#ffffff1f;color:#fff}
+#talk.bench .smithFoot button{font-weight:700;font-size:17px;padding:9px 22px}
+@media(max-width:760px){
+ .smithBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.smithGuns{flex-direction:row}
+ .smithGun img,.smithNote{display:none}#talk.bench .smithGun{flex:1;min-height:0}
+}

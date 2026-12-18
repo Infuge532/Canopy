@@ -106,7 +106,7 @@ function lightBloom(p){
  if(distance>66)return
  let a=embers.find(x=>!x.root.visible)
  if(!a){
-  if(embers.length>=4)a=embers.reduce((x,y)=>x.t>y.t?x:y)
+  if(embers.length>=8)a=embers.reduce((x,y)=>x.t>y.t?x:y)
   else embers.push(a=buildBloom())
  }
  bloomOwner=a;bloomLamp.position.copy(p).y+=.54

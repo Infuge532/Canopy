@@ -27,7 +27,7 @@ function expeditionRow(saved=false){
  }
 }
 function applyExpedition(data,saved=false){
- if(!data||!Array.isArray(data.bears)||data.bears.length!==forestBears.length||!Array.isArray(data.items)||data.items.length>24||
+ if(!data||!Array.isArray(data.bears)||data.bears.length!==forestBears.length||!Array.isArray(data.items)||data.items.length>240||
     !Array.isArray(data.stock)||data.stock.length!==2||!data.stock.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=4)))return
  trailStock=data.stock.map(a=>a.slice())
  if(Number.isSafeInteger(data.serial))tokenSerial=data.serial
