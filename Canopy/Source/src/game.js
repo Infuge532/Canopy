@@ -233,6 +233,7 @@ player.root.rotation.y=yaw;player.root.scale.y=1
 animateActor(player,dt,vel)
 if(stride.prone&&typeof applyProneBody==='function')applyProneBody(player,stride.prone)
 if(rolling)rollBody(player,rolling.phase,rolling.heading)
+frenzyLeg()
 camera.position.copy(p);camera.position.y+=1.645*stance+sin(2*walk)*(player.motionSample ? .14 : 1)*(.021+.022*runWeight)*min(1,vel/3)*(jump||prefs.headBob===false||stride.swim?0:1)-.036*stagger
 let fx=meleeFX,back=withdrawal(fx)
 let contactWeight=fx?.contact?smooth((fx.age-.18)/.15)*(1-smooth((back-.12)/.39)):0
@@ -333,7 +334,7 @@ if(a===player){
  amt=fieldHealth.incoming(amt,source,kind)
  if(amt<=0)return
 }
-if(a.hp<=0||a===meleeFX?.held)return
+if(a.hp<=0||a===meleeFX?.held||a===frenzy?.a&&!frenzy.struck)return
 if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDamage(a,amt,source,surface))return
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
@@ -369,7 +370,7 @@ a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
 if(stride.block>0||stride.slide>.31||stride.swim)return
-if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
+if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||frenzy||fireWait>0||swap>0||reload>0||player.hp<=0)return
 if(unarmed&&!carrying){beginPunch();shoot=false;return}
 if(carrying||weapon>2){fieldUse();shoot=false;return}
 let melee=weapon==1
@@ -553,7 +554,7 @@ if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];cl
 if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
 else if(takedown)stepTakedown(dt)
-else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
+else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepFrenzy(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
 if(state!='play')break
@@ -562,7 +563,7 @@ if(takedown?.a===a&&a.hp>0){followCloth(a);continue}
 if(a.hp<=0){
 if(a.fall){poseFall(a,dt);followCloth(a);if(a.fall.time>=3.85&&!basin?.guest)keepFallen(a)}
 continue}
-if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
+if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a||a===frenzy?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
 }
 partnerTakedown(dt)
 for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){

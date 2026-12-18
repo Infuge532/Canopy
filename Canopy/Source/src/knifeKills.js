@@ -21,7 +21,7 @@ const knifeTakes={
 }
 const knifeNames=['heart',...Object.keys(knifeTakes)]
 let knifeBag=['heart'],knifeLast=null,knifeSpun=0
-function resetKnifeKills(){endTakedown();throatBleeds.length=0;nextKnifeTake.full=false;knifeBag=['heart'];knifeLast=null}
+function resetKnifeKills(){endTakedown();endFrenzy();throatBleeds.length=0;nextKnifeTake.full=false;knifeBag=['heart'];knifeLast=null}
 function shuffled(list){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list
@@ -440,4 +440,155 @@ function partnerTakedown(dt){
   if(!s.cut){s.cut=true;startThroatBlood(s.a,s.memo.neck,f)}
   throatBlood(s.a,s.memo.neck,f,s.t,dt,s.memo)
  }
+}
+
+// ---------------------------------------------------------------------------
+// Frontal stabs. A stab that lands from the front keeps going: four stabs in
+// four places, each leaving its own wound, then a front kick that throws the
+// body down on its back. All first person; the kicking leg is the player's own.
+const frenzyOrder=['heart','gut','overhead','backhand']
+// Where each stab goes, across and up from the middle of the chest.
+const frenzyAim={heart:[.07,.03],gut:[-.02,-.22],overhead:[-.12,.15],backhand:[.17,-.08]}
+const kickTime={chamber:.24,strike:.36,hold:.52,back:.8,end:1.04}
+let frenzy=null
+function startFrenzy(a,fx){
+ const first=frenzyOrder.includes(fx.kind)?fx.kind:'heart'
+ frenzy={a,gen:a.generation,round,order:[first,...frenzyOrder.filter(k=>k!==first)],n:0,phase:'stab',t:0,fx}
+ a.root.rotation.y=Math.atan2(a.root.position.x-player.root.position.x,a.root.position.z-player.root.position.z)
+ frenzyHold(fx,a)
+}
+// The blade stays in only briefly, and the wound goes where this stab aims.
+function frenzyHold(fx,a){
+ fx.frenzy=true;fx.holdTime=fx.age+.15
+ fx.patch=garmentPatch(a,a.chest.getWorldPosition(new V()),frenzyAim[fx.kind]??frenzyAim.heart)
+ if(fx.patch.rest)startClothFX(a,fx.patch.rest)
+}
+function nextStab(s){
+ const kind=s.order[s.n],take=knifeTakes[kind]
+ const timing=take?{style:0,delay:take.delay,lockAt:take.delay}:nextContactStyle()
+ s.fx=meleeFX={age:0,contact:false,checked:true,frenzy:true,drag:0,tension:0,start:player.root.position.clone(),...timing,kind,held:s.a,holdTime:9}
+ noise(840,.19,.17,.03,.16)
+}
+// The blade comes out: blood, and a wound left where it went in.
+function frenzyStab(a,p,fx){
+ const s=frenzy,mode=prefs.effects|0,toward=camera.position.clone().sub(p).normalize()
+ fx.held=false;bladeFilm.value=1;shake=.012;a.vel.setScalar(0)
+ noise(700,.16,.22,0,.05,false,2);noise(2600,.06,.16,.02)
+ if(mode){
+  contactSpray(p.clone().addScaledVector(toward,.03),mode>1)
+  for(let i=0,n=mode>1?22:7;i<n;i++){
+   const v=toward.clone().multiplyScalar(fxr(.4,2.1));v.x+=fxr(-.6,.6);v.y+=fxr(-.4,.9);v.z+=fxr(-.6,.6)
+   bloodDrop(p.clone().addScaledVector(toward,.04),v,fxr(.003,mode>1?.008:.005))
+  }
+  queueSplat(p.x+toward.x*.25+fxr(-.1,.1),p.z+toward.z*.25+fxr(-.1,.1),fxr(.12,.22),.35)
+ }
+ if(mode>1&&a.skin){
+  // The wound sits on the cloth exactly where the blade went in.
+  const hit=stabAnchor(a,frenzyAim[fx.kind]??frenzyAim.heart)
+  if(hit)makeHole(bleedState(a).exits,a.root,hit,false)
+ }
+ if(s?.a!==a)return
+ s.n++
+ if(s.n>=4){s.phase='kick';s.t=0;noise(480,.09,.22,.08,.1)}
+}
+// The first surface the blade meets along its line, whatever it is: shirt,
+// webbing, a pouch or a sleeve.
+function stabAnchor(a,aim){
+ if(!a.webbing)return null
+ a.root.updateMatrixWorld(true)
+ const center=a.chest.getWorldPosition(new V()),side=new V(1,0,0).applyQuaternion(camera.quaternion)
+ center.addScaledVector(side,aim[0]);center.y+=aim[1]-.024
+ const from=camera.position.clone();from.y=center.y+clamp((from.y-center.y)*.62,-.21,.24)
+ const hit=new T.Raycaster(from,center.clone().sub(from).normalize(),0,3).intersectObject(a.webbing,false)[0]
+ if(!hit?.barycoord)return null
+ const f=[hit.face.a,hit.face.b,hit.face.c],w=hit.barycoord.clone()
+ return {o:hit.object,f,w,part:clothZone(hit.object,hit.face,w)}
+}
+function stepFrenzy(dt){
+ const s=frenzy
+ if(!s)return
+ const a=s.a
+ if(s.round!==round||a.generation!==s.gen||player.hp<=0||collapse||!s.struck&&a.hp<=0){endFrenzy();return}
+ s.t+=dt
+ if(s.phase!=='fall'){
+  // Square up to the body and keep looking at it.
+  const c=a.chest.getWorldPosition(new V()),p=player.root.position,d=c.clone().sub(camera.position)
+  const want=Math.atan2(-(c.x-p.x),-(c.z-p.z)),turn=Math.atan2(sin(want-yaw),cos(want-yaw))
+  yaw+=turn*(1-Math.exp(-dt*10))
+  const look=Math.atan2(d.y,hypot(d.x,d.z))-(s.phase==='kick'?.1:0)
+  pitch+=(look-pitch)*(1-Math.exp(-dt*8))
+  player.vel.set(0,0,0);a.vel.set(0,0,0)
+ }
+ if(s.phase==='stab'){
+  const fx=meleeFX
+  if(fx===s.fx&&!fx.contact&&fx.age>=(fx.delay||.18))holdFrame(a,a.chest.getWorldPosition(new V()))
+  if(s.n<4&&(fx===s.fx&&fx.releaseAt!=null&&withdrawal(fx)>.3||!fx))nextStab(s)
+ }else if(s.phase==='kick'){
+  if(s.t>=kickTime.strike&&!s.struck){s.struck=true;frenzyKick(s)}
+  if(s.t>=kickTime.end){s.phase='fall';s.t=0}
+ }else{
+  // Watch the head come down and hit the ground.
+  const f=a.fall,n=f?.nodes.HeadTop_End
+  if(n&&!s.thud&&f.time>.12){
+   const g=solidY(n.p.x,n.p.z)
+   if(n.p.y-g<.17&&n.p.y<=n.old.y){s.thud=true;headThud(n,g)}
+  }
+  if(s.t>2.4)endFrenzy()
+ }
+}
+function frenzyKick(s){
+ const a=s.a,away=a.root.position.clone().sub(player.root.position)
+ away.y=0;away.lengthSq()>1e-6?away.normalize():away.set(-sin(yaw),0,-cos(yaw))
+ const at=a.chest.getWorldPosition(new V()).addScaledVector(upAxis,-.28)
+ noise(150,.42,.16,0,0,false,1.2);noise(900,.14,.08,.01);shake=.018
+ if(meleeFX?.frenzy)meleeFX=null
+ a.closeContact=false;a.vel.copy(away).multiplyScalar(3)
+ damage(a,knifeAmount(a),player,at)
+ // Throw the top of the body back harder than the feet, so it goes over backwards.
+ const f=a.fall
+ if(!f)return
+ const g=solidY(a.root.position.x,a.root.position.z)
+ for(const n of f.body){
+  const h=clamp((n.p.y-g)/1.7),v=away.clone().multiplyScalar(.8+3.8*h);v.y=.35*h+.15
+  n.old.copy(n.p).addScaledVector(v,-dollFixedDt)
+ }
+}
+function headThud(n,g){
+ const p=n.p.clone();p.y=g+.04
+ roomSound(p,'sit');noise(110,.45,.22,0,0,false,1.3);noise(380,.16,.1,.01);shake=.008
+ impactPuff(p,6)
+ n.old.y=n.p.y+(n.p.y-n.old.y)*.3
+ const mode=prefs.effects|0
+ if(!mode)return
+ for(let i=0,c=mode>1?18:6;i<c;i++)bloodDrop(p.clone(),new V(fxr(-1,1),fxr(.4,1.7),fxr(-1,1)),fxr(.003,mode>1?.008:.005))
+ queueSplat(p.x,p.z,mode>1?.4:.22,.05)
+ if(mode>1)setTimeout(()=>wetSurface(p,.32),450)
+}
+// The right leg, posed over the walk cycle: knee up, foot driven into the belly.
+function frenzyLeg(){
+ const s=frenzy
+ if(!s||s.phase!=='kick'||!player.legs)return
+ const t=s.t,up=smooth(t/kickTime.chamber),down=smooth((t-kickTime.back)/(kickTime.end-kickTime.back))
+ const out=smooth((t-kickTime.chamber+.05)/(kickTime.strike-kickTime.chamber+.05))*(1-smooth((t-kickTime.hold)/(kickTime.back-kickTime.hold)))
+ const w=up*(1-down)
+ if(w<=.001)return
+ const root=player.root,leg=player.legs[1],L=(x,y,z)=>root.localToWorld(new V(x,y,z))
+ root.updateMatrixWorld(true)
+ const goal=L(.1,.66,-.32).lerp(L(.06,1.04,-.84),out)
+ const hip=leg.thigh.getWorldPosition(new V()),knee=leg.shin.getWorldPosition(new V()),ankle=leg.foot.getWorldPosition(new V())
+ const right=new V(1,0,0).applyQuaternion(root.quaternion)
+ const sole=new T.Quaternion().setFromAxisAngle(right,(.5+.9*out)*w).multiply(leg.foot.getWorldQuaternion(new T.Quaternion()))
+ solveBodyChain(player,leg,1,hip,knee,ankle,ankle.clone().lerp(goal,w),new V(0,.5,-1).applyQuaternion(root.quaternion),sole)
+ leg.thigh.updateMatrixWorld(true)
+}
+// Between stabs and while the kick comes, the body stays doubled over with
+// the rifle dropped, as if the last stab were still in.
+function frenzyPose(a){
+ const s=frenzy
+ if(s?.a!==a||s.struck)return null
+ return s.rest??={age:2,lockAt:0,contact:true,releaseAt:0,tension:0,drag:0,side:a.flinch||1,kind:'gut'}
+}
+function endFrenzy(){
+ if(meleeFX?.frenzy)meleeFX=null
+ frenzy=null
 }
