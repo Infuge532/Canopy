@@ -45,7 +45,7 @@ const WardrobeStory=(()=>{
   reset(a)
   if(!kit)return
   const i=p.index||0,guard=p.role==='guard',lost=['hayes','prisoner'].includes(p.role),jack=p.role==='jackson',pilot=p.role==='miller'
-  const tone=guard?[0x3f74c9,0x3565b5,0x4a82d6][i%3]:lost?[0x8a805f,0x897f64,0x797653][i%3]:pilot?0x805d43:[0x84835c,0x777d58,0x898464][i%3]
+  const tone=guard?[0x3f74c9,0x3565b5,0x4a82d6][i%3]:lost?[0x8a805f,0x897f64,0x797653][i%3]:pilot?0x805d43:p.role==='elias'?0x4f5a45:[0x84835c,0x777d58,0x898464][i%3]
   const w={nodes:[],original:[],age:i*.17}
   instances.set(a,w)
   const suit=a.webbing,slots=suit?.userData?.slots||[]
@@ -71,7 +71,7 @@ const WardrobeStory=(()=>{
    parent.add(obj);w.nodes.push(obj)
    return obj
   }
-  const helmet=p.gear?.helmet||(guard?(i%2?'cap':'type90'):pilot?'flight':lost?(i===2?'bandana':'none'):'bare')
+  const helmet=p.gear?.helmet||(guard?(i%2?'cap':'type90'):pilot?'flight':lost?(i===2?'bandana':'none'):p.role==='elias'?'none':'bare')
   if(face&&!a.player){
    const headpiece={cap:'FieldCap',flight:'Flight',bandana:'Bandana',type90:'Type90',bare:'M1',netted:'M1',canvas:'M1'}[helmet]
    if(headpiece){

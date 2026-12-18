@@ -129,7 +129,8 @@ if(fx.held){
 camera.updateMatrixWorld(true)
 let point=garmentPoint(fx.patch).applyMatrix4(camera.matrixWorldInverse)
 let distance=-point.z
-if(distance<.05)return
+// A bad point must never reach the projection: it would blank the whole body.
+if(!(distance>=.05)||!Number.isFinite(point.x+point.y))return
 let lens=Math.tan(handCam.fov*PI/360)/Math.tan(camera.fov*PI/360)
 let depth=clamp(.552+.2*(distance-.72),.499,.692)
 poseDepth=depth/distance
@@ -137,7 +138,7 @@ point.multiplyScalar(poseDepth)
 point.x*=lens;point.y*=lens
 let contact=new V(0,.004,-.358+.269*bladeCover.value).multiplyScalar(blade.scale.x).applyQuaternion(blade.quaternion)
 let target=point.sub(contact)
-let blend=smooth((fx.age-(fx.lockAt??.17))/.079)
+let blend=fx.lock??smooth((fx.age-(fx.lockAt??.17))/.079)
 blade.position.lerp(target,blend)
 fx.lastPosition=blade.position.clone()
 fx.lastRotation=blade.quaternion.clone()

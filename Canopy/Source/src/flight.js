@@ -215,7 +215,7 @@ const Flight=(()=>{
   parked()
  }
  Campaign.register({
-  setup,opening:s=>begin(s),say:(s,key)=>Lines.play(s,key),
+  setup,opening:s=>s.mission.id==='ridge'?Ridge.begin(s,'ridge-arrive'):begin(s),say:(s,key)=>Lines.play(s,key),
   tick(s,dt){
    if(active)pose(s,dt)
    else{

@@ -1,11 +1,11 @@
-# Canopy · Knife kills
+# Canopy 2.10.1 · Knife kills
 
-- Stabs from the front cycle through four first-person kills: the original heart stab first, then a backhand, an overhead stab and a low gut stab in random order. All four play before any repeats, and a miss does not use up a turn.
-- From behind, the knife starts a third-person takedown: headlock, throat slit, drop, then back to first person (about 3 s). "Slit throat" shows on screen when it is available. The player cannot be hurt during it.
-- Enemies that have not noticed you no longer see behind their backs while you crouch, walk (Alt) or stand still. Jogging, sprinting or shooting gives you away. The airstrip ambush is unchanged.
-- A landed knife kill always kills, including story enemies with extra health.
-- Blood follows Settings > Impact effects. In duo, the partner sees the takedown if both players have this build. In story squads the others see only the result.
+- Left click from the front plays a different kill each time. All eight play once, in random order, before any repeats: forehand flurry (4), backhand flurry (5), overhead flurry (3), fast low flurry (6), switch grip (2 forehand, 2 backhand), rifle counter, leg sweep, neck stab with a spin. Every flurry ends with a kick that throws him on his back.
+- Slide kill: left click while sliding at him. Drop kill: left click while jumping at him, or from a ledge above him. A click a moment too early still counts. Wall pin: plays when there is a wall or tree close behind him.
+- Leg sweep, neck spin, wall pin, slide and drop are third person, and need room to play.
+- Q close to an enemy slits his throat, from any side and with any weapon. With nobody in reach, Q uses a dressing.
+- The player cannot be hurt during a third-person kill.
 
-Code: src/knifeKills.js, with hooks in encounter.js, gestures.js, troops.js, replication.js, squadActors.js, bloodFX.js and game.js.
-Motion is keyed in code on the 60 fps grid (knifeTakes, cutPath). It is not authored in Blender yet, which docs/CANOPY_RULES.md asks for.
-Test: npm run test:knife
+Fixed: the upper body vanishing between stabs (a missing value broke every bone above the waist), the pause in the middle of each stab, thrown bodies juddering (the ragdoll now fills in between its 90 Hz steps), and the special kills, which were never merged into 2.8 to 2.10.
+
+Code: src/knifeKills.js and src/knifeScenes.js. Test: npm run test:knife

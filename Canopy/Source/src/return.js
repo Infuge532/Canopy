@@ -15,7 +15,7 @@ const ReturnParty=(()=>{
   entries.clear();frozen.clear();restored=null;running=false;last={};clock=0;due=9;speaker=-1
  }
  function enter(s,st){
-  running=st.chapter===6||st.id==='extract'
+  running=s.mission.id==='bamboo'&&(st.chapter===6||st.id==='extract')
   if(!running)return
   if(!actors().length||!actors()[0].root.visible)PrisonCast.finish()
   const captain=Escort.capt()

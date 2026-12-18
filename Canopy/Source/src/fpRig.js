@@ -28,6 +28,7 @@ function travelHands(dt){
   if(pickupTime>0&&pickupPose&&!carrying&&!useFX&&!meleeFX&&!reload&&!collapse)reachPickup()
   return
  }
+ if(traversal.ladder){Ladders.hands();return}
  let v=traversal,t=v.phase
  stowHands(smooth(t/.148)*(1-smooth((t-.841)/.159)))
  let face=v.heading,right=new V(-face.z,0,face.x)

@@ -73,6 +73,28 @@ add(choose(brush),x,skinY(x,z)-.07,z,s,s*rand(.95,1.35),rnd()*TAU,choose([0x86a8
 }
 jungle=false
 }
+// Mission 2: close jungle beside the route, and a deep ring around the station
+// that soldiers form up in. Same rules as above: brush hides, trunks block.
+if(ridgeLand?.wild&&abs(cx-230)<70&&cz>-150&&cz<140){
+jungle=true
+let trunks=[...items.values()].filter(v=>v.kind==='wood').flatMap(v=>v.list.map(([m])=>[m.elements[12]+cx,m.elements[14]+cz]))
+for(let i=0;i<9;i++)for(let j=0;j<9;j++){
+let x=cx-13+(i+rand(.12,.88))*26/9,z=cz-13+(j+rand(.12,.88))*26/9,w=ridgeLand.wild(x,z),lot=rnd()
+if(!w||lot<(w===2?.2:.52)||trunks.some(([u,v])=>hypot(u-x,v-z)<2.3))continue
+trunks.push([x,z])
+let s=rand(1.02,1.75),h=s*rand(1.25,1.8),angle=rand(0,TAU),set=choose(catalog.woods)
+let y=foundation(x,z,s*.145,s*.145),tint=choose([0x7f9c58,0x6f8f4c,0x8fa763])
+for(let [n,b] of set.entries())add(b,x,y-.22,z,s,h,angle,n===1?tint:0x8d8b70,'wood')
+}
+let brush=catalog.plants.filter(b=>b.plant!=='fern')
+for(let k=0;k<300;k++){
+let x=cx+rand(-13,13),z=cz+rand(-13,13),s=rand(.95,2.05),w=ridgeLand.wild(x,z)
+if(!w||w===1&&k%2)continue
+if(w===2&&hypot(x-230,z+79)<25)s*=.72
+add(choose(brush),x,skinY(x,z)-.07,z,s,s*rand(.95,1.35),rnd()*TAU,choose([0x86a860,0x6f9450,0x9db56c]),'brush')
+}
+jungle=false
+}
 for(let [b,{kind,list}] of items){
 let m=new T.InstancedMesh(b.geo,b.mat,list.length)
 for(let [k,[matrix,c]] of list.entries()){m.setMatrixAt(k,matrix);if(kind!=='grass')m.setColorAt(k,color(c))}
@@ -180,11 +202,11 @@ for(let m of t.root.children)if(m.isInstancedMesh&&!m.userData.nearTree){
 let {kind,hi,lo,bounds}=m.userData
 let range=hypot(x-clamp(x,bounds.min.x,bounds.max.x),z-clamp(z,bounds.min.z,bounds.max.z))
 if(kind==='grass'||kind==='plant'){compactUnderstory(m,t,x,z,range);continue}
-m.visible=range<({brush:41,wood:42+Ambush.reach,stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
+m.visible=range<({brush:41,wood:42+(Ambush.reach||Ridge.reach),stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
 m.geometry=kind==='wood'?lo:range<(kind==='landmark'?6:3)?hi:lo
 if(kind==='wood'){
  let near=m.userData.near,visible=m.visible
- let close=[4.8,8.5,13][prefs.detail],far=[23,27,33][prefs.detail]+Ambush.reach
+ let close=[4.8,8.5,13][prefs.detail],far=[23,27,33][prefs.detail]+(Ambush.reach||Ridge.reach)
  m.count=0
  if(near)near.count=0
  for(let [mat,c,part] of m.userData.trees){

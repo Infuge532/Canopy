@@ -36,14 +36,16 @@ const Campaign=(()=>{
   $('menu').inert=false;state='paused'
   s={mission,difficulty:prefs.difficulty,room,mode,index:0,flags:{},stats:{shots:0,rescued:0,boarded:0,damage:0,food:0,walked:0},caption:null,captionTime:0,cinema:false,stageTime:0,progress:0,skip:'',saved:0,scale:room?.tier||MissionRoom.tier(1),call:DATA.squad.callsigns[room?.local||0],members:room?.list()||[],hint:'',done:false}
   check=null
+  Ridge.arm(mission.id==='ridge')
   TheatreWorld.enable(true)
   resetRound()
   $('help').hidden=true;overlay.visible=true
-  player.root.position.set(-60,stairY(-60,46),46)
+  const from=mission.start||{x:-70,z:51,near:[-60,46],yaw:1.57}
+  player.root.position.set(from.near[0],stairY(...from.near),from.near[1])
   for(let i=0;i<28;i++)openForest()
   TrailNavigation.reset()
-  const spawn=TrailNavigation.safe(-70,51)
-  place(player,spawn.x,spawn.z);yaw=1.57;pitch=-.045
+  const spawn=TrailNavigation.safe(from.x,from.z)
+  place(player,spawn.x,spawn.z);yaw=from.yaw;pitch=-.045
   updatePlayer(0)
   handler('setup')
   if(resume&&mission.steps[resume.index]){
@@ -108,6 +110,8 @@ const Campaign=(()=>{
   if(a==='KeyN')return true
   if(s.cinema){if(!repeat&&(a==='Space'||a==='KeyE')){if(s.room&&typeof SquadPlay!=='undefined')SquadPlay.vote();else handler('skip')};return true}
   const st=present()
+  if(a==='Space'&&Ridge.release())return true
+  if(a==='KeyE'&&!repeat&&!(st?.action&&!s.blocked&&distance()<=st.radius)&&Ridge.use())return true
   if(a==='KeyE'&&st?.action&&distance()<=st.radius&&!collapse&&!carrying&&!traversal&&!rolling){
    if(st.id==='gate'){keys.add(a);return true}
    if(!repeat)activate(s.room?.local||0)
@@ -120,8 +124,8 @@ const Campaign=(()=>{
   return {chapter:st.chapter,title:st.title,objective:typeof MissionJobs!=='undefined'?MissionJobs.objective(s,st):s.objective||st.objective,distance:Number.isFinite(dist)?dist:0,call:s.call,
    hint:s.hint||(!s.cinema&&!s.blocked&&st.action&&dist<=st.radius?'['+keyName('KeyE')+'] '+st.action:''),
    caption:s.caption,counter:s.counter,progress:s.progress,cinema:!!s.cinema,skip:s.skip,saved:s.saved>0,dead:!!collapse||!player.hp,
-   stats:[{name:'Time',value:Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},{name:'Enemies defeated',value:kills},{name:'Shots fired',value:s.stats.shots},{name:'Men rescued',value:s.stats.rescued+'/10'},{name:'Boarded',value:s.stats.boarded+'/10'},{name:'Squad size',value:s.members.length||1},{name:'Damage received',value:Math.round(s.stats.damage)},{name:'Food consumed',value:s.stats.food},{name:'Distance',value:Math.round(s.stats.walked)+' m'},{name:'Difficulty',value:['Easy','Normal','Hard','Veteran'][s.difficulty]},{name:'Score',value:Math.round((100*s.stats.boarded+25*kills)*s.scale.count*(1+s.difficulty*.25))}],
-   scale:s.scale.count,guest:guest()}
+   stats:[{name:'Time',value:Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},{name:'Enemies defeated',value:kills},{name:'Shots fired',value:s.stats.shots},...(s.mission.id==='ridge'?[{name:'Times spotted',value:s.stats.spotted||0}]:[{name:'Men rescued',value:s.stats.rescued+'/10'},{name:'Boarded',value:s.stats.boarded+'/10'}]),{name:'Squad size',value:s.members.length||1},{name:'Damage received',value:Math.round(s.stats.damage)},{name:'Food consumed',value:s.stats.food},{name:'Distance',value:Math.round(s.stats.walked)+' m'},{name:'Difficulty',value:['Easy','Normal','Hard','Veteran'][s.difficulty]},{name:'Score',value:Math.round((100*(s.mission.id==='ridge'?(s.done?10:0):s.stats.boarded)+25*kills)*s.scale.count*(1+s.difficulty*.25))}],
+   scale:s.scale.count,guest:guest(),chapters:s.mission.steps.at(-1).chapter,result:s.mission.result}
  }
  function frame(dt){
   if(!s||s.done)return
@@ -151,7 +155,7 @@ const Campaign=(()=>{
   if(typeof Briefing!=='undefined')Briefing.hide()
   if(typeof ObjectiveSite!=='undefined')ObjectiveSite.hide()
   if(!preserve){s.room?.close();StoryLobby.dispose()}
-  TheatreWorld.enable(false)
+  TheatreWorld.enable(false);Ridge.arm(false)
   prefs.difficulty=old.difficulty;prefs.waypoint=old.waypoint
   entrance=old.entrance;patrols=old.patrols
   s=null;check=null;state='menu';resetRound();state='menu'

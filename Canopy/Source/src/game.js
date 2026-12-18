@@ -91,7 +91,7 @@ if(unarmed&&(a==='KeyR'||a==='KeyF'))return
 if(['KeyP','Digit7','Digit8'].includes(a)&&!repeat){let i=a==='KeyP'?1:a==='Digit7'?2:3;chooseVariant(propIndex===i?0:i);return}
 if(a==='Digit2'&&compactActive&&!repeat){chooseVariant(0);return}
 if(a==='KeyC'){if(!repeat)startRoll();return}
-if(a==='Mouse0'){if(!repeat){inspection=0;shoot=true;attack()}return}if(a==='Mouse2'&&!carrying&&(weapon<=2||craftHeld()==='spyglass')){inspection=0;aim=true;return}if(repeat)return;if(/^Digit[1-6]$/.test(a))equip(+a.at(-1));if(a==='KeyE'&&!traversal&&!tryRevive()&&!useRoom())fieldAction();if(a==='KeyX')fieldDrop();if(a==='KeyB'&&carrying?.type==='body')requestField('bury',carrying);if(a==='KeyQ'&&!traversal&&!carrying&&!useFX)useStored('aid');if(a==='KeyV')$('nav').hidden=!$('nav').hidden;if(a==='KeyH'){hideHUD=!hideHUD;$('hud').hidden=hideHUD}if(!basin&&a==='KeyN')resetRound();if(a==='KeyF'&&!meleeFX&&!reload)inspection=inspection?0:2.8;if(a==='KeyR')refill();if(a==='Space'&&!traversal&&jump<=0&&!stride.waiting&&!tryTravel())stride.waiting=.085}
+if(a==='Mouse0'){if(!repeat){inspection=0;shoot=true;attack()}return}if(a==='Mouse2'&&!carrying&&(weapon<=2||craftHeld()==='spyglass')){inspection=0;aim=true;return}if(repeat)return;if(/^Digit[1-6]$/.test(a))equip(+a.at(-1));if(a==='KeyE'&&!traversal&&!tryRevive()&&!useRoom())fieldAction();if(a==='KeyX')fieldDrop();if(a==='KeyB'&&carrying?.type==='body')requestField('bury',carrying);if(a==='KeyQ'&&!takedown&&!beginTakedown()&&!traversal&&!carrying&&!useFX)useStored('aid');if(a==='KeyV')$('nav').hidden=!$('nav').hidden;if(a==='KeyH'){hideHUD=!hideHUD;$('hud').hidden=hideHUD}if(!basin&&a==='KeyN')resetRound();if(a==='KeyF'&&!meleeFX&&!reload)inspection=inspection?0:2.8;if(a==='KeyR')refill();if(a==='Space'&&!traversal&&jump<=0&&!stride.waiting&&!tryTravel())stride.waiting=.085}
 addEventListener('mousedown',e=>{if(bindingCapture){e.preventDefault();e.stopImmediatePropagation();captureBinding('Mouse'+e.button);return}if(state==='play'&&!e.target.closest('button'))inputAction('Mouse'+e.button,true)},true)
 addEventListener('mouseup',e=>inputAction('Mouse'+e.button,false))
 addEventListener('wheel',e=>{if(state==='play'&&!bearGrip&&!breachBusy()&&!placement&&!collapse&&!restingAt&&!traversal&&!rolling){holsterToken();let n=weapon;do{n=(n+(e.deltaY>0?1:6))%7}while(n>2&&!belt[n-3]);equip(n)}})
@@ -233,7 +233,7 @@ player.root.rotation.y=yaw;player.root.scale.y=1
 animateActor(player,dt,vel)
 if(stride.prone&&typeof applyProneBody==='function')applyProneBody(player,stride.prone)
 if(rolling)rollBody(player,rolling.phase,rolling.heading)
-frenzyLeg()
+kickLeg(player)
 camera.position.copy(p);camera.position.y+=1.645*stance+sin(2*walk)*(player.motionSample ? .14 : 1)*(.021+.022*runWeight)*min(1,vel/3)*(jump||prefs.headBob===false||stride.swim?0:1)-.036*stagger
 let fx=meleeFX,back=withdrawal(fx)
 let contactWeight=fx?.contact?smooth((fx.age-.18)/.15)*(1-smooth((back-.12)/.39)):0
@@ -247,7 +247,7 @@ fx.distance=clamp(gap-.93,-.18,.43)
 fx.center=center
 }
 if(typeof travelLean==='function')lean=travelLean(lean);else if(traversal)lean=0
-if(contactWeight)lean=mix(lean,fx.distance-.042*effort,contactWeight)-.041*release
+if(contactWeight)lean=mix(lean,fx.distance-.042*effort,contactWeight)-.041*release+.1*kickView(fx)
 let toward=new V(-sin(yaw),0,-cos(yaw))
 if(lean<0)toward.negate()
 lean=Math.sign(lean)*max(0,wallRay(camera.position,toward,abs(lean)+.079)-.079)
@@ -262,7 +262,7 @@ let vertical=Math.atan2(v.y,hypot(v.x,v.z))
 let angle=Math.atan2(-v.x,-v.z)-yaw
 pan+=clamp(Math.atan2(sin(angle),cos(angle)),-.4,.4)*contactWeight*.79
 framing+=clamp(vertical-pitch+.05,-.49,.49)*contactWeight*.85
-framing+=.022*release-.012*effort*contactWeight}
+framing+=.022*release-.012*effort*contactWeight-.1*kickView(fx)}
 camera.rotation.set(framing+kick*.009+stride.springX+shake*(rnd()-.5)+(prefs.headBob===false?0:.0032)*cos(walk*2)*min(1,vel/3),pan+stride.springY,tilt-.014*contactWeight+.018*release+(prefs.headBob===false?0:player.motionSample ? .007 : .036)*sin(walk)*runWeight+stagger*lateral*.085,'YXZ')
 if(prefs.headBob!==false&&!jump&&!stride.swim&&!traversal)CapturedStride.eye(player,camera,(prefs.motion??1)*(1-.84*zoom),yaw)
 const zooming=aim&&!unarmed&&!carrying&&weapon===2&&!reload&&!rolling&&!traversal&&!restingAt&&!useFX&&pickupTime<=0&&swap<.15
@@ -327,14 +327,14 @@ function trace(a,b){
 let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
 if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
-if(a.ally&&Ambush.shields(a,source,point))return
+if(a.ally&&(Ambush.shields(a,source,point)||Ridge.shields(a,point)))return
 if(a===player){
  if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
  amt=fieldHealth.incoming(amt,source,kind)
  if(amt<=0)return
 }
-if(a.hp<=0||a===meleeFX?.held||a===frenzy?.a&&!frenzy.struck)return
+if(a.hp<=0||a===meleeFX?.held)return
 if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDamage(a,amt,source,surface))return
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
@@ -349,7 +349,8 @@ CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
 // A player's head shot always drops a living enemy, whatever its health.
-const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally
+const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally&&!a.ridge?.boss
+if(a.ridge?.boss)amt=min(amt,amt===105?95:60)
 a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
 if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
 if(a.player){
@@ -369,14 +370,24 @@ if(basin){basin.team++;a.readyAfter=basin.clock+5}
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
+if(traversal?.ladder)return
+// Sliding or in the air: checked before the sprint lock, since both start from a run.
+if(weapon===1&&!unarmed&&!carrying&&!meleeFX&&!takedown&&!basin?.paused){
+if(stride.slide>0){if(beginScene(slideReady())){shoot=false;return}wantLunge()}
+else if(jump>0&&!stride.swim){if(beginScene(dropReady())){shoot=false;return}if(lungeAhead()){wantLunge();shoot=false;return}}
+}
 if(stride.block>0||stride.slide>.31||stride.swim)return
-if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||frenzy||fireWait>0||swap>0||reload>0||player.hp<=0)return
+if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
 if(unarmed&&!carrying){beginPunch();shoot=false;return}
 if(carrying||weapon>2){fieldUse();shoot=false;return}
 let melee=weapon==1
 if(!melee&&!ammo){refill();return}
 fireWait=melee?.52:gunWait[propIndex]
-if(melee){if(beginTakedown())return;meleeFX={age:0,held:false,contact:false,...nextKnifeTake()};noise(840,.19,.17,.044,.16);return}
+if(melee){
+if(beginScene(dropReady()||wallReady()))return
+const take=nextKnifeTake()
+if(take.scene&&beginScene(take.scene))return
+meleeFX={age:0,held:false,contact:false,...take};noise(840,.19,.17,.044,.16);return}
 else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(compactActive&&propIndex!==2)shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
@@ -444,7 +455,7 @@ return best<limit
 }
 function thinkAI(a,dt){
 const stress=CharacterCore.get(a).suppression
-a.lowPose=mix(a.lowPose||0,max(clamp((stress-.15)*1.42),Ambush.fighting?Ambush.crouch(a):0),1-Math.exp(-dt*8))
+a.lowPose=mix(a.lowPose||0,max(clamp((stress-.15)*1.42),Ambush.fighting?Ambush.crouch(a):a.ridge?.low||0),1-Math.exp(-dt*8))
 if(fieldHealth.quiet()||Skydive.hidden()){a.target=null;fieldHealth.focus(a,null);animateActor(a,dt,0);return}
 if(withdrawPatrol(a,dt))return
 let skill=difficultyLevels[prefs.difficulty]
@@ -452,8 +463,8 @@ let p=a.root.position,rad=hypot(p.x,p.z)
 a.think-=dt;a.cool-=dt;a.roam-=dt
 if(a.think<=0||a.target?.hp<=0){
 // Rivals are bolder at night and pick fights from further off.
-a.target=null;let closest=Ambush.active?Ambush.sees:skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
-for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
+a.target=null;let closest=Ambush.active?Ambush.sees:a.ridge?Ridge.sees(a):skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
+for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):a.ridge?Ridge.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
 if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
@@ -502,6 +513,7 @@ if(!enemy)angle=Math.atan2(-dest.x,-dest.z)
 a.reaction=max(0,a.reaction-dt)
 a.vel.lerp(dest.multiplyScalar((enemy?2.28*skill.speed:Ambush.fighting?3.3:1.31)*conditionStride(a)*(1-2.6*a.reaction)),min(1,dt*6))
 if(Ambush.fighting){Ambush.hold(a,dt);angle=Ambush.face(a,angle)}
+else if(a.ridge)angle=Ridge.hold(a,dt,angle)
 if(moveActor(a,dt)){a.wander+=1.41;a.strafe=-a.strafe;if(basin&&!enemy&&a.navTime<=0){a.navTurn=(actors.indexOf(a)%2?1:-1)*1.36;a.navTime=.87}}
 a.wetStep-=dt*a.vel.length()
 if(p.y<0&&a.wetStep<=0&&a.vel.length()>.45){splash(p.x,p.z,.71);a.wetStep=1.21}
@@ -530,7 +542,9 @@ let status=reload?'Reloading':!ammo&&weapon==2?keyName('KeyR')+'   /   Reload':'
 $('reloadBar').style.transform='scaleX('+(reload?1-reload/1.56:0)+')'
 $('health').classList.toggle('critical',player.hp<30)
 if(!status&&!traversal&&!restingAt&&!rolling){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
-if(!status&&takedownTarget())status=keyName('Mouse0')+'   /   Slit throat'
+if(!status&&slideReady())status=keyName('Mouse0')+'   /   Slide kill'
+if(!status&&dropReady())status=keyName('Mouse0')+'   /   Drop kill'
+if(!status&&takedownTarget())status=keyName('KeyQ')+'   /   Slit throat'
 $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
 fieldHud()
@@ -554,7 +568,7 @@ if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];cl
 if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
 else if(takedown)stepTakedown(dt)
-else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepFrenzy(dt);stepExchange(dt);if(shoot&&weapon===2)attack()}
+else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepLunge();stepExchange(dt);if(shoot&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
 if(state!='play')break
@@ -563,9 +577,9 @@ if(takedown?.a===a&&a.hp>0){followCloth(a);continue}
 if(a.hp<=0){
 if(a.fall){poseFall(a,dt);followCloth(a);if(a.fall.time>=3.85&&!basin?.guest)keepFallen(a)}
 continue}
-if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a||a===frenzy?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
+if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
 }
-partnerTakedown(dt)
+partnerTakedown(dt);partnerScene(dt)
 for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){
 let a=list[i];a.life-=dt
 if(a.vel){

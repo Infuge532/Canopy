@@ -4,7 +4,7 @@
 const Portraits=(()=>{
  const bank=new Map(),instances=new WeakMap()
  const identities=[9,3,7,5,1,4,0,2,6,8],styles=new WeakMap()
- const roles={jackson:7,hayes:9,miller:3}
+ const roles={jackson:7,hayes:9,miller:3,sergeant:9,elias:5}
  function prepare(){
   if(villagers.length!==10)throw Error('Resident portrait library is not ready')
   return true

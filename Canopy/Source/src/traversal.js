@@ -80,6 +80,7 @@ function tryTravel(path=travelRoute()){
  return true
 }
 function advanceTravel(dt){
+ if(traversal.ladder){Ladders.advance(dt);return}
  let v=traversal
  v.age+=dt
  let t=v.phase=clamp(v.age/v.duration),pose=travelSample(v,t),p=pose.p

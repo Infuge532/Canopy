@@ -1101,6 +1101,87 @@
         },
         "language": "ja"
       }
+    ],
+    "sergeant": [
+      {
+        "role": "sergeant",
+        "index": 0,
+        "name": "Hayes",
+        "voice": "hayes",
+        "trait": "Jackson's friend of fifteen years. Rescued on the first mission. He could have gone home and stayed.",
+        "age": 48,
+        "height": 1.86,
+        "width": 0.97,
+        "build": "Tall and lean",
+        "face": {
+          "skin": "#b47858",
+          "hair": "#433833",
+          "eyes": "#695238",
+          "beard": "full",
+          "style": "Graying dark crop",
+          "detail": "Healing forehead cut, cracked lips, gray in his dark beard and tired eyes that brighten around Jackson"
+        },
+        "uniform": "Clean olive drab HBT fatigues",
+        "gear": {
+          "helmet": "netted",
+          "kit": "Web belt, pack"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.54,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "condition": "Rested",
+        "rank": "Sergeant",
+        "voiceStyle": "Tired, mature and emotional with dry humor"
+      }
+    ],
+    "elias": [
+      {
+        "role": "elias",
+        "index": 0,
+        "name": "Elias",
+        "voice": "elias",
+        "trait": "Signals and demolitions expert. The smartest person in the room and the best fighter in it. Counts everything.",
+        "age": 29,
+        "height": 1.82,
+        "width": 1.02,
+        "build": "Lean and strong",
+        "face": {
+          "skin": "#c08a66",
+          "hair": "#2b2019",
+          "eyes": "#5d6f63",
+          "beard": "none",
+          "style": "Short dark crop",
+          "detail": "Sharp cheekbones, steady eyes"
+        },
+        "uniform": "Dark field shirt, sleeves rolled, web belt, radio pack",
+        "gear": {
+          "helmet": "none",
+          "kit": "Radio pack, code book"
+        },
+        "ai": "escort",
+        "model": "field",
+        "skeleton": "mixamo",
+        "motion": "field-mocap",
+        "stats": {
+          "armor": 0,
+          "stride": 1.54,
+          "near": 18,
+          "foot": 0.75,
+          "health": 100,
+          "speed": 3.6
+        },
+        "rank": "Sergeant",
+        "voiceStyle": "Quiet, exact, never wastes a word"
+      }
     ]
   }
 }

@@ -32,7 +32,9 @@ const StoryLobby=(()=>{
  function begin(mode,r=null){
   if(typeof Campaign==='undefined'){Theatre.mission();return}
   root.hidden=true
-  Campaign.start({mission:Theatre.selected(),difficulty:r?r.level:Theatre.difficulty(),room:r,mode})
+  // A joining player gets the host's mission, whichever one they had picked.
+  const mission=r&&DATA.missions.find(m=>m.id===r.mission&&!m.locked)||Theatre.selected()
+  Campaign.start({mission,difficulty:r?r.level:Theatre.difficulty(),room:r,mode})
  }
  function start(choice){
   dispose()
@@ -51,7 +53,7 @@ const StoryLobby=(()=>{
   e.preventDefault();room?.close()
   try{localStorage.setItem('canopy.squad.voice',voice.value)}catch{}
   $('srConnect').disabled=true;message(host?'Opening room…':'Contacting host…')
-  room=MissionRoom.create({host,room:join.value.trim().toUpperCase(),difficulty:Theatre.difficulty(),nick:name.value,voice:Number(voice.value),notify:roster,error:failed,boot:r=>begin('squad',r),receive:(m,who)=>{if(typeof Campaign!=='undefined')Campaign.receive(m,who)}})
+  room=MissionRoom.create({host,room:join.value.trim().toUpperCase(),difficulty:Theatre.difficulty(),mission:Theatre.selected()?.id,nick:name.value,voice:Number(voice.value),notify:roster,error:failed,boot:r=>begin('squad',r),receive:(m,who)=>{if(typeof Campaign!=='undefined')Campaign.receive(m,who)}})
  }
  $('srReady').onclick=()=>room?.toggle()
  $('srGo').onclick=()=>room?.launch()

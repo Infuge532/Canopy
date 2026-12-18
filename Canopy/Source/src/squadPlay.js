@@ -37,7 +37,7 @@ const SquadPlay=(()=>{
  function troupe(s){
   if(s.cinema)return []
   const a=StoryCast.people.get('jackson/0')
-  return [a,...(s.step.chapter>=6?Rescue.crew():[])].map(actor=>{
+  return (Ridge.active?Ridge.cast():[a,...(s.step.chapter>=6?Rescue.crew():[])]).map(actor=>{
    if(!actor?.root.visible)return null
    const v=actor.root.position
    return [v.x,v.y,v.z,actor.root.rotation.y,actor.strideSpeed||0,actor.lowPose||0,+actor.prop.visible].map(x=>Math.round(x*100)/100)
@@ -48,7 +48,7 @@ const SquadPlay=(()=>{
   const seated=Boarding.active.seats,climb=Boarding.active.riser
   for(const [i,r] of party){
    if(i>0&&(seated.includes(i-1)||climb?.i===i-1))continue
-   const a=i===0?Escort.capt():Rescue.crew()[i-1]
+   const a=Ridge.active?Ridge.cast()[i]:i===0?Escort.capt():Rescue.crew()[i-1]
    if(!a)continue
    if(!r){a.root.visible=a.shadow.visible=false;continue}
    const v=new V(...r),p=a.root.position
@@ -96,10 +96,11 @@ const SquadPlay=(()=>{
   if(s.cinema&&s.cinema!==m.scene)Campaign.skipNow()
   if(s.done)return
   if(m.done){Campaign.finish();return}
-  if((reset||m.index!==s.index)&&m.scene!=='opening')Campaign.enter(m.index)
+  if((reset||m.index!==s.index)&&m.scene!=='opening'&&m.scene!=='ridge-arrive')Campaign.enter(m.index)
   if(s.cinema!==m.scene){
    if(m.scene==='rescue')Rescue.begin(s,0)
    if(m.scene==='ambush')Ambush.begin(s)
+   if(typeof m.scene==='string'&&m.scene.startsWith('ridge-'))Ridge.begin(s,m.scene)
    if(m.scene==='opening'||m.scene==='ending')Flight.begin(s,m.scene==='ending')
   }
   if(m.scene){
@@ -112,12 +113,12 @@ const SquadPlay=(()=>{
    s.stageTime=m.time+transit
    party.clear()
    m.group.forEach((r,i)=>party.set(i,r))
-   if(s.step.chapter===7)Boarding.sync(m.board)
+   if(!Ridge.active&&s.step.chapter===7)Boarding.sync(m.board)
    const clip=Lines.current(s)
    if(m.line){
     const key=m.line.key
     if(!clip||(clip.key.id||clip.key)!==key||!Lines.busy(s)){
-     const row=m.line.speaker&&s.mission.dialogue.ambient.find(r=>r.id===key)
+     const row=m.line.speaker&&s.mission.dialogue.ambient?.find(r=>r.id===key)
      Lines.play(s,row?{...row,speaker:m.line.speaker}:key)
     }
     if(!clip||Math.abs(clip.time-m.line.time)>.2)Lines.seek(s,m.line.time+transit)

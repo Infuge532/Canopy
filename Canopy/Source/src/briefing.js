@@ -10,7 +10,8 @@ const Briefing=(()=>{
  toggle.onchange=()=>{try{localStorage.setItem(captionKey,toggle.checked?'on':'off')}catch{}}
  label.append(toggle);$('fullHud').closest('label').after(label)
  let chapter=0,lastSaved=false,until=0,paused=false
- const chapterCode=n=>'Chapter '+String(n).padStart(2,'0')+' / 07'
+ let chapters=7
+ const chapterCode=n=>'Chapter '+String(n).padStart(2,'0')+' / '+String(chapters).padStart(2,'0')
  const button=k=>actions.querySelector('[data-story="'+k+'"]')
  function text(id,v){
   const s=String(v??'')
@@ -32,6 +33,7 @@ const Briefing=(()=>{
  }
  function frame(v){
   if(!v)return hide()
+  chapters=v.chapters||7
   if(!menu.hidden){menu.hidden=true;paused=false}
   field.hidden=false
   body.classList.add('chapterActive')
@@ -61,13 +63,13 @@ const Briefing=(()=>{
   stopField()
   const dead=!!v.dead,guest=!!v.guest,success=finished&&!dead
   paused=!dead&&!success
-  const title=typeof Theatre!=='undefined'&&Theatre.selected()?.title||'Operation Bamboo Cage'
+  const title=Campaign.current?.mission.title||typeof Theatre!=='undefined'&&Theatre.selected()?.title||'Operation Bamboo Cage'
   menu.classList.toggle('bf-win',success)
   text('bfParty',v.call?'Callsign  /  '+v.call:'')
   text('bfResult',success?'Mission complete':dead?'Mission failed':'Story mode  /  '+title)
   text('bfHeading',success?title:dead?'Fallen':'Paused')
   const count=String(v.counter||'').match(/(\d+)\s*\/\s*10/)
-  text('bfDetail',success?(count?count[1]:'10')+' American soldiers rescued':dead?(v.cause||fieldHealth.cause||v.objective):v.objective)
+  text('bfDetail',success?v.result||(count?count[1]:'10')+' American soldiers rescued':dead?(v.cause||fieldHealth.cause||v.objective):v.objective)
   button('resume').hidden=!paused
   button('checkpoint').hidden=success||!v.saved||guest
   button('restart').hidden=guest

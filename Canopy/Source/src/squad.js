@@ -1,13 +1,13 @@
 // A room keeps its signaling ID open while the host is accepting players.
 // Transport matches Canopy's bundled PeerJS service. Only explicit Connect initiates network traffic.
 const MissionRoom=(()=>{
- const data=DATA.squad,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',label='canopy-pacific-v5'
+ const data=DATA.squad,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',label='canopy-pacific-v7'
  const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>alphabet[v&31]).join('')
  const name=v=>String(v||'').replace(/[^a-z0-9_ .-]/gi,'').trim().slice(0,16)||'Scout'
  const tier=n=>data.tiers.find(t=>n<=t.max)||data.tiers.at(-1)
  const legalVoice=i=>Number.isInteger(i)&&data.voices[i]?i:0
  const describe=(i,user,voice)=>({id:i,sign:data.callsigns[i],nick:name(user),voice:legalVoice(voice),ready:false})
- function create({host,nick,voice,room,difficulty,notify,error,boot,receive,transport}){
+ function create({host,nick,voice,room,difficulty,mission,notify,error,boot,receive,transport}){
   const id=host?(room||code()):room,channels=new Map(),people=new Map(),prefix=label+'-'+id
   let local=host?0:-1,peer,closed=false,pending,started=false,accept=true,level=difficulty
   const list=()=>Array.from(people.values())
@@ -30,7 +30,7 @@ const MissionRoom=(()=>{
   }
   function publish(){
    if(closed)return
-   if(host)for(const key of channels.keys())if(people.has(key))send({t:'lobby',slot:key,list:list(),level,started},key)
+   if(host)for(const key of channels.keys())if(people.has(key))send({t:'lobby',slot:key,list:list(),level,started,mission},key)
    notify(api)
   }
   function launch(){
@@ -64,7 +64,7 @@ const MissionRoom=(()=>{
      clearTimeout(auth);clearTimeout(pending);people.clear()
      for(const r of m.list)people.set(r.id,{...describe(r.id,r.nick,r.voice),ready:r.ready===true})
      if(!people.has(m.slot))return fail('Your place in the squad is no longer available.')
-     local=m.slot;level=clamp(m.level|0,0,3);publish()
+     local=m.slot;level=clamp(m.level|0,0,3);if(typeof m.mission==='string')mission=m.mission;publish()
     }else if(m.t==='start'&&!started&&people.has(local)){started=true;boot(api)}
     else if(m.t==='play'&&started)receive(m.body,0)
    })
@@ -76,7 +76,7 @@ const MissionRoom=(()=>{
     if(host){people.delete(key);publish()}else fail('Host disconnected. Rejoin at the next checkpoint.')
    })
   }
-  const api={list,host,id,ready,close,launch,toggle,send:(body,to)=>send({t:'play',body},to),get local(){return local},get level(){return level},get playing(){return started},accepting(v){if(host)accept=!!v},get tier(){return tier(people.size)}}
+  const api={list,host,id,ready,close,launch,toggle,send:(body,to)=>send({t:'play',body},to),get local(){return local},get level(){return level},get mission(){return mission},get playing(){return started},accepting(v){if(host)accept=!!v},get tier(){return tier(people.size)}}
   if(host)people.set(0,describe(0,nick,voice))
   pending=setTimeout(()=>fail('No response from the room. Check the code and your connection.'),25000)
   try{

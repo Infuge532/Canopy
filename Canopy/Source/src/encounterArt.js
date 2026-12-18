@@ -83,9 +83,12 @@ function plumeMap(){
   c.putImageData(im,0,0)
  })
 }
+// One light serves every explosion and is always in the scene. Adding a light per
+// blast changed the light count, which rebuilt every material and froze the game.
+const bloomLamp=new T.PointLight(0xff9146,0,8);scene.add(bloomLamp)
+let bloomOwner=null
 function buildBloom(){
  let root=group(scene),flecks=[]
- let lamp=new T.PointLight(0xff9146,0,8);root.add(lamp);lamp.position.y=.54
  let ring=mesh(root,burstCircle,flat(0xffdba1,{side:T.DoubleSide,transparent:true,depthWrite:false}))
  ring.rotation.x=-PI/2;ring.position.y=.13
  const bands=[thermalBand(root,1),thermalBand(root,0)]
@@ -96,7 +99,7 @@ function buildBloom(){
   let a=i*2.4,b=.97+(i*13%17)/4
   flecks.push({o,x:sin(a)*b,z:cos(a)*b,y:1+(i*9%20)/5})
  }
- return {root,bands,flare,flecks,lamp,ring}
+ return {root,bands,flare,flecks,ring}
 }
 function lightBloom(p){
  let distance=p.distanceTo(camera.position)
@@ -106,6 +109,7 @@ function lightBloom(p){
   if(embers.length>=4)a=embers.reduce((x,y)=>x.t>y.t?x:y)
   else embers.push(a=buildBloom())
  }
+ bloomOwner=a;bloomLamp.position.copy(p).y+=.54
  a.root.visible=true;a.t=0;a.root.position.copy(p);a.root.rotation.y=now*20
  lastWave=a;trailScorch(p);afterSound(distance)
  let v=1/(1+distance*.09)
@@ -118,10 +122,10 @@ function lightBloom(p){
 function stepBloom(a,dt){
  if(!a.root.visible)return
  a.t+=dt
- if(a.t>166/60){a.root.visible=false;a.lamp.intensity=0;return}
+ if(a.t>166/60){a.root.visible=false;if(bloomOwner===a)bloomLamp.intensity=0;return}
  const [fire,power,width,smoke,alpha,lift,ring,opacity,,travel,fall]=trailFrame(expeditionArt.bloom,a.t)
  const flash=1-smooth((a.t-.018)/.043)
- a.lamp.intensity=max(0,power)*24+flash*61
+ if(bloomOwner===a)bloomLamp.intensity=max(0,power)*24+flash*61
  a.flare.visible=flash>.01
  a.flare.material.opacity=flash*.86
  a.flare.scale.setScalar(2.43+1.66*(1-flash))

@@ -89,8 +89,9 @@ const StoryScore=(()=>{
   if(s.cinema==='opening')return t<16||t>78&&t<107?'tension':'quiet'
   if(s.cinema==='ambush')return t<3.2?'tension':'combat'
   if(s.step?.id==='ambush')return Ambush.living().length?'combat':'hope'
+  if(Ridge.active&&s.cinema)return s.cinema==='ridge-dawn'?'hope':'tension'
   if(s.cinema==='rescue')return s.rescueTime<14.48?'tension':'hope'
-  if(s.step?.chapter===7||s.step?.id==='rescue'||s.engineWash>.02)return 'hope'
+  if(!Ridge.active&&s.step?.chapter===7||s.step?.id==='rescue'||s.engineWash>.02)return 'hope'
   let close=false,fight=false
   if(typeof StoryEncounter!=='undefined')for(const a of StoryEncounter.living()){
    if(!a.root.visible)continue
@@ -102,6 +103,7 @@ const StoryScore=(()=>{
   if(fight||close&&s.stats.shots>shots)combat=5.32
   shots=s.stats.shots
   if(combat>0)return 'combat'
+  if(s.step?.music)return s.step.music
   if(close||['river','radio','trench','gate','prison'].includes(s.step?.id))return 'tension'
   return 'quiet'
  }

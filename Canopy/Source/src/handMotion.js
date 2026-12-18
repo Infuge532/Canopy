@@ -36,6 +36,7 @@ function fitHandPanels(palm){
  leftPalm.userData.canopyGlove=true
 }
 function fingerClip(palm){
+ if(traversal?.ladder)return ['grasp',.8]
  if(traversal||rolling)return ['brace',traversal?.phase??rolling.phase]
  if(pickupTime>0)return ['grasp',1-pickupTime/.52]
  if(carrying)return ['grasp',clamp(liftClock/.78)]

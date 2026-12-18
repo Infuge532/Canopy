@@ -71,7 +71,7 @@ const RouteWeather=(()=>{
  }
  function voices(s,p){
   if(quiet>0||s.stageTime<2.5||Lines.busy(s)||s.caption)return
-  const {id,chapter}=s.step
+  const {id}=s.step,chapter=s.mission.id==='bamboo'?s.step.chapter:s.step.voices?3:0
   let cue
   if(id==='radio'&&!call&&hypot(p.x+17,p.z)<12){
    cue=s.mission.dialogue.ambient.find(r=>r.id==='m01-ambient-62');call=1
@@ -89,15 +89,15 @@ const RouteWeather=(()=>{
  }
  function tick(s,dt){
   if(s.cinema==='ending'){if(rain)rain.visible=false;return}
-  if(s.cinema||!s.step||!player?.root||s.done)return
-  const {id,chapter}=s.step,p=player.root.position
+  if(s.cinema&&!Ridge.active||!s.step||!player?.root||s.done)return
+  const {id}=s.step,chapter=s.mission.id==='bamboo'?s.step.chapter:0,p=player.root.position
   t+=dt;quiet-=dt;rumble-=dt;radio-=dt;nextDrop-=dt
-  const dark=chapter===3?.58:chapter===4?1:chapter>=5?.72:0
+  const dark=s.step.haze??(chapter===3?.58:chapter===4?1:chapter>=5?.72:0)
   haze=mix(haze,dark,1-Math.exp(-dt*.25))
-  const falling=id==='return'?.78:id==='home'?1:chapter===7?.47:0
+  const falling=s.step.rain??(id==='return'?.78:id==='home'?1:chapter===7?.47:0)
   storm=mix(storm,falling,1-Math.exp(-dt*.144))
-  const roof=storm>.002&&(lotBuilding(p.x,p.z,8)||camps.find(c=>abs(c.x-p.x)<12&&abs(c.z-p.z)<12))
-  const sheltered=roof&&abs(p.x-roof.x)<3.8&&p.z-roof.z<4.14&&p.z-roof.z>-3.09
+  const roof=storm>.002&&(Ridge.roof(s.cinema?camera.position:p)||lotBuilding(p.x,p.z,8)||camps.find(c=>abs(c.x-p.x)<12&&abs(c.z-p.z)<12))
+  const sheltered=roof&&(Ridge.active||abs(p.x-roof.x)<3.8&&p.z-roof.z<4.14&&p.z-roof.z>-3.09)
   const amount=sheltered||stride.deep?0:storm
   air(dt)
   if(amount>.01)build()
@@ -124,7 +124,7 @@ const RouteWeather=(()=>{
     }
    }
   }
-  if(chapter>=3&&rumble<=0){
+  if((chapter>=3||s.step.rain>.3)&&rumble<=0){
    const pan=rand(-.72,.72)
    noise(121,.23,3.42,0,pan);noise(66,.38,4.36,.26,pan*.52);noise(162,.115,2.67,.58,-pan)
    rumble=rand(29,47)
