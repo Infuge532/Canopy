@@ -23,22 +23,38 @@ async function openGame(){
 app.whenReady().then(async()=>{
  updates=await new GameUpdates(path.join(app.getPath('userData'),'updates'),await fs.readFile(path.join(__dirname,'update-public.pem')),app.getVersion()).init()
  protocol.handle('canopy',request=>{if(request.url!=='canopy://game/')return new Response('Not found',{status:404});return new Response(current,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})})
+ const tell=status=>{if(win&&!win.webContents.isDestroyed())win.webContents.send('canopy:update-status',status)}
+ const ready=()=>updates.state.pending?{version:updates.state.pending.version,ready:true}:null
+ let shown=-1
+ updates.progress=(version,percent)=>{if(percent!==shown)tell({version,percent:shown=percent})}
+ ipcMain.handle('canopy:update-state',ready)
+ ipcMain.handle('canopy:restart',event=>{
+  if(!win||event.sender!==win.webContents||!ready())return false
+  app.relaunch();app.quit();return true
+ })
  ipcMain.handle('canopy:check-update',async(event,source)=>{
   if(!win||event.sender!==win.webContents)return 'Update unavailable.'
   try{
+   // The Update button checks the online releases. A custom source is optional.
+   if(source===undefined)return await updates.online()
    let selected
-   if(source==='folder'||source===undefined&&!(await updates.source())){
-    let result=await dialog.showOpenDialog(win,{title:'Choose shared Canopy updates folder',properties:['openDirectory']})
+   if(source==='folder'){
+    let result=await dialog.showOpenDialog(win,{title:'Choose a Canopy updates folder',properties:['openDirectory']})
     if(result.canceled||!result.filePaths[0])return 'No update folder selected.'
     selected={kind:'folder',base:result.filePaths[0]}
-   }else if(typeof source==='string'&&source!=='folder')selected={kind:'https',base:httpsBase(source)}
-   else selected=await updates.source()
+   }else if(typeof source==='string')selected={kind:'https',base:httpsBase(source)}
+   else return 'Choose a folder or HTTPS update source.'
    return await updates.stage(selected)
-  }catch(e){return 'Update check failed. '+(e.message||'Check the selected source.')}
+  }catch(e){return 'Update check failed. '+(e.message||'Try again later.')}
+  finally{shown=-1;tell(ready()||{})}
  })
  const mac=process.platform==='darwin'
  Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{label:'Canopy',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'quit'}]},{label:'Window',submenu:[{role:'minimize'},{role:'togglefullscreen'}]}]):null)
  await openGame()
+ await updates.prune().catch(()=>{})
+ // Check quietly after launch and every few hours. Nothing changes until a restart.
+ const quiet=()=>updates.online(true).catch(()=>{}).finally(()=>{shown=-1;tell(ready()||{})})
+ quiet();setInterval(quiet,4*3600e3)
  app.on('activate',()=>openGame())
  app.on('second-instance',()=>openGame())
 }).catch(e=>{console.error(e);app.quit()})

@@ -3,7 +3,7 @@
 const basinDay=600,basinNight=300,basinCycle=basinDay+basinNight,basinGoal=10*basinCycle
 let basin=null,basinPeer=null,basinLink=null,basinTimer=null,roomTicket=0
 function updateBasin(source){
-  return window.canopyDesktop?.update(source)??Promise.resolve('Open the installed Canopy app to update from your shared folder.')}
+  return window.canopyDesktop?.update(source)??Promise.resolve('Open the installed Canopy app to update.')}
 function leaveBasin(){
   clearPlacement()
   clearSaveTask();$('saveLeave').hidden=true
