@@ -230,7 +230,23 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
       say('Could not check for updates. Check the source and try again.',true)
     }finally{setBusy(false)}
   }
-  byId('lobbyUpdate').onclick=()=>update()
+  // Update downloads in the background, then the same button restarts the game.
+  const updateButton=byId('lobbyUpdate'),updateText=byId('lobbyUpdateText')
+  let updateReady=false,checking=false
+  updateButton.onclick=async()=>{
+    if(busy||checking)return
+    if(updateReady){say('Restarting…');if(!await window.canopyDesktop.restart())say('Could not restart. Quit and reopen Canopy.',true);return}
+    checking=true
+    say('Checking for updates…')
+    try{const message=await updateBasin();say(message,/^Update check failed/.test(message))}
+    catch{say('Could not check for updates. Try again later.',true)}
+    finally{checking=false}
+  }
+  window.canopyDesktop?.onUpdate?.(({ready,percent,version})=>{
+    updateReady=!!ready
+    updateText.textContent=ready?'Restart to update':percent!==undefined?'Updating '+percent+'%':'Update'
+    updateButton.title=version?'Canopy '+version:''
+  })
   byId('lobbySource').hidden=!window.canopyDesktop
   byId('lobbySource').onclick=()=>{url.value='';showScreen(sources)}
   byId('lobbyFolder').onclick=()=>update('folder')

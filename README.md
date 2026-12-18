@@ -109,6 +109,20 @@ python desktop/bundle.py windows archive mac
 
 The optional packaging tests use 7-Zip at `cache/reader/7z.exe`. Run `node desktop/smoke.cjs` on Windows for the staged app. The source archiver uses a Git checkout with the selected files tracked.
 
+## Publish an update
+
+The Update button, and a quiet check at launch, read the latest GitHub release of `Infuge532/Canopy`. The button shows the download progress and then changes to Restart to update. A version that does not start falls back to the last good one.
+
+```
+node updater-test.cjs
+node desktop/release.cjs 2.8.1
+node desktop/release.cjs 2.8.1 --publish --notes "What changed"
+```
+
+The second command builds and signs into `Releases/2.8.1` without publishing. The third makes the release public. The signing key is `~/.canopy-release/release-key.pem` on the release Mac. Never commit it, and keep a backup. Without it, installed copies cannot be updated. Use a new version number for every release and keep `manifest.json` in the latest one.
+
+Updates replace the game page. Changes to Electron or to the main, preload or updater scripts need a new install. Copies older than 2.8.0 need 2.8.0 installed once.
+
 ## Edit the art
 
 For the shared villager rig, skin material pipeline and facial performances in 2.2.0 see [the model guide](VILLAGERS.md). Run `npm run test:portraits` after installing the development tools to check the data without a graphics context. For 2.1.0 start with `assets/bear.blend`, `assets/villager.blend` and `cast/Expedition.blend`. Open `assets/Canopy-Props.blend` and `cast/handMotion.blend` for editable scenes. The custom sculptures, glove animation and outfit layers use `studio-art.py`, `hand-workbench.py` and `costume-build.py` with Blender 5.2.6. The compiled assets are already present. Running generators will replace their outputs. The optional retired prototype processor writes to Checks only. Some inherited meshes are available as packed game assets only.
