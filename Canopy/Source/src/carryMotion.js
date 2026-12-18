@@ -35,9 +35,9 @@ function groundBody(o){
  root.updateMatrixWorld(true)
  root.traverse(m=>{
   if(!m.isSkinnedMesh||!m.visible)return
-  let a=m.geometry.attributes.position
-  for(let i=0;i<a.count;i+=max(1,Math.floor(a.count/90))){
-   m.getVertexPosition(i,p).applyMatrix4(m.matrixWorld)
+  let a=m.geometry.attributes.position,cut=m.geometry.userData.whole&&m.geometry.index,count=cut?cut.count:a.count
+  for(let i=0;i<count;i+=max(1,Math.floor(count/90))){
+   m.getVertexPosition(cut?cut.getX(i):i,p).applyMatrix4(m.matrixWorld)
    samples.push(p.y-solidY(p.x,p.z,p.y))
   }
  })
@@ -183,9 +183,10 @@ function paintLoad(dt,bob,breath){
     o.root.position.copy(f.center).applyQuaternion(f.q).multiplyScalar(-.88)
     o.root.position.y+=.142
    }else{
-    o.root.rotation.set(0,PI/2,0)
-    o.root.scale.setScalar(.79)
-    o.root.position.set(0,-.075,0)
+    const limb=o.type==='limb'
+    o.root.rotation.set(0,limb?.16:PI/2,0)
+    o.root.scale.setScalar(limb?.84:.79)
+    o.root.position.set(0,limb?o.r*.6:-.075,0)
    }
   }
  }
@@ -266,7 +267,7 @@ function beginSetDown(o,target,mine,bearing,handoff){
  base.y=clamp(base.y,actor.root.position.y+.45,actor.root.position.y+1.56)
  let start=base.sub(center.clone().applyQuaternion(initial))
  let lower=target.clone()
- lower.y=solidY(target.x,target.z,target.y)+(human?.48:.024)
+ lower.y=solidY(target.x,target.z,target.y)+(human?.48:o.type==='limb'?o.r*.92:.024)
  lower.sub(center.clone().applyQuaternion(orientation))
  if(human)raiseRelease(o,lower,orientation)
  let rest=o.root.quaternion.clone()
@@ -336,8 +337,8 @@ function stepCarry(dt){
    o.root.position.sub(f.center.clone().applyQuaternion(o.root.quaternion))
    flexLoad(o,dt,basinPeer)
   }else{
-   o.root.quaternion.multiply(new T.Quaternion().setFromAxisAngle(upAxis,PI/2))
-   o.root.position.y-=.086
+   if(o.type!=='limb')o.root.quaternion.multiply(new T.Quaternion().setFromAxisAngle(upAxis,PI/2))
+   o.root.position.y-=o.type==='limb'?0:.086
   }
  }
 }

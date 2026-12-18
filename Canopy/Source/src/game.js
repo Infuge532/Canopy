@@ -342,7 +342,7 @@ if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
 // A player's head shot always drops a living enemy, whatever its health.
 const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally
 a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
-if(!a.player)bloodHit(a,amt,source,point,surface)
+if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
 if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})
 hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
@@ -405,7 +405,7 @@ if(!melee)for(let o of fieldObjects.values()){
  if(o.type!=='body'||o.owner||ray.distanceSqToPoint(o.position)>5)continue
  for(let [name,r] of [['Hips',.24],['Spine2',.25],['Head',.145],['LeftLeg',.126],['RightLeg',.126]]){
   let joint=o.root.getObjectByName('mixamorig'+name)
-  if(joint&&testSphere(joint.getWorldPosition(new V()),r)){settled=o;head=name==='Head'}
+  if(joint&&!(prefs.effects>1&&cutHas(o.cut,{Head:3,LeftLeg:-1,RightLeg:1}[name]))&&testSphere(joint.getWorldPosition(new V()),r)){settled=o;head=name==='Head'}
  }
 }
 for(let f of foxes)if(f.alive){
@@ -603,7 +603,7 @@ await new Promise(requestAnimationFrame)
 const [raw,donor,fox]=await chars,model=fieldCast(raw,donor)
 await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves();daylight();handSource=armSource=null;wildlife(fox,await glb('flightBird'));player=soldier(model,true);place(player,...startPos())
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
-basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
+warmGibs();basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
 grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();prepareBreach(model);await prepareExpedition()
 if(typeof Flight!=='undefined')await Flight.prepare(model)

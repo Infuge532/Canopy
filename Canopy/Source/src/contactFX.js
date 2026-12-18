@@ -20,8 +20,9 @@ function setEffectsMode(){
  priorFX=prefs.effects;costumeDye.value=prefs.effects===2?1:0
  if(!player)return
  resetContacts();clearMist()
- for(let a of actors)if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!a.broken)
+ for(let a of actors)if(!a.player&&a.skin)syncCostume(a.skin,prefs.effects>1&&!!(a.broken||a.cut))
  for(let o of fieldObjects.values())if(o.type==='body')syncCostume(o.root,prefs.effects>1)
+ syncGibs()
 }
 function syncCostume(root,active){
  root.traverse(m=>{
