@@ -52,7 +52,8 @@ function resetRefuge(){
   const home=homeDoors[town*4+[0,2,3,1,0][i]]
   Object.assign(r,{home,hp:100,mode:'daily',route:[],panic:0,peek:.035*(i+1),
     visitIn:13+i*6,stuck:0,fallen:0,remote:null,injured:0})
-  r.figure.rotation.set(0,0,0);r.figure.position.set(0,0,0)
+  if(r.villager)residentRevive(r)
+  r.figure.rotation.set(0,PI,0);r.figure.position.set(0,0,0)
   r.root.rotation.x=r.root.rotation.z=0
   r.shadow.visible=true
  }
@@ -62,7 +63,7 @@ function localSight(r,a){
  if(!a||a.hp<=0)return false
  const p=r.root.position,q=a.root.position,dx=q.x-p.x,dz=q.z-p.z,dist2=dx*dx+dz*dz
  if(dist2>17*17||abs(p.y-q.y)>4)return false
- if(dist2>10&&dx*sin(r.root.rotation.y)+dz*cos(r.root.rotation.y)<.07*sqrt(dist2))return false
+ if(dist2>10&&-dx*sin(r.root.rotation.y)-dz*cos(r.root.rotation.y)<.07*sqrt(dist2))return false
  const eye=p.clone();eye.y+=1.51*r.size
  const dir=q.clone().sub(eye);dir.y+=a.player?1.32*stance:1.32
  const distance=dir.length()
@@ -173,10 +174,10 @@ function residentRoute(r,dt){
  const hurry=r.mode==='woods'||r.mode==='home'
  const target=r.route[0]
  r.panic=max(0,r.panic-dt)
- r.pace=mix(r.pace,target&&r.panic<=.08?(hurry?3.73:r.speed):0,1-Math.exp(-dt*15))
+ r.pace=mix(r.pace,target&&r.panic<=.08?(hurry?3.73:r.speed)*residentStride(r):0,1-Math.exp(-dt*15))
  if(target){
   const dx=target.x-p.x,dz=target.z-p.z,l=hypot(dx,dz)
-  const turn=Math.atan2(dx,dz)-r.root.rotation.y
+  const turn=faceAlong(dx,dz)-r.root.rotation.y
   r.root.rotation.y+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*15))
   const f=min(1,dt*r.pace/max(.0001,l))
   const [x,z]=wallSlide(p.x+dx*f,p.y,p.z+dz*f,.207,1.6)
@@ -191,11 +192,11 @@ function residentRoute(r,dt){
   }
  }else if(r.mode==='home'){
   if(!homeOccupied(d)&&!d.broken){
-   d.phase='locking';r.mode='shelter';r.root.rotation.y=0
+   d.phase='locking';r.mode='shelter';r.root.rotation.y=PI
    if(p.distanceTo(player.root.position)<18)roomSound(d.point,'slide')
   }else if((r.stuck+=dt)>1.35){d.visitor=null;seekWoods(r,player)}
  }else if(r.mode==='woods')r.mode='away'
- else if(r.mode==='visit'){r.pause=6.5;r.mode='inside';r.root.rotation.y=0}
+ else if(r.mode==='visit'){r.pause=6.5;r.mode='inside';r.root.rotation.y=PI}
  else if(r.mode==='return'){d.visitor=null;r.mode='daily';r.visitIn=33}
  return true
 }
@@ -243,16 +244,26 @@ function residentContact(ray,best,melee){
  }
  return found
 }
-function residentHit(r,n,a=player){
- if(!r.hp)return
+// Residents take the same damage, wounds and reactions as soldiers. `point`
+// and `surface` come from the shot; a blast has neither.
+function residentHit(r,n,a=player,point=null,surface=null,kind=null){
+ if(!r.hp||r===meleeFX?.held)return
  if(a===player){hit=.15;$('mark').style.color='#fff'}
- if(basin?.guest){sendBasin({t:'civil',i:r.id,n});return}
- CharacterCore.impact(r,n===105?'head':n===28?'leg':'torso',n)
- r.hp=max(0,r.hp-n);r.injured=.26
- if(!r.hp){
-  beginResidentContact(r)
-  r.mode='down';r.pace=r.wave=0;r.route=[]
-  if(r.home.visitor===r)r.home.visitor=null
- }else frighten(r,a)
+ if(basin?.guest){sendBasin({t:'civil',i:r.id,n,w:surface?.gun||0,anchor:surface?.anchor});return}
+ const headshot=n===105
+ if(a?.player&&surface)n=CharacterCore.power(r,n,dist(r,a),surface)
+ if(surface?.gun)n=gunPower(n,surface.gun,dist(r,a),r.hp)
+ CharacterCore.impact(r,surface?CharacterCore.zone(surface):headshot?'head':n===28?'leg':'torso',n)
+ r.hp=headshot?0:max(0,r.hp-n);r.injured=.26
+ impactMotion(r,a,point,n)
+ if(!(kind==='blast'&&!r.hp&&prefs.effects>1))bloodHit(r,headshot?105:n,a,point,surface)
+ if(point){if(takedown?.a!==r)particles(point,true,12);syncImpact(r,headshot?105:n,point,surface?.anchor)}
+ if(r.hp){
+  if(surface?.anchor)addClothMark(r,surface.anchor)
+  frighten(r,a);return
+ }
+ if(a===player)$('mark').style.color='#ff642b'
+ residentDown(r,a)
+ if(headshot)breakCostume(r)
 }
 

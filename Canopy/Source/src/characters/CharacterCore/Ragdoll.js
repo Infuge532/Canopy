@@ -160,7 +160,7 @@ function reactRagdoll(a,dir,point,amount){
  const power=clamp((amount||36)/60,.25,1)
  freeRagdoll(a.partial?.sim);a.partial=null
  a.contactMotion={axis,start,power}
- if(a.hp<=0)return
+ if(a.hp<=0||a.villager)return // residents have an authored flinch
  const points={root:upper.getWorldPosition(new V()),tip:lower.getWorldPosition(new V())}
  const sim=createRagdoll(points,[['root','tip',r,m]],new V(),{partial:true,gravity:0})
  if(!sim)return

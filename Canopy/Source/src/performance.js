@@ -20,6 +20,7 @@ function sampleSkeleton(a,s,weight=1,upperOnly=false){
  }
 }
 function fittedGear(a){
+ if(a.villager)return // no helmet, vest or pads
  a.root.updateMatrixWorld(true)
  a.helmet.position.copy(a.root.worldToLocal(a.head.getWorldPosition(new V()))).add(new V(0,.143,-.026))
  a.harness.position.copy(a.root.worldToLocal(a.chest.getWorldPosition(new V())))

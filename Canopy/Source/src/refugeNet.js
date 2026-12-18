@@ -28,9 +28,10 @@ function readRefuge(data){
   if(r.remote&&h<r.hp){
    const loss=r.hp-h
    CharacterCore.impact(r,loss===28?'leg':'torso',loss)
-   if(!h&&f<.18)beginResidentContact(r)
   }
+  const fell=r.remote&&!h&&r.hp>0&&f<.6
   Object.assign(r,{remote:row,mode:civilStates[m],hp:h,pace:p,wave:w,panic:t,injured:i,fallen:f})
+  if(fell)residentDown(r,nearestSurvivor(r))
  })
  data.doors.forEach(([s,v,o,m,t],id)=>{
   let d=homeDoors[id],phase=doorStates[s]
@@ -55,9 +56,15 @@ function handleRefugeMessage(m,b){
   return true
  }
  const r=villagers[m.i]
- if(!r?.hp||![28,36,41,105,110].includes(m.n))return true
+ if(!r?.hp||![28,36,41,105,110].includes(m.n)||m.w!==undefined&&![0,1,2,3].includes(m.w))return true
+ const anchor=m.anchor&&decodeAnchor(r,m.anchor)
+ if(m.anchor&&!anchor)return true
  const origin=basinPeer.root.position.clone().add(new V(0,1.48,0))
  const dir=r.root.position.clone().add(new V(0,r.size*1.23,0)).sub(origin),distance=dir.length()
- if(distance<=(m.n===110||!basinPeer.armedShown?2.5:69)&&obstacle(origin,dir.normalize(),distance)>=distance-.27)residentHit(r,m.n,basinPeer)
+ if(distance<=(m.n===110||!basinPeer.armedShown?2.5:m.w===3?gunReach[3]+1:69)&&obstacle(origin,dir.normalize(),distance)>=distance-.27){
+  const point=anchor?skinPoint(anchor):(m.n===105?r.head:r.chest).getWorldPosition(new V())
+  r.closeContact=m.n===110
+  residentHit(r,anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n,basinPeer,point,anchor?{part:anchor.part,anchor:m.anchor,gun:m.w}:null)
+ }
  return true
 }

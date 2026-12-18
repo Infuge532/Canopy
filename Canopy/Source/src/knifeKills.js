@@ -125,7 +125,7 @@ function takedownTarget(){
  if(state!=='play'||weapon!==1||unarmed||carrying||meleeFX||player.hp<=0||jump||rolling||traversal||restingAt||collapse||useFX||swap>0||stride.low||stride.slide||stride.swim||Campaign.cinematic)return null
  const p=player.root.position,look=new V(-sin(yaw),0,-cos(yaw))
  let best=null,near=1.8
- for(const a of actors){
+ for(const a of everybody()){
   if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.partnerHeld||a.condition?.yielded)continue
   const v=a.root.position.clone().sub(p)
   if(abs(v.y)>.45)continue
@@ -355,8 +355,8 @@ function throatBlood(a,neck,f,t,dt,memo){
 function takedownRow(){return takedown&&!takedown.released?+takedown.t.toFixed(3):undefined}
 function readTakedown(peer,m){
  const t=m.cut
- if(!Number.isFinite(t)||t<0||t>cutTime.end||!Number.isInteger(m.held)||!(m.held>0&&m.held<actors.length)){peer.kill=null;return}
- const a=actors[m.held]
+ if(!Number.isFinite(t)||t<0||t>cutTime.end||!Number.isInteger(m.held)||!(m.held>0&&bodyActor(m.held))){peer.kill=null;return}
+ const a=bodyActor(m.held)
  if(peer.kill?.a!==a)peer.kill={a,t,memo:{}}
  else if(abs(peer.kill.t-t)>.25)peer.kill.t=t
 }

@@ -210,12 +210,14 @@ function popToken(o){
   else damage(a,n,a.player?null:o.side===2?basinPeer:player,null,null,'blast',p)
   if(a!==basinPeer&&!a.player&&a.clothFX){if(a.hp<=0)torn.set(a,n);else scorchBody(a,.15+.4*n/100)}
  }
- blastBodies(p,pulse,torn)
  for(let r of villagers){
   if(!r.hp)continue
   let n=pulse(r.root.position,.84)
-  if(n)residentHit(r,n,o.side===2?basinPeer:player)
+  if(!n)continue
+  residentHit(r,n,o.side===2?basinPeer:player,null,null,'blast')
+  if(r.hp<=0)torn.set(r,n);else scorchBody(r,.15+.4*n/100)
  }
+ blastBodies(p,pulse,torn)
  for(let b of forestBears){
   if(!b.hp)continue
   let n=pulse(b.root.position,.78)

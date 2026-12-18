@@ -58,9 +58,9 @@ const TownLife=(()=>{
   if(k==='surrender'||k==='fight'){end(r);r.mode='daily'}
   return baseFrighten(r,source)
  }
- residentHit=function(r,n,a=player){
+ residentHit=function(r,n,a=player,...hit){
   const was=r.hp
-  baseHit(r,n,a)
+  baseHit(r,n,a,...hit)
   if(a===player&&was>0&&!basin?.guest){
    hostile[home(r)]=max(hostile[home(r)],elapsed+300)
    if(r.hp>45&&TEMPER[r.id]==='fight'&&!r.react){start(r,'fight')}
@@ -148,7 +148,7 @@ const TownLife=(()=>{
  }
  function fight(r,dt){
   const p=r.root.position,q=player.root.position,d=p.distanceTo(q)
-  r.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
+  r.root.rotation.y=faceAlong(q.x-p.x,q.z-p.z)
   const target=eye(player);target.y-=.25
   const arm=r.bones.ArmR?.node,elbow=r.bones.ElbowR?.node,hand=r.bones.HandR?.node
   r.react.raise=min(1,(r.react.raise||0)+dt*3)
@@ -232,7 +232,7 @@ const TownLife=(()=>{
   if(document.pointerLockElement)document.exitPointerLock()
   $('view').style.cursor='';$('hud').hidden=true
   const p=r.root.position,q=player.root.position
-  r.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);r.greeting=.6
+  r.root.rotation.y=faceAlong(q.x-p.x,q.z-p.z);r.greeting=.6
   panel.hidden=false;draw()
  }
  function close(){
@@ -340,7 +340,7 @@ const TownLife=(()=>{
   const p=r.root.position,q=c.peer.root.position
   if(p.distanceTo(q)>4.6){r.chat=null;return}
   r.pause=max(r.pause,.4)
-  r.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
+  r.root.rotation.y=faceAlong(q.x-p.x,q.z-p.z)
   if(c.at&&elapsed>c.at){c.at=0;r.greeting=max(r.greeting,.9);if(p.distanceTo(player.root.position)<9)speak(r,c.line)}
  }
 
@@ -361,7 +361,7 @@ const TownLife=(()=>{
    if(!r.hp){end(r);continue}
    if(r.react.kind==='surrender'){
     const p=r.root.position,q=player.root.position
-    r.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z)
+    r.root.rotation.y=faceAlong(q.x-p.x,q.z-p.z)
     r.react.calm=r===target?0:r.react.calm+dt
     if(r.react.calm>6||p.distanceTo(q)>25)relax(r,pick(SAY.calm))
    }else if(r.react.kind==='fight')fight(r,dt)

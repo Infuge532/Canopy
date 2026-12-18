@@ -338,7 +338,10 @@ async function buildVillagers(){
   for(let s of [-1,1])mesh(shadow,shadowGeo,mat,s*.11,.003,.032).scale.set(.42,1,.67)
   const path=route.map(([x,z])=>new V(x,solidY(x,z),z))
   villagers.push({id,town,root,figure,shadow,path,size,bones,lod,eyes:lod.find(o=>o.name==='Iris'),face:lod.find(o=>o.name==='Resident'),playback:createResidentPlayer(figure,typeof residentPersonality==='function'?residentPersonality(takes,id,figure):takes),name:style[0],speed:.76+.083*(id%4),tmp:new T.Quaternion()})
-  assembleResident(villagers[villagers.length-1])
+  const r=villagers[villagers.length-1]
+  assembleResident(r)
+  figure.rotation.y=PI // front on -Z, like every other character
+  equipResident(r)
  }
  resetVillagers()
 }
@@ -411,16 +414,16 @@ function assembleResident(r){
  r.figure.traverse(o=>{if(o.isSkinnedMesh)donors.push(o)})
  for(const o of donors)o.removeFromParent()
  parent.add(body)
- r.skin={body,layers}
+ r.suit={body,layers}
 }
 // Swap draw groups in place. Changing LOD allocates no new geometry or skin.
 function selectResidentGroups(r){
- const {body,layers}=r.skin,groups=body.geometry.groups
+ const {body,layers}=r.suit,groups=body.geometry.groups
  groups.length=0
  for(const layer of layers)if(layer.o.visible)for(const group of layer.groups)groups.push(group)
 }
 function updateResidentMorphs(r){
- const {body,layers}=r.skin,{position,normal}=body.geometry.attributes
+ const {body,layers}=r.suit,{position,normal}=body.geometry.attributes
  for(const {o,first,shapes} of layers){
   if(!o.visible||!shapes.length)continue
   let changed=false
@@ -461,7 +464,7 @@ function resetVillagers(){
   r.next=(i+1)%r.path.length
   let dest=r.path[r.next]
   r.root.position.copy(start)
-  r.root.rotation.y=Math.atan2(dest.x-start.x,dest.z-start.z)
+  r.root.rotation.y=faceAlong(dest.x-start.x,dest.z-start.z)
   Object.assign(r,{pace:0,gait:r.id*1.74,pause:r.id%3*.79,time:r.id*.43,cool:0,greeting:0,wave:0,watch:0})
   fieldRig.attach(r,'villager')
   resetResidentPlayer(r)
@@ -503,6 +506,15 @@ function resetResidentPlayer(r){
  Object.assign(s,{eyeX:0,eyeY:0,speechRate:[1.03,.927,1.056,1.08,.952,.986,1.033,1.1,.933,.903][r.id],stride:(r.id*.373)%1,panic:0,previousPanic:0,waving:false,hello:0,ground:0,dominant:'Idle'})
  for(let name of residentClips)s.weights[name]=name==='Idle'?1:0
 }
+function residentLevel(r,level){
+ const s=r.playback
+ if(s.level===level)return
+ s.level=level
+ for(let o of r.lod)o.visible=o.name.endsWith('Far')?level===2:o.userData.lodBody?level!==2:
+  o.userData.detailRange==='near'||o.name==='Lashes'||o.name==='Spectacles'?level===0:
+  o.userData.detailRange==='mid'||o.name==='CloseDetail'||o.name==='Iris'?level<2:true
+ selectResidentGroups(r)
+}
 function poseResident(r,look,dt=0){
  fieldRig.restore(r)
  let s=r.playback,{actions,target,weights}=s
@@ -510,13 +522,7 @@ function poseResident(r,look,dt=0){
  const range=r.root.position.distanceToSquared(camera.position)
  const mid=r.behavior.profile.stats.near
  const level=range<(s.level===0?9:7)**2?0:range<(mid+(s.level===2?-1:2))**2?1:2
- if(s.level!==level){
-  s.level=level
-  for(let o of r.lod)o.visible=o.name.endsWith('Far')?level===2:o.userData.lodBody?level!==2:
-   o.userData.detailRange==='near'||o.name==='Lashes'||o.name==='Spectacles'?level===0:
-   o.userData.detailRange==='mid'||o.name==='CloseDetail'||o.name==='Iris'?level<2:true
-  selectResidentGroups(r)
- }
+ residentLevel(r,level)
  for(let name of residentClips)target[name]=0
  let pace=r.hp?mix(r.pace,clamp(r.behavior?.speed??r.pace,0,r.pace*1.15),.44):0,run=smooth((pace-1.2)/1.9),travel=smooth(pace/.69)
  const stride=mix(.96,2.45,run)
@@ -541,6 +547,9 @@ function poseResident(r,look,dt=0){
    target[key]=gain
   }
  }
+ // Wounds and takedowns lower a resident through the authored crouch.
+ const low=r.hp?clamp(max(r.lowPose||0,r.bleed?.low||0)):0
+ if(low>.01){for(let name of residentClips)target[name]*=1-low;target.Cover+=low}
  const blend=1-Math.exp(-dt*((target.Startle||target.Flinch)?36:target.Settle?28:target.Shelter||target.Cover?11:15))
  let dominant='Idle'
  for(let name of residentClips)weights[name]=mix(weights[name],target[name],blend)
@@ -643,6 +652,7 @@ function stepVillagers(dt){
   let {root,path,town}=r,p=root.position
   root.visible=p.distanceToSquared(playerPos)<(prefs.detail?64:45)**2
   const nearby=root.visible||!!(basin?.duo&&basinPeer.hp>0&&p.distanceToSquared(basinPeer.root.position)<52*52)
+  if(stepResidentBody(r,dt))continue
   if(r.hp)fieldRig.step(r,dt)
   if(!root.visible&&r.dynamicFall)fieldRig.release(r)
   if(updateRefuge(r,dt,nearby))continue
@@ -653,7 +663,7 @@ function stepVillagers(dt){
    r.next=(r.next+1)%path.length
    r.pause=1.15+((r.id+r.next)%4)*.68
   }
-  let turn=Math.atan2(dx,dz),toward=Math.atan2(rx,rz)
+  let turn=faceAlong(dx,dz),toward=faceAlong(rx,rz)
   if(near<2.78&&near>.2&&!r.cool&&!welcomeUntil&&!collapse&&!carrying&&player.hp>0){
    let target=p.clone();target.y+=1.42*r.size
    let delta=target.sub(camera.position),range=delta.length()
@@ -664,7 +674,7 @@ function stepVillagers(dt){
   }
   if(r.greeting||near<1.05)turn=toward
   let error=fieldRig.turn(r,turn,dt,6.3,5.9)
-  let pace=(r.greeting||r.pause||near<.9||abs(error)>1.26)?0:r.speed
+  let pace=(r.greeting||r.pause||near<.9||abs(error)>1.26)?0:r.speed*residentStride(r)
   r.pace=fieldRig.pace(r,pace,dt)
   let x=p.x+dx/max(.001,d)*r.pace*dt,z=p.z+dz/max(.001,d)*r.pace*dt
   // Separation applies only to the resident, never to the player's input.
@@ -685,16 +695,4 @@ function stepVillagers(dt){
   let glance=toward-root.rotation.y
   poseResident(r,r.watch*clamp(Math.atan2(sin(glance),cos(glance)),-.91,.91),dt)
  }
-}
-
-function beginResidentContact(r){
- if(!r.root.visible)return
- let nodes={},chains=[['Pelvis','Chest',.126,23],['Chest','Neck',.11,9,'Pelvis'],['Neck','Head',.065,4,'Chest']]
- for(let side of ['L','R']){
-  let a='Arm'+side,b='Elbow'+side,c='Hand'+side,d='Thigh'+side,e='Shin'+side,f='Foot'+side
-  chains.push([a,b,.052,2.4,'Chest'],[b,c,.041,1.24,a,true],[d,e,.077,6.2,'Pelvis'],[e,f,.055,4.4,d,true])
- }
- for(let [a,b] of chains)for(let key of [a,b])nodes[key]=r.bones[key]?.node
- let velocity=new V(sin(r.root.rotation.y),0,cos(r.root.rotation.y)).multiplyScalar(min(3,r.pace))
- fieldRig.begin(r,{nodes,chains},velocity)
 }
