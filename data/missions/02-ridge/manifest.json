@@ -1,0 +1,24 @@
+{
+ "id": "ridge",
+ "title": "The Man on the Ridge",
+ "number": "02",
+ "locked": false,
+ "location": "Red Ridge",
+ "startTime": "23:40",
+ "synopsis": "Climb Red Ridge in the dark and bring back Elias, the one man who can read the enemy's codes.",
+ "result": "Elias joined the squad. Red Ridge is secured.",
+ "card": [
+  "RED RIDGE",
+  "THE JUNGLE HALF OF JAPAN",
+  "2340 HOURS"
+ ],
+ "start": {
+  "x": 230,
+  "z": 57,
+  "near": [
+   230,
+   57
+  ],
+  "yaw": 0
+ }
+}

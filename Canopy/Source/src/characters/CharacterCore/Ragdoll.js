@@ -235,8 +235,10 @@ function stepSuitSim(a,f,dt){
  for(let [key,n] of Object.entries(f.nodes)){
   let p=f.sim.points[key]
   const {part}=f.sim.byName[key]
-  n.p.lerpVectors(n.initial,p,blend)
   const velocity=part.body.velocityAtPoint(p)
+  // The solver runs at 90 Hz. Carry each point over the part-step left, or a
+  // fast body moves one step, then two, and judders across the screen.
+  n.p.lerpVectors(n.initial,p.clone().addScaledVector(velocity,f.sim.carry),blend)
   n.old.copy(n.p).addScaledVector(velocity,-dollFixedDt)
  }
  const h=f.nodes.Hips.p,k=f.nodes.Neck.p

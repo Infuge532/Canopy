@@ -23,7 +23,7 @@ const MissionJobs=(()=>{
  }
  function objective(s,st=s.step){
   const shared=s.objective||st?.objective||''
-  if(!st||s.cinema||s.blocked||s.done||!jobs)return shared
+  if(!st||s.cinema||s.blocked||s.done||!jobs||s.mission.id!=='bamboo')return shared
   const a=assignment(s,st)
   if(a.text===shared||st.id==='landing'&&a.count===1||st.id==='board'||st.id==='prison')return shared
   return shared+'\n'+a.sign.toUpperCase()+' · '+a.text
@@ -54,7 +54,7 @@ const MissionJobs=(()=>{
  // busy() also covers the silent gaps between scheduled cinematic lines.
  const last=new WeakMap()
  function tick(s){
-  if(Campaign.guest())return
+  if(Campaign.guest()||s.mission.id!=='bamboo')return
   const st=s.step
   if(!st||st.chapter<2||s.cinema||s.done||s.blocked||s.stageTime<.45||s.caption||Lines.busy(s))return
   if(['letter','orders','board'].includes(st.id))return

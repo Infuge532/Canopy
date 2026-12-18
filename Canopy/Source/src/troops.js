@@ -60,16 +60,15 @@ function fitTorso(a){
 }
 function pose(a,dt){
 fitTorso(a)
-let contact=meleeFX?.held===a&&!takedown?meleeFX:frenzyPose(a)
-let still=frenzy?.a===a&&(frenzy.n>0||contact!==meleeFX)
+let contact=meleeFX?.held===a&&!takedown?meleeFX:null
 let slack=0
 if(contact){
 let age=contact.age-(contact.lockAt??.18),back=withdrawal(contact)
 let recoil=sin(PI*clamp(age/.235)),brace=smooth(age/.22)
 let tension=contact.tension||0
 let drag=tension*(1-smooth((back-.10)/.125))
-slack=still?1:smooth(age/.175)
-let side=contact.side
+slack=smooth(age/.175)
+let side=contact.side||1
 a.chest.rotateX(-.18*recoil+.067*brace+.096*drag)
 a.chest.rotateZ(side*(.085*recoil+.053*brace+.041*drag))
 a.head.rotateX(-.17*recoil+.18*brace)
@@ -95,13 +94,14 @@ if(a.target){let target=eye(a.target),d=target.clone().sub(eye(a))
 a.prop.rotation.x+=clamp(Math.atan2(d.y,hypot(d.x,d.z)),-.52,.52)*t}
 if(slack){
 // Let the carried prop drop away from the hands as the character recoils.
-let fall=still?1:clamp((contact.age-.224)/.49)
+let fall=clamp((contact.age-.224)/.49)
 a.prop.position.y=mix(a.prop.position.y-slack*(.28+.09*t),.067,fall*fall)
 a.prop.position.x+=slack*.22+.105*fall
 a.prop.position.z+=.108*slack
 a.prop.rotation.x=mix(a.prop.rotation.x,-1.12,slack)*(1-smooth(fall))
 a.prop.rotation.y+=.38*slack
 a.prop.rotation.z=mix(a.prop.rotation.z,1.57,smooth(fall))}
+if(contact?.kind==='counter')shoveRifle(a,contact)
 a.prop.updateMatrixWorld(true)
 for(let [arm,fore,hand,s] of a.joints){
 let start=arm.getWorldPosition(new V()),end=a.prop.localToWorld(new V(s==1?.052:-.165,-.052,s==1?.105:.004))

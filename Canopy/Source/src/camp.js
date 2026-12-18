@@ -63,6 +63,7 @@ function trenchDepth(z){return 1.96*smooth((14-abs(z))/4.6)}
 function trenchRim(z){return 2.83+.085*sin(z*.47)}
 function trenchFloor(z){return trenchRim(z)-trenchDepth(z)}
 function reserved(x,z,r=0){
+if(ridgeLand?.clear(x,z,r))return true
 if(outpostReady&&lotClear(x,z,r))return true
 if(abs(x)<9||abs(x)>40||abs(z)>31)return false
 for(let c of camps)if(abs(x-c.x)<4.51+r&&z-c.z> -3.68-r&&z-c.z<5.56+r)return true
@@ -95,6 +96,7 @@ function bridgeZone(x,z,pad=0){
  return abs(x)>20&&abs(x)<31&&onSpan(z,pad)&&abs(x-cutX(ditches[x>0?1:0],z))<=2.19+pad
 }
 function deckHeight(x,z,feet=-Infinity){
+if(ridgeLand){const y=ridgeLand.deck(x,z,feet);if(y!==undefined)return y}
 if(outpostReady){let b=lotBuilding(x,z);if(b)return b.h}
 if(abs(x)<10||abs(z)>31)return
 for(let c of camps)if(abs(x-c.x)<3.92&&z-c.z>=-3.05&&z-c.z<=4.21)return c.h

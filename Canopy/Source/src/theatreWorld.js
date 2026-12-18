@@ -74,8 +74,9 @@ const TheatreWorld=(()=>{
  function frame(dt){
   if(!active)return
   for(const m of parts)m.frame?.(dt)
+  if(ridgeLand){ridgeLand.light(weather);return}
   setBasinLight(region.dawn+Math.min(.12,elapsed/15120))
   scene.fog.density+=region.fog+weather*.007
  }
- return {enable,box,temporary,remove,frame,field,shelf,wild,landmarks:region.sites,get active(){return active},get root(){return root},get obstacles(){return walls.size},rain(n){weather=clamp(n)}}
+ return {enable,box,temporary,remove,frame,field,shelf,wild,get landmarks(){return ridgeLand?ridgeLand.sites:region.sites},get active(){return active},get root(){return root},get obstacles(){return walls.size},rain(n){weather=clamp(n)}}
 })()

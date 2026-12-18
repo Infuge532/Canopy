@@ -1,44 +1,83 @@
-// Knife kills. A frontal stab cycles through four first-person takes, and an
-// enemy caught from behind is taken down in third person. Damage, range and
-// cooldown stay in encounter.js and game.js. Times are seconds, keys sit on the
-// project's 60 fps grid.
+// Knife kills. A stab from the front starts one of five first-person flurries,
+// each ending in a kick, or a rifle counter, leg sweep or neck spin. Every one
+// plays before any repeats. Wall pin, slide kill and drop kill follow from where
+// you stand. Damage, range and cooldown stay in encounter.js and game.js. Times
+// are seconds, keys sit on the project's 60 fps grid.
 const f60=n=>n/60
-// First-person takes. p is the hand in view space, d the direction of the blade
-// point and r its roll. `aim` moves the contact point away from the heart.
-const knifeTakes={
- // Reverse grip, wound up over the left shoulder and swung outward.
- backhand:{delay:f60(15),windup:f60(9),reverse:true,aim:[-.04,.15],
-  prep:{p:[-.17,-.05,-.36],d:[-.7,.55,-.4],r:-.5},strike:{p:[-.04,-.07,-.43],d:[.46,.3,-.84],r:-.7},
-  out:{p:[.24,-.1,-.37],d:[.75,.2,-.62],r:-.8},off:[.04,-.07,.05],offRoll:.2,strain:[.012,-.012]},
- // Reverse grip, raised high and driven down behind the collarbone.
- overhead:{delay:f60(17),windup:f60(10),reverse:true,aim:[.05,.135],
-  prep:{p:[.2,.2,-.34],d:[-.05,.42,-.9],r:.1},strike:{p:[.09,.1,-.42],d:[-.2,-.7,-.69],r:.15},
-  out:{p:[.2,.13,-.35],d:[-.1,-.35,-.93],r:.1},off:[.1,.1,-.07],offRoll:-.22,strain:[0,-.02]},
- // Low hold, stepped in under the ribs while the free hand takes the shoulder.
- gut:{delay:f60(14),windup:f60(8),reverse:false,aim:[-.01,-.13],
-  prep:{p:[.25,-.31,-.27],d:[-.1,.12,-.98],r:-.9},strike:{p:[.1,-.2,-.42],d:[-.3,.5,-.81],r:-1.15},
-  out:{p:[.22,-.27,-.3],d:[-.25,.3,-.9],r:-.85},off:[.12,.2,-.12],offRoll:-.3,strain:[0,.022]}
+// A flurry is one continuous move. p is the hand in view space, d the direction
+// of the blade point, r its roll and g the grip (1 is reversed, point down).
+// Each stab draws back to `cock` and drives to its own hit; `aims` are across
+// and up from the middle of his chest.
+const gripped=(p,d,r,g=0)=>({p,d,r,g})
+const handPoses={
+ cock:gripped([.25,-.23,-.25],[-.14,.1,-.98],-.75),high:gripped([.09,-.13,-.44],[-.3,.28,-.91],-.7),low:gripped([.1,-.21,-.43],[-.26,.16,-.95],-1),
+ // Reversed: wound up over the left shoulder and swung outward.
+ backCock:gripped([-.17,-.05,-.34],[-.7,.55,-.4],-.5,1),backHigh:gripped([-.03,-.07,-.44],[.46,.3,-.84],-.7,1),backLow:gripped([0,-.16,-.43],[.5,.06,-.86],-.55,1),
+ // Reversed: raised above the head and driven down.
+ pickCock:gripped([.2,.2,-.32],[-.05,.42,-.9],.1,1),pickHit:gripped([.09,.08,-.43],[-.2,-.7,-.69],.15,1),pickLeft:gripped([.02,.07,-.43],[-.34,-.66,-.67],.3,1),
+ // Short and low, in under the vest.
+ gutCock:gripped([.23,-.3,-.27],[-.1,.14,-.98],-.9),gutHit:gripped([.1,-.21,-.42],[-.3,.45,-.84],-1.15)
 }
-const knifeNames=['heart',...Object.keys(knifeTakes)]
-let knifeBag=['heart'],knifeLast=null,knifeSpun=0
-function resetKnifeKills(){endTakedown();endFrenzy();throatBleeds.length=0;nextKnifeTake.full=false;knifeBag=['heart'];knifeLast=null}
+const flurryStyles={
+ // Point forward: chest, stomach, chest, stomach.
+ flurry:{stabs:[24,39,54,69],wind:7,stay:4,cock:['cock'],hits:['high','low','high','low'],aims:[[.07,.03],[-.03,-.2],[-.07,.02],[.05,-.23]]},
+ // Five backhands across his chest and ribs.
+ backhand:{stabs:[24,37,50,63,77],wind:6,stay:3,cock:['backCock'],hits:['backHigh','backLow','backHigh','backLow','backHigh'],aims:[[.06,.07],[-.05,-.16],[-.08,.03],[.07,-.2],[0,.06]],turn:-1,off:[.06,.08,-.04]},
+ // Three heavy ones from overhead that drive him down.
+ overhead:{stabs:[26,46,66],wind:9,stay:4,cock:['pickCock'],hits:['pickHit','pickLeft','pickHit'],aims:[[.09,.12],[-.08,.1],[.03,.07]],heavy:1.5},
+ // Six fast ones to the stomach at close quarters.
+ gut:{stabs:[22,32,42,52,62,73],wind:5,stay:4,cock:['gutCock'],hits:['gutHit'],aims:[[-.02,-.2],[.05,-.24],[-.06,-.17],[.03,-.21],[-.03,-.25],[.02,-.18]],heavy:.75},
+ // Two forehands, flip the knife, two backhands.
+ switch:{stabs:[23,37,58,72],wind:7,stay:4,cock:['cock','cock','backCock','backCock'],hits:['high','low','backHigh','backLow'],aims:[[.06,.02],[-.02,-.21],[-.06,.07],[.06,-.14]]}
+}
+const atIndex=(list,i)=>list[i%list.length]
+const flurryPlans=Object.fromEntries(Object.entries(flurryStyles).map(([name,s])=>{
+ const last=s.stabs.at(-1),first=handPoses[s.cock[0]],[x,y,z]=first.p
+ // The hand keeps moving through the grab: it dips on the way to the first draw.
+ const keys=[[f60(9),{...first,p:[x-.05*Math.sign(x),y-.08,z-.07]}]]
+ for(const [i,n] of s.stabs.entries()){
+  const hit=handPoses[atIndex(s.hits,i)]
+  keys.push([f60(n-s.wind),handPoses[atIndex(s.cock,i)]],[f60(n),hit,true],[f60(n+s.stay),hit])
+ }
+ // Twist the last one, rip it out, and tuck the knife away while the boot goes in.
+ const end=keys.at(-1)[1]
+ keys.push([f60(last+7),{...end,r:end.r-.45}],[f60(last+13),gripped([.27,-.2,-.24],[.05,.3,-.95],-.9)],[f60(last+32),gripped([.31,-.15,-.33],[-.2,.65,-.73],-.5)])
+ return [name,{...s,keys,stabs:s.stabs.map(f60),rest:f60(s.stay+1),twist:f60(last+7),out:f60(last+13),chamber:f60(last+19),kick:f60(last+26),plant:f60(last+32),end:f60(last+50)}]
+}))
+const flurryGap=1.1
+// `delay` is the grab. A combo runs on its own clock from there.
+const knifeTakes={
+ ...Object.fromEntries(Object.keys(flurryPlans).map(k=>[k,{combo:true,delay:f60(9),aim:[0,-.1],lockAt:flurryPlans[k].stabs[0]}])),
+ // Catch the rifle, shove it aside and stab in under the open arm.
+ counter:{combo:true,delay:f60(9),aim:[.04,-.04],lockAt:f60(29)}
+}
+const knifeNames=[...Object.keys(knifeTakes),'sweep','neckspin']
+let knifeBag=[],knifeLast=null,knifeSpun=0,knifeWant=0
+function resetKnifeKills(){endTakedown();throatBleeds.length=0;knifeBag=[];knifeLast=null;knifeWant=0}
 function shuffled(list){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list
 }
-// The next take is only used up by a stab that lands. The heart comes first,
-// then every take plays once before any repeats, never twice in a row.
-function nextKnifeTake(){
+// A kill is only used up when it lands. Everything in the bag plays once before
+// any repeats, never twice in a row.
+function nextKnifeTake(ready=sceneReady){
  if(!knifeBag.length){
-  knifeBag=shuffled(knifeLast==='heart'&&!nextKnifeTake.full?Object.keys(knifeTakes):knifeNames.slice())
-  nextKnifeTake.full=true
+  knifeBag=shuffled(knifeNames.slice())
   if(knifeBag[0]===knifeLast)knifeBag.push(knifeBag.shift())
  }
- const kind=knifeBag[0],take=knifeTakes[kind]
- if(!take)return {kind,...nextContactStyle()}
- return {kind,style:0,delay:take.delay,lockAt:take.delay,holdTime:.47+.1*Math.random()}
+ // Scene kills need someone in reach and room to fall. Without that, take the
+ // next stab in the bag and leave the scene for later.
+ let kind=null,scene=null
+ for(const name of knifeBag){
+  if(knifeScenes[name]&&!(scene=ready(name)))continue
+  kind=name;break
+ }
+ if(scene)return {kind,scene}
+ kind??=shuffled(Object.keys(knifeTakes).filter(n=>n!==knifeLast))[0]
+ const take=knifeTakes[kind]
+ return {kind,combo:true,style:0,delay:take.delay,lockAt:take.lockAt}
 }
-function knifeLanded(fx){knifeLast=fx.kind;if(knifeBag[0]===fx.kind)knifeBag.shift()}
+function knifeLanded(fx){knifeLast=fx.kind;const i=knifeBag.indexOf(fx.kind);if(i>=0)knifeBag.splice(i,1)}
 function knifeAmount(a){return basin?.guest||Campaign.guest()?110:max(110,a.hp)}
 
 const bladePoint=new V(0,0,-1)
@@ -60,59 +99,212 @@ function turnGrip(w){
  rightCuff.copy(base.cuff).applyQuaternion(turn)
 }
 function knifeTakePose(hand,off,fx){
- const take=knifeTakes[fx.kind]
- if(!take){turnGrip(0);return false}
- const t=fx.age,back=withdrawal(fx),rest={p:hand.position.clone(),q:hand.quaternion.clone()}
- const key=k=>({p:new V(...take[k].p),q:bladeTurn(take[k].d,take[k].r)})
- const prep=key('prep'),hit=key('strike'),out=key('out')
- const blend=(a,b,w)=>{hand.position.lerpVectors(a.p,b.p,w);hand.quaternion.slerpQuaternions(a.q,b.q,w)}
- const leave=fx.contact?back/.17:back/.13,home=fx.contact?(back-.17)/.35:(back-.09)/.21
- if(t<take.windup)blend(rest,prep,smooth(t/take.windup))
- else if(t<take.delay){
-  // Accelerate into the contact and bow the path so the fist swings.
-  const u=(t-take.windup)/(take.delay-take.windup)
-  blend(prep,hit,u*u*(1.6-.6*u));hand.position.z+=.035*sin(PI*u)
- }else if(home>0)blend(out,rest,smooth(home))
- else blend(hit,out,smooth(leave))
- const gripIn=smooth(t/(take.windup*.8)),gripOut=1-smooth(home/.8)
- turnGrip(take.reverse?gripIn*gripOut:0)
- const reach=smooth((t-take.windup*.6)/.16)*(1-smooth(home))
- off.position.add(new V(...take.off).multiplyScalar(reach));off.rotateZ(take.offRoll*reach)
- bladeCover.value=0
- if(fx.contact){
-  const strain=(fx.tension||0)*(1-smooth(back/.1)),shiver=(sin(20*t)*.014+sin(31.7*t)*.007)*strain
-  hand.position.x+=take.strain[0]*strain;hand.position.y+=take.strain[1]*strain
-  hand.rotateZ(shiver);hand.rotateX(.05*strain)
-  const snap=smooth((back-.064)/max(.06,fx.detachTime-.064))
-  bladeCover.value=(.72-.047*strain)*smooth((t-take.delay)/.07)*(1-snap)
- }
+ if(!fx.combo){turnGrip(0);return false}
+ if(fx.kind==='counter'){turnGrip(0);counterPose(hand,off,fx)}else flurryPose(hand,off,fx)
  return true
+}
+// Follow a list of [time, pose, strike] keys from rest, through them and back.
+function followKeys(hand,keys,t,end){
+ const rest={p:hand.position.clone(),q:hand.quaternion.clone(),g:0}
+ const key=k=>({p:new V(...k.p),q:bladeTurn(k.d,k.r),g:k.g||0})
+ const blend=(a,b,w)=>{hand.position.lerpVectors(a.p,b.p,w);hand.quaternion.slerpQuaternions(a.q,b.q,w);turnGrip(mix(a.g,b.g,w))}
+ const last=keys.at(-1)
+ let i=0;while(i<keys.length&&t>=keys[i][0])i++
+ if(!i)blend(rest,key(keys[0][1]),smooth(t/keys[0][0]))
+ else if(i<keys.length){
+  // Strikes accelerate into the contact; everything else eases.
+  const a=keys[i-1],b=keys[i],u=(t-a[0])/(b[0]-a[0])
+  blend(key(a[1]),key(b[1]),b[2]?u*u*(1.6-.6*u):smooth(u))
+ }else blend(key(last[1]),rest,smooth((t-last[0])/(end-last[0])))
+}
+function flurryPose(hand,off,fx){
+ const t=fx.age,P=flurryPlans[fx.kind]
+ bladeCover.value=0;fx.lock=0
+ // Nobody there: one thrust at the air, then back to rest.
+ followKeys(hand,fx.contact||t<f60(9)?P.keys:[P.keys[0],[f60(15),P.keys[2][1],true]],t,fx.contact?P.end:f60(30))
+ // The free hand holds him by the shoulder until the kick.
+ const reach=smooth((t-f60(2))/f60(7))*(1-smooth(fx.contact?(t-P.chamber)/f60(8):(t-f60(14))/f60(12)))
+ off.position.add(new V(...P.off||[.13,.19,-.12]).multiplyScalar(reach));off.rotateZ(-.3*reach)
+ if(!fx.contact||!fx.held)return
+ const k=P.stabs.findLastIndex(s=>t>=s-f60(3))
+ if(k<0)return
+ const s=P.stabs[k],final=k===P.stabs.length-1,leave=final?P.twist:s+P.rest-f60(1)
+ fx.lock=smooth((t-s+f60(3))/f60(3))*(1-smooth((t-leave)/f60(5)))
+ bladeCover.value=.7*smooth((t-s+f60(1))/f60(3))*(1-smooth((t-leave)/f60(5)))
+ if(final&&t>s)hand.rotateZ(.02*sin(34*t)*fx.lock)
+ off.position.z+=.03*reach*fx.lock
+}
+// He is turned face on, and you step to arm's length.
+function holdFacing(fx,dt){
+ const a=fx.held,t=fx.age,p=player.root.position
+ shoot=false;player.vel.set(0,0,0);a.vel.set(0,0,0);stride.waiting=0;$('pullCue').hidden=true
+ const to=a.root.position.clone().sub(p);to.y=0
+ const gap=to.length();if(gap>.01)to.multiplyScalar(1/gap);else to.set(-sin(yaw),0,-cos(yaw))
+ fx.toward=to
+ // Turn him face on, and close or open the distance to a leg's length.
+ const face=Math.atan2(to.x,to.z),spin=(fx.spin??=Math.atan2(sin(a.root.rotation.y-face),cos(a.root.rotation.y-face)))
+ a.root.rotation.y=face+spin*(1-smooth((t-f60(9))/f60(12)))
+ const move=clamp(gap-flurryGap,-1.9*dt,1.9*dt),x=p.x+to.x*move,z=p.z+to.z*move
+ if(abs(move)>.0005&&travelClear(x,stairY(x,z,p.y),z,1.6,false)){p.x=x;p.z=z}
+}
+// Counter: first-person hands, rifle and timing.
+const counterTime={shove:f60(21),stab:f60(29),twist:f60(40),out:f60(48),end:f60(77)}
+const counterKeys=[[f60(9),handPoses.cock],[f60(21),{p:[.27,-.2,-.24],d:[-.2,.12,-.97],r:-.9}],[f60(29),{p:[.13,-.12,-.45],d:[-.36,.2,-.91],r:-1},true],
+ [f60(40),{p:[.13,-.11,-.45],d:[-.36,.26,-.89],r:-1.5}],[f60(48),{p:[.3,-.14,-.27],d:[-.1,.4,-.91],r:-.8}]]
+function counterPose(hand,off,fx){
+ const t=fx.age,T4=counterTime
+ bladeCover.value=0;fx.lock=0
+ followKeys(hand,fx.contact||t<f60(9)?counterKeys:[counterKeys[0],[f60(15),counterKeys[2][1],true]],t,fx.contact?T4.end-f60(6):f60(30))
+ // The free hand takes the barrel, sweeps it out to the left and holds it there.
+ const reach=smooth((t-f60(1))/f60(8))*(1-smooth(fx.contact?(t-T4.out)/f60(14):(t-f60(14))/f60(12))),shove=smooth((t-f60(10))/f60(11))
+ off.position.add(new V(mix(.2,-.03,shove),mix(.12,.1,shove),mix(-.14,-.1,shove)).multiplyScalar(reach));off.rotateZ(mix(.15,-.55,shove)*reach)
+ if(!fx.contact||!fx.held)return
+ fx.lock=smooth((t-T4.stab+f60(3))/f60(3))*(1-smooth((t-T4.twist)/f60(5)))
+ bladeCover.value=.72*smooth((t-T4.stab+f60(1))/f60(3))*(1-smooth((t-T4.twist)/f60(5)))
+ if(t>T4.stab)hand.rotateZ(.018*sin(33*t)*fx.lock)
+}
+function stepCounter(fx,dt){
+ holdFacing(fx,dt)
+ const a=fx.held,t=fx.age,T4=counterTime,to=fx.toward
+ fx.tension=.1+.6*smooth((t-T4.stab)/f60(12))
+ if(t>=f60(11)&&!fx.caught){fx.caught=true;shake=.008;noise(2100,.09,.16);noise(760,.12,.2,.01);tone(620,380,.06,.08)}
+ if(t>=T4.stab-f60(4)&&!fx.aimed){fx.aimed=true;fx.patch=garmentPatch(a,a.chest.getWorldPosition(new V()),knifeTakes.counter.aim)}
+ if(t>=T4.stab&&!fx.stabs){fx.stabs=1;if(fx.patch.rest)startClothFX(a,fx.patch.rest);contactAudio();shake=.013;hit=.08}
+ if(t>=T4.twist+f60(2)){
+  const at=garmentPoint(fx.patch)
+  releaseClothFX(a);pullAudio();flurryBlood(a,at,to,true)
+  fx.held=false;fx.lastPosition=null;fx.releaseAt=t;fx.detachTime=0
+  a.closeContact=true;a.vel.copy(to).multiplyScalar(1.6)
+  damage(a,knifeAmount(a),player,at)
+ }
+}
+// His rifle follows the hand that has it. Called from pose() in troops.js.
+function shoveRifle(a,fx,age=fx.age){
+ const w=smooth((age-f60(10))/f60(11))
+ a.prop.rotation.y-=1.05*w;a.prop.rotation.x-=.25*w;a.prop.position.x+=.17*w;a.prop.position.y-=.05*w
+}
+// Runs in place of the single-stab timing in encounter.js while he is held.
+function stepFlurry(fx,dt){
+ if(fx.kind==='counter')return stepCounter(fx,dt)
+ holdFacing(fx,dt)
+ const a=fx.held,t=fx.age,P=flurryPlans[fx.kind],count=P.stabs.length,to=fx.toward,next=fx.stabs||0
+ fx.tension=.16+.7*smooth((t-P.stabs[count-1])/f60(9))
+ // Pick the spot just before the blade gets there, so it can home in on it.
+ if(next<count&&t>=P.stabs[next]-f60(4)&&fx.aimed!==next){
+  fx.aimed=next;fx.patch=garmentPatch(a,a.chest.getWorldPosition(new V()),P.aims[next])
+ }
+ if(next<count&&t>=P.stabs[next]){
+  fx.stabs=next+1
+  if(fx.patch.rest)startClothFX(a,fx.patch.rest)
+  contactAudio();shake=.011*(P.heavy||1);hit=.08
+ }
+ for(const [i,s] of P.stabs.entries()){
+  const final=i===count-1
+  if(t>=(final?P.twist:s+P.rest)&&(fx.pulled||0)===i){
+   fx.pulled=i+1;stabWound(a,P.aims[i]);flurryBlood(a,garmentPoint(fx.patch),to,final);releaseClothFX(a);bladeFilm.value=1
+   if(final)pullAudio();else noise(1650,.08,.09,0,.1)
+  }
+ }
+ if(t>=P.kick){
+  const at=garmentPoint(fx.patch)
+  fx.held=false;fx.lastPosition=null;fx.releaseAt=t;fx.detachTime=0;shake=.022
+  noise(190,.2,.4,0,.1);noise(720,.12,.2,.01);tone(120,48,.2,.22)
+  a.closeContact=true;a.vel.copy(to).multiplyScalar(3)
+  damage(a,knifeAmount(a),player,at);kickAway(a,to)
+ }
+}
+// The boot takes the top of the body further than the feet, so he leaves the
+// ground and goes over on his back.
+function kickAway(a,to){
+ const f=a.fall
+ if(!f)return
+ const g=solidY(a.root.position.x,a.root.position.z,a.root.position.y)
+ for(const n of f.body){
+  const h=clamp((n.p.y-g)/1.7),v=to.clone().multiplyScalar(2.1+3.5*h);v.y=.9+.5*h
+  n.old.copy(n.p).addScaledVector(v,-dollFixedDt)
+ }
+}
+// Every stab leaves its own hole where it went in.
+function stabWound(a,aim){
+ if((prefs.effects|0)<2||!a.skin)return
+ const hit=stabAnchor(a,aim)
+ if(hit)makeHole(bleedState(a).exits,a.root,hit,false)
+}
+// The first surface the blade meets along its line, whatever it is: shirt,
+// webbing, a pouch or a sleeve.
+function stabAnchor(a,aim){
+ if(!a.webbing)return null
+ a.root.updateMatrixWorld(true)
+ const center=a.chest.getWorldPosition(new V()),side=new V(1,0,0).applyQuaternion(camera.quaternion)
+ center.addScaledVector(side,aim[0]);center.y+=aim[1]-.024
+ const from=camera.position.clone();from.y=center.y+clamp((from.y-center.y)*.62,-.21,.24)
+ const hit=new T.Raycaster(from,center.clone().sub(from).normalize(),0,3).intersectObject(a.webbing,false)[0]
+ if(!hit?.barycoord)return null
+ const f=[hit.face.a,hit.face.b,hit.face.c],w=hit.barycoord.clone()
+ return {o:hit.object,f,w,part:clothZone(hit.object,hit.face,w)}
+}
+function flurryBlood(a,at,to,big){
+ if(!at||!isFinite(at.x+at.y+at.z))return
+ contactSpray(at,big)
+ if(!prefs.effects)return
+ const r=new V(-to.z,0,to.x)
+ for(let i=0,n=(prefs.effects>1?9:4)*(big?2:1);i<n;i++){
+  const v=to.clone().multiplyScalar(fxr(-1.6,-.3)).addScaledVector(r,fxr(-.7,.9));v.y=fxr(-.2,1.2)
+  bloodDrop(at.clone().addScaledVector(to,-.04),v,fxr(.003,.008))
+ }
+}
+// 0 to 1 while the view tips down to show the kick.
+function kickView(fx){const P=flurryPlans[fx?.kind];return P&&fx.contact?smooth((fx.age-P.twist)/f60(14))*(1-smooth((fx.age-P.plant)/f60(16))):0}
+// The player's own right leg: knee up, boot out into his stomach, back down.
+function kickLeg(body){
+ const fx=meleeFX,T4=flurryPlans[fx?.kind]
+ if(!T4||!fx.toward||fx.age<T4.twist||stride.prone>.3)return
+ const t=fx.age,f=fx.toward,r=new V(-f.z,0,f.x),leg=body.legs[1]
+ body.root.updateMatrixWorld(true)
+ // Lean back from the waist, which also keeps the vest out of the view.
+ const back=smooth((t-T4.twist-f60(4))/f60(9))*(1-smooth((t-T4.plant-f60(4))/f60(16)))
+ bendBone(body.spine,r,.5*back);bendBone(body.chest,r,.3*back)
+ const w3=b=>b.getWorldPosition(new V()),hip=w3(leg.thigh),knee=w3(leg.shin),ankle=w3(leg.foot)
+ const at=(x,y,z)=>player.root.position.clone().addScaledVector(r,x).addScaledVector(upAxis,y).addScaledVector(f,z)
+ const up=smooth((t-T4.out)/(T4.chamber-T4.out)),u=clamp((t-T4.chamber)/(T4.kick-T4.chamber)),out=u*u*(3-2*u)*(1-smooth((t-T4.plant)/f60(8)))
+ const down=smooth((t-T4.plant-f60(5))/f60(12)),w=up*(1-down)
+ const goal=ankle.clone().lerp(at(.1,.62,.28).lerp(at(.05,1.03,.86),out),w)
+ const sole=leg.foot.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(r,(.35+.95*out)*w))
+ solveBodyChain(body,leg,1,hip,knee,ankle,goal,f.clone().addScaledVector(upAxis,1.1),sole)
+ leg.lock=null;body.root.updateMatrixWorld(true)
 }
 // How the body takes each stab. The shared recoil in troops.js runs first.
 function knifeReaction(a,fx,recoil,brace,drag){
- const take=knifeTakes[fx.kind]
- if(!take)return
  const side=new V(1,0,0).applyQuaternion(a.root.quaternion)
- if(fx.kind==='gut'){
-  bendBone(a.spine,side,-.2*brace-.08*drag);bendBone(a.chest,side,-.16*brace)
-  bendBone(a.head,side,-.22*brace+.2*recoil);a.hips.position.y+=.03*recoil
- }else if(fx.kind==='overhead'){
-  bendBone(a.spine,side,.1*recoil-.06*brace);bendBone(a.head,side,.24*recoil)
-  bendBone(a.chest,new V(0,0,1).applyQuaternion(a.root.quaternion),.15*brace)
-  a.hips.position.y-=.05*brace+.04*drag
- }else{
-  bendBone(a.spine,upAxis,-.16*recoil-.1*brace);bendBone(a.chest,upAxis,-.2*recoil-.1*brace)
-  bendBone(a.head,upAxis,-.34*recoil-.16*brace)
-  bendBone(a.head,new V(0,0,1).applyQuaternion(a.root.quaternion),-.2*brace)
+ if(fx.kind==='counter'){
+  const t=fx.age,open=smooth((t-f60(10))/f60(11)),jolt=smooth((t-counterTime.stab)/.04)*Math.exp(-max(0,t-counterTime.stab)*7)
+  bendBone(a.spine,upAxis,-.3*open);bendBone(a.chest,upAxis,-.22*open)
+  bendBone(a.chest,side,-.22*jolt);bendBone(a.head,side,.22*jolt-.2*brace);bendBone(a.spine,side,-.12*brace)
+  return
  }
+ const P=flurryPlans[fx.kind]
+ if(!P)return
+ const heavy=P.heavy||1
+ let fold=0
+ for(const [i,s] of P.stabs.entries()){
+  const t=fx.age-s
+  if(t<0)break
+  const jolt=smooth(t/.035)*Math.exp(-t*9)*heavy,[x,y]=P.aims[i],low=y<-.1
+  fold+=.22/P.stabs.length*smooth(t/.2)
+  // He folds over a low one, rocks back from a high one, and turns with it.
+  bendBone(a.spine,side,low?-.3*jolt:.13*jolt);bendBone(a.chest,upAxis,(P.turn||(x<0?-1:1))*(low?.12:.2)*jolt)
+  bendBone(a.head,side,(low?-.26:.3)*jolt);a.hips.position.y-=.012*jolt*heavy
+ }
+ bendBone(a.spine,side,-fold);bendBone(a.head,side,-.6*fold)
 }
 
 // ---------------------------------------------------------------------------
-// Takedown from behind.
+// Takedown on the dressing key, close to an enemy, from any side and with any
+// weapon out. An enemy who faces you is spun around into the headlock.
 // The blade goes in at cut, is dragged across the throat to open, sawn back
 // and through again, then ripped out before the body is let go at drop.
 const cutTime={hook:f60(8),lock:f60(38),blade:f60(60),cut:f60(70),open:f60(116),saw:f60(150),sag:f60(118),rip:f60(166),drop:f60(214),home:f60(224),end:f60(258)}
-const takedownGap=.33
+const takedownGap=.33,takedownReach=2.2,spinTime=.36
 let takedown=null,knifeStandIn=null
 // An enemy that has not noticed you cannot see behind its back while you crouch,
 // walk or stand still. Running, shooting or an earlier sighting gives you away.
@@ -123,25 +315,42 @@ function unseenBehind(a,b){
  const d=v.length()
  return d>.01&&-(v.x*sin(a.root.rotation.y)+v.z*cos(a.root.rotation.y))/d<-.2
 }
-function takedownTarget(){
- if(state!=='play'||weapon!==1||unarmed||carrying||meleeFX||player.hp<=0||jump||rolling||traversal||restingAt||collapse||useFX||swap>0||stride.low||stride.slide||stride.swim||Campaign.cinematic)return null
+function takedownTarget(reach=takedownReach,sliding=false){
+ if(state!=='play'||takedown||carrying||meleeFX||exchange||clinch||cutting||placement||pickupTime>0||bearGrip||breachBusy()||basin?.paused||player.hp<=0||jump||rolling||traversal||restingAt||collapse||useFX||swap>0||stride.low||stride.slide&&!sliding||stride.swim||Campaign.cinematic)return null
  const p=player.root.position,look=new V(-sin(yaw),0,-cos(yaw))
- let best=null,near=1.8
+ let best=null,near=reach
  for(const a of actors){
   if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.partnerHeld||a.condition?.yielded)continue
   const v=a.root.position.clone().sub(p)
-  if(abs(v.y)>.45)continue
+  if(abs(v.y)>.7)continue
   v.y=0
   const d=v.length()
   if(d>=near||d<.01)continue
   v.multiplyScalar(1/d)
-  const face=new V(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y))
-  if(v.dot(face)<.45||v.dot(look)<.6)continue
-  const spot=a.root.position.clone().addScaledVector(face,-takedownGap)
+  if(v.dot(look)<.6)continue
+  const spot=a.root.position.clone().addScaledVector(v,-takedownGap)
   if(wallRay(p.clone().addScaledVector(upAxis,1.2),v,d)<d-.1||!travelClear(spot.x,stairY(spot.x,spot.z,p.y),spot.z,1.6,false))continue
   best=a;near=d
  }
  return best
+}
+// A click a moment too early still counts: the slide or jump keeps looking for
+// someone until it is over, and a jump that finds nobody ends in a stab.
+function wantLunge(){knifeWant=elapsed+.7}
+function stepLunge(){
+ if(knifeWant<=elapsed||takedown||meleeFX||weapon!==1||unarmed)return
+ if(stride.slide>0){if(beginScene(slideReady()))knifeWant=0}
+ else if(jump>0){if(beginScene(dropReady()))knifeWant=0}
+ else{knifeWant=0;stride.block=0;attack();shoot=false}
+}
+// Somebody close enough ahead to be worth waiting for in the air.
+function lungeAhead(reach=5){
+ const p=player.root.position
+ return actors.some(a=>{
+  if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.condition?.yielded)return false
+  const x=a.root.position.x-p.x,z=a.root.position.z-p.z,d=hypot(x,z)
+  return d<reach&&p.y-a.root.position.y>-.5&&(d<.6||-(x*sin(yaw)+z*cos(yaw))/d>.6)
+ })
 }
 function prepareTakedown(model){
  const saved=seed,a=soldier(model);actors.pop();seed=saved
@@ -163,11 +372,11 @@ function beginTakedown(){
  const k=takedownBody(),p=player.root.position
  holsterToken();sanitize();reload=zoom=inspection=0;player.vel.set(0,0,0);a.vel.set(0,0,0);a.flare=a.reaction=0;a.target=null
  meleeFX={age:0,held:a,contact:false,checked:true,kind:'throat'}
- const face=a.root.rotation.y,fwd=new V(-sin(face),0,-cos(face)),spot=a.root.position.clone().addScaledVector(fwd,-takedownGap).addScaledVector(new V(-fwd.z,0,fwd.x),-.13)
+ const to=a.root.position.clone().sub(p),face=Math.atan2(-to.x,-to.z),fwd=new V(-sin(face),0,-cos(face)),spot=a.root.position.clone().addScaledVector(fwd,-takedownGap).addScaledVector(new V(-fwd.z,0,fwd.x),-.13)
  spot.y=stairY(spot.x,spot.z,p.y)
- const turn=yaw-face
+ const turn=yaw-face,spin=a.root.rotation.y-face
  takedown={a,k,fx:meleeFX,t:0,round,generation:a.generation,face,fwd,from:p.clone(),spot,
-  turn:Math.atan2(sin(turn),cos(turn)),eye:camera.position.clone(),look:camera.quaternion.clone(),fov:camera.fov,prior:{}}
+  turn:Math.atan2(sin(turn),cos(turn)),spin:Math.atan2(sin(spin),cos(spin)),eye:camera.position.clone(),look:camera.quaternion.clone(),fov:camera.fov,prior:{}}
  pickTakedownView(takedown)
  k.root.position.copy(p);k.root.rotation.set(0,yaw,0,'YXZ')
  player.root.visible=player.shadow.visible=overlay.visible=false
@@ -175,19 +384,29 @@ function beginTakedown(){
  noise(620,.13,.2);noise(1900,.05,.12,.05)
  return true
 }
+// A campfire on the line to the lens would wash out the whole shot.
+function fireInView(c,dir,r){
+ for(const o of fieldObjects.values())if(o.type==='fire'&&!o.owner){
+  const x=o.position.x-c.x,z=o.position.z-c.z,t=clamp((x*dir.x+z*dir.z)/r,0,1.25)*r
+  if(abs(o.position.y-c.y)<2&&hypot(x-dir.x*t,z-dir.z*t)<.8)return 1
+ }
+ return 0
+}
 // Frame the pair from the front quarter with the clearest line.
-function pickTakedownView(s){
- const c=s.a.root.position.clone().addScaledVector(s.fwd,-.12);c.y+=1.43
+function pickTakedownView(s,angles=[.5,.85,-.5,-.85,1.4,-1.4],r=1.6){
+ const c=s.center||s.a.root.position.clone().addScaledVector(s.fwd,-.12)
+ if(!s.center)c.y+=1.43
  let best=-Infinity
- for(const [i,angle] of [.5,.85,-.5,-.85,1.4,-1.4].entries()){
-  const dir=new V(-sin(s.face+angle),.06,-cos(s.face+angle)).normalize(),r=1.6
+ for(const [i,angle] of angles.entries()){
+  const dir=new V(-sin(s.face+angle),s.rise?s.rise/r:.06,-cos(s.face+angle)).normalize()
   const room=min(r,obstacle(c,dir,r+.2)-.2)
-  const score=room/r-.7*fieldHealth.leafCover(c,c.clone().addScaledVector(dir,r))-.045*i
+  const score=room/r-.7*fieldHealth.leafCover(c,c.clone().addScaledVector(dir,r))-.045*i-(s.kind?fireInView(c,dir,room):0)
   if(score>best){best=score;s.angle=angle;s.radius=max(.9,room)}
  }
  s.center=c
 }
 function stepTakedown(dt){
+ if(takedown.kind)return stepScene(dt)
  const s=takedown,{a,k}=s
  if(s.round!==round||meleeFX!==s.fx||!s.released&&(a.hp<=0||a.generation!==s.generation)){endTakedown();return}
  s.t+=dt;s.fx.age=s.t
@@ -197,7 +416,7 @@ function stepTakedown(dt){
  player.root.rotation.y=yaw;player.vel.set(0,0,0)
  k.root.position.copy(p);k.root.rotation.y=yaw
  k.vel.copy(s.fwd).multiplyScalar(t<.3?1.2:0)
- if(!s.released){a.vel.set(0,0,0);a.root.rotation.y=s.face}
+ if(!s.released){a.vel.set(0,0,0);a.root.rotation.y=s.face+s.spin*(1-smooth(t/spinTime))}
  takedownFrame(k,a,t,dt,s.released,s.prior)
  const neck=s.prior.neck
  if(t>=cutTime.lock-.2&&!s.grab){s.grab=true;noise(430,.3,.16);noise(1500,.1,.1,.03);tone(150,90,.16,.12)}
@@ -220,7 +439,7 @@ function stepTakedown(dt){
  if(t>=cutTime.end)endTakedown()
 }
 function takedownCamera(s){
- const t=s.t,out=smooth(t/.62),home=smooth((t-cutTime.home)/(cutTime.end-cutTime.home-.03)),w=out*(1-home)
+ const t=s.t,clock=s.time||cutTime,out=smooth(t/(clock.swing||.62)),home=smooth((t-clock.home)/(clock.end-clock.home-.03)),w=out*(1-home)
  const eyeHome=player.root.position.clone();eyeHome.y+=1.645*stance
  // Swing around the pair on an arc, so the lens never cuts through a body.
  const from=home>0?eyeHome:s.eye,rel=from.clone().sub(s.center)
@@ -230,15 +449,15 @@ function takedownCamera(s){
  const settle=s.angle-Math.sign(s.angle)*.12*smooth(t/2.2)
  const angle=s.face+mix(start,settle,w),push=.16*smooth((t-.7)/.6)
  const r=mix(r0,s.radius-push,w)+.45*sin(PI*w)*(s.radius>1.4?1:.3)
- const goal=new V(s.center.x-sin(angle)*r,s.center.y+mix(rel.y,.1,w),s.center.z-cos(angle)*r)
+ const goal=new V(s.center.x-sin(angle)*r,s.center.y+mix(rel.y,s.rise??.1,w),s.center.z-cos(angle)*r)
  const origin=s.center.clone()
  camera.position.copy(w>.02&&w<.999||w>=.999?cameraSweep(origin,goal):goal)
- const aimAt=s.center.clone();aimAt.y-=.04+.22*smooth((t-cutTime.sag)/.6)
+ const aimAt=s.center.clone();if(!s.kind)aimAt.y-=.04+.22*smooth((t-cutTime.sag)/.6)
  const view=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(camera.position,aimAt,upAxis))
- const first=home>0?new T.Quaternion().setFromEuler(new T.Euler(pitch,s.face,0,'YXZ')):s.look
+ const first=home>0?new T.Quaternion().setFromEuler(new T.Euler(pitch,s.homeFace??s.face,0,'YXZ')):s.look
  camera.quaternion.slerpQuaternions(first,view,home>0?1-smooth(home):smooth(t/.34))
  if(shake)camera.rotateZ(shake*(Math.random()-.5)*(prefs.motion??1))
- const close=smooth((t-cutTime.blade+.15)/.35)*(1-smooth((t-cutTime.rip)/.45))
+ const close=s.kind?0:smooth((t-cutTime.blade+.15)/.35)*(1-smooth((t-cutTime.rip)/.45))
  camera.fov=mix(home>0?prefs.fov??80:s.fov,52-11*close,w);camera.updateProjectionMatrix()
 }
 function endTakedown(keepHidden=false){
@@ -246,7 +465,11 @@ function endTakedown(keepHidden=false){
  if(!s)return
  takedown=null
  s.k.root.visible=s.k.shadow.visible=heldKnife(s.k).visible=false;s.k.lowPose=0
- if(!s.released)s.a.lowPose=0
+ s.k.airPose=0;s.k.root.rotation.x=0
+ if(!s.released){
+  s.a.lowPose=0
+  if(s.kind&&s.a.hp>0){s.a.airPose=0;s.a.root.rotation.x=0;s.a.root.position.y=stairY(s.a.root.position.x,s.a.root.position.z,s.O.y)}
+ }
  if(meleeFX===s.fx)meleeFX=null
  fireWait=max(fireWait,.2);shoot=false
  if(keepHidden||player.hp<=0||collapse)return
@@ -330,10 +553,15 @@ function takedownFrame(k,a,t,dt,free,memo){
  const [x,y,z,dx,dy,dz]=cutSample(t),wr=smooth(t/.22)*(1-smooth((t-cutTime.drop-.1)/.4))
  poseArm(k,1,at(n,x,y,z),at(new V(),.9,-.45,-.15),wr)
  followPads(k)
+ placeKnife(k,at(new V(),dx,dy,dz).normalize(),f)
+}
+// Seat the knife in the right fist with its point along `point`.
+function placeKnife(k,point,f=new V(0,0,-1).applyQuaternion(k.root.quaternion)){
  const knife=heldKnife(k),hand=k.joints[1][2],tip=k.skin.getObjectByName('mixamorigRightHandMiddle1')
  const w=hand.getWorldPosition(new V()),g=w.clone()
  if(tip)g.add(tip.getWorldPosition(new V()).sub(w).multiplyScalar(.85))
- const point=at(new V(),dx,dy,dz).normalize(),spine=f.clone().addScaledVector(point,-f.dot(point))
+ point=point.clone().normalize()
+ const spine=f.clone().addScaledVector(point,-f.dot(point))
  if(spine.lengthSq()<.02)spine.copy(upAxis).addScaledVector(point,-upAxis.dot(point))
  spine.normalize()
  const zAxis=point.clone().negate()
@@ -420,12 +648,12 @@ function tickThroats(dt){
 }
 
 // Co-op: the sync packet carries only the victim (already there) and the time.
-function takedownRow(){return takedown&&!takedown.released?+takedown.t.toFixed(3):undefined}
+function takedownRow(){return takedown&&!takedown.kind&&!takedown.released?+takedown.t.toFixed(3):undefined}
 function readTakedown(peer,m){
  const t=m.cut
  if(!Number.isFinite(t)||t<0||t>cutTime.end||!Number.isInteger(m.held)||!(m.held>0&&m.held<actors.length)){peer.kill=null;return}
  const a=actors[m.held]
- if(peer.kill?.a!==a)peer.kill={a,t,memo:{}}
+ if(peer.kill?.a!==a)peer.kill={a,t,memo:{},facing:a.root.rotation.y}
  else if(abs(peer.kill.t-t)>.25)peer.kill.t=t
 }
 function partnerTakedown(dt){
@@ -433,6 +661,9 @@ function partnerTakedown(dt){
  if(!s){if(basinPeer?.killKnife?.visible){basinPeer.killKnife.visible=false;basinPeer.lowPose=0}return}
  if(!basin?.duo||basinPeer.hp<=0||s.a.hp<=0){if(s.cut&&s.a.hp<=0)bleedThroat(s.a);basinPeer.kill=null;return}
  s.t=min(cutTime.drop,s.t+dt)
+ // The victim turns its back to the killer here too.
+ const face=basinPeer.root.rotation.y,spin=s.facing-face
+ s.a.root.rotation.y=face+Math.atan2(sin(spin),cos(spin))*(1-smooth(s.t/spinTime))
  // Both bodies were already advanced this tick, so only their pose is redone.
  takedownFrame(basinPeer,s.a,s.t,0,false,s.memo)
  if(s.t>=cutTime.cut){
@@ -440,155 +671,4 @@ function partnerTakedown(dt){
   if(!s.cut){s.cut=true;startThroatBlood(s.a,s.memo.neck,f)}
   throatBlood(s.a,s.memo.neck,f,s.t,dt,s.memo)
  }
-}
-
-// ---------------------------------------------------------------------------
-// Frontal stabs. A stab that lands from the front keeps going: four stabs in
-// four places, each leaving its own wound, then a front kick that throws the
-// body down on its back. All first person; the kicking leg is the player's own.
-const frenzyOrder=['heart','gut','overhead','backhand']
-// Where each stab goes, across and up from the middle of the chest.
-const frenzyAim={heart:[.07,.03],gut:[-.02,-.22],overhead:[-.12,.15],backhand:[.17,-.08]}
-const kickTime={chamber:.24,strike:.36,hold:.52,back:.8,end:1.04}
-let frenzy=null
-function startFrenzy(a,fx){
- const first=frenzyOrder.includes(fx.kind)?fx.kind:'heart'
- frenzy={a,gen:a.generation,round,order:[first,...frenzyOrder.filter(k=>k!==first)],n:0,phase:'stab',t:0,fx}
- a.root.rotation.y=Math.atan2(a.root.position.x-player.root.position.x,a.root.position.z-player.root.position.z)
- frenzyHold(fx,a)
-}
-// The blade stays in only briefly, and the wound goes where this stab aims.
-function frenzyHold(fx,a){
- fx.frenzy=true;fx.holdTime=fx.age+.15
- fx.patch=garmentPatch(a,a.chest.getWorldPosition(new V()),frenzyAim[fx.kind]??frenzyAim.heart)
- if(fx.patch.rest)startClothFX(a,fx.patch.rest)
-}
-function nextStab(s){
- const kind=s.order[s.n],take=knifeTakes[kind]
- const timing=take?{style:0,delay:take.delay,lockAt:take.delay}:nextContactStyle()
- s.fx=meleeFX={age:0,contact:false,checked:true,frenzy:true,drag:0,tension:0,start:player.root.position.clone(),...timing,kind,held:s.a,holdTime:9}
- noise(840,.19,.17,.03,.16)
-}
-// The blade comes out: blood, and a wound left where it went in.
-function frenzyStab(a,p,fx){
- const s=frenzy,mode=prefs.effects|0,toward=camera.position.clone().sub(p).normalize()
- fx.held=false;bladeFilm.value=1;shake=.012;a.vel.setScalar(0)
- noise(700,.16,.22,0,.05,false,2);noise(2600,.06,.16,.02)
- if(mode){
-  contactSpray(p.clone().addScaledVector(toward,.03),mode>1)
-  for(let i=0,n=mode>1?22:7;i<n;i++){
-   const v=toward.clone().multiplyScalar(fxr(.4,2.1));v.x+=fxr(-.6,.6);v.y+=fxr(-.4,.9);v.z+=fxr(-.6,.6)
-   bloodDrop(p.clone().addScaledVector(toward,.04),v,fxr(.003,mode>1?.008:.005))
-  }
-  queueSplat(p.x+toward.x*.25+fxr(-.1,.1),p.z+toward.z*.25+fxr(-.1,.1),fxr(.12,.22),.35)
- }
- if(mode>1&&a.skin){
-  // The wound sits on the cloth exactly where the blade went in.
-  const hit=stabAnchor(a,frenzyAim[fx.kind]??frenzyAim.heart)
-  if(hit)makeHole(bleedState(a).exits,a.root,hit,false)
- }
- if(s?.a!==a)return
- s.n++
- if(s.n>=4){s.phase='kick';s.t=0;noise(480,.09,.22,.08,.1)}
-}
-// The first surface the blade meets along its line, whatever it is: shirt,
-// webbing, a pouch or a sleeve.
-function stabAnchor(a,aim){
- if(!a.webbing)return null
- a.root.updateMatrixWorld(true)
- const center=a.chest.getWorldPosition(new V()),side=new V(1,0,0).applyQuaternion(camera.quaternion)
- center.addScaledVector(side,aim[0]);center.y+=aim[1]-.024
- const from=camera.position.clone();from.y=center.y+clamp((from.y-center.y)*.62,-.21,.24)
- const hit=new T.Raycaster(from,center.clone().sub(from).normalize(),0,3).intersectObject(a.webbing,false)[0]
- if(!hit?.barycoord)return null
- const f=[hit.face.a,hit.face.b,hit.face.c],w=hit.barycoord.clone()
- return {o:hit.object,f,w,part:clothZone(hit.object,hit.face,w)}
-}
-function stepFrenzy(dt){
- const s=frenzy
- if(!s)return
- const a=s.a
- if(s.round!==round||a.generation!==s.gen||player.hp<=0||collapse||!s.struck&&a.hp<=0){endFrenzy();return}
- s.t+=dt
- if(s.phase!=='fall'){
-  // Square up to the body and keep looking at it.
-  const c=a.chest.getWorldPosition(new V()),p=player.root.position,d=c.clone().sub(camera.position)
-  const want=Math.atan2(-(c.x-p.x),-(c.z-p.z)),turn=Math.atan2(sin(want-yaw),cos(want-yaw))
-  yaw+=turn*(1-Math.exp(-dt*10))
-  const look=Math.atan2(d.y,hypot(d.x,d.z))-(s.phase==='kick'?.1:0)
-  pitch+=(look-pitch)*(1-Math.exp(-dt*8))
-  player.vel.set(0,0,0);a.vel.set(0,0,0)
- }
- if(s.phase==='stab'){
-  const fx=meleeFX
-  if(fx===s.fx&&!fx.contact&&fx.age>=(fx.delay||.18))holdFrame(a,a.chest.getWorldPosition(new V()))
-  if(s.n<4&&(fx===s.fx&&fx.releaseAt!=null&&withdrawal(fx)>.3||!fx))nextStab(s)
- }else if(s.phase==='kick'){
-  if(s.t>=kickTime.strike&&!s.struck){s.struck=true;frenzyKick(s)}
-  if(s.t>=kickTime.end){s.phase='fall';s.t=0}
- }else{
-  // Watch the head come down and hit the ground.
-  const f=a.fall,n=f?.nodes.HeadTop_End
-  if(n&&!s.thud&&f.time>.12){
-   const g=solidY(n.p.x,n.p.z)
-   if(n.p.y-g<.17&&n.p.y<=n.old.y){s.thud=true;headThud(n,g)}
-  }
-  if(s.t>2.4)endFrenzy()
- }
-}
-function frenzyKick(s){
- const a=s.a,away=a.root.position.clone().sub(player.root.position)
- away.y=0;away.lengthSq()>1e-6?away.normalize():away.set(-sin(yaw),0,-cos(yaw))
- const at=a.chest.getWorldPosition(new V()).addScaledVector(upAxis,-.28)
- noise(150,.42,.16,0,0,false,1.2);noise(900,.14,.08,.01);shake=.018
- if(meleeFX?.frenzy)meleeFX=null
- a.closeContact=false;a.vel.copy(away).multiplyScalar(3)
- damage(a,knifeAmount(a),player,at)
- // Throw the top of the body back harder than the feet, so it goes over backwards.
- const f=a.fall
- if(!f)return
- const g=solidY(a.root.position.x,a.root.position.z)
- for(const n of f.body){
-  const h=clamp((n.p.y-g)/1.7),v=away.clone().multiplyScalar(.8+3.8*h);v.y=.35*h+.15
-  n.old.copy(n.p).addScaledVector(v,-dollFixedDt)
- }
-}
-function headThud(n,g){
- const p=n.p.clone();p.y=g+.04
- roomSound(p,'sit');noise(110,.45,.22,0,0,false,1.3);noise(380,.16,.1,.01);shake=.008
- impactPuff(p,6)
- n.old.y=n.p.y+(n.p.y-n.old.y)*.3
- const mode=prefs.effects|0
- if(!mode)return
- for(let i=0,c=mode>1?18:6;i<c;i++)bloodDrop(p.clone(),new V(fxr(-1,1),fxr(.4,1.7),fxr(-1,1)),fxr(.003,mode>1?.008:.005))
- queueSplat(p.x,p.z,mode>1?.4:.22,.05)
- if(mode>1)setTimeout(()=>wetSurface(p,.32),450)
-}
-// The right leg, posed over the walk cycle: knee up, foot driven into the belly.
-function frenzyLeg(){
- const s=frenzy
- if(!s||s.phase!=='kick'||!player.legs)return
- const t=s.t,up=smooth(t/kickTime.chamber),down=smooth((t-kickTime.back)/(kickTime.end-kickTime.back))
- const out=smooth((t-kickTime.chamber+.05)/(kickTime.strike-kickTime.chamber+.05))*(1-smooth((t-kickTime.hold)/(kickTime.back-kickTime.hold)))
- const w=up*(1-down)
- if(w<=.001)return
- const root=player.root,leg=player.legs[1],L=(x,y,z)=>root.localToWorld(new V(x,y,z))
- root.updateMatrixWorld(true)
- const goal=L(.1,.66,-.32).lerp(L(.06,1.04,-.84),out)
- const hip=leg.thigh.getWorldPosition(new V()),knee=leg.shin.getWorldPosition(new V()),ankle=leg.foot.getWorldPosition(new V())
- const right=new V(1,0,0).applyQuaternion(root.quaternion)
- const sole=new T.Quaternion().setFromAxisAngle(right,(.5+.9*out)*w).multiply(leg.foot.getWorldQuaternion(new T.Quaternion()))
- solveBodyChain(player,leg,1,hip,knee,ankle,ankle.clone().lerp(goal,w),new V(0,.5,-1).applyQuaternion(root.quaternion),sole)
- leg.thigh.updateMatrixWorld(true)
-}
-// Between stabs and while the kick comes, the body stays doubled over with
-// the rifle dropped, as if the last stab were still in.
-function frenzyPose(a){
- const s=frenzy
- if(s?.a!==a||s.struck)return null
- return s.rest??={age:2,lockAt:0,contact:true,releaseAt:0,tension:0,drag:0,side:a.flinch||1,kind:'gut'}
-}
-function endFrenzy(){
- if(meleeFX?.frenzy)meleeFX=null
- frenzy=null
 }

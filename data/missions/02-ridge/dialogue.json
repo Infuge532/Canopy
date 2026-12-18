@@ -1,0 +1,745 @@
+{
+ "arrive": [
+  {
+   "id": "m02-arrive-01",
+   "speaker": "Jackson",
+   "text": "One man up there. Name's Elias. Reads their codes like the Sunday paper.",
+   "subtitle": "One man up there. Name's Elias. Reads their codes like the Sunday paper.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 8.6
+  },
+  {
+   "id": "m02-arrive-02",
+   "speaker": "Able",
+   "text": "Guards?",
+   "subtitle": "Guards?",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 13.6,
+   "playerTurn": 0
+  },
+  {
+   "id": "m02-arrive-03",
+   "speaker": "Jackson",
+   "text": "Twelve, last anyone saw.",
+   "subtitle": "Twelve, last anyone saw.",
+   "emotion": "dry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 15.8
+  },
+  {
+   "id": "m02-arrive-04",
+   "speaker": "Baker",
+   "text": "Twelve. Great. I was worried it'd be boring.",
+   "subtitle": "Twelve. Great. I was worried it'd be boring.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 18.6
+  },
+  {
+   "id": "m02-arrive-04b",
+   "speaker": "Baker",
+   "text": "Twelve. Great. I was worried it'd be boring.",
+   "subtitle": "Twelve. Great. I was worried it'd be boring.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 18.6,
+   "playerTurn": 1
+  },
+  {
+   "id": "m02-arrive-05",
+   "speaker": "Jackson",
+   "text": "No lamps. Stay low. Up we go.",
+   "subtitle": "No lamps. Stay low. Up we go.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 22.4
+  }
+ ],
+ "climb": [
+  {
+   "id": "m02-climb-01",
+   "speaker": "Hayes",
+   "text": "Two on the trail. A knife's quieter than a rifle.",
+   "subtitle": "Two on the trail. A knife's quieter than a rifle.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "ledge": [
+  {
+   "id": "m02-ledge-01",
+   "speaker": "Jackson",
+   "text": "That light sweeps the ropes. Wait for it to pass, then go.",
+   "subtitle": "That light sweeps the ropes. Wait for it to pass, then go.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-ledge-02",
+   "speaker": "Hayes",
+   "text": "Or shoot it out. Just don't expect them to stay quiet about it.",
+   "subtitle": "Or shoot it out. Just don't expect them to stay quiet about it.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "spotted": [
+  {
+   "id": "m02-spotted-01",
+   "speaker": "Jackson",
+   "text": "They've seen us! Get across!",
+   "subtitle": "They've seen us! Get across!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "lampout": [
+  {
+   "id": "m02-lampout-01",
+   "speaker": "Baker",
+   "text": "Lights out. Nice shot.",
+   "subtitle": "Lights out. Nice shot.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ]
+  },
+  {
+   "id": "m02-lampout-01b",
+   "speaker": "Baker",
+   "text": "Lights out. Nice shot.",
+   "subtitle": "Lights out. Nice shot.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "playerTurn": 1
+  }
+ ],
+ "duel": [
+  {
+   "id": "m02-duel-01",
+   "speaker": "Jackson",
+   "text": "Snipers! Three of them, across the ravine! Get behind something!",
+   "subtitle": "Snipers! Three of them, across the ravine! Get behind something!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-duel-02",
+   "speaker": "Hayes",
+   "text": "Watch for the glint. When you see it, get your head down.",
+   "subtitle": "Watch for the glint. When you see it, get your head down.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "duelwon": [
+  {
+   "id": "m02-duelwon-01",
+   "speaker": "Hayes",
+   "text": "That's the last of them.",
+   "subtitle": "That's the last of them.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-duelwon-02",
+   "speaker": "Jackson",
+   "text": "Station's right there. Move up.",
+   "subtitle": "Station's right there. Move up.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "quiet": [
+  {
+   "id": "m02-quiet-01",
+   "speaker": "Able",
+   "text": "It's too quiet.",
+   "subtitle": "It's too quiet.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "playerTurn": 0
+  },
+  {
+   "id": "m02-quiet-02",
+   "speaker": "Jackson",
+   "text": "Somebody's been here already.",
+   "subtitle": "Somebody's been here already.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "door": [
+  {
+   "id": "m02-door-01",
+   "speaker": "Elias",
+   "text": "You're four minutes late. Close the door, please. The light carries.",
+   "subtitle": "You're four minutes late. Close the door, please. The light carries.",
+   "emotion": "calm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 6.2
+  },
+  {
+   "id": "m02-door-02",
+   "speaker": "Baker",
+   "text": "Did you do all this?",
+   "subtitle": "Did you do all this?",
+   "emotion": "stunned",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 12.4
+  },
+  {
+   "id": "m02-door-02b",
+   "speaker": "Baker",
+   "text": "Did you do all this?",
+   "subtitle": "Did you do all this?",
+   "emotion": "stunned",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 12.4,
+   "playerTurn": 1
+  },
+  {
+   "id": "m02-door-03",
+   "speaker": "Elias",
+   "text": "They were going to burn the code books. I needed the code books.",
+   "subtitle": "They were going to burn the code books. I needed the code books.",
+   "emotion": "plain",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 15.2
+  },
+  {
+   "id": "m02-door-04",
+   "speaker": "Jackson",
+   "text": "We came here to rescue you, son.",
+   "subtitle": "We came here to rescue you, son.",
+   "emotion": "dry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 20.6
+  },
+  {
+   "id": "m02-door-05",
+   "speaker": "Elias",
+   "text": "I know. I heard it on their radio. So did they. There are thirty more coming up the hill.",
+   "subtitle": "I know. I heard it on their radio. So did they. There are thirty more coming up the hill.",
+   "emotion": "calm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 24.0
+  }
+ ],
+ "hold": [
+  {
+   "id": "m02-hold-01",
+   "speaker": "Jackson",
+   "text": "Thirty! Take the sandbags! Nobody gets to that door!",
+   "subtitle": "Thirty! Take the sandbags! Nobody gets to that door!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-hold-02",
+   "speaker": "Elias",
+   "text": "I need to finish this message. Two minutes.",
+   "subtitle": "I need to finish this message. Two minutes.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "half": [
+  {
+   "id": "m02-half-01",
+   "speaker": "Elias",
+   "text": "Halfway. They're coming round the left side now.",
+   "subtitle": "Halfway. They're coming round the left side now.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "join": [
+  {
+   "id": "m02-join-01",
+   "speaker": "Elias",
+   "text": "Message sent. Move over, I'll help.",
+   "subtitle": "Message sent. Move over, I'll help.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "held": [
+  {
+   "id": "m02-held-01",
+   "speaker": "Jackson",
+   "text": "Cease fire. Cease fire! Everybody in one piece?",
+   "subtitle": "Cease fire. Cease fire! Everybody in one piece?",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-held-02",
+   "speaker": "Baker",
+   "text": "Remind me never to play cards with that guy.",
+   "subtitle": "Remind me never to play cards with that guy.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ]
+  },
+  {
+   "id": "m02-held-02b",
+   "speaker": "Baker",
+   "text": "Remind me never to play cards with that guy.",
+   "subtitle": "Remind me never to play cards with that guy.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "playerTurn": 1
+  },
+  {
+   "id": "m02-held-03",
+   "speaker": "Elias",
+   "text": "Captain. You should see this.",
+   "subtitle": "Captain. You should see this.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "dawn": [
+  {
+   "id": "m02-dawn-01",
+   "speaker": "Elias",
+   "text": "It's an operating system. One set of orders that runs every machine they own. Guns, rockets, all of it.",
+   "subtitle": "It's an operating system. One set of orders that runs every machine they own. Guns, rockets, all of it.",
+   "emotion": "grave",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 2.4
+  },
+  {
+   "id": "m02-dawn-02",
+   "speaker": "Elias",
+   "text": "Nobody has to give the word. It decides.",
+   "subtitle": "Nobody has to give the word. It decides.",
+   "emotion": "grave",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 10.4
+  },
+  {
+   "id": "m02-dawn-03",
+   "speaker": "Hayes",
+   "text": "Decides what?",
+   "subtitle": "Decides what?",
+   "emotion": "uneasy",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 14.2
+  },
+  {
+   "id": "m02-dawn-04",
+   "speaker": "Elias",
+   "text": "When.",
+   "subtitle": "When.",
+   "emotion": "quiet",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 16.8
+  },
+  {
+   "id": "m02-dawn-05",
+   "speaker": "Jackson",
+   "text": "How many bases?",
+   "subtitle": "How many bases?",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 20.0
+  },
+  {
+   "id": "m02-dawn-06",
+   "speaker": "Elias",
+   "text": "In the jungle half of the country? All of them.",
+   "subtitle": "In the jungle half of the country? All of them.",
+   "emotion": "plain",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 22.6
+  },
+  {
+   "id": "m02-dawn-07",
+   "speaker": "Jackson",
+   "text": "Then we'd better get started.",
+   "subtitle": "Then we'd better get started.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 33.0
+  }
+ ],
+ "ambient": [],
+ "japanese": [
+  {
+   "id": "m01-japanese-01",
+   "speaker": "Soldier",
+   "text": "誰だ！",
+   "subtitle": "Who's there!",
+   "emotion": "suspicious",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Dare da!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-02",
+   "speaker": "Soldier",
+   "text": "敵襲！",
+   "subtitle": "Enemy attack!",
+   "emotion": "alarmed",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Tekishū!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-03",
+   "speaker": "Soldier",
+   "text": "伏せろ！",
+   "subtitle": "Get down!",
+   "emotion": "urgent",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Fusero!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-04",
+   "speaker": "Soldier",
+   "text": "撃て！",
+   "subtitle": "Fire!",
+   "emotion": "commanding",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Ute!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-05",
+   "speaker": "Soldier",
+   "text": "あそこだ！",
+   "subtitle": "Over there!",
+   "emotion": "alert",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Asoko da!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-06",
+   "speaker": "Soldier",
+   "text": "囲め！",
+   "subtitle": "Surround them!",
+   "emotion": "urgent",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Kakome!",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-07",
+   "speaker": "Soldier",
+   "text": "静かにしろ。",
+   "subtitle": "Be quiet.",
+   "emotion": "stern",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Shizuka ni shiro.",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-08",
+   "speaker": "Soldier",
+   "text": "雨がひどいな。",
+   "subtitle": "This rain is terrible.",
+   "emotion": "weary",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Ame ga hidoi na.",
+   "cooldown": 45
+  },
+  {
+   "id": "m01-japanese-09",
+   "speaker": "Soldier",
+   "text": "明日、捕虜を移送するそうだ。",
+   "subtitle": "I hear they're moving the prisoners tomorrow.",
+   "emotion": "quiet",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "language": "ja",
+   "romaji": "Ashita, horyo o isō suru sō da.",
+   "cooldown": 45
+  }
+ ]
+}

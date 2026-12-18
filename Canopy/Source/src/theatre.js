@@ -56,7 +56,7 @@ const Theatre=(()=>{
   show('missions')
   setText('campaignLabel','Campaign')
   setText('campaignTitle','Story Mode')
-  setText('campaignNote','Captain Jackson leads a squad into the jungle to bring a group of prisoners home.')
+  setText('campaignNote','Captain Jackson and his squad take the jungle half of Japan, one base at a time.')
   list.querySelector('button:enabled')?.focus({preventScroll:true})
  }
  function mission(){

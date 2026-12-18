@@ -64,7 +64,7 @@ const Escort=(()=>{
  }
  let state=null,restored=null
  function enter(s,st,restore){
-  if(st.id==='landing')return
+  if(st.id==='landing'||s.mission.id!=='bamboo')return
   if(st.chapter>4){
    const a=StoryCast.people.get('jackson/0')
    if(a&&state){reset(a);a.prop.visible=false}

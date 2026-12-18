@@ -53,7 +53,7 @@ const StoryEncounter=(()=>{
   if(st.id==='landing'){s.stats.food=0;guard=0}
  }
  function tick(s,dt){
-  if(s.cinema||!stage||stage==='ambush'||Campaign.guest())return
+  if(s.cinema||!stage||stage==='ambush'||stage==='ridge'||Campaign.guest())return
   stageClock+=dt
   if(!lock)return
   let live=living()

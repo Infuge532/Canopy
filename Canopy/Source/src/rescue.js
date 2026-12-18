@@ -25,6 +25,7 @@ const Rescue=(()=>{
   TrailNavigation.reset()
  }
  function enter(s,st,restored){
+  if(s.mission.id!=='bamboo')return
   if(st.id==='prison'||st.id==='gate'){
    place(s,false)
    const cap=Escort.capt()

@@ -1,6 +1,8 @@
 const $=id=>document.getElementById(id),V=T.Vector3,PI=Math.PI,TAU=PI*2,{sin,cos,abs,hypot,max,min,sqrt}=Math
 const clamp=(a,l=0,h=1)=>max(l,min(h,a)), mix=(a,b,t)=>a+(b-a)*t,smooth=t=>clamp(t)**2*(3-2*clamp(t))
 let outpostReady=false
+// Mission 2 reshapes a stretch of far jungle while it is being played (ridge.js).
+let ridgeLand=null
 let seed=25237
 function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 const rand=(a,b)=>mix(a,b,rnd()),choose=a=>a[Math.floor(rnd()*a.length)]
@@ -84,6 +86,7 @@ if(x< -52&&typeof TheatreWorld!=='undefined'&&TheatreWorld.active){
  level=TheatreWorld.shelf(x,z,level)
  level=mix(DATA.region.airfield.y,level,smooth(TheatreWorld.field(x,z)/3))
 }
+if(ridgeLand)level=ridgeLand.height(x,z,level)
 return level
 }
 const sun=new T.DirectionalLight(0xffeac9,5.21),hemi=new T.HemisphereLight(0xe0f2ff,0xab9671,1.13)

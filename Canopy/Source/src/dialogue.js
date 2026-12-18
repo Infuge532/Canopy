@@ -7,9 +7,10 @@ const Lines=(()=>{
  document.body.append(card)
  const fade=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
  function hide(){card.hidden=true}
- function title(s,t){
+ function title(s,t,words=['PACIFIC THEATER','JAPANESE-OCCUPIED TERRITORY','0615 HOURS']){
   if(!Number.isFinite(t)||t<0||t>=10)return hide()
   card.hidden=false
+  for(const [i,w] of words.entries())if(card.firstElementChild.children[i].textContent!==w)card.firstElementChild.children[i].textContent=w
   const style=card.style
   style.backgroundColor='rgba(0,0,0,'+(1-fade((t-5)/4))+')'
   for(let i=0;i<3;i++){
