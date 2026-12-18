@@ -85,6 +85,7 @@ function beginBasin(){
   $('survival').hidden=false;$('nav').hidden=false
   if(b.duo){
     state='menu';resetRound()
+    b.introPending=!b.incoming&&!b.restore
     if(b.incoming){
      let local=b.restore?.world||encodeWorld()
      restoreCheckpoint({mode:'join',...b.incoming,world:{...local,...b.terrain,elapsed:b.incoming.elapsed,survival:b.incoming.survival}})

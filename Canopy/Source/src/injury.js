@@ -25,7 +25,7 @@ const reach=Ambush.active?70:33
 a.root.visible=a.shadow.visible=d<max(sight,reach)
 if(d>=reach){
  a.target=null;fieldHealth.focus(a,null)
- if(!basin&&d>=sight||fieldHealth.quiet()){a.accum=0;return}
+ if(!basin&&d>=sight||fieldHealth.quiet()||Skydive.hidden()){a.accum=0;return}
  // Offscreen travel uses the same pursuit and collision routine in short batches.
  a.accum=(a.accum||0)+dt
  if(a.accum<.19)return
