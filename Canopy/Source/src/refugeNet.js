@@ -56,15 +56,15 @@ function handleRefugeMessage(m,b){
   return true
  }
  const r=villagers[m.i]
- if(!r?.hp||![28,36,41,105,110].includes(m.n)||m.w!==undefined&&![0,1,2,3].includes(m.w))return true
+ if(!r?.hp||![28,36,41,105,110].includes(m.n)||m.w!==undefined&&!validGun(m.w)||!validPellets(m.c))return true
  const anchor=m.anchor&&decodeAnchor(r,m.anchor)
  if(m.anchor&&!anchor)return true
  const origin=basinPeer.root.position.clone().add(new V(0,1.48,0))
  const dir=r.root.position.clone().add(new V(0,r.size*1.23,0)).sub(origin),distance=dir.length()
- if(distance<=(m.n===110||!basinPeer.armedShown?2.5:m.w===3?gunReach[3]+1:69)&&obstacle(origin,dir.normalize(),distance)>=distance-.27){
+ if(distance<=(m.n===110||!basinPeer.armedShown?2.5:gunReach[m.w||0]+1)&&obstacle(origin,dir.normalize(),distance)>=distance-.27){
   const point=anchor?skinPoint(anchor):(m.n===105?r.head:r.chest).getWorldPosition(new V())
   r.closeContact=m.n===110
-  residentHit(r,anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n,basinPeer,point,anchor?{part:anchor.part,anchor:m.anchor,gun:m.w}:null)
+  residentHit(r,anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n,basinPeer,point,anchor?{part:anchor.part,anchor:m.anchor,gun:m.w,count:m.c}:null)
  }
  return true
 }

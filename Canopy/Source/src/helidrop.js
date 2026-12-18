@@ -6,7 +6,7 @@
 // only, first one about three minutes in. In Duo the host runs it.
 const Helidrop=(()=>{
  const FIRST=180,GAP=[480,600],HOLD=300,GUARDS=5,PAD=9.5
- let zones=null,heli=null,crate=null,pool=[],phase='idle',clock=0,next=FIRST,t=0,lz=null,crew=[],hud=null,focus=null
+ let zones=null,heli=null,crate=null,pool=[],phase='idle',clock=0,next=FIRST,t=0,lz=null,crew=[],hud=null,box=null
  let thump=null,whine=null,dust=[]
 
  // ---------- landing zones
@@ -83,9 +83,6 @@ const Helidrop=(()=>{
  }
  function makeCrate(){
   const g=group(scene,0,-500,0)
-  prop(g,'old_military_crate',0,0,0,0,1.35)
-  const box=mesh(g,new T.BoxGeometry(.9,.1,.1),std(0xd9692b,{roughness:.6}),0,1.12,0)
-  box.visible=true
   // An orange smoke marker that rises from the crate while it is up for grabs.
   const puffs=[]
   for(let i=0;i<10;i++){
@@ -212,6 +209,9 @@ const Helidrop=(()=>{
   const cx=lz.x+3.2*sin(lz.face+PI/2),cz=lz.z+3.2*cos(lz.face+PI/2)
   crate.g.position.set(cx,ground(cx,cz),cz);crate.g.rotation.y=lz.face
   lz.crate=new V(cx,ground(cx,cz)+.6,cz)
+  Crates.remove(Crates.all.get('drop'))
+  box=Crates.add('drop','drop',cx,ground(cx,cz)-.02,cz,lz.face+rand(-.5,.5),{locked:true,solid:false,loot:Crates.dropLoot})
+  box.onTaken=taken
   lz.until=HOLD
   guards()
   noise(160,.2,.6);noise(600,.08,.3,.1)
@@ -227,29 +227,15 @@ const Helidrop=(()=>{
   thump.gain.value=v*(.18+.5*beat)
   whine.gain.value=v*.05
  }
- function open(){
+ // The crate itself stays behind, open, until the next drop.
+ function taken(){
   if(!crate?.g.visible)return
   crate.g.visible=false;release()
-  const cash=Math.round(rand(120,260)),got=[]
-  Economy.earn(cash)
-  const add=(k,n=1)=>{for(let i=0;i<n;i++)storeItem(k);got.push(kitNames[k]+(n>1?' ×'+n:''))}
-  add('aid',2);add(rnd()<.5?'ration':'can');add('water')
-  if(rnd()<.6)add('armor')
-  if(rnd()<.4)add('watch')
-  let part=''
-  if(typeof Gunsmith!=='undefined'&&rnd()<.45){
-   const opts=[]
-   for(let g=0;g<4;g++)for(const [k,p] of Object.entries(Gunsmith.PARTS))if(p.guns.includes(g)&&!Gunsmith.inspect().own[g+':'+k])opts.push([g,k])
-   if(opts.length){const [g,k]=opts[Math.floor(rnd()*opts.length)];Gunsmith.give(g,k);part=Gunsmith.PARTS[k].name+' for the '+Gunsmith.GUNS[g]}
-  }
-  toast('Supply crate   /   $'+cash+'   ·   '+got.join(', ')+(part?'   ·   '+part:''))
-  tone(520,780,.08,.2);tone(780,1170,.06,.22,.12)
-  noise(900,.12,.16);noise(2400,.05,.1,.06)
   phase=phase==='hold'?'idle':phase
   next=clock+rand(...GAP)
  }
  function lost(){
-  crate.g.visible=false;release()
+  crate.g.visible=false;release();Crates.remove(box);box=null
   toast('The supply drop is gone   /   The enemy carried it off')
   phase=phase==='hold'?'idle':phase
   next=clock+rand(...GAP)
@@ -285,21 +271,8 @@ const Helidrop=(()=>{
    }
   }
  }
- function prompt(){
-  focus=null
-  if(state!=='play'||!crate?.g.visible||!lz?.crate||carrying||traversal||collapse)return
-  const s=inReach(lz.crate,2.8)
-  if(s===Infinity)return
-  focus='crate'
-  fieldFocus=nearItem=roomFocus=null
-  $('pick').hidden=false;setText('interactKey',keyName('KeyE'));setText('pickName','Open supply crate')
- }
- function use(){
-  if(focus!=='crate'||state!=='play')return false
-  focus=null;open();return true
- }
  function reset(){
-  phase='idle';clock=0;next=FIRST;t=0;focus=null
+  phase='idle';clock=0;next=FIRST;t=0;Crates.remove(box);box=null
   if(heli){heli.g.visible=false;heli.g.position.y=-500}
   if(crate)crate.g.visible=false
   for(const d of dust)d.s.material.opacity=0
@@ -312,7 +285,7 @@ const Helidrop=(()=>{
   crew=[];lz=null
  }
  const pins=()=>phase!=='idle'&&lz&&(crate?.g.visible||phase==='inbound'||phase==='descend')?[{x:lz.x,z:lz.z,glyph:'H',ink:'#ffa24a',name:'Supply drop'}]:[]
- return {step,reset,prompt,use,pins,
+ return {step,reset,pins,
   get zones(){return findZones()},get phase(){return phase},get lz(){return lz},
   // For checks: start the next drop now.
   now(){next=clock},

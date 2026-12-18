@@ -70,7 +70,7 @@ function receiveAvatar(a,r){
   a.replica=r;a.hp=r[4]
 }
 function receiveBasin(m){
-  if(trailMessage(m)||craftMessage(m))return
+  if(trailMessage(m)||craftMessage(m)||Crates.message(m))return
   if(typeof handleSaveMessage==='function'&&handleSaveMessage(m))return
   if(m.t==='reaction'&&basin?.guest){readImpact(m);return}
   if(m.t==='gib'&&basin?.guest){receiveGib(m);return}
@@ -94,7 +94,7 @@ function receiveBasin(m){
     let combo=m.combo
     basinPeer.combo=Array.isArray(combo)&&combo.length===4&&combo.every(Number.isFinite)&&abs(combo[0])<=1&&combo[1]>=0&&combo[1]<=1&&combo[2]>=0&&combo[2]<=1?combo:null
     let v=m.variant
-    basinPeer.viewIndex=Array.isArray(v)&&Number.isInteger(v[0])&&v[0]>0&&v[0]<4?v[0]:0
+    basinPeer.viewIndex=Array.isArray(v)&&Number.isInteger(v[0])&&v[0]>0&&validGun(v[0])?v[0]:0
     basinPeer.reloadPose=Array.isArray(v)&&Number.isFinite(v[1])?clamp(v[1]):0
     readGesture(basinPeer,m.gesture)
     receiveAvatar(basinPeer,m.me)
@@ -150,9 +150,9 @@ function receiveBasin(m){
       }
       sendBasin({t:'kit',i:m.i,ok});return
     }
-    if(m.t==='tag'&&Number.isInteger(m.i)&&m.i>0&&m.i<actors.length&&[28,36,41,105,110].includes(m.n)&&(m.w===undefined||[0,1,2,3].includes(m.w))){
+    if(m.t==='tag'&&Number.isInteger(m.i)&&m.i>0&&m.i<actors.length&&[28,36,41,105,110].includes(m.n)&&(m.w===undefined||validGun(m.w))&&validPellets(m.c)){
       let a=actors[m.i]
-      if(a.hp<=0||a.generation!==m.gen||basinPeer.hp<=0||a===meleeFX?.held||dist(a,basinPeer)>(m.n===110?3:m.w===3?gunReach[3]+2:70))return
+      if(a.hp<=0||a.generation!==m.gen||basinPeer.hp<=0||a===meleeFX?.held||dist(a,basinPeer)>(m.n===110?3:gunReach[m.w||0]+2))return
       if(b.clock-(b.lastTag??-1)<.04)return
       b.lastTag=b.clock;a.closeContact=m.n===110
       const anchor=decodeAnchor(a,m.anchor)
@@ -165,10 +165,10 @@ function receiveBasin(m){
        const test=contact.clone()
        if(historic&&historic.p.distanceToSquared(a.root.position)<1)test.add(historic.p).sub(a.root.position)
        const origin=eye(basinPeer),delta=test.sub(origin),range=delta.length()
-       if(range>(m.w===3?gunReach[3]+1:69)||obstacle(origin,delta.normalize(),range)<range-.38)return
+       if(range>gunReach[m.w||0]+1||obstacle(origin,delta.normalize(),range)<range-.38)return
       }
       const amount=anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n
-      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null)
+      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w,count:m.c}:null)
       publishBasin()
     }
   }

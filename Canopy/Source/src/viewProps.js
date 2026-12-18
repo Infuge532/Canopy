@@ -1,18 +1,26 @@
 // Camera-local prop art, with one authored glove rig shared across variants.
-const propNames=['','pistol','smg','sniper'],propCapacity=[30,12,40,6],propStock=[30,12,40,6]
+// Names, magazines and handling for every gun. Models and finds are in arsenal.js.
+const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7],propStock=propCapacity.slice()
 // Per-gun handling, indexed like propNames: rifle, pistol, SMG, sniper.
 // The rifle hits harder and holds its damage at range. The SMG fires much
 // faster, kicks less and fades past close range. A sniper hit always drops a rival.
-const gunWait=[.118,.245,.066,.95],gunKick=[.67,.53,.26,.95],gunReach=[68,68,68,150],scopeFov=9
-const gunTone=[1,1.14,1.46,.66],gunLoud=[1,.9,.62,1.25]
-function gunPower(amount,gun,distance,hp=100){
+const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45],gunReach=[68,68,68,150,68,40,26,68,68,120,68],scopeFov=9
+// Reload speed, and the guns that keep firing while the trigger is down.
+const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95],gunAuto=new Set([0,2,7,8]),gunScoped=new Set([3,9])
+const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4]
+// Share of the rifle's damage each bullet or pellet does.
+const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2]
+function gunPower(amount,gun,distance,hp=100,count=1){
  if(gun===3)return amount===105&&hp<=105?amount:400
+ if(amount===105&&hp<=105)return amount
  if(gun===2&&amount<105)return amount*.72*(1-.45*clamp((distance-14)/26))
+ if(gun===5||gun===6)return amount*gunHit[gun]*count*(1-.8*clamp((distance-(gun===5?9:4))/(gun===5?22:11)))
+ if(gun>3)return amount*gunHit[gun]
  return amount
 }
-function scopedIn(){return compactActive&&propIndex===3&&weapon===2&&!unarmed&&zoom>.35}
+function scopedIn(){return compactActive&&gunScoped.has(propIndex)&&weapon===2&&!unarmed&&zoom>.35}
 // Patrols are normally hidden past 33 m. The sniper scope and spyglass see further.
-function patrolSight(){return scopedIn()?gunReach[3]-10:spy>.2?95:33}
+function patrolSight(){return scopedIn()?gunReach[propIndex]-10:spy>.2?95:33}
 function drawCrosshair(){
  const el=$('crosshair')
  const on=state==='play'&&weapon===2&&!unarmed&&!carrying&&!meleeFX&&!collapse&&!Campaign.cinematic&&!Skydive.cinema&&!Skydive.air&&!useFX&&!restingAt&&!traversal&&!rolling&&!heldToken&&!placement&&!bearGrip&&!breachBusy()&&!stride.swim&&pickupTime<=0&&zoom<.3
@@ -30,16 +38,16 @@ function drawCrosshair(){
  el.style.setProperty('--gap',(5+kick*5).toFixed(1)+'px')
 }
 let compactActive=false,propIndex=0,compactFrame,fieldGlyph,defaultGlyph
-const viewRig=group(overlay),viewHands=[],viewModels=[null],viewAssets=Promise.all(propNames.slice(1).map(glb))
+const viewRig=group(overlay),viewHands=[],viewModels=[null],viewAssets=Promise.all(propNames.slice(1,4).map(glb))
 viewRig.visible=false
 const patrolSculpt=glb('patrol')
 function equipPatrolArt(){
- if(!viewModels[4])return
+ if(!viewModels.patrol)return
  for(let a of actors)if(!a.player)dressPatrolProp(a)
 }
 function dressPatrolProp(a){
- if(!viewModels[4]||!a.prop||a.relief)return
- let model=viewModels[4].clone()
+ if(!viewModels.patrol||!a.prop||a.relief)return
+ let model=viewModels.patrol.clone()
  a.relief={model,old:a.prop.children.filter(o=>o!==a.spark)}
  a.prop.add(model);model.visible=false
 }
@@ -53,16 +61,16 @@ function updatePatrolArt(a){
 function remoteVariant(a,index,progress){
  if(!a?.prop||!a.partner)return
  if(!a.models){
-  const old=a.prop.children.slice(),clones=[null]
-  for(let k=1;k<=3;k++){
-   let prop=viewModels[k].clone();a.prop.add(prop)
-   prop.position.y-=k===1?.02:0;prop.position.z-=k===1?.038:0
-   clones.push(prop)
-  }
-  a.models={old,clones}
+  a.models={old:a.prop.children.slice(),clones:[null]}
+ }
+ if(index&&!a.models.clones[index]&&viewModels[index]){
+  const prop=index<4?viewModels[index].clone():Arsenal.worldModel(index),hand=index===1||index===4||index===10
+  prop.visible=true;a.prop.add(prop)
+  prop.position.y-=hand?.02:0;prop.position.z-=hand?.038:0
+  a.models.clones[index]=prop
  }
  for(let m of a.models.old)if(m!==a.spark)m.visible=!index
- for(let k=1;k<=3;k++)a.models.clones[k].visible=k===index
+ for(const [k,o] of a.models.clones.entries())if(o)o.visible=k===index
  if(a.prop.visible&&progress>0){
   let w=sin(PI*progress)
   a.prop.rotation.z+=.47*w;a.prop.position.y-=.102*w
@@ -70,7 +78,7 @@ function remoteVariant(a,index,progress){
 }
 function propReset(){
  propIndex=0;compactActive=false
- propStock.splice(0,4,...propCapacity);$('fieldKeys').dataset.active=''
+ propStock.splice(0,propStock.length,...propCapacity);$('fieldKeys').dataset.active=''
 }
 async function prepareVariants(){
  let art=[...await viewAssets,await patrolSculpt]
@@ -92,7 +100,7 @@ async function prepareVariants(){
  })
  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.anisotropy=4
  for(let [index,{scene:model}] of art.entries()){
-  viewRig.add(model);viewModels.push(model)
+  viewRig.add(model);if(index===3)viewModels.patrol=model;else viewModels.push(model)
   model.rotation.y=PI/2;model.scale.setScalar([.286,.63,1.11,.77][index])
   model.position.set(0,[.006,-.011,-.012,-.018][index],[0,.032,-.067,-.085][index])
   if(index===3)model.visible=false
@@ -118,6 +126,7 @@ async function prepareVariants(){
    m.frustumCulled=false
   })
  }
+ Arsenal.prepare()
  // Reuse the original Canopy artwork, including its material and surface
  // wear. This lives in the regular foreground pass, even outside zoom.
  const original=rig.children.find(g=>g.isGroup&&g.children.some(o=>o.renderOrder===4&&o.material?.map))
@@ -147,6 +156,8 @@ async function prepareVariants(){
 }
 function chooseVariant(i){
  if(carrying||restingAt||rolling||traversal||meleeFX||useFX||reload||!propNames[i]&&i!==0)return
+ if(!Arsenal.has(i)){Arsenal.missing(i);return}
+ Arsenal.picked(i)
  if(weapon!==2)equip(2)
  if(i===propIndex)return
  propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i];compactActive=i!==0
@@ -155,24 +166,30 @@ function chooseVariant(i){
 }
 function variantFrame(dt){
  let on=compactActive&&rig.visible&&!traversal&&!rolling&&!restingAt&&!collapse&&!useFX&&pickupTime<=0
- const glass=on&&propIndex>=2&&!unarmed&&state==='play'&&swap<.15
+ const glass=on&&(propIndex===2||gunScoped.has(propIndex))&&!unarmed&&state==='play'&&swap<.15
  const shade=glass?showGlass(propIndex):hideGlass()
- viewRig.visible=on&&!(propIndex===3&&shade>.84)
+ viewRig.visible=on&&!(gunScoped.has(propIndex)&&shade>.84)
  for(let {arm} of viewHands)arm.visible=viewRig.visible
  if(!on){if(compactActive)rig.visible=false;return}
  rig.visible=false
- const selected=propIndex||1,long=selected!==1
+ const selected=propIndex||1,hold=gunHold[selected],long=hold?!!hold.long:selected!==1
  if(compactFrame){compactFrame.visible=selected===2;fieldGlyph.visible=glass&&zoom>.67}
- for(let k=1;k<4;k++)viewModels[k].visible=k===selected
+ for(let k=1;k<viewModels.length;k++)viewModels[k].visible=k===selected
  const cycle=reload>0?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
  let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)
  viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
     mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.16*sin(PI*swap/.34)-.035*arc-.048*landing+.08*w,
     (long?-.476:-.49)+.041*kick+.073*zoom-.04*w+.03*arc)
- if(glass&&propIndex===3)viewRig.position.y-=shade*.136
+ if(glass&&gunScoped.has(propIndex))viewRig.position.y-=shade*.136
+ Arsenal.frame(selected,cycle)
  viewRig.rotation.set(.043+.11*kick-.092*runWeight+.3*arc+up*.013+swayY*.11,
     ((long?.166:.202)+swayX*.22)*(1-zoom)+.34*arc+runWeight*.48+1.02*w,
     -.047*(1-zoom)-.64*arc+.18*runWeight+.016*walkBeat-.44*w,'YXZ')
+ // Iron sights: level the gun and bring its sight line to the middle of the view.
+ if(hold&&!gunScoped.has(selected)){
+  const w=smooth(zoom)*(1-arc)
+  viewRig.rotation.x-=.043*w;viewRig.position.y=mix(viewRig.position.y,-hold.sight-.0035+.02*kick,w)
+ }
  if(selected===2&&compactFrame){
   // Retain the same existing zoom path and follow the authored hand pose.
   const frameBlend=smooth(zoom)
@@ -186,6 +203,11 @@ function variantFrame(dt){
   if(long){
    let span=selected===2?-.069:-.148
    palm.position.set(support?-.042-.073*r:.038,support?-.076-.103*r:-.079,support?mix(span,.13,r):selected===2?.155:.204)
+  }
+  if(hold){
+   const p=support?hold.l:hold.r,pump=support&&viewModels[selected].userData.pump
+   palm.position.set(p[0]-(support?.07*r:0),p[1]-(support?.1*r:0),support?mix(p[2],.1,r):p[2])
+   if(pump)palm.position.z+=pump.position.z-pump.userData.home.p.z
   }
   palm.rotation.set(-1.18+.63*r,support?-.29-.43*r:.26,side*.24-.22*r,'YXZ')
   let weights=palm.children[0].morphTargetInfluences
@@ -225,7 +247,7 @@ function shadeFieldGlass(m){
 // Zoom and input are untouched. These are two presentations of the same
 // in-game artwork, with a single cached 2D surround for the circular view.
 function glassFovShift(index,v){
- return index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
+ return index===9?-22*smooth(v):index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
 }
 function hideGlass(){
  const node=$('glassView')
@@ -233,7 +255,7 @@ function hideGlass(){
  return 0
 }
 function showGlass(index){
- const full=index===3,w=smooth((zoom-(full?.19:.11))/(full?.66:.62))
+ const full=gunScoped.has(index),w=smooth((zoom-(full?.19:.11))/(full?.66:.62))
  if(w<.004)return hideGlass()
  const host=$('glassView'),lens=$('glassLens')
  const mode=full?'halo':'prism'

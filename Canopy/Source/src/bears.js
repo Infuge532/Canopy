@@ -106,7 +106,7 @@ function bearContact(ray,limit,melee){
 function strikeWild(contact,melee,gun=0){
  let {b,at,side}=contact
  hit=.145;$('mark').style.color='#fff'
- if(basin?.guest)sendBasin({t:'wildTag',i:b.i,p:at.toArray(),close:!!melee,w:gun})
+ if(basin?.guest)tagBasin({t:'wildTag',i:b.i,p:at.toArray(),close:!!melee,w:gun})
  else woundBear(b,melee?46:gunPower(39,gun,dist(b,player)),at,side,1)
 }
 function woundBear(b,points,p,side,owner){

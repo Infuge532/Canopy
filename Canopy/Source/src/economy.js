@@ -5,21 +5,28 @@
 const Economy=(()=>{
  const STORE='canopy.stash.v1'
  // ---------- new pack items: valuables only traders want
- Object.assign(kitNames,{tags:'Dog tags',lighter:'Brass lighter',watch:'Field watch'})
+ Object.assign(kitNames,{tags:'Dog tags',lighter:'Brass lighter',watch:'Field watch',goldbar:'Gold bar',idol:'Jade idol',pearls:'Pearl necklace'})
  Object.assign(kitInfo,{
   tags:['Taken from a fallen rival. Traders and bounty boards pay for them.'],
   lighter:['A heavy brass lighter. Sells well in Mango Crossing.'],
-  watch:['A working field watch. Worth good money to a trader.']})
+  watch:['A working field watch. Worth good money to a trader.'],
+  goldbar:['Stamped and very heavy. Only ever found in a hidden stash. Traders pay a fortune for it.'],
+  idol:['An old jade idol with gold eyes. Somebody buried it for a reason. Worth a great deal.'],
+  pearls:['A string of river pearls. Rare, and worth good money.']})
  Object.assign(packIcons,{
   tags:'<path d="M22 8Q40 30 58 8" stroke="#9aa39a" stroke-width="3" fill="none"/><rect x="18" y="24" width="26" height="42" rx="9" fill="#b9bdb1" transform="rotate(-12 31 45)"/><rect x="36" y="22" width="26" height="42" rx="9" fill="#d8dace" transform="rotate(10 49 43)"/><path d="M43 34H56M43 41H58M43 48H53" stroke="#6b716a" stroke-width="3" transform="rotate(10 49 43)"/>',
   lighter:'<rect x="24" y="26" width="32" height="44" rx="5" fill="#c49a45"/><rect x="24" y="14" width="22" height="14" rx="3" fill="#a77f34"/><path d="M50 20Q58 8 52 2Q64 12 56 22Z" fill="#ff8a3d"/><path d="M28 34H52M28 60H52" stroke="#8a6726" stroke-width="3"/>',
   watch:'<rect x="30" y="4" width="20" height="72" rx="4" fill="#5b5040"/><circle cx="40" cy="40" r="20" fill="#cdbf98" stroke="#7d6a45" stroke-width="5"/><path d="M40 40V27M40 40L49 45" stroke="#2c2a24" stroke-width="3"/>'})
- const VALUABLES=['tags','lighter','watch']
+ Object.assign(packIcons,{
+  goldbar:'<path d="M16 52L26 30H58L68 52Z" fill="#f3bd45"/><path d="M26 30H58L54 22H30Z" fill="#ffdf8a"/><path d="M30 46H54" stroke="#a87718" stroke-width="3"/>',
+  idol:'<path d="M24 70H56V62H24Z" fill="#2c7d58"/><path d="M28 62Q22 40 40 38Q58 40 52 62Z" fill="#3fae7c"/><circle cx="40" cy="26" r="13" fill="#52c592"/><circle cx="35" cy="25" r="3" fill="#ffd35e"/><circle cx="45" cy="25" r="3" fill="#ffd35e"/><path d="M30 14H50L46 8H34Z" fill="#ffd35e"/>',
+  pearls:'<circle cx="40" cy="36" r="23" fill="none" stroke="#f4ede1" stroke-width="8" stroke-dasharray="1 9.5" stroke-linecap="round"/><circle cx="40" cy="63" r="7" fill="#ffd35e"/>'})
+ const VALUABLES=['tags','lighter','watch','goldbar','idol','pearls']
  const CASH='<rect x="8" y="22" width="60" height="34" rx="4" fill="#4f7d4a" transform="rotate(-8 38 39)"/><rect x="12" y="26" width="60" height="34" rx="4" fill="#79a96b"/><circle cx="42" cy="43" r="10" fill="#5e8f52"/><path d="M45 37Q38 35 38 40T46 46Q46 51 38 49M42 34V52" stroke="#e8f0d8" stroke-width="3" fill="none"/>'
 
  // ---------- prices. Each village pays more for some goods and sells others cheaper.
  const BUY={can:12,ration:10,fruit:6,aid:35,water:18,armor:85,chart:40,lamp:30}
- const SELL={tags:14,lighter:24,watch:46,bird:9,fruit:3,can:5,ration:4,aid:14,water:7,armor:30,chart:15}
+ const SELL={tags:14,lighter:24,watch:46,bird:9,fruit:3,can:5,ration:4,aid:14,water:7,armor:30,chart:15,goldbar:210,idol:170,pearls:125}
  const TOWNS=[
   {market:4,home:3,trader:0,note:'Cheap food. Pays well for watches and lighters.',
    buy:{can:.75,fruit:.7,ration:.8},sell:{watch:1.3,lighter:1.25,tags:.85}},

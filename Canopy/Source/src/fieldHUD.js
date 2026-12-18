@@ -13,10 +13,19 @@ const fieldDisplay=(()=>{
   ['#ffb34d','#74d8ff','#f4f8eb'],['#ff628f','#b7f291','#ffedb5']]
  const palette=()=>colors[prefs.colorblind]||colors[0]
  let dial=null,pings=new Map(),feed=[],beat=0,until=0,session=-1,lastGame=null,item='',visible=false
- const sectors=[
+ const kit=[
   ['Rifle','Digit2'],['Pistol','KeyP'],['SMG','Digit7'],['Sniper','Digit8'],
   ['Grenade','Digit9'],['Sticky','KeyT'],['Unarmed','Digit0'],['Knife','Digit1']]
- const current=()=>heldToken?4+heldToken.kind:unarmed?6:weapon===1?7:weapon===2?propIndex:-1
+ // Only the guns in hand are offered. Each sector is [name, action, kind, index].
+ let sectors=[]
+ function stockWheel(){
+  sectors=[...Arsenal.list().map(i=>[gunCards[i].name,kit[i]&&i<4?kit[i][1]:'Digit2','gun',i]),
+   ...kit.slice(4).map(([n,k],i)=>[n,k,i<2?'token':'tool',i<2?i:i===2?0:1])]
+ }
+ const current=()=>{
+  const [kind,i]=heldToken?['token',heldToken.kind]:unarmed?['tool',0]:weapon===1?['tool',1]:weapon===2?['gun',propIndex]:['',0]
+  return sectors.findIndex(s=>s[2]===kind&&s[3]===i)
+ }
  function enabled(){
   return state==='play'&&!(typeof stride==='object'&&(stride?.swim||stride?.slide))&&!collapse&&!bearGrip&&!breachBusy()&&!restingAt&&!rolling&&!traversal&&!carrying&&!placement&&!clinch&&!meleeFX&&!useFX&&!cutting&&!exchange&&!reload&&!heldToken?.press&&!heldToken?.send&&!heldToken?.released
  }
@@ -30,9 +39,9 @@ const fieldDisplay=(()=>{
    c.save();c.translate(cos(mid)*320,sin(mid)*320);c.textAlign='center';c.textBaseline='middle'
    c.fillStyle=active?'#283429':'#f7c66c';c.font='bold 23px Consolas, monospace'
    c.fillText(keyName(sectors[i][1]).toUpperCase(),0,-41,133)
-   c.fillStyle=active?'#081c15':'#fffaf1';c.font='42px Barlow'
-   c.fillText(sectors[i][0].toUpperCase(),0,0,183)
-   const stock=i<4?(i===propIndex?ammo:propStock[i]):i<6?trailStock[mySide()-1][i-4]:''
+   c.fillStyle=active?'#081c15':'#fffaf1';c.font=(sectors.length>9?32:42)+'px Barlow'
+   c.fillText(sectors[i][0].toUpperCase(),0,0,min(183,1500/sectors.length))
+   const [,,kind,n]=sectors[i],stock=kind==='gun'?(n===propIndex?ammo:propStock[n]):kind==='token'?trailStock[mySide()-1][n]:''
    c.font='bold 22px Consolas, monospace'
    c.fillText(current()===i?'EQUIPPED':String(stock),0,43);c.restore()
   }
@@ -46,13 +55,13 @@ const fieldDisplay=(()=>{
  }
  function endWheel(confirm=false){
   if(!dial)return
-  const i=dial.pick;dial=null;wheel.hidden=true
+  const i=dial.pick,pick=sectors[i];dial=null;wheel.hidden=true
   document.body.classList.remove('wheelOpen')
   if(!confirm||!enabled()||i<0||current()===i)return
   holsterToken()
-  if(i<4)chooseVariant(i)
-  else if(i<6)takeToken(i-4)
-  else equip(i===6?0:1)
+  if(pick[2]==='gun')chooseVariant(pick[3])
+  else if(pick[2]==='token')takeToken(pick[3])
+  else equip(pick[3])
   until=elapsed+3
  }
  function wheelEvent(e){
@@ -71,7 +80,7 @@ const fieldDisplay=(()=>{
    e.preventDefault();e.stopImmediatePropagation()
    if(!down){endWheel(true);return}
    if(e.repeat||dial||!enabled())return
-   aim=shoot=false;inspection=0
+   aim=shoot=false;inspection=0;stockWheel()
    dial={pick:-1,x:0,y:0}
    document.body.classList.add('wheelOpen')
    wheel.hidden=false;paintWheel()
@@ -79,7 +88,7 @@ const fieldDisplay=(()=>{
    e.preventDefault();e.stopImmediatePropagation()
    if(e.key==='Escape'||e.button===2)endWheel()
    else if(e.key==='Enter'||e.button===0)endWheel(true)
-   else if(e.key==='ArrowLeft'||e.key==='ArrowRight')changePick((max(0,dial.pick)+(e.key==='ArrowLeft'?7:1))%8)
+   else if(e.key==='ArrowLeft'||e.key==='ArrowRight')changePick((max(0,dial.pick)+(e.key==='ArrowLeft'?sectors.length-1:1))%sectors.length)
   }
  }
  for(const type of ['mousedown','mouseup','keydown','keyup'])addEventListener(type,wheelEvent,true)
@@ -88,12 +97,12 @@ const fieldDisplay=(()=>{
   e.stopImmediatePropagation()
   const d=hypot(dial.x+=e.movementX,dial.y+=e.movementY)
   if(d>88){dial.x*=88/d;dial.y*=88/d}
-  changePick(d>12?(Math.round(Math.atan2(dial.x,-dial.y)*8/TAU)+8)%8:-1)
+  changePick(d>12?(Math.round(Math.atan2(dial.x,-dial.y)*sectors.length/TAU)+sectors.length)%sectors.length:-1)
  },true)
  addEventListener('wheel',e=>{
   if(!dial)return
   e.stopImmediatePropagation();e.preventDefault()
-  changePick(((dial.pick<0?max(0,current()):dial.pick)+(e.deltaY>0?1:7))%8)
+  changePick(((dial.pick<0?max(0,current()):dial.pick)+(e.deltaY>0?1:sectors.length-1))%sectors.length)
  },{capture:true,passive:false})
  addEventListener('blur',()=>endWheel())
  function cue(click){

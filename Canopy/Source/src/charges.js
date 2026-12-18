@@ -217,7 +217,7 @@ function popToken(o){
   residentHit(r,n,o.side===2?basinPeer:player,null,null,'blast')
   if(r.hp<=0)torn.set(r,n);else scorchBody(r,.15+.4*n/100)
  }
- blastBodies(p,pulse,torn)
+ blastBodies(p,pulse,torn);Crates.blast(p)
  for(let b of forestBears){
   if(!b.hp)continue
   let n=pulse(b.root.position,.78)

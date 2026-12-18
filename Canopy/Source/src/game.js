@@ -69,19 +69,19 @@ $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFu
 addEventListener('blur',()=>{sanitize();if(state==='play')showMenu('paused')})
 document.oncontextmenu=e=>e.preventDefault()
 addEventListener('mousemove',e=>{
-if(state!='play'||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy())return
+if(state!='play'||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy()||Crates.busy)return
 if(pullMotion(e.movementY))return
-let f=.0000225*Number($('sens').value)*(1-zoom*(compactActive&&propIndex===3?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
+let f=.0000225*Number($('sens').value)*(1-zoom*(compactActive&&gunScoped.has(propIndex)?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
 swayX=clamp(swayX+e.movementX*f,-.114,.114);swayY=clamp(swayY+e.movementY*f,-.103,.103)
 weaponSpring.mouse(e.movementX*f,e.movementY*f)})
-function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();return}if(restInput(a,repeat))return
+function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(Crates.busy&&state==='play'){if(!repeat&&Crates.BEAT)keys.add(a);return}if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();return}if(restInput(a,repeat))return
 if(rolling&&!['KeyM','KeyH','KeyV','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(a))return
 if(traversal&&['Mouse0','Mouse2','KeyR','KeyI','KeyQ','KeyX','KeyF','KeyB','Space'].includes(a)||traversal&&a.startsWith('Digit'))return;if(heldToken&&a==='KeyI')holsterToken();if(a==='KeyI'&&!repeat&&!placement&&$('help').hidden){openInventory();return}if(state!=='play'||collapse)return
 if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].includes(a))return
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
 if(a==='KeyE'&&!repeat&&openBreachMenu())return
-if(a==='KeyE'&&!repeat&&(Helidrop.use()||TownLife.use()||Economy.use()))return
+if(a==='KeyE'&&!repeat&&(Crates.use()||TownLife.use()||Economy.use()))return
 if(!repeat&&strideButton(a))return
 if(a==='ControlLeft'&&!repeat&&!keys.has(a)&&prefs.toggleCrouch)crouchLatch=!crouchLatch
 keys.add(a)
@@ -89,12 +89,13 @@ if(a==='Digit0'&&!repeat){toggleFists();return}
 if(unarmed&&!carrying&&(a==='Mouse0'||a==='Mouse2')){if(!repeat){if(a==='Mouse0')beginPunch();else beginClinch()}return}
 if(unarmed&&(a==='KeyR'||a==='KeyF'))return
 if(['KeyP','Digit7','Digit8'].includes(a)&&!repeat){let i=a==='KeyP'?1:a==='Digit7'?2:3;chooseVariant(propIndex===i?0:i);return}
+if(a==='Digit2'&&!Arsenal.story()){if(!repeat)Arsenal.two();return}
 if(a==='Digit2'&&compactActive&&!repeat){chooseVariant(0);return}
 if(a==='KeyC'){if(!repeat)startRoll();return}
 if(a==='Mouse0'){if(!repeat){inspection=0;shoot=true;attack()}return}if(a==='Mouse2'&&!carrying&&(weapon<=2||craftHeld()==='spyglass')){inspection=0;aim=true;return}if(repeat)return;if(/^Digit[1-6]$/.test(a))equip(+a.at(-1));if(a==='KeyE'&&!traversal&&!tryRevive()&&!useRoom())fieldAction();if(a==='KeyX')fieldDrop();if(a==='KeyB'&&carrying?.type==='body')requestField('bury',carrying);if(a==='KeyQ'&&!takedown&&!beginTakedown()&&!traversal&&!carrying&&!useFX)useStored('aid');if(a==='KeyV')$('nav').hidden=!$('nav').hidden;if(a==='KeyH'){hideHUD=!hideHUD;$('hud').hidden=hideHUD}if(!basin&&a==='KeyN')resetRound();if(a==='KeyF'&&!meleeFX&&!reload)inspection=inspection?0:2.8;if(a==='KeyR')refill();if(a==='Space'&&!traversal&&jump<=0&&!stride.waiting&&!tryTravel())stride.waiting=.085}
 addEventListener('mousedown',e=>{if(bindingCapture){e.preventDefault();e.stopImmediatePropagation();captureBinding('Mouse'+e.button);return}if(state==='play'&&!e.target.closest('button'))inputAction('Mouse'+e.button,true)},true)
 addEventListener('mouseup',e=>inputAction('Mouse'+e.button,false))
-addEventListener('wheel',e=>{if(state==='play'&&!bearGrip&&!breachBusy()&&!placement&&!collapse&&!restingAt&&!traversal&&!rolling){holsterToken();let n=weapon;do{n=(n+(e.deltaY>0?1:6))%7}while(n>2&&!belt[n-3]);equip(n)}})
+addEventListener('wheel',e=>{if(state==='play'&&!bearGrip&&!breachBusy()&&!placement&&!collapse&&!restingAt&&!traversal&&!rolling){holsterToken();let n=weapon;do{n=(n+(e.deltaY>0?1:6))%7}while(n>2&&!belt[n-3]);if(n===2&&!Arsenal.story())Arsenal.two();else equip(n)}})
 addEventListener('keyup',e=>inputAction(e.code,false))
 addEventListener('keydown',e=>{if(breachChoice){breachKey(e);return}if(bindingCapture){e.preventDefault();e.stopImmediatePropagation();captureBinding(e.code);return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(e.code==='Escape'){if(!$('help').hidden){$('help').hidden=true;return}if(state==='pack'){closeInventory();return}if(state==='play')showMenu('paused');return}if(e.code==='Tab'&&state!=='play')return;if(actionFor(e.code)){e.preventDefault();inputAction(e.code,true,e.repeat)}},true)
 function place(a,x,z){
@@ -118,10 +119,11 @@ if(typeof Economy!=='undefined')Economy.reset()
 if(typeof TownLife!=='undefined')TownLife.reset()
 if(typeof Warcamps!=='undefined')Warcamps.reset()
 if(typeof Helidrop!=='undefined')Helidrop.reset()
+if(typeof Crates!=='undefined')Crates.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
-if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();resetDamage();clearLens();pickupTime=0
+if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();Arsenal.reset();resetDamage();clearLens();pickupTime=0
 resetKnifeKills();$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
 $('blackout').style.opacity='0';$('down').hidden=true;$('hud').hidden=hideHUD;$('stat').hidden=!patrols
 
@@ -340,12 +342,12 @@ if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDa
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
   if(basin.guest&&source===player){
-    sendBasin({t:'tag',i:actors.indexOf(a),gen:a.generation,n:amt,w:surface?.gun||0,anchor:surface?.anchor,at:basin.clock})
+    tagBasin({t:'tag',i:actors.indexOf(a),gen:a.generation,n:amt,w:surface?.gun||0,anchor:surface?.anchor,at:basin.clock})
     hit=.11;$('mark').style.color='#fff';return
   }
 }
 if(source?.player&&surface&&!a.player)amt=CharacterCore.power(a,amt,dist(a,source),surface)
-if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp)
+if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp,surface.count)
 CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
@@ -387,10 +389,10 @@ if(beginScene(dropReady()||wallReady()))return
 const take=nextKnifeTake()
 if(take.scene&&beginScene(take.scene))return
 meleeFX={age:0,held:false,contact:false,...take};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(compactActive&&propIndex!==2)shoot=false;report()
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
-function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:68,gun=propIndex){
+function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReach[propIndex],gun=propIndex){
 let contact=surfaceShot(from,dir,limit),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
 for(let a of actors.slice(1)){
@@ -437,9 +439,12 @@ const wild=bearContact(ray,best,melee)
 if(wild)best=wild.distance
 const token=melee?null:tokenContact(ray,best)
 if(token)best=token.distance
+const chest=melee?null:Crates.hit(ray,best)
+if(chest)best=chest.distance
 let point=ray.at(best,new V())
 if(!melee)CharacterCore.pass(from,point,actors,player)
-if(token){hit=.15;$('mark').style.color='#ff642b';issueTrail({op:'shoot',id:token.o.id})}
+if(chest)Crates.strike(chest,point)
+else if(token){hit=.15;$('mark').style.color='#ff642b';issueTrail({op:'shoot',id:token.o.id})}
 else if(wild)strikeWild(wild,melee,gun)
 else if(resident&&melee)holdFrame(resident.r,point)
 else if(resident){
@@ -454,7 +459,7 @@ else if(down)fallenContact(down,point,head,ray)
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
-if(!melee&&ammo%3==0)trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
+if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
 return best<limit
 }
 function thinkAI(a,dt){
@@ -537,7 +542,8 @@ cue.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duratio
 $('pace').style.transform='scaleX('+clamp(player.vel.length()/6.4)+')'
 setText('hp',prefs.immortal?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'#ff5529':'#fffce8'
 setText('ammo',weapon==2?String(ammo).padStart(2,'0'):'');setText('ammoLabel',weapon==2?('/ '+propCapacity[propIndex]):'')
-setText('weaponLabel',weapon==2?(['AR–07   /   AUTO','PISTOL','SMG','SNIPER'][propIndex]):'FIELD KNIFE')
+setText('weaponLabel',weapon==2?(gunCards[propIndex].label):'FIELD KNIFE')
+if(Crates.busy)$('pick').hidden=true
 $('slot1').classList.toggle('active',weapon==1);$('slot2').classList.toggle('active',weapon==2)
 setText('alive',actors.slice(1).filter(a=>a.hp>0).length);setText('kills',kills)
 $('mark').style.opacity=hit>0&&!meleeFX?.contact?1:0;$('dmg').style.opacity=hurt;$('ping').style.opacity=hurt
@@ -568,10 +574,11 @@ elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
 updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
-if(reload>0){reload=max(0,reload-dt);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
+if(reload>0){reload=max(0,reload-dt*gunReload[propIndex]);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
 if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
 else if(takedown)stepTakedown(dt)
+else if(Crates.busy)Crates.play(dt)
 else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepLunge();stepExchange(dt);if(shoot&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
@@ -619,7 +626,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt);Helidrop.step(dt);tickThroats(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);tickThroats(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }

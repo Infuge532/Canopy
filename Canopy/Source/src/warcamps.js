@@ -1,11 +1,10 @@
-// Enemy camps: three fortified camps out in the jungle, well away from the
-// valley and the villages. Each one has a sandbag ring, tents, crates, a
-// campfire and a flag, three guards and a tougher leader whose body holds
-// better loot. Cleared camps are manned again after a while. Free Roam and
+// Bandit camps: three fortified camps out in the jungle, well away from the
+// valley and the villages. Each has its own look (campKit.js), four guards, a
+// tougher leader whose body holds better loot, and two padlocked crates. Cleared camps are manned again after a while. Free Roam and
 // Survival only; in Duo the host mans them from the shared rival roster.
 // (The valley buildings already use the name `camps`, so this is Warcamps.)
 const Warcamps=(()=>{
- const GUARDS=3,BACK=300,LEADER_HP=240
+ const GUARDS=4,BACK=300,LEADER_HP=240
  const NAMES=['Viper Camp','Red Ridge Camp','Black Creek Camp']
  let sites=null,built=false,live=false,pool=[],retry=0
  const fires=[],flags=[]
@@ -43,7 +42,7 @@ const Warcamps=(()=>{
 
  // The jungle cells skip reserved ground, so the camp yards stay clear of
  // trees and brush. The sites are worked out once, from the plain rule.
- const CLEAR=11.5
+ const CLEAR=13.6
  const rawReserved=reserved
  reserved=function(x,z,r=0){
   if(rawReserved(x,z,r))return true
@@ -52,109 +51,30 @@ const Warcamps=(()=>{
   return false
  }
 
- // ---------- the camp itself
- function mats(){
-  return {
-   sack:(()=>{const m=burlap?burlap.clone():std(0xa08a5c,{roughness:1});m.color=new T.Color(0xd8c79c);return m})(),
-   wood:lumber||std(0x7a5a3a,{roughness:.9}),
-   tent:std(0x56603e,{roughness:.95,side:T.DoubleSide}),
-   dark:std(0x262a22,{roughness:1}),
-   iron:iron||std(0x3c3f42,{roughness:.6,metalness:.5}),
-   drum:std(0x3f5236,{roughness:.6,metalness:.3}),
-   rust:std(0x7a3e22,{roughness:.8,metalness:.2}),
-   stone:std(0x6d6a62,{roughness:1}),
-   ash:std(0x1c1a18,{roughness:1}),
-   flag:std(0xffffff,{side:T.DoubleSide,roughness:.9,map:canvasTex(256,160,(p,W,H)=>{
-    p.fillStyle='#7c1d17';p.fillRect(0,0,W,H);p.fillStyle='#16110f';p.fillRect(0,H*.38,W,H*.24)
-    p.beginPath();p.arc(W*.5,H*.5,H*.28,0,TAU);p.fill();p.fillStyle='#d9b45a'
-    p.beginPath();for(let i=0;i<10;i++){const r=i%2?H*.1:H*.24,a=-PI/2+i*PI/5;p.lineTo(W*.5+r*cos(a),H*.5+r*sin(a))}p.fill()})})
-  }
- }
- // A short run of stacked sandbags, with a collision box the height of the wall.
- function sandbags(M,g,x,z,angle,len){
-  const y=ground(g.position.x+x,g.position.z+z)-g.position.y
-  const n=Math.max(2,Math.round(len/.62))
-  for(let row=0;row<3;row++){
-   const off=row%2?.31:0,count=row===2?n-1:n
-   for(let i=0;i<count;i++){
-    const u=-len/2+.31+off+i*(len-.62)/max(1,n-1)
-    const bx=x+u*cos(angle),bz=z-u*sin(angle)
-    part(g,M.sack,bx,y+.17+row*.3,bz,.6,.3,.42+row*-.04,angle+rand(-.08,.08))
-   }
-  }
-  barrier(g,x,y+.6,z,len,1.2,.6,angle)
- }
- function tent(M,g,x,z,angle){
-  const y=ground(g.position.x+x,g.position.z+z)-g.position.y
-  const t=group(g,x,y,z);t.rotation.y=angle
-  for(const s of [-1,1]){const o=mesh(t,new T.BoxGeometry(2.05,.04,3.4),M.tent,s*.7,.76,0);o.rotation.z=s*.82}
-  mesh(t,new T.CylinderGeometry(.04,.04,3.6,6).rotateX(PI/2),M.wood,0,1.47,0)
-  for(const e of [-1.7,1.7])mesh(t,new T.CylinderGeometry(.035,.035,1.5,6),M.wood,0,.75,e)
-  // A dark back wall and a bedroll you can see through the open front.
-  const back=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1.42,0,0,1.42,0,0,0,1.47,0],3));back.computeVertexNormals()
-  mesh(t,back,M.dark,0,0,-1.68)
-  mesh(t,new T.BoxGeometry(.7,.08,1.9),M.dark,-.4,.05,-.5)
-  barrier(g,x,y+.75,z,2.7,1.5,3.4,angle)
- }
- function drum(M,g,x,z,m){
-  const y=ground(g.position.x+x,g.position.z+z)-g.position.y
-  mesh(g,new T.CylinderGeometry(.29,.29,.88,14),m,x,y+.44,z)
-  barrier(g,x,y+.44,z,.58,.88,.58)
- }
- function campfire(M,g,x,z){
-  const y=ground(g.position.x+x,g.position.z+z)-g.position.y
-  for(let i=0;i<9;i++){const a=i*TAU/9;mesh(g,new T.DodecahedronGeometry(.14),M.stone,x+.5*cos(a),y+.06,z+.5*sin(a))}
-  mesh(g,new T.CylinderGeometry(.45,.45,.04,14),M.ash,x,y+.02,z)
-  for(let i=0;i<3;i++){const o=mesh(g,new T.CylinderGeometry(.06,.07,.8,6),M.wood,x,y+.16,z);o.rotation.set(1.25,i*TAU/3,0,'YXZ')}
-  const flame=[]
-  for(let i=0;i<3;i++){
-   const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:i?0xff8a2a:0xffd27a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.8}))
-   s.position.set(x+rand(-.08,.08),y+.35+i*.12,z+rand(-.08,.08));s.scale.setScalar(.9-i*.2);g.add(s);flame.push(s)
+ // ---------- the camp itself, built in campKit.js
+ function fire(x,y,z){
+  const g=group(scene,x,y,z),flame=[]
+  for(let i=0;i<5;i++){
+   const o=new T.Sprite(new T.SpriteMaterial({map:glow,color:[0xffe2a0,0xffa040,0xff8a2a,0xff6a1a,0xff5a12][i],transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.8}))
+   o.position.set(rand(-.11,.11),.2+i*.11,rand(-.11,.11));g.add(o);flame.push(o)
   }
   const halo=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff7a2a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.25}))
-  halo.position.set(x,y+.5,z);halo.scale.setScalar(4.2);g.add(halo)
-  fires.push({flame,halo,phase:rand(0,TAU)})
+  halo.position.y=.5;halo.scale.setScalar(4.2);g.add(halo)
+  // Sparks and smoke going up past the pot.
+  const drift=[];for(let i=0;i<9;i++){const o=new T.Sprite(new T.SpriteMaterial({map:glow,color:i<5?0xffb35a:0x8d8a84,transparent:true,blending:i<5?T.AdditiveBlending:T.NormalBlending,depthWrite:false,opacity:0}));g.add(o);drift.push({o,k:i/9,smoke:i>4})}
+  fires.push({g,flame,halo,drift,phase:rand(0,TAU)})
  }
- function flagpole(M,g,x,z){
-  const y=ground(g.position.x+x,g.position.z+z)-g.position.y
-  mesh(g,new T.CylinderGeometry(.05,.06,5.2,8),M.iron,x,y+2.6,z)
-  const cloth=mesh(g,new T.PlaneGeometry(1.5,.95,8,1).translate(.75,0,0),M.flag,x+.05,y+4.6,z)
+ function flagpole(c,i){
+  const [u,w]=[2.9,-2.5],x=c.x+u*cos(c.face)+w*sin(c.face),z=c.z-u*sin(c.face)+w*cos(c.face),y=ground(x,z),g=group(scene,x,y,z)
+  mesh(g,new T.CylinderGeometry(.045,.07,7.6,9),CampKit.materials().bark,0,3.7,0);mesh(g,new T.SphereGeometry(.09,10,8),CampKit.materials().brass||std(0xb48a3e),0,7.55,0)
+  const cloth=mesh(g,new T.PlaneGeometry(1.15,2.1,8,8).translate(.62,0,0),CampKit.materials()[CampKit.THEMES[i%3].cloth],0,6.3,0);cloth.castShadow=true
   flags.push({cloth,base:cloth.geometry.attributes.position.array.slice(),phase:rand(0,TAU)})
-  barrier(g,x,y+1.2,z,.2,2.4,.2)
+  barrier({position:new V()},x,y+1.2,z,.2,2.4,.2)
  }
  function build(){
-  if(built||!campProps?.old_military_crate)return
+  if(built||!campProps?.old_military_crate||!viewModels[10])return
   built=true
-  const M=mats()
-  for(const c of findSites()){
-   const y=ground(c.x,c.z),g=group(scene,c.x,y,c.z)
-   c.g=g;c.y=y
-   // A ring of sandbag walls with two openings, one facing the valley.
-   const R=7.6
-   for(let k=0;k<12;k++){
-    const a=c.face+k*TAU/12
-    if(k===0||k===6)continue
-    const x=R*sin(a),z=R*cos(a)
-    sandbags(M,g,x,z,a+PI/2,R*TAU/12-.4)
-   }
-   // Tents on either side of the yard, crates and drums by the walls.
-   const L=(u,w)=>[u*cos(c.face)+w*sin(c.face),-u*sin(c.face)+w*cos(c.face)]
-   tent(M,g,...L(-3.6,-1),c.face+PI/2);tent(M,g,...L(3.6,-1),c.face-PI/2)
-   campfire(M,g,...L(0,1.2))
-   flagpole(M,g,...L(1.6,-4.6))
-   for(const [u,w,s,r] of [[-4.6,3.4,1,.3],[-4,4.4,.8,1.1],[4.8,3,1,-.4],[-1.2,-5.2,.9,.1]]){
-    const [x,z]=L(u,w),gy=ground(c.x+x,c.z+z)-y
-    prop(g,'old_military_crate',x,gy,z,c.face+r,s);barrier(g,x,gy+.4*s,z,.9*s,.8*s,.7*s,c.face+r)
-   }
-   drum(M,g,...L(5,1.6),M.drum);drum(M,g,...L(5.5,.9),M.rust);drum(M,g,...L(-5.2,1.9),M.drum)
-   const [sx,sz]=L(-2.2,3.2);prop(g,'wooden_stool_01',sx,ground(c.x+sx,c.z+sz)-y,sz,0,1)
-   // Gun rack by the flag.
-   const [rx,rz]=L(-1.6,-5.4),ry=ground(c.x+rx,c.z+rz)-y
-   const rack=group(g,rx,ry,rz);rack.rotation.y=c.face
-   mesh(rack,new T.BoxGeometry(1.6,.08,.12),M.wood,0,.9,0);mesh(rack,new T.BoxGeometry(1.6,.08,.12),M.wood,0,.3,.2)
-   for(const e of [-.75,.75])mesh(rack,new T.BoxGeometry(.08,1,.08),M.wood,e,.5,0)
-   for(let i=0;i<4;i++){const o=mesh(rack,new T.BoxGeometry(.05,1.05,.09),M.iron,-.5+i*.33,.6,.08);o.rotation.x=-.18}
-  }
+  for(const [i,c] of findSites().entries()){c.y=ground(c.x,c.z);c.g=CampKit.build(c,i,fire).g;flagpole(c,i)}
  }
 
  // ---------- who mans them
@@ -178,6 +98,29 @@ const Warcamps=(()=>{
   const i=sites.indexOf(c),crew=pool.slice(i*(GUARDS+1),(i+1)*(GUARDS+1))
   return crew.length===GUARDS+1?crew:null
  }
+ // Bandits wear a headscarf and a mask in the camp's colour, not an army helmet.
+ const scarves=new Map()
+ function outfit(a,i,lead){
+  if(!a.helmet)return
+  if(a.bandit===undefined)a.bandit=a.helmet.children.filter(o=>o!==a.beret)
+  for(const o of a.bandit)o.visible=i<0
+  if(a.scarf)a.scarf.visible=false
+  if(i<0)return
+  if(!scarves.has(i))scarves.set(i,std(CampKit.THEMES[i%3].wrap,{map:fabric,bumpMap:fabric,bumpScale:.001,roughness:1,side:T.DoubleSide}))
+  a.scarves??={}
+  if(!a.scarves[i]){
+   const m=scarves.get(i),g=group(a.helmet,0,0,0)
+   // Cloth pulled tight over the skull with folds, knotted at the back.
+   const cap=new T.SphereGeometry(.134,28,16,0,TAU,0,PI*.56),p=cap.attributes.position
+   for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),a=Math.atan2(x,z),f=1+.022*sin(a*5+y*38)*smooth((.134-y)/.1);p.setXYZ(j,x*f,y*.92+(z<0?.0:-.028*smooth(z/.13)),z*f*1.14)}
+   cap.computeVertexNormals();mesh(g,cap,m,0,-.045,.014)
+   ell(g,m,.02,-.085,.168,.03,.024,.022)
+   for(const s of [-1,1]){const t=mesh(g,new T.PlaneGeometry(.045,.16,1,3),m,.02+s*.022,-.16,.18);t.rotation.set(.25,0,s*.22)}
+   const mask=mesh(g,new T.CylinderGeometry(.112,.094,.115,18,1,true,PI*.56,PI*.88).scale(1,1,1.14),m,0,-.135,-.008)
+   a.scarves[i]=g
+  }
+  a.scarf=a.scarves[i];a.scarf.visible=true
+ }
  function beret(a,on){
   if(!a.beret){
    const g=group(a.helmet,0,.03,0)
@@ -193,7 +136,7 @@ const Warcamps=(()=>{
   const crew=crewOf(c)
   if(!crew)return false
   const L=(u,w)=>[c.x+u*cos(c.face)+w*sin(c.face),c.z-u*sin(c.face)+w*cos(c.face)]
-  const spots=[[0,6.2,0],[-5.4,-2.6,-PI/2],[5.2,-3.2,PI/2],[0,-1.8,PI]]
+  const spots=[[1.1,6.9,PI],[-3.5,1.6,PI/2],[3.1,-1.1,PI+.5],[-2.2,-2.4,PI-.4],[0,-3.1,PI]]
   c.crew=[];c.leader=null
   crew.forEach((a,k)=>{
    const [u,w,turn]=spots[k],[x,z]=L(u,w)
@@ -206,11 +149,13 @@ const Warcamps=(()=>{
    a.root.visible=a.shadow.visible=false
    if(basin){a.generation=++basin.spawned;a.partnerHeld=false;a.readyAfter=duo()?0:Infinity}
    const lead=k===GUARDS
+   outfit(a,sites.indexOf(c),lead)
    a.leader=lead;beret(a,lead)
    if(lead){a.hp=LEADER_HP;c.leader=a}
    c.crew.push(a)
   })
   c.manned=true
+  if(typeof Crates!=='undefined'){const i=sites.indexOf(c);if(c.restock)Crates.restock(i);if(c.restock&&duo())Crates.send({op:'stock',site:i});c.restock=true}
   return true
  }
  function left(c){return c.crew.filter(a=>a.hp>0&&a.camp===c).length}
@@ -237,6 +182,8 @@ const Warcamps=(()=>{
    const k=.75+.25*sin(elapsed*13+f.phase)*sin(elapsed*7.3+f.phase*2)
    f.flame.forEach((s,i)=>{s.material.opacity=k*(.85-i*.15);s.scale.setScalar((.9-i*.2)*(.85+.3*k))})
    f.halo.material.opacity=(Economy?.night?.()?.45:.18)*k
+   f.g.visible=f.g.position.distanceToSquared(camera.position)<70*70
+   if(f.g.visible)for(const q of f.drift){q.k=(q.k+dt*(q.smoke?.16:.45))%1;const u=q.k;q.o.position.set(.16*sin(u*9+f.phase+q.smoke*2)+(q.smoke?.5*u*u:0),.35+u*(q.smoke?3.4:1.7),.16*cos(u*7+f.phase));q.o.scale.setScalar(q.smoke?.4+u*1.5:.05);q.o.material.opacity=q.smoke?.2*(1-u)*min(1,u*5):(1-u)*.9}
   }
   for(const f of flags){
    const a=f.cloth.geometry.attributes.position,b=f.base
@@ -283,8 +230,8 @@ const Warcamps=(()=>{
    if(i>=0){if(typeof releaseRagdoll==='function')releaseRagdoll(a);actors.splice(i,1)}
    a.hp=0;a.fall=null;a.root.visible=a.shadow.visible=false;a.camp=null;a.leader=false;a.holdPost=false;a.post=null
   }
-  for(const a of actors){if(a.camp)a.camp=null;if(a.leader){a.leader=false;beret(a,false)}}
-  if(sites)for(const c of sites){c.crew=[];c.leader=null;c.manned=false;c.clearedAt=-1e9;c.leaderDown=false}
+  for(const a of actors){if(a.scarf?.visible)outfit(a,-1);if(a.camp)a.camp=null;if(a.leader){a.leader=false;beret(a,false)}}
+  if(sites)for(const c of sites){c.crew=[];c.leader=null;c.manned=false;c.clearedAt=-1e9;c.leaderDown=false;c.restock=false}
  }
 
  // ---------- map marks

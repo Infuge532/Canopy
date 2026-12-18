@@ -21,6 +21,7 @@ function travelHands(dt){
  if(pickupPose)pickupPose.item.visible=false
  for(let b of braceHands){b.palm.visible=b.arm.visible=false;b.palm.scale.x=-b.side*.825}
  if(!traversal){
+  if(Crates.busy){Crates.hands(dt);return}
   if(!rolling&&!restingAt&&!collapse&&!carrying&&!meleeFX&&!bearGrip&&!heldToken){
    if(lensGait.water>.001&&!useFX&&pickupTime<=0)strokeHands()
    else if(!useFX&&pickupTime<=0&&!reload)strideHands(dt)
@@ -163,7 +164,7 @@ function strideHands(dt){
  }
  if(rig.visible)offset(rig,1)
  if(viewRig.visible){
-  offset(viewRig,propIndex===1?.51:.81)
+  offset(viewRig,[1,4,10].includes(propIndex)?.51:.81)
   for(let {side,palm,arm} of viewHands)tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
  if(blade.visible){

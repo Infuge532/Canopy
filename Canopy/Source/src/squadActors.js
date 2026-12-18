@@ -158,14 +158,14 @@ const SquadActors=(()=>{
   const peer=peers.get(who)
   if(m.kind!=='actor-tag'||!peer?.pose||peer.a.hp<=0||!Number.isSafeInteger(m.seq)||m.seq<=(peer.seq||0))return
   peer.seq=m.seq
-  if(!StoryEncounter.slots.includes(m.i)||![28,36,41,105,110].includes(m.n)||m.w!==undefined&&![0,1,2,3].includes(m.w)||elapsed-peer.lastHit<.04)return
+  if(!StoryEncounter.slots.includes(m.i)||![28,36,41,105,110].includes(m.n)||m.w!==undefined&&!validGun(m.w)||elapsed-peer.lastHit<.04)return
   const a=actors[m.i]
   if(!a.hp||m.gen!==a.generation||a===meleeFX?.held)return
   const anchor=decodeAnchor(a,m.anchor)
   if(m.anchor&&!anchor)return
   const contact=anchor?skinPoint(anchor):(m.n===105?a.head:a.chest).getWorldPosition(new V())
   const origin=eye(peer.a),dir=contact.clone().sub(origin),range=dir.length()
-  if(range>(m.n===110||peer.pose.u?2.7:m.w===3?gunReach[3]+1:69)||obstacle(origin,dir.normalize(),range)<range-.42)return
+  if(range>(m.n===110||peer.pose.u?2.7:gunReach[m.w||0]+1)||obstacle(origin,dir.normalize(),range)<range-.42)return
   const surface=anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null
   const amount=anchor?CharacterCore.power(a,anchor.part===3?105:Math.abs(anchor.part)===1?28:41,range,anchor):m.n===110?max(110,a.hp):m.n
   peer.lastHit=elapsed

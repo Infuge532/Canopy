@@ -78,7 +78,7 @@ const savedPoint=p=>Array.isArray(p)&&p.length===3&&p.every(savedNumber)&&p.ever
 function encodeSurvivor(){
  const rest=restingAt
  return {p:saveVector(player.root.position),v:saveVector(player.vel),hp:player.hp,yaw,pitch,kills,
-  craft:craftSave(),hunger,starve,dressings,guard,boost,intel,badgeOn,lampOn,weapon,ammo,propIndex,propStock:propStock.slice(),unarmed,
+  craft:craftSave(),hunger,starve,dressings,guard,boost,intel,badgeOn,lampOn,weapon,ammo,propIndex,propStock:propStock.slice(),guns:Arsenal.save(),unarmed,
   previousTool,previousVariant,stock:{...stock},belt:belt.slice(),jump,up,walk,stance,step,crouchLatch,rollCooldown,lastDamage,
   deathReport:player.hp?'':fieldHealth.cause,fireWait,reload,carry:carrying?.id||'',waypoint:prefs.waypoint,
   seat:rest&&{id:rest.s.id,origin:saveVector(rest.start),...saveFields(rest,'angle weight lie flat out')}}
@@ -89,8 +89,8 @@ function validSurvivor(data){
  const d=data
  return d&&savedPoint(d.p)&&savedPoint(d.v)&&[d.hp,d.yaw,d.pitch,d.kills,d.hunger,d.starve,d.dressings,d.guard,d.boost,d.intel,d.ammo,d.jump,d.up,d.walk,d.stance,d.step,d.rollCooldown,d.lastDamage,d.fireWait,d.reload].every(savedNumber)
   &&d.hp>=0&&d.hp<=100&&d.hunger>=0&&d.hunger<=100&&abs(d.pitch)<1.7&&d.dressings>=0&&d.guard>=0
-  &&Number.isInteger(d.weapon)&&d.weapon>=0&&d.weapon<=6&&Number.isInteger(d.propIndex)&&d.propIndex>=0&&d.propIndex<=3
-  &&Array.isArray(d.propStock)&&d.propStock.length===4&&d.propStock.every(savedNumber)
+  &&Number.isInteger(d.weapon)&&d.weapon>=0&&d.weapon<=6&&Number.isInteger(d.propIndex)&&d.propIndex>=0&&d.propIndex<propCapacity.length
+  &&Array.isArray(d.propStock)&&[4,propCapacity.length].includes(d.propStock.length)&&d.propStock.every(savedNumber)
   &&Array.isArray(d.belt)&&d.belt.length===4&&d.belt.every(k=>typeof k==='string'&&Object.hasOwn(kitInfo,k))
   &&d.stock&&typeof d.stock==='object'&&Object.values(d.stock).every(v=>savedNumber(v)&&v>=0)
   &&typeof d.carry==='string'&&d.carry.length<128
@@ -105,10 +105,10 @@ function restoreSurvivor(d){
  for(let k of Object.keys(kitInfo))stock[k]=d.stock[k]||0
  craftRestore(d.craft)
  belt.splice(0,4,...d.belt);slotStamp=''
- propStock.splice(0,4,...d.propStock);propIndex=d.propIndex;compactActive=propIndex>0
+ propStock.splice(0,propStock.length,...d.propStock,...propCapacity.slice(d.propStock.length));propIndex=d.propIndex;Arsenal.load(d.guns);if(!Arsenal.has(propIndex))propIndex=0;compactActive=propIndex>0
  unarmed=d.unarmed===true;weapon=d.weapon;ammo=d.ammo
  previousTool=Number.isInteger(d.previousTool)&&d.previousTool>=1&&d.previousTool<=6?d.previousTool:2
- previousVariant=[0,1,2,3].includes(d.previousVariant)?d.previousVariant:0
+ previousVariant=validGun(d.previousVariant)?d.previousVariant:0
  $('fieldKeys').dataset.active=unarmed?'unarmed':propNames[propIndex]
  jump=clamp(d.jump,0,2);up=clamp(d.up,-6,6);walk=d.walk;step=d.step
  stance=clamp(d.stance,.55,1);crouchLatch=d.crouchLatch===true;rollCooldown=d.rollCooldown;lastDamage=d.lastDamage
@@ -355,7 +355,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==15||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==18||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

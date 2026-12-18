@@ -69,10 +69,10 @@ function trailMessage(m){
   if(m.t==='wildTag'){
    if(!Number.isInteger(m.i)||!trailVector(m.p)||!basinPeer.hp||basin.paused)return true
    let b=forestBears[m.i],p=new V().fromArray(m.p)
-   if(!b?.hp||b.root.position.distanceTo(p)>2.66||basinPeer.root.position.distanceTo(p)>(m.close?3.26:m.w===3?gunReach[3]+3:71))return true
+   if(!b?.hp||b.root.position.distanceTo(p)>2.66||basinPeer.root.position.distanceTo(p)>(m.close?3.26:(validGun(m.w)?gunReach[m.w]:68)+3))return true
    let start=basinPeer.root.position.clone().addScaledVector(upAxis,1.45),d=p.clone().sub(start)
    if(wallRay(start,d.clone().normalize(),d.length())>=d.length()-.21)
-    woundBear(b,m.close?46:gunPower(39,m.w,dist(b,basinPeer)),p,b.root.worldToLocal(p.clone()).x>0?1:-1,2)
+    woundBear(b,m.close?46:gunPower(39,validGun(m.w)?m.w:0,dist(b,basinPeer),100,validPellets(m.c)?m.c:1),p,b.root.worldToLocal(p.clone()).x>0?1:-1,2)
    return true
   }
  }else if(basin.guest){

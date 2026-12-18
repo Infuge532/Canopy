@@ -1,0 +1,511 @@
+// Crates you open by hand. A bandit crate or a supply drop is held by a
+// padlock that has to be shot off; a stash in the jungle just opens. Every lid
+// is hinged, every opening plays in first person, and the crate stays behind,
+// open and empty. Local frame: the lock faces +Z, the lid's hinge is opposite
+// whoever opens it.
+const Crates=(()=>{
+ const SIZE={arms:[1.42,.5,.62],loot:[.96,.52,.66],drop:[1.5,.62,.86],stash:[.86,.42,.54],cache:[1,.48,.64]}
+ const all=new Map(),loose=[],REACH=2.5
+ let M=null,focus=null,play=null
+
+ // ---------- art
+ function materials(){
+  if(M)return M
+  const paint=(base,worn,text,stripe)=>canvasTex(512,256,(c,w,h)=>{
+   c.fillStyle=base;c.fillRect(0,0,w,h)
+   for(let j=0;j<4;j++){
+    const y=j*h/4;c.fillStyle=j%2?'#00000018':'#ffffff0d';c.fillRect(0,y,w,h/4);c.fillStyle='#0009';c.fillRect(0,y,w,3);c.fillStyle='#ffffff1c';c.fillRect(0,y+3,w,2)
+    for(let i=0;i<46;i++){c.strokeStyle=i%3?'#0000002b':'#ffffff17';c.lineWidth=.6+i%3*.5;c.beginPath();const q=y+6+(i*13.7)%(h/4-9);for(let x=0;x<=w;x+=24)c.lineTo(x,q+2*sin(x*.02+i*1.7));c.stroke()}
+   }
+   for(let i=0;i<150;i++){c.fillStyle=worn;const x=i*97.31%w,y=i*61.7%h;c.globalAlpha=.16+.3*(i%3)/2;c.fillRect(x,y,4+i%23,1+i%4)}
+   c.globalAlpha=1
+   if(stripe){c.fillStyle=stripe;c.fillRect(0,h*.42,w,h*.16)}
+   if(text){c.fillStyle='#e9dcae';c.globalAlpha=.82;c.font='bold 50px "Courier New",monospace';c.textAlign='center';for(const [i,t] of text.entries())c.fillText(t,w/2,h*.4+i*58,w-70);c.globalAlpha=1
+    for(let i=0;i<420;i++){c.fillStyle=base;c.fillRect(60+i*71.7%(w-120),60+i*43.1%(h-110),2+i%7,1.5)}}
+  })
+  const wood=(base,worn,text,stripe)=>std(0xffffff,{map:paint(base,worn,text,stripe),roughness:.86})
+  const net=canvasTex(512,512,(c,w,h)=>{
+   c.clearRect(0,0,w,h);c.strokeStyle='#3b3f27';c.lineWidth=3
+   for(let i=-16;i<32;i++){c.beginPath();c.moveTo(i*34,0);c.lineTo(i*34+w*.5,h);c.stroke();c.beginPath();c.moveTo(i*34,0);c.lineTo(i*34-w*.5,h);c.stroke()}
+   for(let i=0;i<620;i++){const x=i*149.7%w,y=i*83.3%h,r=9+i%15;c.fillStyle=['#4d5f2d','#39491f','#67703a','#5b4c2b','#2d3b1b'][i%5];c.beginPath();c.ellipse(x,y,r,r*.42,i*1.3,0,TAU);c.fill()}
+  })
+  const straw=canvasTex(256,256,(c,w,h)=>{c.fillStyle='#7d6330';c.fillRect(0,0,w,h);for(let i=0;i<2300;i++){const x=i*91.7%w,y=i*57.3%h,a=i*2.1;c.strokeStyle=['#d8b866','#a98743','#efd58b','#5f4a22'][i%4];c.lineWidth=1+i%2;c.beginPath();c.moveTo(x,y);c.lineTo(x+15*cos(a),y+15*sin(a));c.stroke()}})
+  M={
+   arms:wood('#454c31','#8c8560',['SMALL ARMS','LOT 14']),armsPlain:wood('#454c31','#8c8560'),
+   loot:wood('#70502f','#c19a66',['CANOPY']),lootPlain:wood('#70502f','#c19a66'),
+   drop:wood('#56603a','#b7a973',['SUPPLY','DROP'],'#c8662a'),dropPlain:wood('#56603a','#b7a973',null,'#c8662a'),
+   stash:wood('#4a3622','#92714a'),stashPlain:wood('#4a3622','#92714a'),cache:wood('#5c4a2e','#a78a58'),cachePlain:wood('#5c4a2e','#a78a58'),
+   inside:std(0x6b5233,{roughness:1}),straw:std(0xffffff,{map:straw,bumpMap:straw,bumpScale:1.2,roughness:1}),
+   steel:std(0x4b4f50,{map:fabric,metalness:.62,roughness:.5}),rust:std(0x6d4128,{map:fabric,metalness:.4,roughness:.78}),
+   brass:std(0xc99c45,{map:fabric,metalness:.75,roughness:.34}),shackle:std(0xb9bfc0,{metalness:.85,roughness:.28}),
+   rope:std(0xa58a58,{map:fabric,roughness:1}),net:std(0xffffff,{map:net,alphaTest:.35,side:T.DoubleSide,roughness:1}),
+   cloth:std(0x9c2f22,{map:fabric,side:T.DoubleSide,roughness:1}),tarp:std(0x4c5a38,{map:fabric,side:T.DoubleSide,roughness:.95}),
+   green:std(0x6f9d60,{map:fabric,roughness:.9}),band:std(0xe9dfc4,{roughness:.9}),
+   gold:std(0xf4bf4a,{metalness:.92,roughness:.22,emissive:0x5a3606,emissiveIntensity:.5}),jade:std(0x3fae7c,{metalness:.1,roughness:.2,emissive:0x0c3a26,emissiveIntensity:.5}),pearl:std(0xf3ece0,{metalness:.1,roughness:.18}),
+   strap:std(0x2c3128,{map:fabric,roughness:.9})}
+  return M
+ }
+ function merged(g){const keep=g.position.clone(),q=g.quaternion.clone();g.position.set(0,0,0);g.quaternion.identity();stitch(g);g.position.copy(keep);g.quaternion.copy(q);for(const o of g.children){o.castShadow=true;o.receiveShadow=true}return g}
+ function model(kind){
+  const m=materials(),[W,H,D]=SIZE[kind],g=new T.Group(),face=m[kind],plain=m[kind+'Plain'],t=.035,metal=kind==='stash'||kind==='cache'?m.rust:m.steel
+  const body=group(g),lid=group(g,0,H*.8,0),shell=group(lid),h=H*.8
+  // Only the long faces carry the stencil.
+  const plank=(p,x,y,z,w,q,d,mat=plain)=>{const o=mesh(p,new T.BoxGeometry(w,q,d),mat,x,y,z);return o}
+  plank(body,0,h/2,D/2-t/2,W,h,t,face);plank(body,0,h/2,-D/2+t/2,W,h,t,face)
+  for(const s of [-1,1])plank(body,s*(W/2-t/2),h/2,0,t,h,D-2*t)
+  plank(body,0,.02,0,W-.02,.04,D-.02,m.inside)
+  for(const s of [-1,1]){plank(body,0,h/2,s*(D/2-t-.004),W-2*t,h-.02,.006,m.inside);plank(body,s*(W/2-t-.004),h/2,0,.006,h-.02,D-2*t,m.inside)}
+  // Straw bed, piled unevenly.
+  const bed=new T.PlaneGeometry(W-2*t,D-2*t,14,8).rotateX(-PI/2),p=bed.attributes.position
+  for(let i=0;i<p.count;i++)p.setY(i,.035*sin(i*2.7)*cos(i*1.3)+.02*sin(i*7.1))
+  bed.computeVertexNormals();mesh(body,bed,m.straw,0,h*.42,0)
+  // Battens, iron corners with bolts, rope handles.
+  for(const s of [-1,1])for(const e of [-1,1]){
+   plank(body,s*W*.31,h/2,e*(D/2+.011),.07,h,.022);box(body,metal,s*(W/2-.028),.055,e*(D/2-.028),.075,.11,.075,.006);box(body,metal,s*(W/2-.028),h-.05,e*(D/2-.028),.075,.1,.075,.006)
+   for(const y of [.07,h-.05])mesh(body,new T.SphereGeometry(.0095,8,6),metal,s*(W/2-.03),y,e*(D/2+.012))
+   mesh(body,new T.SphereGeometry(.009,8,6),metal,s*W*.31,h-.05,e*(D/2+.024));mesh(body,new T.SphereGeometry(.009,8,6),metal,s*W*.31,.06,e*(D/2+.024))
+  }
+  for(const s of [-1,1]){
+   const rope=new T.CatmullRomCurve3([[s*(W/2+.004),h*.74,-D*.2],[s*(W/2+.05),h*.6,-D*.13],[s*(W/2+.058),h*.53,0],[s*(W/2+.05),h*.6,D*.13],[s*(W/2+.004),h*.74,D*.2]].map(a=>new V(...a)))
+   mesh(body,new T.TubeGeometry(rope,18,.0145,8,false),m.rope)
+   for(const z of [-1,1])mesh(body,new T.SphereGeometry(.026,8,6),m.rope,s*(W/2+.008),h*.74,z*D*.2)
+  }
+  // Lid: a shallow box, open underneath.
+  const L=H*.2
+  plank(shell,0,L-t/2,0,W+.03,t,D+.03)
+  for(const s of [-1,1]){plank(shell,0,L/2,s*(D/2+.004),W+.03,L,.026,face===m.drop?m.dropPlain:plain);plank(shell,s*(W/2+.004),L/2,0,.026,L,D+.02)}
+  plank(shell,0,L-t-.006,0,W-.04,.008,D-.04,m.inside)
+  for(const s of [-1,1]){plank(shell,s*W*.31,L+.009,0,.07,.02,D+.03);for(const z of [-1,1])mesh(shell,new T.SphereGeometry(.0095,8,6),metal,s*W*.31,L+.02,z*D*.4)}
+  for(const s of [-1,1])for(const e of [-1,1])box(shell,metal,s*(W/2-.03),L-.03,e*(D/2-.03),.1,.075,.1,.006)
+  if(kind==='drop'){
+   for(const s of [-1,1]){plank(shell,s*W*.17,L+.012,0,.06,.016,D+.05,m.strap);plank(body,s*W*.17,h/2,D/2+.014,.06,h,.014,m.strap);plank(body,s*W*.17,h/2,-D/2-.014,.06,h,.014,m.strap)}
+  }
+  if(kind==='cache'){const c=new T.PlaneGeometry(W+.5,D+.46,12,10).rotateX(-PI/2),q=c.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),over=max(0,abs(x)-W/2)+max(0,abs(z)-D/2);q.setY(i,L+.03-min(.3,over*1.35)+.012*sin(x*23+z*17));q.setX(i,x*(1-.25*over));q.setZ(i,z*(1-.2*over))}c.computeVertexNormals();mesh(shell,c,m.tarp)}
+  if(kind==='stash'){
+   const c=new T.PlaneGeometry(W+.9,D+.85,16,14).rotateX(-PI/2),q=c.attributes.position
+   for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),over=max(0,abs(x)-W/2)+max(0,abs(z)-D/2);q.setY(i,L+.05-min(.34,over*.95)+.03*sin(x*9+z*13)*cos(z*7))}
+   c.computeVertexNormals();mesh(shell,c,m.net)
+  }
+  // Hasp and padlock, on the front.
+  const hasp=group(g,0,h,D/2+.03)
+  box(hasp,m.steel,0,.026,0,.062,.07,.012,.003);box(hasp,m.steel,0,-.05,.002,.05,.105,.01,.003);merged(hasp)
+  box(body,m.steel,0,h-.075,D/2+.02,.085,.1,.016,.003);const staple=mesh(body,new T.TorusGeometry(.017,.005,8,16),m.steel,0,h-.078,D/2+.043);staple.rotation.y=PI/2
+  const lock=group(g,0,h-.13,D/2+.058)
+  box(lock,m.brass,0,-.035,0,.088,.078,.036,.01);box(lock,m.steel,0,-.035,.019,.03,.034,.004,.002);mesh(lock,new T.CylinderGeometry(.0055,.0055,.004,10).rotateX(PI/2),m.strap,0,-.03,.022)
+  const bow=new T.CatmullRomCurve3([[-.027,-.004,0],[-.027,.03,0],[-.018,.053,0],[0,.061,0],[.018,.053,0],[.027,.03,0],[.027,-.004,0]].map(a=>new V(...a)));mesh(lock,new T.TubeGeometry(bow,22,.0075,9,false),m.shackle)
+  merged(lock);merged(body);merged(shell)
+  const shine=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xffc765,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));shine.position.set(0,h*.7,0);shine.scale.set(W*1.5,H*2.2,1);shine.visible=false;g.add(shine)
+  return {g,body,lid,shell,hasp,lock,shine,inside:group(g,0,h*.46,0),W,H,D,h}
+ }
+
+ // ---------- placing
+ // loot() is asked once, when the crate is first opened.
+ function add(id,kind,x,y,z,angle,{locked=false,loot,solid=true,home=null}={}){
+  const c={id,kind,...model(kind),x,y,z,a:angle,locked,loot,state:locked?'locked':'shut',open:0,side:1,home,live:true}
+  c.g.position.set(x,y,z);c.g.rotation.y=angle;c.lock.visible=locked;c.hasp.visible=locked;scene.add(c.g)
+  if(solid)c.wall=barrier({position:new V()},x,y+c.h*.5+.04,z,c.W,c.H,c.D,angle)
+  all.set(id,c);return c
+ }
+ function remove(c){if(!c)return;if(play?.c===c)finish();clearInside(c);scene.remove(c.g);c.live=false;all.delete(c.id)}
+ function stock(c,locked=c.home?.locked??c.locked){
+  if(play?.c===c)return
+  clearInside(c);c.got=null;c.open=0;c.locked=locked;c.state=locked?'locked':'shut';c.lock.visible=c.hasp.visible=locked;c.hasp.rotation.x=0;c.shine.visible=false;poseLid(c)
+ }
+ function clearInside(c){while(c.inside.children.length)c.inside.remove(c.inside.children[0]);c.things=[]}
+ function poseLid(c){
+  const s=c.side,k=c.open
+  c.lid.position.z=-s*(c.D/2+.004);c.shell.position.z=s*(c.D/2+.004);c.lid.rotation.x=-s*k
+ }
+ const at=(c,x,y,z)=>new V(x,y,z).applyAxisAngle(upAxis,c.a).add(c.g.position)
+ const local=(c,p)=>p.clone().sub(c.g.position).applyAxisAngle(upAxis,-c.a)
+
+ // ---------- what is inside
+ const extras={
+  goldbar(g){const m=materials();for(const [x,y,z,a] of [[-.07,.02,0,.1],[.07,.02,.01,-.08],[0,.065,0,.5]]){const o=box(g,m.gold,x,y,z,.11,.042,.2,.008);o.rotation.y=a}},
+  idol(g){const m=materials().jade;box(g,m,0,.02,0,.13,.04,.11,.01);ell(g,m,0,.1,0,.062,.072,.05);ell(g,m,0,.2,.008,.047,.05,.044);for(const s of [-1,1]){ell(g,m,s*.062,.085,.02,.022,.05,.026);ell(g,materials().gold,s*.018,.208,.048,.008,.009,.006)}box(g,materials().gold,0,.252,0,.06,.022,.05,.006)},
+  pearls(g){const m=materials();for(let i=0;i<26;i++){const a=i*TAU/26;ell(g,m.pearl,.085*cos(a),.014+.005*sin(a*3),.06*sin(a),.0125,.0125,.0125)}ell(g,m.gold,0,.02,.066,.02,.02,.012)},
+  cash(g){const m=materials();for(const [x,y,z,a] of [[-.05,.015,0,.2],[.06,.015,.03,-.35],[.01,.045,.01,.05],[.0,.015,-.08,1.3]]){const o=group(g,x,y,z);o.rotation.y=a;box(o,m.green,0,0,0,.16,.028,.072,.004);box(o,m.band,0,0,0,.03,.0295,.074,.002)}},
+  watch(g){const m=materials();mesh(g,new T.CylinderGeometry(.03,.03,.012,20),m.brass,0,.012,0);box(g,m.strap,0,.005,0,.022,.006,.2,.002);mesh(g,new T.CylinderGeometry(.024,.024,.002,20),m.band,0,.019,0)},
+  lighter(g){const m=materials();box(g,m.brass,0,.014,0,.045,.026,.07,.005)},
+  part(g){const m=materials();mesh(g,new T.CylinderGeometry(.022,.022,.2,18).rotateX(PI/2),m.strap,0,.026,0);mesh(g,new T.CylinderGeometry(.027,.027,.05,18).rotateX(PI/2),m.steel,0,.026,.07)}}
+ function thing(k){
+  const g=new T.Group()
+  if(extras[k])extras[k](g)
+  else if(craftKinds.has(k))g.add(craftModel(k))
+  else if(['aid','can','fruit'].includes(k))supplyArt(g,k)
+  else if(['water','armor','ration','chart','lamp','badge'].includes(k))detailedSupply(g,k)
+  else box(g,materials().strap,0,.03,0,.1,.06,.08,.01)
+  const b=new T.Box3().setFromObject(g),s=b.getSize(new V()),k2=min(1,.26/max(s.x,s.y,s.z))
+  g.scale.setScalar(k2);g.userData.low=-b.min.y*k2
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  return g
+ }
+ function roll(c){
+  if(c.got)return c.got
+  const got=c.got={items:[],cash:0,...(typeof c.loot==='function'?c.loot():c.loot)}
+  if(got.gun!==undefined&&Arsenal.has(got.gun)){got.cash+=Math.round(rand(90,160));delete got.gun}
+  clearInside(c)
+  const list=[]
+  if(got.gun!==undefined){
+   const o=Arsenal.worldModel(got.gun),long=gunHold[got.gun]?gunHold[got.gun].long:got.gun!==1
+   const hold=group(c.inside,0,.045,0);o.rotation.set(0,0,PI/2);hold.add(o);hold.rotation.y=-PI/2+.07
+   const b=new T.Box3().setFromObject(o),size=b.getSize(new V()),fit=min(long?.98:1.25,(c.W-.14)/max(size.x,size.z));o.scale.setScalar(fit)
+   o.updateMatrixWorld(true);hold.updateMatrixWorld(true);const mid=new T.Box3().setFromObject(o).getCenter(new V());hold.worldToLocal(mid);o.position.sub(mid)
+   hold.userData.gun=got.gun;c.gunModel=hold;list.push({o:hold,gun:true})
+  }else c.gunModel=null
+  const small=[...(got.cash?['cash']:[]),...got.items.flatMap(([k,n])=>Array(min(n,2)).fill(k)),...(got.part?['part']:[])].slice(0,7)
+  small.forEach((k,i)=>{
+   const o=thing(k),n=small.length,u=n>1?i/(n-1)-.5:0
+   o.position.set(u*(c.W-.34),.02+o.userData.low,got.gun!==undefined?(i%2?.15:-.15)*c.D/.6:(i%2?.075:-.075));o.rotation.y=i*1.9+.4
+   c.inside.add(o);list.push({o,k})
+  })
+  c.things=list
+  const rare=got.gun!==undefined||got.rare
+  c.shine.material.color.set(got.gun===10||got.rare?0xffcf5a:got.gun!==undefined?0xffab5c:0xd8d2b0);c.glow=got.gun===10||got.rare?.75:rare?.5:.14
+  return got
+ }
+ function collect(c){
+  const got=c.got,names=[]
+  if(!got||got.taken)return
+  got.taken=true
+  if(got.cash)Economy.earn(got.cash)
+  for(const [k,n] of got.items){for(let i=0;i<n;i++)storeItem(k);names.push(kitNames[k]+(n>1?' ×'+n:''))}
+  if(got.part){Gunsmith.give(...got.part);names.push(Gunsmith.PARTS[got.part[1]].name+' for the '+Gunsmith.GUNS[got.part[0]])}
+  if(got.gun!==undefined)names.unshift(gunCards[got.gun].name)
+  toast((got.title||'Crate')+'   /   '+[got.cash?'$'+got.cash:'',...names].filter(Boolean).join('   ·   '))
+  c.onTaken?.(got)
+ }
+
+ // ---------- shooting the lock
+ const bounds=new T.Box3(),lockAt=new V()
+ function hit(ray,best){
+  let out=null
+  for(const c of all.values()){
+   if(!c.g.visible||ray.distanceSqToPoint(c.g.position)>1.6)continue
+   if(c.state==='locked'){
+    c.lock.getWorldPosition(lockAt);lockAt.y-=.02
+    const p=ray.intersectSphere(new T.Sphere(lockAt,.1),new V()),d=p?p.distanceTo(ray.origin):Infinity
+    // The lock hangs on the front, so a shot through the box does not count.
+    if(d<best&&local(c,ray.origin).z>c.D*.5){best=d;out={c,distance:d,lock:true}}
+   }
+   const a=c.a,q=new T.Ray(local(c,ray.origin),ray.direction.clone().applyAxisAngle(upAxis,-a))
+   bounds.min.set(-c.W/2,0,-c.D/2);bounds.max.set(c.W/2,c.open>.3?c.h:c.H,c.D/2)
+   const p=q.intersectBox(bounds,new V());if(!p)continue
+   const d=p.distanceTo(q.origin)
+   if(d<best-.02){best=d;const n=abs(abs(p.x)-c.W/2)<.01?new V(Math.sign(p.x),0,0):abs(abs(p.z)-c.D/2)<.01?new V(0,0,Math.sign(p.z)):new V(0,1,0);out={c,distance:d,lock:false,kind:'wood',n:n.applyAxisAngle(upAxis,a)}}
+  }
+  return out
+ }
+ function strike(h,point){
+  if(!h.lock){leaveMark(h,point);return}
+  breakLock(h.c,true)
+ }
+ function breakLock(c,mine,dir=null){
+  if(c.state!=='locked')return
+  c.state='shut';c.lock.visible=false
+  const p=c.lock.getWorldPosition(new V()),out=new V(0,0,1).applyAxisAngle(upAxis,c.a)
+  const o=c.lock.clone();o.visible=true;o.position.copy(p);o.quaternion.copy(c.lock.getWorldQuaternion(new T.Quaternion()));scene.add(o)
+  loose.push({o,v:out.clone().multiplyScalar(rand(1.1,1.9)).add(new V(rand(-.9,.9),rand(1.6,2.5),rand(-.9,.9))),w:new V(rand(-14,14),rand(-9,9),rand(-14,14)),age:0,rest:false})
+  for(let i=0;i<16;i++){
+   const s=mesh(scene,bloodGeo,impactLight);s.position.copy(p);const r=rand(.1,.32);s.scale.set(r*.5,r*.5,r*2.4)
+   const v=out.clone().multiplyScalar(rand(.6,3.4)).add(new V(rand(-2.4,2.4),rand(.2,3.2),rand(-2.4,2.4)));s.lookAt(p.clone().add(v));blood.push({obj:s,vel:v,life:rand(.16,.42)})
+  }
+  if(p.distanceTo(camera.position)<40){tone(3150,1180,.16,.3,0,0,'triangle');tone(1870,940,.13,.42,.012);noise(5200,.3,.1);noise(1400,.24,.16,.01)}
+  c.jolt=.3
+  if(mine){shake=.01;markHit();send({id:c.id,op:'lock'})}
+ }
+ function markHit(){hitMark(.2,'#ffcf69')}
+ // A grenade beside the crate blows the lock too.
+ function blast(p){for(const c of all.values())if(c.state==='locked'&&c.g.visible&&c.g.position.distanceTo(p)<2.6)breakLock(c,true)}
+
+ // ---------- the prompt and the E key
+ function prompt(){
+  focus=null
+  if(state!=='play'||play||carrying||traversal||collapse||restingAt||rolling||meleeFX||takedown||Skydive.cinema||Skydive.air||Arsenal.story())return
+  let best=Infinity
+  if(fieldFocus)best=min(best,inReach(fieldFocus.position,2.95))
+  if(nearItem)best=min(best,inReach(nearItem.g.position,2.6))
+  for(const c of all.values()){
+   if(!c.g.visible||c.state==='empty')continue
+   const p=at(c,0,c.h+.05,0);if(p.distanceToSquared(camera.position)>9)continue
+   const s=inReach(p,REACH+.35)*.82
+   if(s<best){best=s;focus=c}
+  }
+  if(!focus)return
+  fieldFocus=nearItem=roomFocus=null
+  const c=focus,locked=c.state==='locked'
+  $('pick').hidden=false;setText('interactKey',keyName(locked?'Mouse0':'KeyE'))
+  setText('pickName',locked?(weapon===2&&!unarmed?'Shoot the lock off':'Locked   /   Shoot the lock off'):c.kind==='stash'?'Open hidden stash':c.kind==='cache'?'Open cache':'Open crate')
+ }
+ function use(){
+  const c=focus
+  if(!c||state!=='play')return false
+  focus=null
+  if(c.state==='locked'){toast('Padlocked   /   Shoot the lock off');tone(310,180,.09,.1);noise(1900,.12,.06);c.jolt=.22;return true}
+  begin(c);return true
+ }
+
+ // ---------- opening it, in first person. Times are seconds on the 60 fps grid.
+ const BEAT={kneel:.36,grab:.62,crack:.84,swing:1.42,settle:1.62,reach:1.98,lift:2.5,gun:3.5,rise:3.12}
+ function begin(c){
+  const p=player.root.position,q=local(c,p)
+  // Stand on whichever long side is nearer and throw the lid away from it.
+  c.side=q.z>=0?1:-1;poseLid(c)
+  const spot=at(c,clamp(q.x,-c.W*.18,c.W*.18),0,c.side*(c.D/2+.5))
+  ;[spot.x,spot.z]=wallSlide(spot.x,p.y,spot.z,.235,1.6);spot.y=stairY(spot.x,spot.z,p.y)
+  const half=c.state==='ajar'
+  const aim=at(c,0,c.h*.75,-c.side*.05).sub(spot.clone().setY(spot.y+1.12))
+  holsterToken();sanitize();reload=zoom=inspection=0;player.vel.set(0,0,0);jump=up=0;stride.slide=stride.waiting=0;stride.low=false
+  play={c,t:half?BEAT.swing:0,from:p.clone(),spot,yaw0:yaw,pitch0:pitch,yaw1:Math.atan2(-aim.x,-aim.z),pitch1:Math.atan2(aim.y,hypot(aim.x,aim.z)),eye:camera.position.y-p.y,done:new Set(),round,hp:player.hp}
+  play.turn=Math.atan2(sin(play.yaw1-yaw),cos(play.yaw1-yaw))
+  roll(c);if(c.gunModel)c.gunModel.rotation.y=c.side*PI/2+.07 // muzzle to the left of whoever opens it
+  player.root.visible=player.shadow.visible=false // the camera leans past your own chest
+ }
+ const once=(k,when,fn)=>{if(play.t>=when&&!play.done.has(k)){play.done.add(k);fn()}}
+ const gunFind=()=>play.c.got.gun!==undefined
+ function step1(dt){
+  const s=play,c=s.c,B=BEAT
+  if(s.round!==round||player.hp<=0||!c.live){finish();return}
+  s.t+=dt;const t=s.t,end=gunFind()?B.gun:B.rise
+  // Someone in a hurry, or under fire, can break away once the lid is up.
+  if(t>B.settle&&['KeyW','KeyA','KeyS','KeyD','Space','Mouse0'].some(k=>keys.has(k))){takeAll();finish();return}
+  const near=smooth(t/B.kneel),away=smooth((t-(end-.34))/.34),p=player.root.position
+  p.lerpVectors(s.from,s.spot,near);p.y=stairY(p.x,p.z,s.spot.y)
+  player.vel.set(0,0,0)
+  const heave=smooth((t-B.grab)/(B.crack-B.grab))*(1-smooth((t-B.crack)/.2)),lean=smooth((t-B.settle)/(B.reach-B.settle))*(1-smooth((t-B.reach-.1)/.42))
+  yaw=s.yaw0+s.turn*near;pitch=mix(s.pitch0,s.pitch1-.07*lean+.1*smooth((t-B.crack)/.5)*(1-smooth((t-B.settle)/.3)),near)*(1-away)+away*-.08
+  const eyes=mix(mix(s.eye,1.1,near),1.645,away),f=new V(-sin(yaw),0,-cos(yaw))
+  camera.position.copy(p).addScaledVector(f,(.06*heave+.15*lean)*(1-away));camera.position.y+=eyes-.05*heave-.07*lean
+  player.root.rotation.y=yaw;stance=mix(1,.72,near*(1-away));animateActor(player,dt,0)
+  const tremor=heave*.0035
+  camera.rotation.set(pitch+tremor*sin(t*61)+shake*(rnd()-.5),yaw+tremor*cos(t*47),.035*lean-.02*heave,'YXZ')
+  camera.fov=mix(camera.fov,80-5*near*(1-away),1-Math.exp(-dt*9));camera.updateProjectionMatrix()
+  // The lid: it sticks, cracks, then swings past upright and settles.
+  if(c.state!=='ajar'){
+   const stuck=.07*heave+.018*heave*sin(t*52),go=clamp((t-B.crack)/(B.swing-B.crack)),fall=go*go*(3-2*go)
+   c.open=t<B.crack?stuck:mix(.07,1.93,fall)+.09*sin(clamp((t-B.swing)/.26)*PI*2)*Math.exp(-max(0,t-B.swing)*9)*(t>B.swing?1:0)
+   poseLid(c)
+   if(c.hasp.visible)c.hasp.rotation.x=-1.5*smooth((t-.18)/.2)
+  }
+  once('rustle',0,()=>{noise(740,.12,.2);noise(2100,.05,.12,.06)})
+  once('hands',B.grab-.1,()=>{noise(430,.2,.1);tone(128,70,.1,.1)})
+  once('creak',B.grab+.02,()=>{for(let i=0;i<5;i++){tone(210+i*23,150+i*31,.055,.09,i*.055,0,'sawtooth')}})
+  once('crack',B.crack,()=>{c.state=c.state==='ajar'?'ajar':'opening';send({id:c.id,op:'open'});noise(1250,.4,.12);noise(390,.35,.2,.01);tone(170,74,.22,.16);shake=.014;puff(c,9);for(let i=0;i<7;i++)tone(260+i*19,190+i*27,.04,.08,.07+i*.06,0,'sawtooth')})
+  once('bang',B.swing,()=>{noise(300,.42,.18);noise(1500,.15,.09,.01);tone(112,48,.3,.2);shake=.016;puff(c,6);if(c.glow>.4){tone(523,523,.045,.5,.1);tone(784,784,.045,.6,.19);tone(1046,1046,.04,.8,.28)}})
+  const open=smooth((t-B.crack)/.4);c.shine.visible=open>0&&!!c.got&&!c.got.taken;c.shine.material.opacity=c.glow*open*(.82+.18*sin(t*7))*(1-smooth((t-B.lift)/.5))
+  once('reach',B.reach-.12,()=>{noise(2600,.12,.16);noise(900,.1,.2,.05)})
+  // Small things hop into the pack; the gun comes up into the hands.
+  const cam=camera.position,pack=cam.clone().addScaledVector(f,.22);pack.y-=.5
+  let n=0
+  for(const q of c.things){
+   q.home??={p:q.o.position.clone(),s:q.o.scale.x}
+   if(q.gun)continue
+   const u=clamp((t-B.reach-n*.085)/.36);n++
+   if(u<=0)continue
+   const goal=c.inside.worldToLocal(pack.clone()),k=u*u*(3-2*u)
+   q.o.position.lerpVectors(q.home.p,goal,k);q.o.position.y+=.22*sin(PI*k);q.o.scale.setScalar(q.home.s*(1-.75*k));q.o.rotation.y+=dt*5;q.o.visible=u<1
+   if(!s.done.has('item'+n)&&u>.05){s.done.add('item'+n);tone(620+70*n,840+80*n,.06,.08);noise(1500,.06,.07)}
+  }
+  if(c.gunModel&&c.gunModel.parent){
+   const q=c.things.find(o=>o.gun),u=clamp((t-B.reach)/(B.lift-B.reach)),k=smooth(u)
+   s.gunFrom??={p:q.o.getWorldPosition(new V()),q:q.o.getWorldQuaternion(new T.Quaternion())}
+   const goal=new V(.07,-.17,-.6).applyQuaternion(camera.quaternion).add(cam),turn=camera.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(.43,1.15,-.35-PI/2*0,'YXZ'))).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-PI/2)))
+   const w=s.gunFrom.p.clone().lerp(goal,k);w.y+=.1*sin(PI*k)
+   q.o.position.copy(c.inside.worldToLocal(w));q.o.quaternion.copy(c.inside.getWorldQuaternion(new T.Quaternion()).invert()).multiply(s.gunFrom.q.clone().slerp(turn,k))
+  }
+  once('take',gunFind()?B.lift:B.reach+.3,()=>takeAll())
+  if(t>=end)finish()
+ }
+ function takeAll(){
+  const c=play.c,got=c.got
+  if(got.taken){return}
+  collect(c)
+  for(const q of c.things)q.o.visible=false
+  if(got.gun!==undefined){
+   const i=got.gun;Arsenal.give(i)
+   // Straight into the hands, held up to look at.
+   if(weapon!==2||unarmed){unarmed=false;weapon=2}
+   propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i]=propCapacity[i];compactActive=i!==0;$('fieldKeys').dataset.active=propNames[i];Arsenal.picked(i)
+   swap=0;inspection=2.2;inspectWeight=.75;clack();Arsenal.showCard(i,i===10?'One of a kind':'New gun')
+  }
+ }
+ function finish(){
+  if(!play)return
+  const c=play.c
+  if(c.got?.taken){c.state='empty';c.open=1.93;poseLid(c);c.shine.visible=false}
+  else if(c.state==='opening'||play.t>BEAT.crack){c.state='ajar';c.open=1.93;poseLid(c)}
+  if(player.hp>0){pitch=clamp(pitch,-.5,.3);stance=1;player.root.visible=player.shadow.visible=true}
+  play=null
+ }
+ // Both hands under the lip of the lid, then one reaching in.
+ function hands(dt){
+  if(!play)return
+  const {c,t}=play,B=BEAT,end=gunFind()?B.gun:B.rise,shown=gunFind()&&t>=B.lift
+  stowHands(shown?0:smooth(t/.24)*(1-(gunFind()?0:smooth((t-(end-.26))/.26))))
+  if(shown)return
+  if(viewRig.visible){const w=smooth(t/.24);viewRig.position.y-=.5*w;viewRig.rotation.x-=.5*w;if(w>.99)viewRig.visible=false;for(const h of viewHands)if(w>.12)h.arm.visible=false}
+  camera.updateMatrixWorld(true);c.g.updateMatrixWorld(true)
+  const lens=Math.tan(handCam.fov*PI/360)/Math.tan(camera.fov*PI/360)
+  for(const {side,palm,arm} of braceHands){
+   const hold=smooth((t-.24)/.34)*(1-smooth((t-B.crack-.36)/.2)),dig=smooth((t-B.settle+(side>0?.06:-.06))/.3)*(1-smooth((t-B.lift+.04)/.3))
+   const w=max(hold,dig);if(w<.02)continue
+   // braceHands are stored by side, right is positive on the screen.
+   const grip=c.lid.localToWorld(new V(side*c.side*.24,.0,c.side*(c.D+.03)))
+   const inside=c.inside.localToWorld(new V(side*c.side*(gunFind()?.2:.15),.13-.06*dig,c.side*.06))
+   if(gunFind()&&t>B.reach)inside.lerp(c.gunModel.getWorldPosition(new V()).addScaledVector(new V(1,0,0).applyQuaternion(camera.quaternion),side*.14),smooth((t-B.reach)/.12))
+   const goal=(dig>hold?inside:grip).applyMatrix4(camera.matrixWorldInverse),raw=-goal.z
+   if(raw<.05)continue
+   goal.multiplyScalar(clamp(raw,.25,.62)/raw);goal.x*=lens;goal.y*=lens
+   const lift=hold>dig
+   palm.position.set(side*.26,-.56,-.36).lerp(goal,w);if(lift)palm.position.y-=.03
+   palm.rotation.set((lift?-.5:-1.5)+.25*smooth((t-B.crack)/.3)*(lift?1:0),side*(lift?.16:.34),-.2*side,'YXZ')
+   const m=palm.children[0].morphTargetInfluences,shut=lift?smooth((t-.5)/.12):smooth((t-B.reach+.05)/.12)
+   m[0]=.55*(1-shut);m[1]=.1;m[2]=.3*(1-shut)
+   palm.visible=arm.visible=true;tether(arm,palm.position,new V(side*.39,-.5,-.04))
+  }
+ }
+ function puff(c,n){
+  for(let i=0;i<n;i++){const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xcdb98f,transparent:true,depthWrite:false,opacity:.16}));scene.add(s);s.position.copy(at(c,rand(-c.W/2,c.W/2),c.h+rand(0,.06),rand(-c.D/2,c.D/2)));steam.push({s,time:rand(0,.15),v:new V(rand(-.4,.4),rand(.15,.6),rand(-.4,.4))})}
+ }
+
+ // ---------- per frame, play or not
+ function step(dt){
+  if(state!=='play')return
+  for(const c of all.values()){
+   c.g.visible=c.g.position.distanceToSquared(camera.position)<(c.kind==='drop'?150:62)**2&&!Arsenal.story()
+   if(!c.g.visible)continue
+   if(c.jolt>0){c.jolt=max(0,c.jolt-dt);c.lock.rotation.z=c.hasp.rotation.z=.5*sin(c.jolt*70)*c.jolt;}
+   // A partner opened it: the lid goes up here too, and the loot is still yours.
+   if(c.remote!==undefined){c.remote=min(1,c.remote+dt*1.8);c.open=1.93*smooth(c.remote);poseLid(c);c.shine.visible=true;c.shine.material.opacity=c.glow*smooth(c.remote);if(c.remote>=1)delete c.remote}
+   if(c.state==='ajar'&&!play&&c.got&&!c.got.taken){c.shine.visible=true;c.shine.material.opacity=c.glow*(.75+.25*sin(elapsed*3))}
+   if(c.glint){const d=c.g.position.distanceTo(camera.position);c.glint.material.opacity=c.state==='empty'?0:(1-smooth((d-9)/6))*smooth((d-1.6)/1.2)*max(0,sin(elapsed*1.9+c.x))**14*.9}
+  }
+  for(let i=loose.length-1;i>=0;i--){
+   const q=loose[i];q.age+=dt
+   if(q.age>26){scene.remove(q.o);loose.splice(i,1);continue}
+   if(q.rest)continue
+   q.v.y-=9.8*dt;q.o.position.addScaledVector(q.v,dt);q.o.rotateX(q.w.x*dt);q.o.rotateY(q.w.y*dt);q.o.rotateZ(q.w.z*dt)
+   const y=solidY(q.o.position.x,q.o.position.z)+.022
+   if(q.o.position.y<y){q.o.position.y=y;if(abs(q.v.y)<.7){q.rest=true;q.o.rotation.set(PI/2,0,q.o.rotation.z)}else{q.v.y*=-.36;q.v.x*=.5;q.v.z*=.5;q.w.multiplyScalar(.5);if(q.o.position.distanceTo(camera.position)<18){tone(2300,1500,.05,.09);noise(3300,.07,.04)}}}
+  }
+  if(!stashes.length)buildStashes()
+ }
+
+ // ---------- stashes: nine small chests hidden off the paths
+ const NOOK=1.15,rawReserved=reserved
+ let spots=null,stashes=[],plan=[]
+ function findSpots(){
+  if(spots)return spots
+  spots=[] // set first: ground checks below ask `reserved` too
+  let s=90417;const r=()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
+  const keep=[...(Warcamps.sites||[]),...Helidrop.zones]
+  const found=[]
+  for(let i=0;i<9000&&found.length<9;i++){
+   const x=-152+304*r(),z=-152+304*r()
+   if(hypot(x,z)<46||x<-40&&z>-34&&z<164||inVillage(x,z,16)||bank(x,z)<2.6||rawReserved(x,z,2.2)||lotRoad(x,z)<4||highlandTrail(x,z)<3.2||highlandClear(x,z))continue
+   if(keep.some(c=>hypot(c.x-x,c.z-z)<19)||frontierSites.some(c=>hypot(c.x-x,c.z-z)<13)||found.some(c=>hypot(c.x-x,c.z-z)<42))continue
+   const h=ground(x,z);if(h<.5||[0,1,2,3].some(k=>abs(ground(x+.8*cos(k*PI/2),z+.8*sin(k*PI/2))-h)>.26))continue
+   found.push({x,z,a:r()*TAU})
+  }
+  return spots=found
+ }
+ reserved=function(x,z,r=0){
+  if(rawReserved(x,z,r))return true
+  if(!spots)findSpots()
+  for(const c of spots)if(abs(x-c.x)<NOOK+r&&abs(z-c.z)<NOOK+r&&hypot(x-c.x,z-c.z)<NOOK+r)return true
+  return false
+ }
+ function buildStashes(){
+  const m=materials()
+  for(const [i,q] of findSpots().entries()){
+   const y=skinY(q.x,q.z)-.13,c=add('s'+i,'stash',q.x,y,q.z,q.a,{loot:()=>stashLoot(plan[i])})
+   // The only sign of it: a stake with a strip of red cloth, and a glint up close.
+   const g=group(scene,0,0,0),e=at(c,c.W*.85,0,-c.D*.6);e.y=skinY(e.x,e.z)
+   line2(g,m.stashPlain,e.clone().add(new V(0,-.1,0)),e.clone().add(new V(.05,.62,.03)),.022)
+   const tag=mesh(g,new T.PlaneGeometry(.07,.2,1,4),m.cloth,e.x+.075,e.y+.5,e.z+.03);tag.rotation.y=q.a
+   const stone=std(0x6f6c60,{roughness:1});for(let k=0;k<5;k++){const a=q.a+k*1.3,p=new V(q.x+(.72+.08*(k%3))*cos(a),0,q.z+(.72+.08*(k%2))*sin(a));const o=mesh(g,new T.DodecahedronGeometry(.1+.035*(k%3)),stone,p.x,skinY(p.x,p.z)+.03,p.z);o.scale.y=.6;o.rotation.y=k}
+   g.traverse(o=>{if(o.isMesh)o.castShadow=true});c.sign=g
+   c.glint=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff0c0,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));c.glint.scale.setScalar(.34);c.glint.position.copy(at(c,.1,c.H+.06,0));scene.add(c.glint)
+   stashes.push(c)
+  }
+  if(!plan.length)deal()
+ }
+ function line2(g,mat,a,b,r){const o=tube(g,mat,a,b,r,r*.7);return o}
+ // One stash in nine holds Midas. Two more hold guns. The rest are valuables.
+ function deal(){
+  const kinds=['midas','gun','gun','gold','idol','pearls','parts','gold','kit']
+  for(let i=kinds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]]}
+  plan=kinds
+ }
+ const COMMON=[1,4,6,5,2,3]
+ const pool=()=>COMMON.filter(i=>!Arsenal.has(i))
+ const pick=l=>l[Math.floor(Math.random()*l.length)]
+ const odd=(a,b)=>Math.round(a+(b-a)*Math.random())
+ function sparePart(){
+  const opts=[];for(let g=0;g<4;g++)if(Arsenal.has(g))for(const [k,p] of Object.entries(Gunsmith.PARTS))if(p.guns.includes(g)&&!Gunsmith.inspect().own[g+':'+k])opts.push([g,k])
+  return opts.length?pick(opts):undefined
+ }
+ function stashLoot(kind){
+  const base={title:'Hidden stash',rare:true,cash:odd(60,140),items:[]}
+  if(kind==='midas')return {...base,gun:10,items:[['goldbar',1]]}
+  if(kind==='gun'){const g=pick(pool());return g!==undefined?{...base,gun:g}:{...base,items:[['goldbar',1],['pearls',1]]}}
+  if(kind==='gold')return {...base,items:[['goldbar',2]]}
+  if(kind==='idol')return {...base,items:[['idol',1],['watch',1]]}
+  if(kind==='pearls')return {...base,items:[['pearls',1],['lighter',2]]}
+  if(kind==='parts'){const p=sparePart();return {...base,part:p,items:p?[['trauma',1]]:[['idol',1]]}}
+  return {...base,items:[['armor',1],['trauma',2],['adrenaline',2]]}
+ }
+ // Each camp's arms crate holds that camp's own gun. Restocked crates hold
+ // whatever is still missing, then spare parts and cash.
+ function campLoot(i,arms){
+  const base={title:arms?'Arms crate':'Bandit crate',cash:odd(50,130),items:[]}
+  const own=7+i,left=pool()
+  if(arms){
+   if(!Arsenal.has(own))return {...base,gun:own}
+   const g=pick(left);return g!==undefined?{...base,gun:g}:{...base,cash:odd(160,280),part:sparePart(),items:[['armor',1]]}
+  }
+  const g=Math.random()<.7?pick(left):undefined
+  return {...base,gun:g,items:[[pick(['aid','can','ration','water']),2],...(g===undefined?[[pick(['watch','armor','lighter']),1]]:[])]}
+ }
+ function dropLoot(){
+  const g=Math.random()<.6?pick(pool()):undefined
+  return {title:'Supply drop',cash:odd(120,260),gun:g,part:g===undefined&&Math.random()<.6?sparePart():undefined,items:[['aid',2],[Math.random()<.5?'ration':'can',1],['water',1],...(Math.random()<.6?[['armor',1]]:[])]}
+ }
+
+ // ---------- two players
+ function send(m){if(basin?.duo)sendBasin({t:'crate',...m})}
+ function message(m){
+  if(m?.t!=='crate')return false
+  const c=typeof m.id==='string'?all.get(m.id):null
+  if(m.op==='stock'&&basin?.guest&&Number.isInteger(m.site)){restock(m.site);return true}
+  if(!c||c.id[0]==='d')return true
+  if(m.op==='lock')breakLock(c,false)
+  else if(m.op==='open'&&['locked','shut'].includes(c.state)&&play?.c!==c){if(c.state==='locked')breakLock(c,false);roll(c);c.state='ajar';c.hasp.visible=false;c.remote=0}
+  return true
+ }
+ function restock(i){for(const c of all.values())if(c.camp===i)stock(c,true)}
+
+ // ---------- new runs and saves
+ function reset(){
+  if(play){play=null;player.root.visible=player.shadow.visible=true}
+  for(const q of loose)scene.remove(q.o);loose.length=0
+  for(const c of [...all.values()])if(c.camp!==undefined||c.kind==='stash')stock(c,c.camp!==undefined)
+  if(stashes.length)deal()
+ }
+ const save=()=>({plan,done:[...all.values()].filter(c=>c.camp!==undefined||c.kind==='stash').filter(c=>c.state!=='locked'&&(c.state!=='shut'||c.camp!==undefined)).map(c=>[c.id,c.state==='empty'||c.got?.taken?2:c.state==='shut'?0:1])})
+ function load(d){
+  if(!stashes.length){buildStashes()}
+  if(Array.isArray(d?.plan)&&d.plan.length===9&&d.plan.every(k=>typeof k==='string'))plan=d.plan.slice()
+  for(const row of Array.isArray(d?.done)?d.done:[]){
+   const c=all.get(row?.[0]);if(!c)continue
+   stock(c,false);if(row[1]===2){c.state='empty';c.got={taken:true,items:[]};c.open=1.93;poseLid(c)}
+  }
+ }
+ {const s=saveWorldExtras,l=restoreWorldExtras
+  saveWorldExtras=function(){const d=s();if(d)d.crates=save();return d}
+  restoreWorldExtras=function(d){l(d);if(d?.crates)load(d.crates)}}
+ return {add,remove,stock,restock,hit,strike,blast,prompt,use,begin,play:step1,hands,step,reset,message,send,campLoot,dropLoot,stashLoot,breakLock,model,BEAT,
+  get busy(){return !!play},get all(){return all},get stashes(){return stashes},get plan(){return plan},
+  inspect(){return [...all.values()].map(c=>[c.id,c.kind,c.state,+c.x.toFixed(1),+c.z.toFixed(1),c.got?.gun])}}
+})()
+function hitMark(time,ink){hit=time;$('mark').style.color=ink}

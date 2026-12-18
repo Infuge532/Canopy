@@ -639,5 +639,7 @@ const TownKit=(()=>{
    q.s.material.opacity=.34*smooth(k/.15)*(1-k)
   }
  }
- return {build,step,crown,looks,mat,flowerBox,get chimneys(){return chimneys.length}}
+ // The bandit camps are put together with the same pieces.
+ const kit={frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt}
+ return {build,step,crown,looks,mat,flowerBox,kit,get chimneys(){return chimneys.length}}
 })()

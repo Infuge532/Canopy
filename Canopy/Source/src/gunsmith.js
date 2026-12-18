@@ -147,9 +147,9 @@ const Gunsmith=(()=>{
  const smithOf=t=>villagers.find(r=>r.id===SMITH[t])
  function isSmith(r){return SMITH.includes(r.id)}
  function menu(topic,option,text){
-  const g=topic.gun??(topic.gun=max(0,propIndex))
+  const g=topic.gun??(topic.gun=propIndex<4?max(0,propIndex):0)
   text.textContent=topic.line||'Pick a gun and I will show you what fits it. Parts stay yours, I keep a record.'
-  for(let k=0;k<4;k++)option((k===g?'> ':'')+GUNS[k]+partsLine(k),()=>{topic.gun=k;topic.line=null})
+  for(let k=0;k<4;k++)if(Arsenal.has(k))option((k===g?'> ':'')+GUNS[k]+partsLine(k),()=>{topic.gun=k;topic.line=null})
   for(const [p,part] of Object.entries(PARTS)){
    if(!part.guns.includes(g))continue
    if(!owns(g,p))option('Buy '+part.name+' for the '+GUNS[g]+'   $'+part.price+'   ('+part.about+')',()=>{

@@ -249,10 +249,10 @@ function residentContact(ray,best,melee){
 function residentHit(r,n,a=player,point=null,surface=null,kind=null){
  if(!r.hp||r===meleeFX?.held)return
  if(a===player){hit=.15;$('mark').style.color='#fff'}
- if(basin?.guest){sendBasin({t:'civil',i:r.id,n,w:surface?.gun||0,anchor:surface?.anchor});return}
+ if(basin?.guest){tagBasin({t:'civil',i:r.id,n,w:surface?.gun||0,anchor:surface?.anchor});return}
  const headshot=n===105
  if(a?.player&&surface)n=CharacterCore.power(r,n,dist(r,a),surface)
- if(surface?.gun)n=gunPower(n,surface.gun,dist(r,a),r.hp)
+ if(surface?.gun)n=gunPower(n,surface.gun,dist(r,a),r.hp,surface.count)
  CharacterCore.impact(r,surface?CharacterCore.zone(surface):headshot?'head':n===28?'leg':'torso',n)
  r.hp=headshot?0:max(0,r.hp-n);r.injured=.26
  impactMotion(r,a,point,n)

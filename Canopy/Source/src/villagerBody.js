@@ -23,7 +23,9 @@ function equipResident(r){
  const blank=()=>{const o=new T.Group();o.visible=false;return o}
  const arm=(tag,s)=>[b['Arm'+tag].node,b['Elbow'+tag].node,b['Hand'+tag].node,s]
  Object.assign(r,{villager:true,skin:r.figure,webbing:body,hips:b.Pelvis.node,chest:b.Chest.node,neck:b.Neck.node,head:b.Head.node,
-  hand:b.HandL.node,left:b.HandR.node,joints:[arm('R',-1),arm('L',1)],guards:[],prop:blank(),spark:blank(),
+  hand:b.HandL.node,left:b.HandR.node,joints:[arm('R',-1),arm('L',1)],guards:[],
+  // The knife scenes bend a back and two legs. One trunk joint serves as both spine and chest.
+  spine:b.Chest.node,legs:['R','L'].map(tag=>({thigh:b['Thigh'+tag].node,shin:b['Shin'+tag].node,foot:b['Foot'+tag].node,lock:null})),prop:blank(),spark:blank(),
   vel:new V(),wounds:[],generation:0,phase:r.id*1.7,fall:null,flinch:1,reaction:0})
  body.boundingSphere=new T.Sphere(new V(0,1,0),1.38)
  body.material=body.material.map(mat=>residentFX(r,mat))

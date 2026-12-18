@@ -193,21 +193,15 @@ const TownLife=(()=>{
   for(let i=0;i<40;i++){
    const ang=rand(0,TAU),r=rand(7,11),x=site.x+r*cos(ang),z=site.z+r*sin(ang)
    if(bank(x,z)<1.5||solids.some(o=>o.top>-100&&hypot(o.x-x,o.z-z)<o.r+.8))continue
-   const g=group(scene,x,stairY(x,z),z)
-   prop(g,'old_military_crate',0,0,0,rand(0,TAU),1.05)
-   const cloth=std(0x4e5b3a,{roughness:.95})
-   part(g,cloth,0,.62,0,.9,.05,.7,rand(0,1),false)
-   return {g,site,x,z,point:new V(x,stairY(x,z)+.45,z),t}
+   Crates.remove(Crates.all.get('cache'))
+   const crate=Crates.add('cache','cache',x,stairY(x,z)-.02,z,rand(0,TAU),{solid:false,loot:cacheLoot})
+   crate.onTaken=()=>{cache=null}
+   return {crate,site,x,z,t}
   }
   return null
  }
- function openCache(){
-  const money=Math.round(rand(70,150)),got=[]
-  for(const k of ['watch','aid','armor','lighter'])if(rnd()<.55){storeItem(k);got.push(kitNames[k])}
-  Economy.earn(money)
-  toast('Cache opened   /   $'+money+(got.length?'   ·   '+got.join(', '):''))
-  tone(520,780,.08,.2);noise(700,.1,.2)
-  scene.remove(cache.g);cache=null
+ function cacheLoot(){
+  return {title:'Cache',cash:Math.round(rand(70,150)),items:['watch','aid','armor','lighter'].filter(()=>rnd()<.55).map(k=>[k,1])}
  }
 
  // ---------- talking
@@ -293,7 +287,7 @@ const TownLife=(()=>{
  // ---------- prompts and the E key
  function prompt(){
   focus=null
-  if(state!=='play'||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt||basin?.guest)return
+  if(state!=='play'||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt||meleeFX||takedown||Crates.busy||basin?.guest)return
   let best=Infinity
   if(fieldFocus)best=min(best,inReach(fieldFocus.position,2.95))
   if(nearItem)best=min(best,inReach(nearItem.g.position,2.6))
@@ -307,7 +301,6 @@ const TownLife=(()=>{
    if(r.react?.kind==='surrender'){best=s;focus={kind:'rob',r};label='Rob '+r.name}
    else if(!r.react&&['daily','inside','visit','return'].includes(r.mode)){best=s;focus={kind:'talk',r};label='Talk to '+r.name}
   }
-  if(cache){const s=inReach(cache.point,2.6);if(s<best){best=s;focus={kind:'cache'};label='Open cache'}}
   if(!focus)return
   fieldFocus=nearItem=roomFocus=null
   $('pick').hidden=false;setText('interactKey',keyName('KeyE'));setText('pickName',label)
@@ -317,7 +310,6 @@ const TownLife=(()=>{
   const f=focus;focus=null
   if(f.kind==='rob'){rob(f.r);return true}
   if(f.kind==='talk'){open(f.r);return true}
-  if(f.kind==='cache'&&cache){openCache();return true}
   return false
  }
 
@@ -395,7 +387,8 @@ const TownLife=(()=>{
  function reset(){
   for(const r of villagers){if(r.react||['fight','surrender'].includes(r.mode)){end(r);r.mode='daily'}r.chat=null;r.robbedAt=-99;r.chatAt=-99}
   hostile[0]=hostile[1]=0
-  if(cache){scene.remove(cache.g);cache=null}
+  if(typeof Crates!=='undefined')Crates.remove(Crates.all.get('cache'))
+  cache=null
   close()
  }
  return {step,prompt,use,reset,close,

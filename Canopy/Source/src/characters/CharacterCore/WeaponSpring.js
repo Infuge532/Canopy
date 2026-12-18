@@ -40,6 +40,7 @@ const weaponSpring=(()=>{
  }
  function shoot(){
   const o=camera.position.clone(),d=direction()
+  if(gunPellets[propIndex]){firePellets(o,d);return}
   if(propIndex!==3){resolveAttack(false,o,d);return}
   shots.push({o,v:d.multiplyScalar(k.roundVelocity),remaining:gunReach[3],gun:3})
  }
