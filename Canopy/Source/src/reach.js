@@ -225,7 +225,7 @@ function lotGardens(tile,add,catalog){
  const broad=catalog.plants.find(b=>b.plant==='broad')
  if(!fern||!palm||!broad)return
  function plant(x,z,n,s){
-  if(!owned(x,z))return
+  if(!owned(x,z)||townSite(x,z,.25))return
   let b=[broad,fern,fern,palm][n%4]
   add(b,x,skinY(x,z)-.083,z,s,s*(1+.2*cos(n*1.48)),n*2.41,[0xb5c583,0x96b16d,0x84a25c][n%3],'plant')
  }
@@ -251,16 +251,33 @@ function lotGardens(tile,add,catalog){
   }
  }
  for(let t of villages){
-  if(abs(t.x-cx)>34||abs(t.z-cz)>34)continue
-  let grove=[[-17.9,-12],[-17.8,-3],[-18,7],[17.7,12],[17.9,-2],[17.6,-13],[-6.2,-16],[6.6,-16],[6.08,17.6],[-6.12,17.7]]
-  for(let [i,[u,v]] of grove.entries()){
+  if(abs(t.x-cx)>48||abs(t.z-cz)>48)continue
+  let grove=t.plan.trees
+  for(let [i,[u,v,girth]] of grove.entries()){
    let x=t.x+u,z=t.z+v
    if(owned(x,z)){
-    let size=1.45+.36*sin(i*1.34)
+    let size=girth
     let y=foundation(x,z,.22,.22)
     for(let [j,b] of catalog.woods[i%3].entries())add(b,x,y-.14,z,size,size*1.43,i*2.4,j===1?0xa8be81:0xb6a68e,'wood')
    }
-   for(let j=0;j<12;j++)plant(x+1.31*cos(j*2.4),z+1.37*sin(j*2.4),j+i,.49+.311*cos(i+j))
+   // The shade tree on the square has a bench around it instead of brush.
+   if(i)for(let j=0;j<12;j++)plant(x+1.31*cos(j*2.4),z+1.37*sin(j*2.4),j+i,.49+.311*cos(i+j))
+  }
+  // Beds along the back and side walls, and along the fences.
+  for(let s of t.plan.sites){
+   if(['field','tower','granary','kiln'].includes(s.type))continue
+   for(let j=0;j<14;j++){
+    let side=j%3,k=(j*.618)%1-.5,u=side?(side===1?1:-1)*(s.w/2+.62):k*s.w,v=side?k*s.d*.9:-s.d/2-.62
+    let x=s.x+u*s.c+v*s.s,z=s.z-u*s.s+v*s.c
+    if(!townBusy(t,x,z,.2)&&townRoad(t,x,z)>.8)plant(x,z,j+s.w*9|0,.4+.3*((j*.37)%1))
+   }
+  }
+  for(let [n,line] of t.plan.fences.entries())for(let i=1;i<line.length;i++){
+   let [a,b]=line[i-1],[c,d]=line[i],len=hypot(c-a,d-b)
+   for(let k=.6;k<len;k+=1.15){
+    let x=t.x+a+(c-a)*k/len+.3*sin(k*9),z=t.z+b+(d-b)*k/len+.3*cos(k*7)
+    if(!townBusy(t,x,z,.2)&&townRoad(t,x,z)>.8)plant(x,z,Math.round(k*3)+n,.34+.22*((k*2.7)%1))
+   }
   }
  }
 }

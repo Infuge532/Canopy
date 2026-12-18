@@ -5,8 +5,8 @@ const TownLook=(()=>{
  const lamps=[],lights=[],stalls=[],keepers=[]
  const ZERO={position:new V()}
  const STYLE=[
-  {awning:['#c8452f','#f3e3c0'],flags:[0xd2462f,0xf1c34a,0x2f7d5a,0xf3ead2,0x2d6fa3]},
-  {awning:['#2f6f8f','#f1e6cc'],flags:[0x7d3f8f,0xf0b03c,0x2f8f7a,0xf3ead2,0xd85a3a]}
+  {awning:['#c8452f','#f3e3c0'],flags:[0xb4523c,0xd0a850,0x4f7d62,0xe4d8bd,0x4c7390]},
+  {awning:['#2f6f8f','#f1e6cc'],flags:[0x7a527f,0xd0a24c,0x4a8274,0xe4d8bd,0xb96346]}
  ]
  const KEEPER=[4,9],SMITHS=[3,6]
 
@@ -132,7 +132,7 @@ const TownLook=(()=>{
   const c=cos(angle),s=sin(angle),wpt=(x,z)=>new V(wx+x*c+z*s,y,wz-x*s+z*c)
   // Counter, posts and the barrel/sacks block movement.
   const ctr=wpt(0,.55);solid(ctr.x,y+.5,ctr.z,2.7,1,.8,angle)
-  const back=wpt(0,-.75);solid(back.x,y+1.2,back.z,2.6,2.4,.12,angle)
+  // The back stays open so the keeper can go home at night or run for cover.
   for(const x of [-1.25,1.25]){const p=wpt(x,-.15);solid(p.x,y+1.2,p.z,.12,2.4,1.5,angle)}
   const lamp=prop(g,'wooden_lantern_01',1.05,1.6,1.05,0,.7)
   const glass=cyl(g,M.lampGlass,1.05,1.82,1.05,.06,.16,8)
@@ -172,11 +172,7 @@ const TownLook=(()=>{
  function planter(M,wx,wz,angle,k){
   const y=stairY(wx,wz),g=group(scene,wx,y,wz);g.rotation.y=angle
   part(g,M.wood,0,.22,0,1.2,.44,.45)
-  const leaf=std(0x3f7a33,{roughness:.8}),bloom=fruitMats[k%fruitMats.length]
-  for(let i=0;i<6;i++){
-   const l=mesh(g,new T.SphereGeometry(.17,8,6),leaf,-.45+i*.18,.5,0);l.scale.y=.7
-   mesh(g,new T.SphereGeometry(.05,6,5),bloom,-.45+i*.18,.6,.06)
-  }
+  TownKit.flowerBox({g},0,.36,0,1.1,k)
   solid(wx,y+.25,wz,1.2,.5,.45,angle)
  }
  function welcome(M,t,wx,wz,angle){
@@ -189,30 +185,24 @@ const TownLook=(()=>{
  function build(){
   if(built||!villages[0]?.buildings?.length)return
   built=true
-  const M=mats()
+  const M=mats(),before=new Set(scene.children)
   const KIND=[['FRUIT','FRESH TODAY'],['SPICE','& DRIED GOODS'],['FISH','FROM THE RIVER'],['CLOTH','& THREAD']]
   for(let t=0;t<villages.length&&t<STYLE.length;t++){
    const v=villages[t],st=STYLE[t],W=(u,w)=>[v.x+u,v.z+w]
-   // Two stalls on the open sides of the square, facing the middle.
-   stall(M,t,st,...W(-17,.5),PI/2,KIND[t*2])
-   stall(M,t,st,...W(17,.5),-PI/2,KIND[t*2+1])
-   stall(M,t,{awning:['#2d3a2f','#c9b98f'],flags:st.flags},...W(-17,-4.6),PI/2,['GUNSMITH','SCOPES · SILENCERS · MAGS'])
-   well(M,...W(0,1))
-   // Bunting from four corner poles: two along the fronts and two across.
-   const c=[W(-15.3,-5.4),W(15.3,-5.4),W(-15.3,6.9),W(15.3,6.9)].map(([x,z])=>pole(M,x,z))
-   bunting(M,st,c[0],c[3],0,1.1);bunting(M,st,c[2],c[1],0,1.1)
-   bunting(M,st,c[0],c[1],0,.9);bunting(M,st,c[2],c[3],0,.9)
-   // Lantern posts along the square.
-   lanternPost(M,...W(-8,-5.7),0);lanternPost(M,...W(8,-5.7),0)
-   lanternPost(M,...W(-8,7.3),PI);lanternPost(M,...W(8,7.3),PI)
-   bench(M,...W(-3.4,6.8),PI);bench(M,...W(3.4,6.8),PI)
-   planter(M,...W(-13.6,-5.6),0,t);planter(M,...W(13.6,-5.6),0,t+1)
-   planter(M,...W(-13.6,7.2),0,t+2);planter(M,...W(13.6,7.2),0,t+3)
-   welcome(M,v,...W(-18.4,-8.6),-PI/2);welcome(M,v,...W(18.4,-3.6),PI/2)
-   // Barrels and sacks by the two workshops.
-   const yard=(u,w)=>{const [x,z]=W(u,w);return group(scene,x,stairY(x,z),z)}
-   const y1=yard(5.2,-5.9);barrel(M,y1,0,0);barrel(M,y1,.65,.1,.9);sack(M,y1,.3,0,.55);solid(v.x+5.5,stairY(v.x+5.5,v.z-5.9)+.45,v.z-5.9,1.3,.9,.7)
-   const y2=yard(-5.4,7.5);barrel(M,y2,0,0,.95);sack(M,y2,.55,0,-.1);sack(M,y2,.4,.32,0,.8);solid(v.x-5.2,stairY(v.x-5.2,v.z+7.5)+.45,v.z+7.5,1.2,.9,.6)
+   const p=v.plan,[s0,s1,s2]=p.stalls
+   stall(M,t,st,...W(s0[0],s0[1]),s0[2],KIND[t*2])
+   stall(M,t,st,...W(s1[0],s1[1]),s1[2],KIND[t*2+1])
+   stall(M,t,{awning:['#2d3a2f','#c9b98f'],flags:st.flags},...W(s2[0],s2[1]),s2[2],['GUNSMITH','SCOPES · SILENCERS · MAGS'])
+   well(M,...W(...p.well))
+   for(const [a,b,c,d] of p.strings)bunting(M,st,pole(M,...W(a,b)),pole(M,...W(c,d)),0,.8)
+   for(const [a,b,r] of p.lanterns)lanternPost(M,...W(a,b),3.1,r)
+   for(const [a,b,r] of p.benches)bench(M,...W(a,b),r)
+   for(const [i,[a,b,r]] of p.planters.entries())planter(M,...W(a,b),r,t+i)
+   for(const [a,b,r] of p.signs)welcome(M,v,...W(a,b),r)
+   for(const [a,b] of p.yards){
+    const [x,z]=W(a,b),y=group(scene,x,stairY(x,z),z)
+    barrel(M,y,0,0);barrel(M,y,.65,.1,.9);sack(M,y,.3,0,.55);solid(x+.3,stairY(x,z)+.45,z,1.3,.9,.7)
+   }
    // One resident in each town keeps a stall by day.
    for(const [rid,s] of [[KEEPER[t],stalls[t*3]],[SMITHS[t],stalls[t*3+2]]]){
    const r=villagers.find(r=>r.id===rid)
@@ -224,7 +214,42 @@ const TownLook=(()=>{
    }
    }
   }
+  settle(scene.children.filter(o=>!before.has(o)))
  }
+
+ // Street furniture is hundreds of small boxes. Once placed, merge everything
+ // that never moves or lights up into one mesh per material and village.
+ function settle(roots){
+  const keep=new Set()
+  for(const l of lamps){keep.add(l.glass);keep.add(l.sprite)}
+  for(const k of stalls){keep.add(k.goods);keep.add(k.cover)}
+  scene.updateMatrixWorld(true)
+  for(const v of villages){
+   const sets=new Map()
+   const walk=o=>{
+    if(keep.has(o)||o.isLight||o.isSprite)return
+    if(o.isMesh&&!Array.isArray(o.material)&&!o.isSkinnedMesh){
+     let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+     geo.applyMatrix4(new T.Matrix4().makeTranslation(-v.x,-v.h,-v.z).multiply(o.matrixWorld))
+     const color=!!geo.attributes.color
+     for(const n in geo.attributes)if(!['position','normal','uv','color'].includes(n))geo.deleteAttribute(n)
+     if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2))
+     const key=o.material.uuid+color
+     if(!sets.has(key))sets.set(key,{m:o.material,list:[]})
+     sets.get(key).list.push(geo);o.userData.merged=true
+    }
+    for(const c of o.children)walk(c)
+   }
+   const mine=roots.filter(o=>hypot(new T.Box3().setFromObject(o).getCenter(v1).x-v.x,v1.z-v.z)<60)
+   mine.forEach(walk)
+   const g=group(scene,v.x,v.h,v.z);g.userData.reach=30;g.name=v.name+' street'
+   for(const {m,list} of sets.values()){const o=mesh(g,U.mergeGeometries(list),m);o.castShadow=!m.transparent;o.receiveShadow=true}
+   forts.push(g)
+   const drop=[];for(const r of mine)r.traverse(o=>{if(o.userData.merged)drop.push(o)})
+   for(const o of drop){if(o.children.length){o.geometry=new T.BufferGeometry();o.visible=o.children.length>0}else o.removeFromParent()}
+  }
+ }
+ const v1=new V()
 
  let lit=0
  function step(dt){
@@ -237,6 +262,7 @@ const TownLook=(()=>{
    l.sprite.material.opacity=f*.55
   }
   for(const L of lights)L.intensity=lit*34
+  TownKit.step(dt,lit)
   for(const s of stalls){s.goods.visible=!dark;s.cover.visible=dark}
   for(const k of keepers){
    const r=k.r

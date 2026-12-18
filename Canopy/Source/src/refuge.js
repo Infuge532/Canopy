@@ -49,7 +49,7 @@ function resetRefuge(){
  }
  for(let r of villagers){
   let town= Math.floor(r.id/5),i=r.id%5
-  const home=homeDoors[town*4+[0,2,3,1,0][i]]
+  const home=homeDoors[town*4+(town?[3,0,2,1,0]:[0,2,3,1,0])[i]]
   Object.assign(r,{home,hp:100,mode:'daily',route:[],panic:0,peek:.035*(i+1),
     visitIn:13+i*6,stuck:0,fallen:0,remote:null,injured:0})
   r.figure.rotation.set(0,0,0);r.figure.position.set(0,0,0)
@@ -81,11 +81,11 @@ function homeOccupied(d){
 // Half-metre navigation cells. Corners are checked independently to avoid a
 // diagonal shortcut through a wall or the end of a porch rail.
 function planRefuge(r,dest,forest=false){
- const t=r.town,origin=r.root.position,n=133,mid=66
+ const t=r.town,origin=r.root.position,n=145,mid=72
  const id=(x,z)=>Math.round((x-t.x)*2)+mid+n*(Math.round((z-t.z)*2)+mid)
  const xy=i=>[t.x+(i%n-mid)*.5,t.z+(Math.floor(i/n)-mid)*.5]
  const begin=id(origin.x,origin.z),end=id(dest.x,dest.z)
- const blocks=solids.filter(o=>abs(o.x-t.x)<34+o.r&&abs(o.z-t.z)<34+o.r)
+ const blocks=solids.filter(o=>abs(o.x-t.x)<37+o.r&&abs(o.z-t.z)<37+o.r)
  const memo=new Int8Array(n*n)
  function clear(i){
   if(i<0||i>=memo.length||i%n===0||i%n===n-1)return false
@@ -98,7 +98,7 @@ function planRefuge(r,dest,forest=false){
  const cost=new Float32Array(n*n).fill(Infinity),prev=new Int32Array(n*n).fill(-1),queue=[[begin,0]],closed=new Uint8Array(n*n)
  cost[begin]=0
  let best=begin,near=Infinity
- for(let tries=0;queue.length&&tries<2600;tries++){
+ for(let tries=0;queue.length&&tries<9000;tries++){
   let k=0
   for(let i=1;i<queue.length;i++)if(queue[i][1]<queue[k][1])k=i
   let [cur]=queue[k];queue[k]=queue.at(-1);queue.pop()
@@ -127,7 +127,7 @@ function planRefuge(r,dest,forest=false){
 }
 function seekWoods(r,source){
  const t=r.town,p=r.root.position,away=p.clone().sub(source?.root?.position||new V(t.x,0,t.z))
- const options=[[29,0],[-29,0],[0,29],[0,-29],[28,6],[-28,-6]]
+ const options=[[33,-4],[-33,-3],[1,33],[1,-33],[33,12],[-33,-10]]
  options.sort((a,b)=>(b[0]-a[0])*away.x+(b[1]-a[1])*away.z)
  r.mode='woods';r.stuck=0;r.route=[]
  let far=0
@@ -136,7 +136,7 @@ function seekWoods(r,source){
   if(!last)continue
   let range=hypot(last.x-t.x,last.z-t.z)
   if(range>far){r.route=route;far=range}
-  if(far>24)break
+  if(far>29)break
  }
 }
 function goHome(r,visit=false){
