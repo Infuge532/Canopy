@@ -202,7 +202,7 @@ function updateContacts(dt){
  filmClock=0
 }
 
-function restingContact(o,point,high){
+function restingContact(o,point,high,ray){
  if(o.owner)return
  let d=carrySettling.get(o)
  if(!d){
@@ -210,7 +210,7 @@ function restingContact(o,point,high){
   releaseJoints(o,d);d.proxy.broken=!!o.root.getObjectByName('canopy_trim')?.userData.showCut
   carrySettling.set(o,d)
  }
- if(d.proxy)fallenContact(d.proxy,point,high)
+ if(d.proxy)fallenContact(d.proxy,point,high,ray)
 }
 function syncImpact(a,amount,point){
  if(!basin?.host||a.player||a.partner)return

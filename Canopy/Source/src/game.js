@@ -420,8 +420,8 @@ else if(wild)strikeWild(wild,melee,gun)
 else if(resident)residentHit(resident.r,resident.amount)
 else if(winged)requestField('hunt',winged.cargo)
 else if(animal)requestField('hunt',animal.cargo)
-else if(settled)restingContact(settled,point,head)
-else if(down)fallenContact(down,point,head)
+else if(settled)restingContact(settled,point,head,ray)
+else if(down)fallenContact(down,point,head,ray)
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}

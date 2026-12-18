@@ -218,20 +218,20 @@ function addExit(a,point,dir){
  if(!anchor)return
  const obj=mesh(a.root,woundPatch,woundMaterial)
  obj.renderOrder=2;obj.visible=false
- b.exits.push({...anchor,obj,gore:true})
+ b.exits.push({...anchor,obj,gore:true,exit:true})
 }
 function followExits(a,inv){
  const list=a.bleed?.exits
  if(!list?.length)return
  const show=(prefs.effects|0)>1
  for(const m of list){
-  m.obj.visible=show&&m.o.visible
+  m.obj.visible=(m.exit?show:true)&&m.o.visible
   if(!m.obj.visible)continue
   const n=new V(),v=skinPoint(m,n)
   if(n.dot(v.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
   m.obj.position.copy(a.root.worldToLocal(v.addScaledVector(n,.0024)))
   m.obj.quaternion.setFromUnitVectors(new V(0,0,1),n.applyQuaternion(inv))
-  woundLook(m,n,inv,true)
+  woundLook(m,n,inv,m.exit)
  }
 }
 // Every bleeding hole: bullet holes first, then exits. Six shader slots.
@@ -276,6 +276,106 @@ function headBurst(a,dir,at){
   p.x+=flat.z*side;p.z-=flat.x*side
   queueSplat(p.x,p.z,fxr(.22,.42),.25+d*.12)
  }
+}
+
+// Holes shot into bodies on the ground. Stored on the dead soldier while the
+// ragdoll falls (a.bleed.exits) and on the kept body after it settles
+// (o.holes). Local presentation only, like the stains.
+function skinHit(root,ray,far){
+ root.updateMatrixWorld(true)
+ const meshes=[]
+ root.traverse(m=>{if(m.isSkinnedMesh&&m.visible&&!m.userData.fxPart){m.computeBoundingSphere();meshes.push(m)}})
+ const hit=new T.Raycaster(ray.origin,ray.direction,0,far).intersectObjects(meshes,false)[0]
+ if(!hit?.face)return null
+ const {object:o,face}=hit
+ const verts=[face.a,face.b,face.c].map(i=>o.localToWorld(o.getVertexPosition(i,new V())))
+ const w=T.Triangle.getBarycoord(hit.point,...verts,new V())
+ if(!w)return null
+ const f=[face.a,face.b,face.c]
+ return {o,f,w,part:clothZone(o,face,w),point:hit.point}
+}
+function makeHole(list,root,hit,exit,cap=16){
+ if(list.length>=cap)list.shift().obj.removeFromParent()
+ const gore=(prefs.effects|0)>1
+ const obj=mesh(root,gore?woundPatch:fabricPatch,gore?woundMaterial:markClothMaterial)
+ obj.renderOrder=2;obj.visible=false
+ const m={o:hit.o,f:hit.f,w:hit.w,part:hit.part,obj,exit,gore}
+ list.push(m)
+ return m
+}
+function followHoles(list,root,center){
+ if(!list?.length)return
+ const show=(prefs.effects|0)>1
+ root.updateMatrixWorld(true)
+ const inv=root.getWorldQuaternion(new T.Quaternion()).invert()
+ for(const m of list){
+  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!!m.o.parent
+  if(!m.obj.visible)continue
+  const n=new V(),v=skinPoint(m,n)
+  if(!Number.isFinite(v.x)){m.obj.visible=false;continue}
+  if(center&&n.dot(v.clone().sub(center))<0)n.negate()
+  m.obj.position.copy(root.worldToLocal(v.addScaledVector(n,.0024)))
+  m.obj.quaternion.setFromUnitVectors(new V(0,0,1),n.applyQuaternion(inv))
+  woundLook(m,n,inv,m.exit)
+ }
+}
+function bodyCenter(o){
+ o.chestBone??=o.root.getObjectByName('mixamorigSpine2')||null
+ return o.chestBone?.getWorldPosition(new V())
+}
+// A kept body takes over the holes the soldier had when it settled.
+function copyHoles(o,a){
+ const from=[...(a?.wounds||[]).map(m=>({m,exit:false})),...(a?.bleed?.exits||[]).map(m=>({m,exit:!!m.exit}))]
+ if(!from.length||!o?.root)return
+ o.holes??=[]
+ for(const {m,exit} of from){
+  const twin=o.root.getObjectByName(m.o.name)
+  if(!twin?.isSkinnedMesh)continue
+  makeHole(o.holes,o.root,{o:twin,f:m.f,w:m.w,part:m.part},exit)
+ }
+}
+// A shot into a body on the ground: an entry hole, an exit hole where the
+// round comes out, a short spurt and more blood on the ground under it.
+function corpseHit(target,ray,p){
+ if((prefs.effects|0)<2||!target?.root||!ray)return
+ const body=target.type==='body'
+ const list=body?(target.holes??=[]):bleedState(target).exits
+ const dir=ray.direction.clone().normalize()
+ const entry=skinHit(target.root,new T.Ray(p.clone().addScaledVector(dir,-.35),dir),.7)
+ if(!entry)return
+ const center=body?bodyCenter(target):target.chest?.getWorldPosition(new V())
+ const made=[makeHole(list,target.root,entry,false)]
+ const out=skinHit(target.root,new T.Ray(entry.point.clone().addScaledVector(dir,.9),dir.clone().negate()),.88)
+ if(out&&out.point.distanceTo(entry.point)>.06)made.push(makeHole(list,target.root,out,true))
+ followHoles(list,target.root,center)
+ // A kept body has its own stain slots; the falling soldier's come from the list.
+ const fx=target.clothFX
+ if(body&&fx?.woundState)for(const m of made){
+  const k=fx.woundState.value.x|0
+  if(k>=stainSlots)break
+  const r=woundRest(m)
+  fx.wounds.value[k].set(r.x,r.y,r.z,1.05);fx.woundState.value.set(k+1,1)
+ }
+ if(camera.position.distanceToSquared(entry.point)>bleedRange*bleedRange)return
+ const n=new V();skinPoint(made[0],n)
+ if(center&&n.dot(entry.point.clone().sub(center))<0)n.negate()
+ for(let i=0;i<14;i++){
+  const v=n.clone().multiplyScalar(fxr(.5,1.8)).addScaledVector(dir,fxr(.2,1.2));v.y+=fxr(.3,1.4)
+  bloodDrop(entry.point.clone().addScaledVector(n,.02),v,fxr(.004,.01))
+ }
+ if(made[1])for(let i=0;i<10;i++){
+  const q=made[1].obj.getWorldPosition(new V()),v=dir.clone().multiplyScalar(fxr(1,3.2));v.y+=fxr(0,.9)
+  bloodDrop(q,v,fxr(.004,.011))
+ }
+ queueSplat(entry.point.x+fxr(-.1,.1),entry.point.z+fxr(-.1,.1),fxr(.18,.3),.2)
+ queueSplat(entry.point.x+dir.x*fxr(.4,1),entry.point.z+dir.z*fxr(.4,1),fxr(.14,.26),.35)
+ const pool=entry.point.clone();pool.y=solidY(pool.x,pool.z)
+ setTimeout(()=>wetSurface(pool,fxr(.22,.32)),900)
+}
+// Kept bodies are not actors, so their holes follow here every frame.
+function followBodies(){
+ if(typeof fieldObjects==='undefined')return
+ for(const o of fieldObjects.values())if(o.type==='body'&&o.holes?.length)followHoles(o.holes,o.root,bodyCenter(o))
 }
 
 // Called from damage() after the existing reaction. `point` is the hit point.
@@ -437,7 +537,7 @@ function updateBleeding(dt){
   if(q.wall)wallSplat(q.wall,q.p,q.dir,q.size)
   else groundSplats.add(q.x,q.z,q.size)
  }
- groundSplats.tick(dt);tickWallSplats()
+ groundSplats.tick(dt);tickWallSplats();followBodies()
  if((bleedClock+=dt)<.05)return
  const step=bleedClock;bleedClock=0
  for(const a of actors){
@@ -510,6 +610,7 @@ function updateBleeding(dt){
 }
 // Detached bodies keep the stains the character had when it fell.
 function copyStains(o,a){
+ copyHoles(o,a)
  if(!o?.clothFX?.woundState||!a?.clothFX?.woundState)return
  o.clothFX.woundState.value.copy(a.clothFX.woundState.value)
  o.clothFX.wounds.value.forEach((w,i)=>w.copy(a.clothFX.wounds.value[i]))

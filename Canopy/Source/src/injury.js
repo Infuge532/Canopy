@@ -43,8 +43,9 @@ o.position.copy(p);o.scale.set(s,s*ratio,s*.51)
 shards.push({o,velocity,flightTime,spin:rand(-9,9)})
 if(shards.length>154)scene.remove(shards.shift().o)}
 function restoreCast(a){a.pendingCut=false;resetCostume(a)}
-function fallenContact(a,p,head){
+function fallenContact(a,p,head,ray){
 let f=a.fall
+corpseHit(a.load||a,ray,p)
 if(head&&!a.broken){breakCostume(a);headBurst(a,forward(),p)}
 contactSpray(p);if(f.landed)wetSurface(p,.255)
 f.settleAt=f.time+.13

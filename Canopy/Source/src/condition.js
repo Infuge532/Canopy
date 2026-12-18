@@ -80,7 +80,7 @@ function addClothMark(a,v){
  obj.renderOrder=2;a.wounds.push({...anchor,v,obj})
 }
 function followCloth(a){
- if(!a.wounds?.length||!a.root.visible)return
+ if(!(a.wounds?.length||a.bleed?.exits?.length)||!a.root.visible)return
  a.root.updateMatrixWorld(true)
  const inv=a.root.getWorldQuaternion(new T.Quaternion()).invert()
  for(const m of a.wounds){
