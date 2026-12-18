@@ -8,10 +8,10 @@ for(const [tag,side] of [['L','Right'],['R','Left']]) // L sits on negative X, t
   ['Thigh'+tag]:side+'UpLeg',['Shin'+tag]:side+'Leg',['Foot'+tag]:side+'Foot'})
 // Body ids and network messages number residents after every possible soldier.
 const residentBase=900
-const bodyIndex=a=>a?.villager?residentBase+a.id:actors.indexOf(a)
-const bodyActor=i=>i>=residentBase?villagers[i-residentBase]:actors[i]
+const bodyIndex=a=>a?.villager?residentBase+(a.slot??a.id):actors.indexOf(a)
+const bodyActor=i=>i>=residentBase+villagers.length?hermits[i-residentBase-villagers.length]:i>=residentBase?villagers[i-residentBase]:actors[i]
 const bodyId=a=>'body'+bodyIndex(a)+'/'+(a.generation||0)
-const everybody=()=>[...actors,...villagers]
+const everybody=()=>[...actors,...villagers,...hermits]
 // The way a resident faces when its front (-Z) points along dx, dz.
 const faceAlong=(dx,dz)=>Math.atan2(-dx,-dz)
 

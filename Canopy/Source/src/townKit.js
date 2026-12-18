@@ -640,6 +640,6 @@ const TownKit=(()=>{
   }
  }
  // The bandit camps are put together with the same pieces.
- const kit={frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt}
+ const kit={frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt,shelves,crate,pot,table,chimney,props:PROPS}
  return {build,step,crown,looks,mat,flowerBox,kit,get chimneys(){return chimneys.length}}
 })()

@@ -7,8 +7,9 @@ function indexOutposts(){
  if(outpostReady)return
  for(let t of [...frontierSites,...villages]){
   t.h=ground(t.x,t.z)+.18
+  if(t.lodge)t.fl=t.h+t.raise
   if(t.buildings)for(let b of t.buildings)b.h=t.h
-  let reach=t.buildings?46:14
+  let reach=t.buildings?46:t.lodge?t.flat+8:14
   for(let i=Math.floor((t.x-reach)/16);i<=Math.floor((t.x+reach)/16);i++)
   for(let j=Math.floor((t.z-reach)/16);j<=Math.floor((t.z+reach)/16);j++){
    let key=i+j*65536
@@ -22,6 +23,11 @@ function lotSurface(x,z,y){
  let lots=lotGrid.get(lotKey(x,z))
  if(!lots)return y
  for(let t of lots){
+  if(t.lodge){
+   const w=1-smooth((hypot(x-t.x,z-t.z)-t.flat)/7.5)
+   if(w>0)y=mix(y,t.h-.18,w)
+   continue
+  }
   let town=t.kind==='village',d=max(abs(x-t.x),abs(z-t.z-.49))
   let weight=town?1-smooth((d-townSize)/9):1-smooth((d-5.6)/6.9)
   if(weight>0)y=mix(y,t.h-.18,weight)
@@ -32,6 +38,11 @@ function lotClear(x,z,r){
  let lots=lotGrid.get(lotKey(x,z))
  if(!lots)return false
  for(let t of lots){
+  if(t.lodge){
+   const [u,w]=lodgeLocal(t,x,z)
+   if(abs(u)<t.w/2+1.5+r&&w>-t.d/2-1.3-r&&w<t.d/2+t.porch+(t.raise?3.4:2.4)+r)return true
+   continue
+  }
   let u=abs(x-t.x),v=z-t.z
   if(t.kind==='village'){
    // Short grass grows right through the village. Bushes, rocks and trees are
@@ -46,15 +57,26 @@ function lotBuilding(x,z,margin=0){
  let lots=lotGrid.get(lotKey(x,z))
  if(!lots)return
  for(let t of lots){
+  if(t.lodge){if(lodgeInside(t,x,z,margin))return t;continue}
   let match=b=>abs(x-b.x)<3.87+margin&&z-b.z>=-3.06-margin&&z-b.z<=4.17+margin
   if(!t.buildings){if(match(t))return t}
   else for(let b of t.buildings)if(match(b))return b
  }
 }
+function lodgeSteps(x,z){
+ const lots=lotGrid.get(lotKey(x,z))
+ if(lots)for(const t of lots)if(t.raise){const y=lodgeDeck(t,x,z);if(y!==undefined)return y}
+}
 function lotRoad(x,z){
  let lots=lotGrid.get(lotKey(x,z)),d=99
  if(!lots)return d
  for(let t of lots){
+  if(t.lodge){
+   // A trodden path that wanders off from the door.
+   const [u,w]=lodgeLocal(t,x,z),s=w-t.d/2-t.porch
+   if(s>-.5&&s<9)d=min(d,abs(u+.7*sin(s*.5+t.n)*smooth(s/3))+.5*max(0,s-6))
+   continue
+  }
   let u=abs(x-t.x),v=z-t.z
   if(t.buildings){
    d=min(d,townRoad(t,x,z))
@@ -91,6 +113,12 @@ function buildOutposts(){
  }
  for(let c of remoteBuildings){
   let {x,h,z,kind,variant:i}=c
+  if(c.lodge){
+   const at=LodgeKit.build(c)
+   // The count of loose supplies is part of every save, so it stays as it was.
+   if(+c.tag<55){supply(at.x,at.y,at.z,['can','water','aid','fruit','chart','ration'][c.n%6]);c.item=gear[gear.length-1]}
+   continue
+  }
   let g=group(scene,x,h,z),look=c.village&&TownKit.looks[i],tone=look?TownKit.mat(look.trim):paint[i%paint.length],roof=roofs[(i+Math.floor(i/4))%3]
   g.name=c.name;c.group=g
   let home=kind==='home',market=kind==='workshop',open=kind==='shelter'||market
@@ -249,7 +277,7 @@ const woodlandPosts=frontierSites.filter(c=>c.guarded)
 const visitedPosts=new Set()
 let nextPostCheck=0
 function guardBuilding(a,c){
- let x=c.x+2.29,z=c.z+5.03
+ let {x,z}=c.lodge?c.entry:{x:c.x+2.29,z:c.z+5.03}
  a.post=new V(x,0,z);a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0
  place(a,x,z);a.root.rotation.y=PI
  a.root.visible=a.shadow.visible=dist(a,nearestSurvivor(a))<33
@@ -275,6 +303,6 @@ function stepFrontierPatrols(dt){
  for(let c of woodlandPosts){
   if(visitedPosts.has(c.tag)||!near(player,c)&&!(basin.duo&&near(basinPeer,c)))continue
   let a=actors.slice(1).find(a=>a.hp<=0&&!a.fall&&basin.clock>=a.readyAfter)
-  if(a&&fieldHealth.validSpawn(c.x+2.29,c.z+5.03))guardBuilding(a,c)
+  if(a&&(c.lodge?fieldHealth.validSpawn(c.entry.x,c.entry.z):fieldHealth.validSpawn(c.x+2.29,c.z+5.03)))guardBuilding(a,c)
  }
 }

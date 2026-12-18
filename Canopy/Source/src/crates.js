@@ -122,6 +122,8 @@ const Crates=(()=>{
  // ---------- what is inside
  const extras={
   goldbar(g){const m=materials();for(const [x,y,z,a] of [[-.07,.02,0,.1],[.07,.02,.01,-.08],[0,.065,0,.5]]){const o=box(g,m.gold,x,y,z,.11,.042,.2,.008);o.rotation.y=a}},
+  ruby(g){const m=LodgeKit.material('ruby');for(const [x,y,z,s] of [[0,.05,0,.06],[.075,.028,.03,.034],[-.06,.026,.045,.03]]){const o=mesh(g,new T.OctahedronGeometry(s,0),m,x,y,z);o.scale.y=.8;o.rotation.y=x*30}},
+  mask(g){const m=materials().gold,e=materials().strap,o=mesh(g,new T.SphereGeometry(.11,20,14,0,TAU,0,PI/2).scale(.82,.55,1),m,0,.01,0);for(const s of [-1,1]){ell(g,e,s*.034,.062,-.022,.02,.008,.011);ell(g,m,s*.085,.03,.0,.016,.022,.03)}ell(g,m,0,.072,.02,.012,.016,.034);ell(g,e,0,.058,.062,.03,.007,.008);for(let i=-2;i<=2;i++)ell(g,m,i*.033,.03,-.115,.012,.012,.035-.004*abs(i))},
   idol(g){const m=materials().jade;box(g,m,0,.02,0,.13,.04,.11,.01);ell(g,m,0,.1,0,.062,.072,.05);ell(g,m,0,.2,.008,.047,.05,.044);for(const s of [-1,1]){ell(g,m,s*.062,.085,.02,.022,.05,.026);ell(g,materials().gold,s*.018,.208,.048,.008,.009,.006)}box(g,materials().gold,0,.252,0,.06,.022,.05,.006)},
   pearls(g){const m=materials();for(let i=0;i<26;i++){const a=i*TAU/26;ell(g,m.pearl,.085*cos(a),.014+.005*sin(a*3),.06*sin(a),.0125,.0125,.0125)}ell(g,m.gold,0,.02,.066,.02,.02,.012)},
   cash(g){const m=materials();for(const [x,y,z,a] of [[-.05,.015,0,.2],[.06,.015,.03,-.35],[.01,.045,.01,.05],[.0,.015,-.08,1.3]]){const o=group(g,x,y,z);o.rotation.y=a;box(o,m.green,0,0,0,.16,.028,.072,.004);box(o,m.band,0,0,0,.03,.0295,.074,.002)}},
@@ -222,7 +224,7 @@ const Crates=(()=>{
  function prompt(){
   focus=null
   if(state!=='play'||play||carrying||traversal||collapse||restingAt||rolling||meleeFX||takedown||Skydive.cinema||Skydive.air||Arsenal.story())return
-  let best=Infinity
+  let best=Lodges.score // someone to talk to, or a hatch, may be nearer
   if(fieldFocus)best=min(best,inReach(fieldFocus.position,2.95))
   if(nearItem)best=min(best,inReach(nearItem.g.position,2.6))
   for(const c of all.values()){
@@ -373,7 +375,7 @@ const Crates=(()=>{
   if(!stashes.length&&Warcamps.sites)buildStashes() // in the menu, before any run or story mission
   if(state!=='play')return
   for(const c of all.values()){
-   c.g.visible=c.g.position.distanceToSquared(camera.position)<(c.kind==='drop'?150:62)**2&&!Arsenal.story()
+   c.g.visible=c.g.position.distanceToSquared(camera.position)<(c.kind==='drop'?150:62)**2&&!Arsenal.story()&&!c.gone
    if(!c.g.visible)continue
    if(c.jolt>0){c.jolt=max(0,c.jolt-dt);c.lock.rotation.z=c.hasp.rotation.z=.5*sin(c.jolt*70)*c.jolt;}
    // A partner opened it: the lid goes up here too, and the loot is still yours.
@@ -504,7 +506,9 @@ const Crates=(()=>{
  {const s=saveWorldExtras,l=restoreWorldExtras
   saveWorldExtras=function(){const d=s();if(d)d.crates=save();return d}
   restoreWorldExtras=function(d){l(d);if(d?.crates)load(d.crates)}}
- return {add,remove,stock,restock,hit,strike,blast,prompt,use,begin,play:step1,hands,step,reset,message,send,campLoot,dropLoot,stashLoot,breakLock,model,BEAT,
+ // A crate somebody already emptied, as a save remembers it.
+ function drained(c){c.state='empty';c.got={taken:true,items:[]};c.open=1.93;poseLid(c);c.shine.visible=false}
+ return {sparePart,drained,add,remove,stock,restock,hit,strike,blast,prompt,use,begin,play:step1,hands,step,reset,message,send,campLoot,dropLoot,stashLoot,breakLock,model,BEAT,
   get busy(){return !!play},get all(){return all},get stashes(){return stashes},get plan(){return plan},
   inspect(){return [...all.values()].map(c=>[c.id,c.kind,c.state,+c.x.toFixed(1),+c.z.toFixed(1),c.got?.gun])}}
 })()

@@ -1,7 +1,7 @@
 {
   "name": "canopy-source",
   "private": true,
-  "version": "2.13.0",
+  "version": "2.14.0",
   "scripts": {
     "build": "node build.cjs",
     "test:portraits": "node portrait-data-qa.cjs",
@@ -11,6 +11,7 @@
     "test:gibs": "node build.cjs --out=Checks/After.html --qa && node gibs-qa.cjs",
     "test:camps": "node build.cjs --out=Checks/Camp.html --qa && node camp-qa.cjs",
     "test:loadout": "node build.cjs --out=Checks/Loadout.html --qa && node loadout-qa.cjs",
+    "test:lodges": "node build.cjs --out=Checks/Lodge.html --qa && node lodge-qa.cjs",
     "test:knife": "node build.cjs --out=Checks/Knife.html --qa && node knife-qa.cjs",
     "test:ridge": "node build.cjs --out=Checks/Ridge.html --qa && node ridge-play-qa.cjs && node ridge-rules-qa.cjs && node ridge-duo-qa.cjs",
     "look:ridge": "node build.cjs --out=Checks/Ridge.html --qa && node ridge-look-qa.cjs all",

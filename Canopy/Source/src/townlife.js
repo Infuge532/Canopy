@@ -53,6 +53,7 @@ const TownLife=(()=>{
   return null
  }
  frighten=function(r,source){
+  if(r.hermit)return baseFrighten(r,source)
   const k=r.react?.kind
   if(k==='fight'&&r.hp>45)return
   if(k==='surrender'||k==='fight'){end(r);r.mode='daily'}
@@ -61,6 +62,7 @@ const TownLife=(()=>{
  residentHit=function(r,n,a=player,...hit){
   const was=r.hp
   baseHit(r,n,a,...hit)
+  if(r.hermit){if(was>0&&!r.hp&&a===player){toast('You killed someone who lived here');Lodges.lost(r)}return}
   if(a===player&&was>0&&!basin?.guest){
    hostile[home(r)]=max(hostile[home(r)],elapsed+300)
    if(r.hp>45&&TEMPER[r.id]==='fight'&&!r.react){start(r,'fight')}

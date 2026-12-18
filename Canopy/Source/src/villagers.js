@@ -1,6 +1,10 @@
 // Residents use a separate rig, routine and health pool from patrols.
 const villagers=[]
 let welcomeUntil=0
+// People who live alone in the lodges. Same figures and bodies as the villagers,
+// without a town, a home or a daily round. `slot` numbers their bodies.
+const hermits=[]
+let makeResident=null
 const residentWardrobe=[
  ['Lina',0xb97651,0x277074,0x615849,0x2e221e,'Pony Linen MarketBag'],
  ['Teo',0x9c6141,0x9a5539,0x384a51,0x1d1817,'Crop Stripe GardenHat'],
@@ -308,8 +312,8 @@ async function buildVillagers(){
  const asset=await glb('villager'),takes=residentTakes(asset)
  let mat=flat(0x09120d,{map:glow,depthWrite:false,transparent:true,opacity:.68})
  let shadowGeo=new T.PlaneGeometry(.92,.77).rotateX(-PI/2)
- for(let [t,town] of settlementRoutes.entries())for(let [i,route] of town.routes.entries()){
-  let id=t*5+i,style=residentWardrobe[id],figure=S.clone(asset.scene),root=group(scene)
+ makeResident=(town,id,route,style,list)=>{
+  let figure=S.clone(asset.scene),root=group(scene)
   root.name=town.name+' / '+style[0]
   root.add(figure)
   let size=[.95,1.044,.969,1.012,.978,1.026,.948,1.004,.977,.991][id]
@@ -337,12 +341,14 @@ async function buildVillagers(){
   let shadow=mesh(root,shadowGeo,mat,0,.023,0)
   for(let s of [-1,1])mesh(shadow,shadowGeo,mat,s*.11,.003,.032).scale.set(.42,1,.67)
   const path=route.map(([x,z])=>new V(x,solidY(x,z),z))
-  villagers.push({id,town,root,figure,shadow,path,size,bones,lod,eyes:lod.find(o=>o.name==='Iris'),face:lod.find(o=>o.name==='Resident'),playback:createResidentPlayer(figure,typeof residentPersonality==='function'?residentPersonality(takes,id,figure):takes),name:style[0],speed:.76+.083*(id%4),tmp:new T.Quaternion()})
-  const r=villagers[villagers.length-1]
+  list.push({id,town,root,figure,shadow,path,size,bones,lod,eyes:lod.find(o=>o.name==='Iris'),face:lod.find(o=>o.name==='Resident'),playback:createResidentPlayer(figure,typeof residentPersonality==='function'?residentPersonality(takes,id,figure):takes),name:style[0],speed:.76+.083*(id%4),tmp:new T.Quaternion()})
+  const r=list[list.length-1]
   assembleResident(r)
   figure.rotation.y=PI // front on -Z, like every other character
   equipResident(r)
+  return r
  }
+ for(let [t,town] of settlementRoutes.entries())for(let [i,route] of town.routes.entries())makeResident(town,t*5+i,route,residentWardrobe[t*5+i],villagers)
  resetVillagers()
 }
 // Bake the fitted outfit into one indexed skin. The animation mixer has already

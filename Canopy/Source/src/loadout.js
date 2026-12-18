@@ -4,7 +4,7 @@
 // the rest of the game reads; holdSlot() translates a slot into them.
 const gunTier=[0,0,1,2,2,1,1,3,3,3,4],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind']
 // Kept in the backpack only: ingredients, worn gear and things to sell.
-const bagOnly=new Set(['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch','goldbar','idol','pearls'])
+const bagOnly=new Set(['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch','goldbar','idol','pearls','ruby','mask'])
 let packPick=null,packHover=null,packDrag=null,slotPulse=-1,handNext=null
 
 const isGun=e=>typeof e==='number'
@@ -267,7 +267,7 @@ function gunSource(i){
  if(i===0)return 'You start with it.'
  if(i===10)return 'In one of the hidden stashes, under a camouflage net. A stake with red cloth marks each stash.'
  if(i>=7)return 'In the arms crate at '+['Viper Camp','Red Ridge','Black Creek'][i-7]+'.'
- return 'Bandit camp crates, supply drops and hidden stashes.'
+ return 'Bandit camp crates, supply drops, hidden stashes and old lodges.'
 }
 function paintGuide(){
  prepareKitIcons()

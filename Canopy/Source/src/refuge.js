@@ -151,6 +151,7 @@ function goHome(r,visit=false){
  return true
 }
 function frighten(r,source){
+ if(r.hermit){r.scared=elapsed+6;return}
  if(!r.hp||['home','woods','away','shelter'].includes(r.mode))return
  r.greeting=r.wave=r.pause=0;r.panic=.31
  if(r.mode==='inside'||r.mode==='visit'){r.mode='home';return}
@@ -234,7 +235,7 @@ function updateRefuge(r,dt,nearby){
 }
 function residentContact(ray,best,melee){
  let found=null
- for(let r of villagers){
+ for(let r of [...villagers,...hermits]){
   if(!r.hp||ray.distanceSqToPoint(r.root.position)>4)continue
   for(let [y,radius,amount] of [[1.57,.19,105],[1.23,.305,41],[.83,.268,36],[.37,.221,28]]){
    const center=r.root.position.clone();center.y+=r.size*y-(r.mode==='shelter'||r.mode==='away'?.14:0)
@@ -249,7 +250,7 @@ function residentContact(ray,best,melee){
 function residentHit(r,n,a=player,point=null,surface=null,kind=null){
  if(!r.hp||r===meleeFX?.held)return
  if(a===player){hit=.15;$('mark').style.color='#fff'}
- if(basin?.guest){tagBasin({t:'civil',i:r.id,n,w:surface?.gun||0,anchor:surface?.anchor});return}
+ if(basin?.guest&&!r.hermit){tagBasin({t:'civil',i:r.id,n,w:surface?.gun||0,anchor:surface?.anchor});return}
  const headshot=n===105
  if(a?.player&&surface)n=CharacterCore.power(r,n,dist(r,a),surface)
  if(surface?.gun)n=gunPower(n,surface.gun,dist(r,a),r.hp,surface.count)

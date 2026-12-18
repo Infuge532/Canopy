@@ -152,7 +152,7 @@ const Occupation=(()=>{
    root.add(g);sites.push(g)
    return g
   }
-  for(let c of [...camps,...remoteBuildings]){
+  for(let c of [...camps,...remoteBuildings.filter(b=>!b.lodge)]){
    let {x,z,h,kind,tag}=c
    const host=c.group||forts.find(f=>abs(f.position.x-x)<.01&&abs(f.position.z-z)<.01&&!f.userData.dynamic)
    let label=labels[tag]??(kind==='store'?6:kind==='office'?2:7)

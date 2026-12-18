@@ -81,7 +81,7 @@ if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].include
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
 if(a==='KeyE'&&!repeat&&openBreachMenu())return
-if(a==='KeyE'&&!repeat&&(Crates.use()||TownLife.use()||Economy.use()))return
+if(a==='KeyE'&&!repeat&&(Crates.use()||Lodges.use()||TownLife.use()||Economy.use()))return
 if(!repeat&&strideButton(a))return
 if(a==='ControlLeft'&&!repeat&&!keys.has(a)&&prefs.toggleCrouch)crouchLatch=!crouchLatch
 keys.add(a)
@@ -116,6 +116,7 @@ if(typeof Skydive!=='undefined')Skydive.reset()
 if(typeof Dropzone!=='undefined')Dropzone.reset()
 if(typeof Economy!=='undefined')Economy.reset()
 if(typeof TownLife!=='undefined')TownLife.reset()
+if(typeof Lodges!=='undefined')Lodges.reset()
 if(typeof Warcamps!=='undefined')Warcamps.reset()
 if(typeof Helidrop!=='undefined')Helidrop.reset()
 if(typeof Crates!=='undefined')Crates.reset()
@@ -164,11 +165,11 @@ for(let b of actors){
 }
 // Resolve in short steps, including displacement from other actors. Recheck
 // corners after wall sliding so a wall cannot push the player through a trunk.
-let nearby=solids
+let nearby=LodgeLand.under(p)?[]:solids
 if(a.player){
  ;[x,z]=gradeMotion(p,x,z,dt)
  let span=1+hypot(x-p.x,z-p.z)
- nearby=solids.filter(o=>abs(p.x-o.x)<o.r+span&&abs(p.z-o.z)<o.r+span)
+ nearby=nearby.filter(o=>abs(p.x-o.x)<o.r+span&&abs(p.z-o.z)<o.r+span)
  if(dt>0&&autoTravel(nearby))return false
 }
 let X=p.x,Z=p.z,steps=max(1,Math.ceil(hypot(x-X,z-Z)/.14))
@@ -194,7 +195,7 @@ for(let j=0;j<steps;j++){
   stuck=true
  }
 }
-if(a.player&&jump>0&&!(Skydive.air&&jump>2.2)&&(lotBuilding(X,Z)||camps.some(c=>abs(c.x-X)<3.81&&abs(c.z-Z)<3))){
+if(a.player&&jump>0&&!(Skydive.air&&jump>2.2)&&(LodgeLand.view||lotBuilding(X,Z)||camps.some(c=>abs(c.x-X)<3.81&&abs(c.z-Z)<3))){
 let ceiling=2.47-1.673*stance
 if(jump>ceiling){jump=ceiling;up=min(0,up)}}
 if(a.player&&jump>0){
@@ -309,15 +310,17 @@ if(spy>.3)for(let g of overlay.children)if(!g.isLight&&g.visible){trailHidden.pu
 function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;clack();aim=false}}
 function obstacle(origin,dir,limit){
 let nearest=wallRay(origin,dir,limit),den=dir.x*dir.x+dir.z*dir.z
-if(den>.001)for(let o of solids){
+if(den>.001&&!LodgeLand.hollow(origin.x,origin.y,origin.z))for(let o of solids){
 let x=o.x-origin.x,z=o.z-origin.z,t=(x*dir.x+z*dir.z)/den
 if(t<0||t>nearest+o.r+1)continue
 let q=o.r*o.r-(x-t*dir.x)**2-(z-t*dir.z)**2
 if(q<=0)continue
 let entry=max(.001,t-sqrt(q/den)),y=origin.y+dir.y*entry
 if(y<o.top&&y>o.bottom)nearest=min(nearest,entry)}
-for(let t=.4;t<nearest;t+=.42)if(origin.y+dir.y*t<skinY(origin.x+t*dir.x,origin.z+t*dir.z))return t
-return nearest}
+for(let t=.4;t<nearest;t+=.42){
+ const x=origin.x+t*dir.x,y=origin.y+dir.y*t,z=origin.z+t*dir.z
+ if(y<skinY(x,z)&&!LodgeLand.hollow(x,y,z))return min(t,LodgeLand.split(origin,dir,nearest))}
+return LodgeLand.split(origin,dir,nearest)}
 function particles(point,isBlood,n=9){
 if(isBlood){contactSpray(point);return}
 for(let i=0;i<n;i++){
@@ -570,7 +573,7 @@ if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
-elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
+LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
 updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
@@ -626,8 +629,8 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);tickThroats(dt)}
-openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
+openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
 async function init(){
@@ -650,6 +653,7 @@ await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()
 player.ambushModel=model;prepareTakedown(model)
 if(typeof StoryCast!=='undefined')await StoryCast.prepare(model)
+Lodges.prepare()
 if(typeof RescueSaw!=='undefined')await RescueSaw.prepare()
 updatePlayer(0);overlay.visible=!lobbyIsOpen();$('load').hidden=true;
 if(typeof Theatre!=='undefined'&&!(typeof LiveCanopyTest!=='undefined'&&location.search.includes('classic')))Theatre.init()

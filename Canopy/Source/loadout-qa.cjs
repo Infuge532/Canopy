@@ -66,6 +66,12 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
  await p.locator('#beltEditor [data-slot="2"]').click({button:'right'});await close();await q('kq.step(240);0')
  h=await hand();check('putting away the gun in hand draws the next one',()=>assert.equal(h,0))
 
+ // ---- together with the lodges
+ await q("loadout.splice(0,5,0,null,null,null,null);stock.ruby=1;stock.mask=1;slotSeen=new Set();loadoutStep();0")
+ s=await slots();const sellable=await j("['tags','lighter','watch','goldbar','idol','pearls','ruby','mask'].filter(k=>!bagOnly.has(k))")
+ check('rubies and masks stay in the backpack',()=>{assert.ok(!s.includes('ruby')&&!s.includes('mask'));assert.deepEqual(sellable,[])})
+ await q("stock.ruby=stock.mask=0;0")
+
  // ---- saves
  await q("loadout.splice(0,5,7,'axe',null,9,0);window.sv=JSON.parse(JSON.stringify(encodeSurvivor()));loadout.splice(0,5,0,null,null,null,null);restoreSurvivor(sv);0")
  s=await slots();check('slots are saved with the run',()=>assert.deepEqual(s,[7,'axe',null,9,0]))
