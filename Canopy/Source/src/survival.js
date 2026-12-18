@@ -150,7 +150,7 @@ function spawnBasinActor(){
     a.root.visible=a.shadow.visible=false;a.root.rotation.y=Math.atan2(x-p.x,z-p.z);return
   }
 }
-function basinOpponents(){return actors.slice(1).filter(a=>a.hp>0).length}
+function basinOpponents(){return actors.slice(1).filter(a=>a.hp>0&&!a.camp).length}
 function nearestSurvivor(a){
   if(!basin?.duo||basinPeer.hp<=0)return player
   return player.hp<=0||dist(a,basinPeer)<dist(a,player)?basinPeer:player
