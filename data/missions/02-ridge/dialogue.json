@@ -348,8 +348,8 @@
   {
    "id": "m02-door-05",
    "speaker": "Elias",
-   "text": "I know. I heard it on their radio. So did they. There are thirty more coming up the hill.",
-   "subtitle": "I know. I heard it on their radio. So did they. There are thirty more coming up the hill.",
+   "text": "I know. I heard it on their radio. So did they. There are sixty more coming up the hill.",
+   "subtitle": "I know. I heard it on their radio. So did they. There are sixty more coming up the hill.",
    "emotion": "calm",
    "audio": null,
    "viseme": null,
@@ -365,9 +365,9 @@
   {
    "id": "m02-hold-01",
    "speaker": "Jackson",
-   "text": "Thirty! Take the sandbags! Nobody gets to that door!",
-   "subtitle": "Thirty! Take the sandbags! Nobody gets to that door!",
-   "emotion": "",
+   "text": "Sixty! Take the sandbags! Nobody gets to that door!",
+   "subtitle": "Sixty! Take the sandbags! Nobody gets to that door!",
+   "emotion": "firm",
    "audio": null,
    "viseme": null,
    "squadSize": [
@@ -379,9 +379,9 @@
   {
    "id": "m02-hold-02",
    "speaker": "Elias",
-   "text": "I need to finish this message. Two minutes.",
-   "subtitle": "I need to finish this message. Two minutes.",
-   "emotion": "",
+   "text": "I need to finish this message. One minute.",
+   "subtitle": "I need to finish this message. One minute.",
+   "emotion": "low",
    "audio": null,
    "viseme": null,
    "squadSize": [
@@ -395,9 +395,9 @@
   {
    "id": "m02-half-01",
    "speaker": "Elias",
-   "text": "Halfway. They're coming round the left side now.",
-   "subtitle": "Halfway. They're coming round the left side now.",
-   "emotion": "",
+   "text": "Halfway. Please keep them off the antenna.",
+   "subtitle": "Halfway. Please keep them off the antenna.",
+   "emotion": "low",
    "audio": null,
    "viseme": null,
    "squadSize": [
@@ -413,7 +413,7 @@
    "speaker": "Elias",
    "text": "Message sent. Move over, I'll help.",
    "subtitle": "Message sent. Move over, I'll help.",
-   "emotion": "",
+   "emotion": "low",
    "audio": null,
    "viseme": null,
    "squadSize": [
@@ -740,6 +740,515 @@
    "language": "ja",
    "romaji": "Ashita, horyo o isō suru sō da.",
    "cooldown": 45
+  }
+ ],
+ "near": [
+  {
+   "id": "m02-near-01",
+   "speaker": "Jackson",
+   "text": "Firelight ahead. Keep to the trees.",
+   "subtitle": "Firelight ahead. Keep to the trees.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "campview": [
+  {
+   "id": "m02-campview-01",
+   "speaker": "Jackson",
+   "text": "Supply camp. I count ten.",
+   "subtitle": "Supply camp. I count ten.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 0.5
+  },
+  {
+   "id": "m02-campview-02",
+   "speaker": "Hayes",
+   "text": "They've been staring at that fire all night. They can't see a thing past it.",
+   "subtitle": "They've been staring at that fire all night. They can't see a thing past it.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 3.8
+  },
+  {
+   "id": "m02-campview-03",
+   "speaker": "Jackson",
+   "text": "Quiet if you can. Loud if you can't.",
+   "subtitle": "Quiet if you can. Loud if you can't.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 8.3
+  }
+ ],
+ "loud": [
+  {
+   "id": "m02-loud-01",
+   "speaker": "Jackson",
+   "text": "So much for quiet! Take them!",
+   "subtitle": "So much for quiet! Take them!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "cleared": [
+  {
+   "id": "m02-cleared-01",
+   "speaker": "Hayes",
+   "text": "That's all of them.",
+   "subtitle": "That's all of them.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-cleared-02",
+   "speaker": "Jackson",
+   "text": "Grab what you need. We're going up.",
+   "subtitle": "Grab what you need. We're going up.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "fall": [
+  {
+   "id": "m02-fall-01",
+   "speaker": "Jackson",
+   "text": "Keep moving. Halfway there.",
+   "subtitle": "Keep moving. Halfway there.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 0.4
+  },
+  {
+   "id": "m02-fall-02",
+   "speaker": "Soldier",
+   "text": "橋を落とせ！",
+   "subtitle": "橋を落とせ！",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 2.6
+  },
+  {
+   "id": "m02-fall-03",
+   "speaker": "Jackson",
+   "text": "The ropes! Hang on!",
+   "subtitle": "The ropes! Hang on!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 4.2
+  },
+  {
+   "id": "m02-fall-04",
+   "speaker": "Jackson",
+   "text": "I've got you! Don't look down!",
+   "subtitle": "I've got you! Don't look down!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 6.2
+  },
+  {
+   "id": "m02-fall-05",
+   "speaker": "Able",
+   "text": "Captain, it's coming apart!",
+   "subtitle": "Captain, it's coming apart!",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 8.8,
+   "playerTurn": 0
+  },
+  {
+   "id": "m02-fall-06",
+   "speaker": "Hayes",
+   "text": "Captain! We'll find another way round!",
+   "subtitle": "Captain! We'll find another way round!",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 14.6
+  }
+ ],
+ "river": [
+  {
+   "id": "m02-river-01",
+   "speaker": "Jackson",
+   "text": "Still in one piece? Good. So am I, mostly.",
+   "subtitle": "Still in one piece? Good. So am I, mostly.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-river-02",
+   "speaker": "Jackson",
+   "text": "There's a ladder downstream, under the bridge. They'll be watching it.",
+   "subtitle": "There's a ladder downstream, under the bridge. They'll be watching it.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "ladder": [
+  {
+   "id": "m02-ladder-01",
+   "speaker": "Jackson",
+   "text": "There's the ladder. Up you go, I'm right behind you.",
+   "subtitle": "There's the ladder. Up you go, I'm right behind you.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "tower": [
+  {
+   "id": "m02-tower-01",
+   "speaker": "Hayes",
+   "text": "Took the long way. Glad you could join us.",
+   "subtitle": "Took the long way. Glad you could join us.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-tower-02",
+   "speaker": "Jackson",
+   "text": "One man up there on the light. Get up that ladder and take it off him.",
+   "subtitle": "One man up there on the light. Get up that ladder and take it off him.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "light": [
+  {
+   "id": "m02-light-01",
+   "speaker": "Jackson",
+   "text": "Here they come! Put that light in their eyes!",
+   "subtitle": "Here they come! Put that light in their eyes!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-light-02",
+   "speaker": "Hayes",
+   "text": "They can't shoot what they can't see!",
+   "subtitle": "They can't shoot what they can't see!",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "east": [
+  {
+   "id": "m02-east-01",
+   "speaker": "Hayes",
+   "text": "Listen. Something's moving in the trees. East side.",
+   "subtitle": "Listen. Something's moving in the trees. East side.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "sides": [
+  {
+   "id": "m02-sides-01",
+   "speaker": "Jackson",
+   "text": "All around us! Watch the trees, not the path!",
+   "subtitle": "All around us! Watch the trees, not the path!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "flares": [
+  {
+   "id": "m02-flares-01",
+   "speaker": "Elias",
+   "text": "They've stopped shooting.",
+   "subtitle": "They've stopped shooting.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 0.5
+  },
+  {
+   "id": "m02-flares-02",
+   "speaker": "Baker",
+   "text": "That's good, isn't it?",
+   "subtitle": "That's good, isn't it?",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 3.1
+  },
+  {
+   "id": "m02-flares-02b",
+   "speaker": "Baker",
+   "text": "That's good, isn't it?",
+   "subtitle": "That's good, isn't it?",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 3.1,
+   "playerTurn": 1
+  },
+  {
+   "id": "m02-flares-03",
+   "speaker": "Elias",
+   "text": "No. The first ones were only counting us.",
+   "subtitle": "No. The first ones were only counting us.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 6.7
+  },
+  {
+   "id": "m02-flares-04",
+   "speaker": "Major Kuroda",
+   "text": "突撃！",
+   "subtitle": "突撃！",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 11.0
+  }
+ ],
+ "assault": [
+  {
+   "id": "m02-assault-01",
+   "speaker": "Jackson",
+   "text": "West side! Pour it on them!",
+   "subtitle": "West side! Pour it on them!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "west": [
+  {
+   "id": "m02-west-01",
+   "speaker": "Jackson",
+   "text": "Out of the trees! West side!",
+   "subtitle": "Out of the trees! West side!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "smoke": [
+  {
+   "id": "m02-smoke-01",
+   "speaker": "Hayes",
+   "text": "Smoke! They're coming in behind it!",
+   "subtitle": "Smoke! They're coming in behind it!",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "major": [
+  {
+   "id": "m02-major-01",
+   "speaker": "Elias",
+   "text": "That whistle is Major Kuroda. Drop him and the rest will break.",
+   "subtitle": "That whistle is Major Kuroda. Drop him and the rest will break.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "bossdown": [
+  {
+   "id": "m02-bossdown-01",
+   "speaker": "Hayes",
+   "text": "The Major's down!",
+   "subtitle": "The Major's down!",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m02-bossdown-02",
+   "speaker": "Jackson",
+   "text": "Finish it!",
+   "subtitle": "Finish it!",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
   }
  ]
 }

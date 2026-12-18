@@ -1,9 +1,10 @@
 // Checks blast dismemberment and loose limbs in gibs.js.
 // node build.cjs --out=Checks/After.html --qa && node gibs-qa.cjs
 // Saves pictures to Checks/Gibs-*.jpg and numbers to Checks/gibs.json.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),os=require('os'),path=require('path')
+const local=path.join(os.homedir(),'Downloads/Google Chrome.app/Contents/MacOS/Google Chrome')
 ;(async()=>{
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const browser=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--use-angle=metal','--enable-gpu']})
 let errors=[]
 try{
  const p=await browser.newPage({viewport:{width:1280,height:720}})

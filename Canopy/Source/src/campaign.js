@@ -110,6 +110,8 @@ const Campaign=(()=>{
   if(a==='KeyN')return true
   if(s.cinema){if(!repeat&&(a==='Space'||a==='KeyE')){if(s.room&&typeof SquadPlay!=='undefined')SquadPlay.vote();else handler('skip')};return true}
   const st=present()
+  if(a==='Space'&&Ridge.release())return true
+  if(a==='KeyE'&&!repeat&&!(st?.action&&!s.blocked&&distance()<=st.radius)&&Ridge.use())return true
   if(a==='KeyE'&&st?.action&&distance()<=st.radius&&!collapse&&!carrying&&!traversal&&!rolling){
    if(st.id==='gate'){keys.add(a);return true}
    if(!repeat)activate(s.room?.local||0)

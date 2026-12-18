@@ -1,10 +1,19 @@
 // Mission 2, The Man on the Ridge. A stretch of far jungle (world x around 230)
-// becomes Red Ridge while the mission runs: a climb, a rope bridge over a ravine,
-// a sniper ledge and a hilltop signal station. Soldiers use the shared rival
+// becomes Red Ridge while the mission runs: a supply camp, a climb, a rope bridge
+// that comes down, the river under it, a searchlight tower, a sniper ledge and a
+// hilltop signal station ringed by jungle. Soldiers use the shared rival
 // roster, aim, damage and ragdolls. Companions draw fire but cannot die.
 const Ridge=(()=>{
  const X0=230,DECK=20,HILL=23,HUT={x:X0,z:-84,w:8,d:7,y:HILL+.14}
- const TOTAL=30,SEND=100,RUSH=[6,36,68]
+ const START=104,CAMP=76,SEND=75
+ const ids=['r-camp','r-climb','r-bridge','r-ravine','r-lamp','r-duel','r-station','r-hold','r-assault','r-dawn']
+ const past=(s,id)=>s.index>=ids.indexOf(id)
+ const holding=id=>id==='r-hold'||id==='r-assault'
+ // Angles run round the station from south (0) through east (+) to north (PI).
+ const battles={
+  'r-hold':[{at:9,n:8,arcs:[1.2],line:'east'},{at:40,n:14,arcs:[-1.25,1.35,2.75],line:'sides'}],
+  'r-assault':[{at:3,n:12,arcs:[-1.2,-2.5],line:'west'},{at:36,n:14,arcs:[1.15,2.7,-1.5],line:'smoke',smoke:true},{at:72,n:12,arcs:[2.35,-2.35,1.1],line:'major',boss:true}]}
+ const TOTAL=id=>(battles[id]||[]).reduce((n,w)=>n+w.n,0)
  const hash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
  const away=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const at=(u,z,up=0)=>new V(X0+u,stairY(X0+u,z)+up,z)
@@ -17,15 +26,17 @@ const Ridge=(()=>{
   return mix(p,q,smooth((z-a)/(b-a))*.35+clamp((z-a)/(b-a))*.65)
  }
  const bend=z=>6.5*sin((z-12)*.105)*smooth((z-12)/9)
- const half=z=>z>19?2.7:z>-9?mix(8,2.7,smooth((z-13)/6)):z>-30?11:17
+ const half=z=>z>19?2.7+10.6*smooth((15.5-abs(z-CAMP))/5):z>-9?mix(8,2.7,smooth((z-13)/6)):z>-30?11:17
  const hill=(u,z)=>hypot(u,z+79)
  const ravine=(u,z)=>1-smooth((abs(z+.7*sin(u*.33)+.3*sin(u*.9))-6.3)/2)
  const towers=[[-11,-61.5,3.6],[11,-62.5,3.6],[6.2,-14.5,4.2]]
+ const perch=(x,z)=>towers.some(([a,b])=>abs(x-X0-a)<1.5&&abs(z-b)<1.5)
+ const stream=u=>-.7*sin(u*.33)-.3*sin(u*.9)
  const ledge=[[-5.2,-27.2],[-1.7,-28],[1.9,-28],[5.3,-27.3]]
  function height(x,z,level){
   const u=x-X0
-  if(abs(u)>62||z>84||z<-132)return level
-  const w=smooth((62-abs(u))/12)*smooth((84-z)/12)*smooth((z+132)/14)
+  if(abs(u)>62||z>138||z<-146)return level
+  const w=smooth((62-abs(u))/12)*smooth((138-z)/14)*smooth((z+146)/14)
   const bump=.16*sin(x*.7+z*.31)+.11*sin(z*.9-x*.43)
   const rock=1.5*sin(x*.31+z*.17)+1.1*sin(z*.43-x*.21)+.5*sin(x*.9+z*.7)
   // A cut path between rock shoulders.
@@ -33,15 +44,15 @@ const Ridge=(()=>{
   let path=grade(z)+bump*smooth((d+3)/3)+smooth(d/6.5)*(6.2+rock)
   // A round hill, ringed by higher ground.
   const r=hill(u,z)
-  const knoll=HILL-6.6*smooth((r-18)/15)+bump*smooth((r-13)/6)+smooth((r-38)/11)*(7+rock)
+  const knoll=HILL-6.6*smooth((r-18)/15)+bump*smooth((r-13)/6)+smooth((r-44)/10)*(7+rock)
   let h=mix(path,knoll,smooth((-40-z)/9))
-  h=mix(h,5.4+.5*sin(x*.6),abs(z)<11?ravine(u,z):0)
+  h=mix(h,5.5+.16*sin(x*.6)+.1*sin(x*1.7+z*2.1)-.5*(1-smooth((abs(z-stream(u))-.6)/1.9)),abs(z)<11?ravine(u,z):0)
   return mix(level,h,w)
  }
  // Trees need elbow room. Grass may grow everywhere but the worn path and huts.
  function roomy(x,z,r){
   const u=x-X0
-  if(abs(u)>62||z>84||z<-132)return false
+  if(abs(u)>62||z>138||z<-146)return false
   if(abs(z)<10.5&&r>.2)return true
   const d=abs(u-bend(z))-half(z),h=hill(u,z)
   if(z<-40){
@@ -49,14 +60,25 @@ const Ridge=(()=>{
    if(r<.2)return false
    return h<21+r||abs(u)<15&&z>-66||r>=.6&&h<35&&hash(Math.round(x*3)+Math.round(z*7))<.55
   }
+  if(z>60&&z<92){if(r<.2)return hypot(u-bend(CAMP),z-CAMP)<9.5||abs(u-bend(z))<1.1;return d<.9+r}
   if(r<.2)return z>14&&d<-1.75
   return d<(z>19?.9:.3)+r
  }
+ // Where extra jungle grows: 1 beside the route, 2 in the ring the soldiers use.
+ function wild(x,z){
+  const u=x-X0,r=hill(u,z)
+  if(abs(u)>50||z>124||z<-130)return 0
+  if(z<-42)return abs(u)<15&&z>-66||towers.some(([a,b])=>hypot(u-a,z-b)<3.1)||r<21||r>48?0:2
+  if(abs(z)<11)return 0
+  const d=abs(u-bend(z))-half(z)
+  return d>1.1&&d<12&&(z>14||z<-10)?1:0
+ }
+ let broken=false
  const SAG=.62
  function deck(x,z,feet=Infinity){
   if(feet===-Infinity)feet=Infinity
   const u=x-X0
-  if(abs(u)<1.02&&abs(z)<=9){
+  if(!broken&&abs(u)<1.02&&abs(z)<=9){
    const y=mix(DECK+.1,20.6,(9-z)/18)-SAG*(1-(z/9)**2)
    if(feet>y-1.1)return y
    return
@@ -67,7 +89,7 @@ const Ridge=(()=>{
    if(feet>y-1.1)return y
   }
  }
- const sites=[{name:'Red Ridge',x:X0,z:34},{name:'Rope Bridge',x:X0,z:0},{name:'Sniper Ledge',x:X0,z:-26},{name:'Signal Station',x:X0,z:-84}]
+ const sites=[{name:'Supply Camp',x:X0,z:CAMP},{name:'Red Ridge',x:X0,z:34},{name:'Rope Bridge',x:X0,z:0},{name:'Searchlight',x:X0+6.2,z:-14.5},{name:'Sniper Ledge',x:X0,z:-26},{name:'Signal Station',x:X0,z:-84}]
  // Night at first. The sun comes up while Elias explains the machine.
  let sky=-.085,wantSky=-.085
  function light(weather){
@@ -78,16 +100,17 @@ const Ridge=(()=>{
   scene.environmentIntensity*=1+1.25*night
   scene.fog.density=mix(.0115,.0135,night)+weather*.0035
  }
- const land={height,clear:roomy,deck,light,sites}
+ const land={height,clear:roomy,deck,light,sites,wild,perch}
  let active=false
  function arm(on){
   on=!!on
   if(on===active)return
   active=on;ridgeLand=on?land:null;sky=wantSky=-.085
-  if(on)TrailNavigation.area(X0-40,-118,161,361);else TrailNavigation.area()
+  if(on)TrailNavigation.area(X0-46,-126,185,481);else TrailNavigation.area()
  }
 
  // --- scenery --------------------------------------------------------------
+ let bridge=[],debris,rails=[],railDesc=[],river,riverMap,fireSpots=[],fireGlow,flareGlow,flareLamp,ladderUp,officerKit,sashSprites=[]
  let root,door,lamp,beam,pool,spot,room,antenna,plans,plateProp,antennaGlow,paperMap,glints=[],built=[]
  const solidsOf=[]
  // Collision is listed once and raised again every time the mission starts.
@@ -116,21 +139,55 @@ const Ridge=(()=>{
    wall(x+a,y+h/2,z+b,.2,h,.2)
   }
   part(g,lumber,x,top-.06,z,2.7,.12,2.7);wall(x,top-.1,z,2.7,.16,2.7)
-  for(const [a,b,w,d] of [[0,1.28,2.7,.09],[0,-1.28,2.7,.09],[1.28,0,.09,2.6],[-1.28,0,.09,2.6]]){
+  for(const [a,b,w,d] of [[0,1.28,2.7,.09],[-.92,-1.28,.86,.09],[.92,-1.28,.86,.09],[1.28,0,.09,2.6],[-1.28,0,.09,2.6]]){
    part(g,lumber,x+a,top+.46,z+b,w,.92,d);wall(x+a,top+.46,z+b,w,.92,d)
   }
-  for(let i=1;i<Math.floor(h/.42);i++)part(g,splitWood,x,y+i*.42,z-1.42,.62,.07,.07)
+  const base=z-1.98
+  rungs(g,Ladders.add({foot:new V(x,ground(x,base),base),head:new V(x,top+.02,z-1.6),step:new V(x,top,z-.72),reach:.8}),splitWood)
   part(g,iron,x,top+2.28,z,3.1,.07,3.1,0,false,.07)
  }
+ // Side rails and rungs along a ladder's own line. The rails carry on past the top.
+ function rungs(g,l,mat,w=.56,over=.95){
+  const side=new V(-l.heading.z,0,l.heading.x),out=l.heading.clone().multiplyScalar(.3),n=Math.floor(l.len/.34)
+  const at=(k,s)=>l.foot.clone().addScaledVector(l.dir,k).addScaledVector(side,s*w/2).add(out)
+  for(const s of [-1,1])for(let k=0;k<l.len+over;k+=1.2)tube(g,mat,at(k-.05,s),at(Math.min(l.len+over,k+1.2),s),.034)
+  for(let i=1;i<=n;i++)tube(g,mat,at(i*.34,-1),at(i*.34,1),.022)
+ }
+ // The cliff leans, so the ladder is laid along it and held clear of the rock.
+ function cliffLadder(g){
+  const x=X0-8,y=z=>ground(x,z)
+  let a=-3,b
+  while(y(a-.1)-y(-3)<.55&&a>-12)a-=.1
+  for(b=a;y(b)<19.8&&b>-15;)b-=.1
+  const low=y(a),high=y(b)
+  let off=.1
+  for(let i=0;i<=40;i++){const t=i/40;while(off<3&&y(mix(a,b,t)+off-.3)>mix(low,high,t)-.1)off+=.05}
+  const foot=new V(x,y(a+off),a+off),head=new V(x,high+.05,b+off)
+  ladderUp=Ladders.add({foot,head,step:new V(x,y(b-1),b-1),reach:1.1})
+  rungs(g,ladderUp,std(0x8d7650,{roughness:1}))
+  for(const s of [-.42,.42])part(g,splitWood,x+s,y(b-.5)+.4,b-.5,.13,1.1,.13)
+ }
+ function setBridge(down){
+  broken=down
+  for(const w of rails)TheatreWorld.remove(w)
+  rails=down?[]:railDesc.map(d=>TheatreWorld.temporary(...d))
+  hang(down?1:0);debris.visible=down
+  TrailNavigation.reset()
+ }
+ // Both halves swing down from their own posts.
+ function hang(k){for(const [i,b] of bridge.entries()){b.rotation.x=(i?1:-1)*1.16*k;b.updateMatrix();b.updateMatrixWorld(true)}}
  function build(){
   if(root)return
   const before=seed;seed=19441102
   root=new T.Group();root.name='Red Ridge';scene.add(root)
   const g=group(root)
-  // Rope bridge: planks follow the same curve as the walking surface.
+  // Rope bridge: planks follow the same curve as the walking surface. Each half
+  // is its own group, hinged at its posts.
+  for(const s of [1,-1]){const b=group(root,X0,DECK+.1,9.1*s);b.userData.dynamic=true;bridge.push(b)}
+  const span=z=>bridge[z>=0?0:1]
   for(let i=0;i<46;i++){
-   const z=-8.85+i*17.7/45,y=deck(X0,z)
-   part(g,i%3?lumber:splitWood,X0+rand(-.03,.03),y-.045,z,1.72+rand(-.08,.08),.07,.31,rand(-.035,.035))
+   const z=-8.85+i*17.7/45,y=deck(X0,z),b=span(z)
+   part(b,i%3?lumber:splitWood,rand(-.03,.03),y-.045-b.position.y,z-b.position.z,1.72+rand(-.08,.08),.07,.31,rand(-.035,.035))
   }
   const rope=std(0x8d7650,{roughness:1})
   for(const s of [-1,1]){
@@ -138,15 +195,20 @@ const Ridge=(()=>{
     let last=null
     for(let i=0;i<=20;i++){
      const z=-9.3+i*18.6/20,p=new V(X0+s*.93,mix(DECK+.1,20.6,(9-z)/18)-SAG*(1-(clamp(z,-9,9)/9)**2)+up,z)
-     if(last)tube(g,rope,last,p,.021)
+     if(last){const b=span((last.z+z)/2);tube(b,rope,last.clone().sub(b.position),p.clone().sub(b.position),.021)}
      last=p
-     if(up>1&&i%2===0)tube(g,rope,p,new V(p.x,p.y-1.04,z),.012)
+     if(up>1&&i%2===0){const b=span(z),q=p.clone().sub(b.position);tube(b,rope,q,new V(q.x,q.y-1.04,q.z),.012)}
     }
    }
    for(const z of [-9.3,9.3]){const y=ground(X0+s*1,z);part(g,splitWood,X0+s*1,y+.62,z,.2,1.7,.2);wall(X0+s*1,y+.6,z,.22,1.5,.22)}
    // Low rails follow the sag: they stop feet, not bullets or sight.
-   for(let i=0;i<9;i++){const z=-8.1+i*2.025;wall(X0+s*.99,deck(X0,z)+.2,z,.07,.95,2.1)}
+   for(let i=0;i<9;i++){const z=-8.1+i*2.025;railDesc.push([X0+s*.99,deck(X0,z)+.2,z,.07,.95,2.1,0,'wood'])}
   }
+  // What is left of it on the river bed.
+  debris=group(root)
+  for(let i=0;i<15;i++){const x=X0+rand(-3.4,3.4),z=rand(-3.6,3.6),o=part(debris,i%3?lumber:splitWood,x,ground(x,z)+.07,z,1.7,.07,.3,rand(0,PI));o.rotation.x=rand(-.14,.14)}
+  for(const b of [...bridge,debris])consolidated(b)
+  cliffLadder(g)
   for(const t of towers)tower(g,...t)
   // Cover on the near side of the bridge, then along the sniper ledge.
   for(const [u,z,a,n,rows] of [[-3.6,12.2,.15,2.2],[4.1,12.6,-.2,2.2],...ledge.map(([u,z],i)=>[u,z,(i-1.5)*-.09,2.1,6]),[-6.4,-18,.5,1.9],[5.1,-20,-.4,1.9],[-7.5,-44,.3,2.2],[6.4,-46,-.2,2.2],[-1,-50,0,2.1]])bags(g,X0+u,z,a,n,rows)
@@ -160,6 +222,7 @@ const Ridge=(()=>{
   hut(g)
   mast(g)
   consolidated(g)
+  dress()
   // A crate by the fire holds the map in the last scene.
   plans=group(root,X0-.4,0,-72.6);plans.position.y=ground(plans.position.x,plans.position.z)
   const crate=campProps.old_military_crate.clone();crate.scale.set(1.35,1,1.2);plans.add(crate)
@@ -175,6 +238,9 @@ const Ridge=(()=>{
   part(door,lumber,.62,1.04,0,1.22,2.06,.07)
   for(const y of [.35,1.7])part(door,iron,.6,y,.05,1.1,.07,.02)
   searchlight()
+  officerKit=officerArt();officerKit.visible=false;root.add(officerKit)
+  flareGlow=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff5a3c,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));flareGlow.visible=false;root.add(flareGlow)
+  flareLamp=new T.PointLight(0xff5638,0,95,1.1);root.add(flareLamp)
   for(let i=0;i<3;i++){
    const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xe9f4ff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
    s.visible=false;root.add(s);glints.push(s)
@@ -183,14 +249,106 @@ const Ridge=(()=>{
   root.visible=false
   seed=before
  }
+ // Every area gets its own merged group, so the ones behind you are culled.
+ function dress(){
+  const zone=(name,fill)=>{const g=group(root);g.name=name;fill(RidgeKit.make(g,wall),g);consolidated(g)}
+  const halo=s=>{root.add(s);sashSprites.push(s)}
+  const fire=(x,z)=>{const f=campFlames(root);f.position.set(x,ground(x,z)+.04,z);f.scale.setScalar(1.15);fireSpots.push(new V(x,ground(x,z)+.75,z))}
+  zone('Supply camp',(k,g)=>{
+   const cx=X0+bend(CAMP),c=(u,w)=>[cx+u,CAMP+w]
+   for(const [u,w,a,s] of [[-8.7,-4.2,PI/2,1],[-9,2.6,PI/2-.1,1],[8.9,-3.2,-PI/2,1.06],[8.8,3.6,-PI/2+.12,1],[-5.6,-9.4,.25,1]])k.tent(...c(u,w),a,s)
+   k.pit(...c(0,.8));fire(...c(0,.8))
+   k.bench(...c(-2.1,.9),PI/2+.1);k.bench(...c(2.2,.5),PI/2-.2);k.log(...c(.1,-1.6),.1,1.9,.19)
+   k.table(...c(5.2,-6),.45);k.rack(...c(-3.2,-7.4),.3)
+   k.stack(...c(6.3,7.6),.35);k.stack(...c(-7.2,7.4),-.5);k.crate(...c(6.9,-7.6),.9);k.crate(...c(-5.6,5.3),.2,.8)
+   for(const [u,w,r,l] of [[8.6,8.2],[9.2,7.4,1],[8,9],[-9.6,-.8,1],[7.1,9.6,1,1]])k.drum(...c(u,w),!!r,!!l)
+   k.laundry(...c(-6.2,-1),PI/2-.3,3.8);k.woodpile(...c(-3.7,4.9),.8);k.cart(...c(5.6,11),.6)
+   k.wire(...c(-6.2,13.1),.08);k.wire(...c(7.4,13),-.12)
+   for(const [u,w,a] of [[-3.7,12.1,.12],[3.8,11.9,-.1],[-4.4,-11.6,.1],[4.8,-11.2,-.2]])bags(g,...c(u,w),a,2.2,4)
+   halo(k.lantern(...c(-2.7,10.3)));halo(k.lantern(...c(3.9,-7.6)));halo(k.lantern(...c(2.9,-11)))
+   k.sign(...c(2.7,14.6),.1,'立入禁止')
+  })
+  zone('Trail',k=>{
+   const t=(z,off)=>[X0+bend(z)+off,z]
+   k.log(...t(97.6,-1.7),.12,2.7,.24);k.log(...t(99.4,2.9),1.2,3,.2);k.rock(...t(94.6,3.3),.9);k.rock(...t(101.5,-3.4),1.1)
+   k.log(...t(57,3.2),1.35,3.4,.23);k.rock(...t(60.5,-3.1),.8);k.cart(...t(50.5,2.9),1.2);k.crate(...t(48.6,3.1),.4,.8);k.rock(...t(46,-3.2),1)
+   k.log(...t(42.4,-2.9),1.7,3,.2);k.wire(...t(36,3.6),1.3,2.6);k.rock(...t(33,-3),.75);k.sign(...t(30.6,2.5),-.25,'赤尾根')
+   k.crate(...t(27.2,2.5),.3);k.crate(...t(24.3,-2.6),1.1,.85);halo(k.lantern(...t(25.4,2.4)));k.log(...t(20.4,-3.2),1.2,2.6,.2)
+   // The near bank of the ravine.
+   k.stack(X0-6.6,12.8,.7);k.drum(X0+6.7,12.9);k.drum(X0+7.3,12.2,true);k.spool(X0+6.5,15.2,.5);k.rock(X0-7.2,16.4,1)
+  })
+  zone('River',k=>{
+   const r=(u,z)=>[X0+u,stream(u)+z]
+   for(const [u,z,s] of [[43.6,3.6,1.5],[35.5,-3.9,1.2],[33,3.4,.8],[30.6,4.6,1.4],[27.4,-4.4,1],[23.6,3.8,1.15],[12.7,-4.6,1.3],[9.4,4.3,1],[6.5,-4,.8],[2.4,4.7,1.25],[-1.8,-4.8,1.2],[-5.4,4.4,1.1],[-11,3.4,1.5],[-12.4,-3.4,1.4],[21.4,-2.3,.7],[5.2,2.4,.6],[38.4,2.4,.6],[-9.6,1.6,.6]])k.rock(...r(u,z),s)
+   // Ledges break up the walls of the gorge.
+   for(let i=0;i<30;i++){const e=i%2?1:-1,u=-18+2.2*i+1.4*hash(i);if(abs(u)<2||abs(u+8)<2.2&&e<0)continue;const lift=7.2+11*hash(i*3.3);let z=e*5.8;while(abs(z)<9.4&&ground(X0+u,z)<lift+.5)z+=e*.12;const s=1+1.5*hash(i*7.1);k.rock(X0+u,z+e*s*.62,s,i,lift)}
+   // Log jams close both ends.
+   for(const u of [46.5,-15.5]){for(let i=0;i<4;i++)k.log(X0+u+(i%2)*.7,[-3,-.9,1.4,3.1][i],PI/2+.3*(i%3-1),2.9,.3);k.rock(X0+u+.6,-3.6,1.8);k.rock(X0+u+.6,3.4,2);k.rock(X0+u+.8,0,1.5);wall(X0+u,8.4,0,1.2,7,17)}
+   for(const [u,z,a,l] of [[40.2,-3.6,.4,3.2],[31.4,1.8,-.5,2.6],[25,-2.9,.9,2.8],[8,2.9,.3,3.4],[-4,-2.7,-.7,2.6]])k.log(...r(u,z),a,l,.19)
+   k.tent(...r(17.6,-4.2),.15,.94);k.stack(...r(14.6,4),.2);k.crate(...r(19.8,3.9),.7);k.drum(...r(20.8,4.3),true);k.table(...r(12.2,3.7),.1)
+   k.pit(...r(14.9,-2.9));fire(...r(14.9,-2.9));k.crate(...r(-4.2,-4.2),.3,.9);k.crate(...r(1,-4.3),.9,.85)
+   halo(k.lantern(...r(20.6,-3.5)));halo(k.lantern(...r(4,3.7)));halo(k.lantern(...r(-6.4,-3.5),2.1))
+  })
+  zone('Ledge',k=>{
+   const p=(u,z)=>[X0+u,z]
+   k.tent(...p(-8.6,-20.4),PI/2-.1);k.tent(...p(-8.9,-33),PI/2+.1);k.stack(...p(8.7,-19.8),.3);k.crate(...p(9.2,-12.4),.5)
+   k.spool(...p(8.8,-24),.8);k.drum(...p(9.2,-30));k.drum(...p(9.8,-29.2),true);k.drum(...p(8.8,-31.1),false,true)
+   k.wire(...p(-6,-37.4),.15);k.wire(...p(6.2,-38.2),-.2);k.log(...p(4.6,-23),.5,2.6);k.rock(...p(-4.7,-22.4),.8);k.rock(...p(9.3,-35.6),1.2)
+   k.bench(...p(2.6,-18.2),.4);k.table(...p(3.6,-20.6),.2);k.woodpile(...p(-5.4,-14.6),.5);halo(k.lantern(...p(-5.9,-12)));halo(k.lantern(...p(4.1,-16.9)))
+   // Up to the station.
+   k.wire(...p(-9.6,-50),.3);k.wire(...p(9.8,-52),-.3);k.log(...p(5.4,-54.4),.4,3,.22);k.rock(...p(-5.8,-56.6),1);k.rock(...p(12.6,-48),1.5);k.rock(...p(-12.8,-46),1.6)
+   k.log(...p(-7.4,-42),.2,2.8);k.drum(...p(7.6,-58),true,true);k.crate(...p(-8.2,-59),.4,.9)
+  })
+  zone('Signal station',k=>{
+   const p=(u,z)=>[X0+u,z]
+   k.generator(...p(6.2,-88),.1);k.spool(...p(7.4,-85.4),.7);k.drum(...p(5.6,-89.8));k.drum(...p(6.3,-90.3),true)
+   k.stack(...p(-6.6,-87),.5);k.stack(...p(-1.4,-91.5),-.1);k.rack(...p(-4.9,-81.6),PI/2);k.woodpile(...p(6.9,-79.4),.2)
+   k.drum(...p(-7.4,-78));k.drum(...p(-8,-77.3),true);k.table(...p(6.8,-71.2),-.5);k.bench(...p(-5.4,-70.6),.6);k.stretcher(...p(-5.2,-74.6),.6)
+   for(const [u,z] of [[3.4,-79.7],[-9.4,-74.6],[9.6,-76.4],[1.6,-92.6]])halo(k.lantern(...p(u,z)))
+   // Wire outside the sandbags, with gaps wide enough to rush.
+   for(const b of [-2.75,-2,-1.35,-.75,.8,1.45,2.1,2.8])k.wire(X0+17*sin(b),-79+17*cos(b),b,2.9)
+   for(const b of [-2.4,-1.7,-1,1.1,1.8,2.45])k.log(X0+20*sin(b),-79+20*cos(b),b+.5,2.8,.21)
+   // Cable from the generator to the mast and the hut.
+   const line=[[6.2,-88],[4.9,-89],[3.6,-89.4]];for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i];k.pole(blackMetal,new V(X0+a,ground(X0+a,b)+.05,b),new V(X0+c,ground(X0+c,d)+.05,d),.018)}
+  })
+  fireGlow=new T.PointLight(0xff8a3c,0,17,1.5);root.add(fireGlow)
+  // The river itself: shallow, with a slow current drawn into the texture.
+  riverMap=canvasTex(256,512,(p,w,h)=>{p.fillStyle='#22383a';p.fillRect(0,0,w,h);for(let i=0;i<420;i++){p.strokeStyle='rgba('+(i%3?'150,185,180':'12,26,28')+','+(.05+.16*hash(i))+')';p.lineWidth=1+2*hash(i+7);const x=hash(i*3)*w,y=hash(i*5)*h,l=20+70*hash(i*9);for(const o of [0,-h]){p.beginPath();p.moveTo(x,y+o);p.bezierCurveTo(x+6,y+o+l*.3,x-6,y+o+l*.6,x+3*sin(i),y+o+l);p.stroke()}}})
+  riverMap.wrapS=riverMap.wrapT=T.RepeatWrapping
+  const geo=new T.PlaneGeometry(5.6,64,4,64).rotateX(-PI/2).rotateY(PI/2),v=geo.attributes.position,uv=geo.attributes.uv
+  for(let i=0;i<v.count;i++){const u=v.getX(i)+15.5;uv.setXY(i,uv.getX(i)*1.3,u/9);v.setZ(i,v.getZ(i)+stream(u))}
+  river=mesh(root,geo,std(0xffffff,{map:riverMap,roughness:.12,metalness:.05,transparent:true,opacity:.8}),X0+15.5,5.36,0);river.receiveShadow=true
+ }
+ // A peaked cap and a sword, carried along with whoever leads the last rush.
+ function officerArt(){
+  const g=new T.Group(),cap=group(g),blade=group(g),cloth=std(0x4c4a33,{map:fabric,roughness:.95}),red=std(0x8c1a14,{roughness:.9}),gold=std(0xc9a14a,{roughness:.35,metalness:.8})
+  cap.name='cap';blade.name='sword'
+  mesh(cap,new T.CylinderGeometry(.152,.132,.085,20),cloth,0,.03,0);mesh(cap,new T.CylinderGeometry(.136,.136,.03,20),red,0,-.015,0)
+  const peak=mesh(cap,new T.CylinderGeometry(.15,.15,.012,20,1,false,PI-.95,1.9),blackMetal,0,-.028,-.035);peak.rotation.x=.16
+  mesh(cap,new T.CylinderGeometry(.016,.016,.01,10).rotateX(PI/2),gold,0,.02,-.148)
+  mesh(blade,new T.BoxGeometry(.012,.74,.034),std(0xdfe6ea,{roughness:.16,metalness:.95}),0,.5,0);mesh(blade,new T.CylinderGeometry(.045,.045,.014,14),gold,0,.125,0);mesh(blade,new T.CylinderGeometry(.015,.016,.24,8),red,0,0,0)
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  return g
+ }
+ function wearOfficer(a,raised=0){
+  if(!a?.root.visible||a.hp<=0&&!raised){officerKit.visible=false;return}
+  officerKit.visible=true
+  const cap=officerKit.getObjectByName('cap'),blade=officerKit.getObjectByName('sword'),turn=new T.Quaternion().setFromAxisAngle(upAxis,a.root.rotation.y)
+  const head=a.head.getWorldPosition(new V()),top=a.crown?a.crown.getWorldPosition(new V()):head.clone().add(new V(0,.2,0)),axis=top.sub(head).normalize()
+  cap.position.copy(head).addScaledVector(axis,.205);cap.quaternion.setFromUnitVectors(upAxis,axis).multiply(turn)
+  const hand=a.joints.find(j=>j[3]===1)[2].getWorldPosition(new V()),hip=a.hips.getWorldPosition(new V()).add(new V(-.2,-.02,.02).applyQuaternion(turn))
+  blade.position.lerpVectors(hip,hand,raised)
+  blade.quaternion.copy(turn).multiply(new T.Quaternion().setFromEuler(new T.Euler(mix(-2.3,-.35,raised),0,mix(.1,-.1,raised))))
+ }
  // Merge the static boards by material and let bullets mark them.
  function consolidated(g){
   const n=structures.length
   consolidate(g)
   // Out of the valley's distance culling: that one measures from the old map.
   forts.splice(forts.indexOf(g),1);g.visible=true
-  built=structures.splice(n)
-  for(const m of built){m.geometry.computeBoundingBox();m.userData.extent=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)}
+  const fresh=structures.splice(n)
+  built.push(...fresh)
+  for(const m of fresh){m.geometry.computeBoundingBox();m.userData.extent=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)}
  }
  function hut(g){
   const {x,z,w,d,y}=HUT,H=2.65
@@ -279,20 +437,46 @@ const Ridge=(()=>{
   const z=2.2+8.2*sin(t*.31),x=X0+6.2*sin(t*.83)
   return new V(x,abs(x-X0)<1?deck(x,clamp(z,-9,9)):max(z>7.6?ground(x,z):15,12),z)
  }
+ const onTower=p=>Math.hypot(p.x-X0-towers[2][0],p.z-towers[2][1])<1.6&&p.y>lampAt.y-2.4
+ const taken=s=>s.step?.id==='r-lamp'&&!!s.flags.light
+ let aimed=null,tell=0
  function lampFrame(s,dt){
-  const on=!lampDead&&['r-climb','r-bridge'].includes(s.step?.id)||!lampDead&&s.cinema==='ridge-arrive'
-  beam.visible=pool.visible=on;spot.intensity=on?230:0;lamp.getObjectByName('face').visible=on
+  const id=s.step?.id,mine=taken(s)
+  const on=mine||!lampDead&&(s.cinema?s.cinema==='ridge-fall':['r-climb','r-bridge','r-ravine','r-lamp'].includes(id))
+  beam.visible=pool.visible=on;spot.intensity=on?mine?420:230:0;lamp.getObjectByName('face').visible=on
   if(!on){seen=0;return}
-  const goal=sweep(s.step?.id==='r-bridge'?s.stageTime:now)
+  lampAt=LAMP();if(mine)lampAt.add(new V(1.05,.5,-2.05))
+  lamp.position.copy(lampAt);spot.position.copy(lampAt);spot.angle=mine?.15:.085
+  let goal=sweep(id==='r-bridge'?s.stageTime:now)
+  if(mine){
+   // The light follows the eyes of whoever stands on the platform.
+   if(onTower(player.root.position)&&player.hp>0){
+    const dir=forward(),from=camera.position.clone(),d=Math.min(58,obstacle(from.clone(),dir,58))
+    goal=from.addScaledVector(dir,Math.max(6,d))
+    if((tell-=dt)<0){tell=.1;const g=goal.toArray().map(v=>Math.round(v*10)/10);if(Campaign.guest())s.room.send({kind:'ridge-aim',p:g});else s.flags.aim=g}
+   }else goal=s.flags.aim?new V(...s.flags.aim):at(0,-40)
+   aimed=aimed?aimed.lerp(goal,1-Math.exp(-dt*16)):goal.clone();goal=aimed
+  }else aimed=null
   lamp.lookAt(goal);spot.target.position.copy(goal);spot.target.updateMatrixWorld()
-  beam.position.copy(lampAt);beam.lookAt(goal);beam.scale.set(1,1,lampAt.distanceTo(goal)+1)
-  pool.position.copy(goal);pool.position.y+=.06;pool.visible=goal.y>19
-  if(s.cinema||s.step.id!=='r-bridge')return
+  const far=lampAt.distanceTo(goal)
+  beam.position.copy(lampAt);beam.lookAt(goal);beam.scale.set(mine?1.7:1,mine?1.7:1,far+1)
+  pool.position.copy(goal);pool.position.y=mine?max(goal.y,ground(goal.x,goal.z)+.06):goal.y+.06;pool.visible=mine||goal.y>19;pool.scale.setScalar(mine?1.7:1)
+  if(s.cinema||id!=='r-bridge')return
   const p=player.root.position,d=Math.hypot(p.x-goal.x,p.z-goal.z),low=stance<.83||stride.low
   if(player.hp>0&&d<(low?1.55:2.05)&&p.z<9.6){
    seen+=dt
    if(seen>(low?.75:.4)&&!s.flags.spotted)spotted(s)
   }else seen=max(0,seen-dt*.7)
+ }
+ // Soldiers caught in the beam shield their eyes, slow down and cannot aim.
+ function blinded(a){
+  if(!aimed||!taken(Campaign.current))return false
+  const v=eye(a).sub(lampAt),d=v.length(),dir=aimed.clone().sub(lampAt).normalize()
+  if(d>62||v.divideScalar(d).dot(dir)<.987)return false
+  // A trunk or a wall in the way keeps him in the dark. Checked a few times a second.
+  const r=a.ridge
+  if(!(elapsed-(r.litAt??-1)<.2)){r.litAt=elapsed;r.lit=obstacle(lampAt.clone().addScaledVector(v,.6),v.clone(),d)>d-1.2}
+  return r.lit
  }
  function spotted(s){
   if(Campaign.guest()){if(!s.flags.told){s.flags.told=true;s.room.send({kind:'ridge-seen'})}return}
@@ -318,13 +502,105 @@ const Ridge=(()=>{
   wake()
  }
 
+ // --- shared effects -------------------------------------------------------
+ // The host decides when one happens. Every player sees and hears it.
+ let birds=[],bombs=[],marker=null,smokeId=9e5,timers=[]
+ const loud=(p,k=.07)=>1/(1+k*p.distanceTo(camera.position))
+ const later=(t,f)=>timers.push({t,f})
+ function rustle(p,n=12){
+  const v=loud(p)
+  noise(2700,.3*v,.42);noise(1500,.22*v,.6,.12);noise(3400,.14*v,.3,.3)
+  M_leaf??=std(0x5f7d3c,{roughness:.9,side:T.DoubleSide});G_leaf??=new T.PlaneGeometry(.13,.07)
+  for(let i=0;i<n;i++){
+   const o=mesh(scene,G_leaf,M_leaf,p.x+rand(-1.5,1.5),p.y+rand(.8,2.6),p.z+rand(-1.5,1.5));o.rotation.set(rand(0,6),rand(0,6),0)
+   blood.push({obj:o,vel:new V(rand(-1.4,1.4),rand(1,3.4),rand(-1.4,1.4)),life:rand(.5,1.1)})
+  }
+ }
+ let M_leaf,G_leaf,M_bird,G_bird
+ function flock(p){
+  M_bird??=flat(0x11150f,{side:T.DoubleSide});G_bird??=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,-.12,0,0,.16,.44,0,.04],3))
+  for(let i=0;i<9;i++){
+   const g=group(scene,p.x+rand(-2,2),p.y+rand(2,4),p.z+rand(-2,2)),l=mesh(g,G_bird,M_bird),r=mesh(g,G_bird,M_bird);r.scale.x=-1
+   const a=rand(0,TAU);birds.push({g,l,r,age:rand(-.5,0),v:new V(3.4*cos(a),rand(3.2,5),3.4*sin(a)),k:rand(13,18)})
+  }
+  const v=loud(p,.04);for(let i=0;i<6;i++){noise(1900+i*170,.16*v,.09,i*.11);tone(2300+rand(-400,500),1700,.035*v,.09,.1+i*.17)}
+ }
+ const whistle=()=>{tone(2280,2420,.075,.55);tone(2330,2470,.05,.55,.01);tone(2280,2380,.075,1,.72);tone(2330,2430,.05,1,.73)}
+ function bomb(p,v){
+  const o=mesh(scene,new T.SphereGeometry(.062,12,10),blackMetal,p.x,p.y,p.z);tube(o,blackMetal,new V(0,.05,0),new V(0,.12,0),.02)
+  const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff3a20,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));s.scale.setScalar(.5);o.add(s)
+  bombs.push({art:o,s,p:p.clone(),v:v.clone(),time:0,rest:false})
+ }
+ function burst(o){
+  const p=o.p
+  o.art.removeFromParent();o.s.material.dispose();lightBloom(p.clone());particles(p,false,14);shake=Math.max(shake,.05*loud(p,.12))
+  // Each game hurts its own player. Cover between you and the blast saves you.
+  const v=player.root.position.clone().add(new V(0,.8,0)).sub(p),d=v.length()
+  if(player.hp>0&&d<6.4&&!Campaign.cinematic&&!(d>.4&&wallRay(p.clone().add(new V(0,.15,0)),v.normalize(),d)<d-.2))damage(player,Math.ceil([38,55,70,85][prefs.difficulty]*(1-smooth((d-1.3)/5.1))),null,null,null,'blast',p.clone())
+ }
+ function play(m){
+  const p=Array.isArray(m.p)&&m.p.every(Number.isFinite)?new V(...m.p):new V()
+  if(m.fx==='stir')rustle(p,m.n||12)
+  if(m.fx==='flock'){rustle(p,16);flock(p)}
+  if(m.fx==='whistle')whistle()
+  if(m.fx==='bomb'&&m.v?.every(Number.isFinite))bomb(p,new V(...m.v))
+  if(m.fx==='smoke')craftAddThrown({id:++smokeId,kind:'smoke',side:2,p:p.toArray(),v:m.v||[0,0,0]})
+ }
+ function cue(fx,p,extra={}){
+  const s=Campaign.current,m={kind:'ridge-fx',fx,p:p?[p.x,p.y,p.z].map(v=>Math.round(v*100)/100):null,...extra}
+  play(m);if(s?.room?.host)s.room.send(m)
+ }
+ function effects(s,dt){
+  for(const q of timers.splice(0)){if((q.t-=dt)<=0)q.f();else timers.push(q)}
+  for(const b of birds){b.age+=dt;if(b.age<0)continue;b.g.position.addScaledVector(b.v,dt);b.g.rotation.y=Math.atan2(-b.v.x,-b.v.z);const f=.85*sin(b.age*b.k);b.l.rotation.z=f;b.r.rotation.z=-f;if(b.age>4.5)b.g.removeFromParent()}
+  birds=birds.filter(b=>b.age<=4.5)
+  let close=null
+  for(const o of [...bombs]){
+   o.time+=dt
+   if(!o.rest&&castStep(o,dt))noise(514,.09*loud(o.p),.08)
+   o.art.position.copy(o.p);if(!o.rest)o.art.rotateX(dt*7)
+   o.s.material.opacity=sin(o.time*(9+o.time*7))>0?.9:.15
+   if(o.p.distanceTo(player.root.position)<7.5)close=o
+   if(o.time>=3.1){bombs.splice(bombs.indexOf(o),1);burst(o)}
+  }
+  if(close&&marker!==close&&player.hp>0){toast('Grenade!   /   Move');tone(900,900,.08,.09);tone(900,900,.08,.09,.14)}
+  marker=close
+  // Fires, lanterns and the river.
+  const flick=.82+.12*sin(now*11.3)+.1*sin(now*17.1+1)
+  const at=s.cinema?camera.position:player.root.position,f=fireSpots.reduce((a,b)=>a.distanceToSquared(at)<b.distanceToSquared(at)?a:b)
+  fireGlow.position.copy(f);fireGlow.intensity=f.distanceTo(at)<48?26*flick:0
+  for(const [i,h] of sashSprites.entries())h.material.opacity=.2+.03*sin(now*7+i*2)
+  riverMap.offset.y=-now*.13%1
+  flareFrame(s)
+ }
+ // Red flares hang over the station while the last attack runs.
+ function flareFrame(s){
+  let age=-1,n=0
+  if(s.cinema==='ridge-flares')age=s.flightTime-4
+  else if(!s.cinema&&s.step?.id==='r-assault'){n=Math.floor((s.stageTime+9)/25);age=(s.stageTime+9)%25-1}
+  const on=age>0&&age<17,rise=smooth(age/1.6),life=on?smooth(age/.9)*(1-smooth((age-13.5)/3.5)):0
+  flareGlow.visible=on;flareLamp.intensity=0
+  if(!on)return
+  const a=n?n*2.4:-1.2,p=new V(X0+15*sin(a)+.8*sin(age*.9),HILL+mix(2,27,rise)-.75*Math.max(0,age-1.6),-79+15*cos(a))
+  flareGlow.position.copy(p);flareGlow.scale.setScalar((5.5+.6*sin(now*31))*Math.max(.05,life))
+  flareLamp.position.copy(p);flareLamp.intensity=165*life*(.94+.06*sin(now*37))
+ }
+ function quiet(){
+  for(const b of birds)b.g.removeFromParent();for(const o of bombs)o.art.removeFromParent()
+  birds=[];bombs=[];timers=[];marker=null
+  for(const o of [...craftLive.values()])if(o.id>9e5&&o.side===2)craftRemove(o)
+  if(flareGlow){flareGlow.visible=false;flareLamp.intensity=0;officerKit.visible=false}
+ }
+
  // --- soldiers -------------------------------------------------------------
- let slots=[],clock=0,sent=0,killed=0,pending=0,nextWave=0,ready=false,done=0
+ let slots=[],clock=0,sent=0,sending=0,killed=0,pending=0,nextWave=0,wave=0,ofWave=0,warned=false,bombIn=9,done=0
  const foes=()=>slots.map(i=>actors[i]).filter(a=>a.hp>0&&a.ridge&&!a.condition?.yielded)
  function retire(){
   for(const i of slots){actors[i].ridge=null;actors[i].standoff=0}
+  bossAt=0
   StoryEncounter.retire();slots=[]
  }
+ let bossAt=0
  function station(i,x,z,kind,yaw=0,extra={}){
   const a=actors[i]
   if(!slots.includes(i))slots.push(i)
@@ -341,28 +617,43 @@ const Ridge=(()=>{
  function deploy(id){
   if(Campaign.guest())return
   const g=(i,u,z,kind,yaw,extra)=>{const p=kind==='sniper'?{x:X0+u,z}:safe(u,z);return station(i,p.x,p.z,kind,yaw,extra)}
+  if(id==='r-camp'){
+   const cx=bend(CAMP),face=(u,w,a,b)=>Math.atan2(u-a,w-b)
+   const men=[[-2.9,10.4,PI],[2.8,10.2,PI*1.05],[-1.1,3.4,0,0,.8],[2.2,3,0,0,.8],[2.5,-1.6,0,0,.8],[-2.4,-1.9,0,0,.8],[4,-4.7,0,5.2,-6],[-3.8,-5.7,0,-3.2,-7.4],[6.2,1.6,PI*.9],[.7,-10,PI*.95]]
+   for(const [i,[u,w,yaw,a,b]] of men.entries())g(i+1,cx+u,CAMP+w,'watch',a===undefined?yaw:face(u,w,a,b))
+  }
   if(id==='r-climb'){g(1,bend(41)+.4,41,'watch',PI*.8);g(2,bend(26)-.5,26,'watch',PI)}
   if(id==='r-bridge'){g(3,-2.6,-12.6,'watch',PI*.9);g(4,2.4,-16,'watch',-PI*.85)}
+  // They face upstream of you, with the fire and the crates for cover.
+  if(id==='r-ravine')for(const [i,[u,w]] of [[23.6,.9],[20.2,-1],[16.9,1.3],[12.6,-1.6],[7.4,1.2],[1.4,-.8],[-4.6,1.3]].entries())g(i+1,u,stream(u)+w,'watch',-PI/2+(i%3-1)*.35)
+  if(id==='r-lamp'){const t=towers[2];station(8,X0+t[0],t[1]+.35,'gunner',PI)}
   if(id==='r-duel'){
    g(5,towers[0][0],towers[0][1],'sniper',PI,{phase:'down',left:2.2});g(6,towers[1][0],towers[1][1],'sniper',PI,{phase:'down',left:4.6})
    g(7,0,-63.4,'sniper',PI,{phase:'down',left:6.6})
   }
  }
  function wake(from=null,range=Infinity){
-  for(const a of foes())if(a.ridge.kind!=='sniper'&&(!from||away(a.root.position,from)<range)&&!a.ridge.alert){a.ridge.alert=true;a.think=0;a.cool=Math.max(a.cool,.6)}
+  for(const a of foes())if(a.ridge.kind!=='sniper'&&(!from||away(a.root.position,from)<range)&&!a.ridge.alert){
+   // In the camp the alarm takes time to spread: far men are slower to grab a rifle.
+   if(from&&Campaign.current.step.id==='r-camp'){a.ridge.wakeAt??=elapsed+.4+away(a.root.position,from)*.2+hash(actors.indexOf(a));continue}
+   a.ridge.alert=true;a.think=0;a.cool=Math.max(a.cool,.6)
+  }
  }
  const sees=a=>a.ridge.alert?48:15
+ const HUT_MID={x:X0,z:-79}
  const squadMates=()=>cast().filter(a=>a.root.visible&&a.ally)
  function targets(a){
   const r=a.ridge
   if(r.kind==='sniper')return []
+  if(r.lurk>0||blinded(a))return []
+  const hazy=craftLive.size?p=>craftSmoked(eye(a),eye(p)):()=>false
   const list=StoryEncounter.targets().filter(p=>p.hp>0)
   if(r.alert){
    // Roughly half go for the players when they can see one. The rest take whoever
    // is closest, which is usually a squadmate at the sandbags.
    const bold=hash(actors.indexOf(a)*3.3+(a.generation||0))<[.25,.4,.55,.7][prefs.difficulty]
    const open=bold?list.filter(p=>dist(a,p)<40&&fieldHealth.screen(eye(a),eye(p))<runRules.rivals.dense):[]
-   return open.length?open:[...list,...squadMates()]
+   return (open.length?open:[...list,...squadMates()]).filter(p=>!hazy(p))
   }
   // Before the alarm a guard only notices what he could really see or hear.
   const f=a.root.getWorldDirection(new V()).negate()
@@ -376,6 +667,9 @@ const Ridge=(()=>{
  // Runs inside the shared rival step, after it has chosen a velocity.
  function hold(a,dt,angle){
   const r=a.ridge;r.age+=dt
+  // Nobody chases a target over the edge of the gorge.
+  const q=a.root.position;if(q.y>15&&q.z<0&&q.z>-60&&q.z+a.vel.z*.25>-10.7)a.vel.z=Math.min(a.vel.z,q.z>-10.7?-.8:0)
+  if(r.wakeAt&&!r.alert&&elapsed>r.wakeAt){r.alert=true;a.think=0;a.cool=Math.max(a.cool,.6)}
   if(a.target&&!r.alert&&r.kind!=='sniper'){wake(a.root.position,30);r.alert=true}
   if(a.hp<r.hp-.5){r.hurt=elapsed;if(!r.alert&&r.kind!=='sniper'){r.alert=true;wake(a.root.position,14)}}
   r.hp=a.hp
@@ -383,6 +677,29 @@ const Ridge=(()=>{
    a.vel.set(0,0,0);a.cool=9
    const t=r.target?.root.position||player.root.position,p=a.root.position
    return Math.atan2(p.x-t.x,p.z-t.z)
+  }
+  if(blinded(a)){r.low=mix(r.low,.55,1-Math.exp(-dt*8));if(r.age<26)a.vel.multiplyScalar(.35);a.cool=Math.max(a.cool,.7);r.dark=elapsed;return angle}
+  if(r.kind==='gunner'){a.vel.set(0,0,0);return a.target?angle:r.yaw+.5*sin(elapsed*.6)}
+  if(r.kind==='wave'){
+   // They wait in the leaves, then push through them.
+   if(r.lurk>0){r.lurk-=dt;r.low=1;a.vel.set(0,0,0);a.cool=Math.max(a.cool,.8);return Math.atan2(a.root.position.x-a.post.x,a.root.position.z-a.post.z)}
+   r.low=mix(r.low,0,1-Math.exp(-dt*4))
+   const deep=r.edge&&away(a.root.position,HUT_MID)>r.edge
+   if(deep)a.cool=Math.max(a.cool,.35)
+   else if(r.edge&&!r.out){r.out=true;if(StoryEncounter.targets().some(t=>dist(a,t)<42))cue('stir',a.root.position,{n:7})}
+   if(r.boss)a.cool-=dt*.55
+   // Anyone left behind walks a real route round the wire and the trees.
+   if(r.hunt&&!(a.target&&dist(a,a.target)<12)){
+    const p=a.root.position
+    if((r.plan=(r.plan||0)-dt)<0){
+     r.plan=2.5+hash(actors.indexOf(a))
+     const t=StoryEncounter.targets().filter(t=>t.hp>0).sort((x,y)=>dist(a,x)-dist(a,y))[0]
+     r.route=t?TrailNavigation.path(p,t.root.position):[]
+    }
+    while(r.route?.length&&away(r.route[0],p)<.4)r.route.shift()
+    const n=r.route?.[0]
+    if(n){const v=new V(n.x-p.x,0,n.z-p.z).normalize().multiplyScalar(2.9);a.vel.lerp(v,1-Math.exp(-dt*10));return a.target?angle:Math.atan2(-v.x,-v.z)}
+   }
   }
   if(r.kind==='watch'&&!r.alert){
    if(away(a.root.position,a.post)>2.2)return angle
@@ -437,39 +754,74 @@ const Ridge=(()=>{
   }
   return list.length
  }
- // Three rushes of ten, each from a wider arc than the last.
+ // Waves form up deep in the trees, out of sight, and are heard before they are seen.
+ const arc=(b,r)=>({x:X0+r*sin(b),z:-79+r*cos(b)})
+ function hidden(b,i){
+  for(let k=0;k<14;k++){
+   const t=b+(hash(i*3.1+k*1.7+clock)-.5)*(.7+k*.05),r=38.5+3*hash(i+k*5.3),q=safe(r*sin(t),-79+r*cos(t))
+   if(Math.abs(q.x-X0)<16&&q.z>-62||away(q,HUT_MID)<33)continue
+   if(StoryEncounter.targets().every(p=>away(q,p.root.position)>17)&&foes().every(a=>away(q,a.root.position)>1))return [q,t]
+  }
+ }
+ const vacant=()=>{for(let i=1;i<actors.length;i++)if(!(actors[i].hp>0&&actors[i].ridge)&&!actors[i].fall)return i;return 0}
  function waves(s,dt){
-  const live=foes(),due=10*RUSH.filter(t=>clock>=t).length
+  const id=s.step.id,list=battles[id],total=TOTAL(id),w=list[wave],live=foes()
   nextWave-=dt
-  if(pending<due&&live.length<14&&nextWave<0){
-   for(let i=1;i<actors.length;i++){
-    const a=actors[i]
-    if(a.hp>0&&a.ridge||a.fall)continue
-    const wide=[.8,1.5,2.2][Math.floor(pending/10)],u=(hash(pending*3.1+1)*2-1)*wide
-    let p=null
-    for(let k=0;k<9&&!p;k++){
-     const b=u+k*.17*(k%2?1:-1),q=safe(33*sin(b),-79+33*cos(b))
-     if(StoryEncounter.targets().every(t=>away(q,t.root.position)>19))p=q
-    }
-    if(!p)break
-    const near=(hash(pending*7.7)-.5)*1.6+u*.6
-    const b=station(i,p.x,p.z,'wave',Math.atan2(p.x-X0,p.z+79),{alert:true,swerve:0,side:pending%2?1:-1})
-    b.post=at(17*sin(near),-79+17*cos(near));b.standoff=15+hash(pending*5)*5;b.cool=1.2+hash(pending)
-    pending++;nextWave=pending%5?.35:2.4
-    break
-   }
-   if(nextWave<0)nextWave=.4
+  // A cleared wave brings the next one sooner.
+  if(w&&!ofWave&&!live.length&&wave&&clock<w.at-5)clock=w.at-5
+  if(w&&!warned&&clock>w.at-4.4){
+   warned=true
+   cue('whistle')
+   for(const [i,b] of w.arcs.entries())for(let k=0;k<3;k++)later(.5+i*.35+k*1.15,()=>{const q=arc(b+(k-1)*.17,29-k*2);cue(k?'stir':'flock',new V(q.x,ground(q.x,q.z)+.5,q.z))})
+   if(w.smoke)for(const b of w.arcs)for(const k of [-.16,.16])later(2.6+k,()=>{const q=arc(b+k,16);cue('smoke',new V(q.x,ground(q.x,q.z)+3.4,q.z),{v:[-2.2*sin(b),.5,-2.2*cos(b)]})})
+   once(s,w.line)
+  }
+  if(w&&clock>w.at&&ofWave<w.n&&live.length<14&&nextWave<0){
+   const i=vacant(),b=w.arcs[ofWave%w.arcs.length],found=i&&hidden(b,pending)
+   if(found){
+    const [p,t]=found,boss=!!w.boss&&!ofWave,near=t+(hash(pending*7.7)-.5)*.5
+    const a=station(i,p.x,p.z,'wave',Math.atan2(p.x-X0,p.z+79),{alert:true,swerve:0,side:pending%2?1:-1,lurk:.7+1.6*hash(pending*2.3),low:1,edge:27,boss})
+    a.post=at(16.2*sin(near),-79+16.2*cos(near));a.standoff=boss?11:13+hash(pending*5)*5;a.cool=1.2+hash(pending)
+    if(boss){a.hp=[420,560,680,800][prefs.difficulty]*(1+(s.scale?.health||0));a.ridge.full=a.hp;bossAt=s.flags.boss=i}
+    pending++;ofWave++;nextWave=ofWave%5?.22:1.1
+   }else nextWave=.3
+   if(ofWave>=w.n){wave++;ofWave=0;warned=false}
   }
   // Late stragglers come straight for the squad.
-  const last=pending>=TOTAL&&live.length<4
+  const last=pending>=total&&live.length<4
   for(const a of live)if(a.ridge.age>38&&!a.target||a.ridge.age>75||last&&a.ridge.age>12){
-   a.standoff=8
+   a.standoff=8;a.ridge.hunt=true
    const t=StoryEncounter.targets().find(p=>p.hp>0);if(t)a.post=t.root.position.clone()
    if(a.ridge.age>95&&away(a.root.position,player.root.position)>24||a.root.position.y<12){
-    const q=safe(21*sin(a.ridge.side),-79+21*cos(a.ridge.side));place(a,q.x,q.z);StoryCast.guard(a,actors.indexOf(a)%6);a.ridge.age=20
+    const b=Math.atan2(a.root.position.x-X0,a.root.position.z+79),q=safe(25*sin(b),-79+25*cos(b));place(a,q.x,q.z);StoryCast.guard(a,actors.indexOf(a)%6);a.ridge.age=20
    }
   }
   killed=pending-foes().length
+ }
+ // Now and then somebody throws a grenade at a player who has stayed put.
+ function grenadier(s,dt){
+  if((bombIn-=dt)>0)return
+  bombIn=[15,11,8.5,6.5][prefs.difficulty]+3*Math.random()
+  const a=foes().find(a=>a.target&&(a.target===player||a.target.partner)&&!(a.ridge.lurk>0)&&!blinded(a)&&dist(a,a.target)>9&&dist(a,a.target)<26)
+  if(!a){bombIn=1.5;return}
+  const p=eye(a),q=a.target.root.position.clone().add(new V(rand(-1.8,1.8),.1,rand(-1.8,1.8))),T=1.35
+  a.cool=Math.max(a.cool,1.6);cue('bomb',p,{v:[(q.x-p.x)/T,(q.y-p.y)/T+6.9*T,(q.z-p.z)/T].map(v=>Math.round(v*100)/100)})
+ }
+ // After the light is taken, eight men try to take it back.
+ function counter(s,dt){
+  nextWave-=dt
+  if(pending<8&&nextWave<0){
+   const i=vacant(),k=pending%2?1:-1,q=safe(k*(18+3*hash(pending)),-50-5*hash(pending*3))
+   if(i){
+    if(pending<2)cue('stir',q,{n:14})
+    const a=station(i,q.x,q.z,'wave',PI,{alert:true,swerve:0,side:k,lurk:.6+hash(pending),low:1})
+    a.post=at(k*(1.5+4*hash(pending*7)),-23-3*hash(pending*2));a.standoff=11+4*hash(pending);pending++;nextWave=pending%4?.4:3.4
+   }
+  }
+  const live=foes();killed=pending-live.length
+  // Anyone wedged in the trees walks out where the squad can see him.
+  for(const a of live)if(a.ridge.age>45&&a.root.position.z<-38&&!a.target){const k=a.root.position.x>X0?1:-1,q=safe(k*9,-40);place(a,q.x,q.z);StoryCast.guard(a,actors.indexOf(a)%6);a.ridge.age=20}
+  for(const a of live)if(a.ridge.age>35){a.standoff=7;a.ridge.hunt=true;const t=StoryEncounter.targets().find(p=>p.hp>0);if(t)a.post=at(clamp(t.root.position.x-X0,-8,8),Math.min(-11.5,t.root.position.z-2))}
  }
 
  // --- companions -----------------------------------------------------------
@@ -477,7 +829,7 @@ const Ridge=(()=>{
  const cast=()=>roles.map(([r,i])=>StoryCast.actor(r,i))
  const person=k=>StoryCast.actor(...roles[k])
  const solo=s=>!s.members.length||s.members.length<2
- const party=s=>[0,1,...(solo(s)?[2]:[]),...(s.index>=4||s.flags.elias?[3]:[])]
+ const party=s=>s.step?.id==='r-ravine'&&!s.cinema?[0]:[0,1,...(solo(s)?[2]:[]),...(past(s,'r-hold')||past(s,'r-station')&&s.flags.elias?[3]:[])]
  const posts=[[-3.2,-69.2],[3.4,-69],[7.6,-72.4],[-7.4,-72.2]]
  let mates=new Map()
  function bring(s,k,p,yaw=0){
@@ -487,25 +839,30 @@ const Ridge=(()=>{
   return a
  }
  function muster(s){
-  const p=player.root.position
+  const p=player.root.position,id=s.step.id
+  for(const k of [0,1,2,3])if(!party(s).includes(k)&&mates.has(k)){const a=person(k);a.root.visible=a.shadow.visible=false;mates.delete(k)}
   for(const k of party(s)){
    const a=person(k)
    if(a.root.visible&&a.root.position.distanceTo(p)<26&&mates.has(k))continue
-   const q=k===3?eliasSpot(s):TrailNavigation.safe(p.x+[-1.2,1.3,-.3,0][k],p.z+[1,1.9,2.8,0][k])||p
+   // Hayes and Baker went the long way round and are waiting by the tower.
+   const q=k===3?eliasSpot(s):id==='r-lamp'&&k?at(k===1?1.4:3,-16.4-k):TrailNavigation.safe(p.x+[-1.2,1.3,-.3,0][k],p.z+[1,1.9,2.8,0][k])||p
    bring(s,k,q,k===3?PI:yaw)
   }
  }
  const eliasSpot=()=>({x:HUT.x,z:HUT.z-HUT.d/2+1.32})
  function goalFor(s,k){
   const p=player.root.position,id=s.step.id
-  if(id==='r-hold')return at(...posts[k])
+  if(holding(id))return at(...posts[k])
+  if(id==='r-ravine')return at(clamp(p.x-X0+2.3,-13,43),stream(p.x-X0+2.3)+.4)
+  if(id==='r-lamp')return at([-2.6,.6,-4.6][k],[-17.8,-19,-16.4][k])
+  if(id==='r-camp'&&!foes().some(a=>a.ridge.alert))return at(bend(98)+[-1.7,1.3,.2][k],Math.max([97.9,98.7,99.8][k],p.z-1.5))
   if(id==='r-dawn')return k===3?at(.5,-73.6):at(...[[-1.9,-73.5],[-1.5,-71.2],[.9,-71.1]][k])
   if(id==='r-duel')return at(...ledge[[0,2,3][k]].map((v,i)=>i?v+1.05:v))
   if(id==='r-station')return at([-1.6,1.7,-.4][k],Math.max(-77.6,p.z+[-3.4,1.6,3][k]))
   // Jackson keeps a few steps ahead, the others behind. On the bridge they
   // wait for the player to get over first.
   let z=p.z+[-3.6,2.2,3.4][k]
-  if(id==='r-climb'){z=Math.max(z,12.4+k*.9);if(foes().length)z=Math.max(z,p.z+1.6+k)}
+  if(id==='r-climb'||id==='r-camp'){z=Math.max(z,id==='r-camp'?67:12.4+k*.9);if(foes().length)z=Math.max(z,p.z+1.6+k)}
   else if(p.z>-9.2)return at([-3.5,4,-2.6][k],13.4)
   else z=Math.max(z,-11.5+k)
   return at((z>19?bend(z)+[0,.9,-.9][k]:[-1.4,1.6,-.2][k]),z)
@@ -523,6 +880,7 @@ const Ridge=(()=>{
    const a=person(k),m=mates.get(k)
    if(!m||!a.root.visible)continue
    if(k===3&&id==='r-hold'&&!s.flags.joined){writing(a,dt);continue}
+   if(id==='r-lamp'&&!s.flags.light&&!foes().some(a=>a.ridge.alert))a.prop.visible=false
    m.cool-=dt;m.scan-=dt;a.reaction=Math.max(0,(a.reaction||0)-dt)
    if(m.scan<0||a.target?.hp<=0){
     m.scan=.35+Math.random()*.2;a.target=null
@@ -531,11 +889,11 @@ const Ridge=(()=>{
      if(fieldHealth.screen(from,eye(b))<runRules.rivals.dense){a.target=b;break}
    }
    const foe=a.target,goal=goalFor(s,k),far=away(a.root.position,goal)
-   const under=id==='r-duel'||id==='r-hold'&&(!foe||m.cool>.5)
-   a.lowPose=mix(a.lowPose||0,under&&far<1.2?.9:id==='r-climb'||id==='r-bridge'?.3:0,1-Math.exp(-dt*6))
-   a.prop.visible=!!foe||id==='r-hold'||id==='r-duel'
-   const focus=foe?.root.position||(far<1?id==='r-duel'?at(0,-62):id==='r-hold'?at(posts[k][0]*3,-45):player.root.position:null)
-   Escort.follow(a,goal,dt,{speed:Math.min(5.2,2.3+far*.35),radius:.45,focus,separate:all,hold:!!foe&&id!=='r-hold'&&far<14})
+   const under=id==='r-duel'||holding(id)&&(!foe||m.cool>.5),calm=id==='r-camp'&&!enemies.length
+   a.lowPose=mix(a.lowPose||0,under&&far<1.2||calm?.9:id==='r-climb'||id==='r-bridge'?.3:0,1-Math.exp(-dt*6))
+   a.prop.visible=!!foe||holding(id)||id==='r-duel'
+   const focus=foe?.root.position||(far<1?id==='r-duel'?at(0,-62):holding(id)?at(posts[k][0]*5,-79+(posts[k][1]+79)*5):player.root.position:null)
+   Escort.follow(a,goal,dt,{speed:Math.min(5.2,2.3+far*.35),radius:.45,focus,separate:all,hold:!!foe&&!holding(id)&&far<14})
    if(far>40){const q=TrailNavigation.safe(player.root.position.x,player.root.position.z+2);if(q){StoryCast.deploy(a,q,0);Escort.reset(a)}}
    if(!foe||m.cool>0||a.lowPose>.5)continue
    const start=eye(a),aim=eye(foe);aim.y-=.22
@@ -543,7 +901,7 @@ const Ridge=(()=>{
    const ace=k===3
    m.cool=ace?.55+Math.random()*.3:1+Math.random()*.8;a.flare=.09
    const tip=a.prop.localToWorld(new V(0,.01,-.59));fxShot(true,0,.6/(1+dist(player,a)*.08))
-   if(Math.random()<(ace?.72:.24))damage(foe,ace?52:22+Math.random()*10,a,aim,null)
+   if(Math.random()<(foe.ridge?.dark>elapsed-.5?.7:ace?.6:holding(id)?.19:.24)*(foe.ridge?.boss?.5:1))damage(foe,ace?52:22+Math.random()*10,a,aim,null)
    else aim.add(new V(rand(-1.1,1.1),rand(-.5,.6),rand(-1.1,1.1)))
    trace(tip,aim)
   }
@@ -585,8 +943,9 @@ const Ridge=(()=>{
   build();root.visible=true
   for(const desc of solidsOf)TheatreWorld.temporary(...desc)
   structures.push(...built)
+  setBridge(false);quiet()
   lampDead=false;seen=0;shotsBefore=0;marked=1;mark(0);open=0;blocker=null;shut(true)
-  mates.clear();said.clear()
+  mates.clear();said.clear();troop(true);troop(false)
   TrailNavigation.reset();renderer.shadowMap.needsUpdate=true
  }
  function enter(s,st,restored){
@@ -595,29 +954,43 @@ const Ridge=(()=>{
   done=0
   if(restored){retire();mates.clear()}
   lampDead=!!s.flags.lamp;shotsBefore=s.stats.shots
-  const opened=s.index>=4
+ const opened=past(s,'r-hold')
   if(opened){open=1;shut(false)}
-  wantSky=id==='r-dawn'?-.008:id==='r-hold'?-.05:-.085
+  if(broken!==past(s,'r-ravine'))setBridge(past(s,'r-ravine'))
+  wantSky=id==='r-dawn'?-.008:holding(id)?-.05:-.085
   if(restored)sky=wantSky
+  lastCell=''
   for(let i=0;i<12;i++)openForest()
   TrailNavigation.reset()
-  s.point=id==='r-station'?at(0,HUT.z+HUT.d/2+1.05):TrailNavigation.safe(st.x,st.z)||at(0,st.z)
-  if(s.index>=3)bodies(true)
+  aimed=null;timers=[]
+  if(id==='r-lamp')s.flags.light=false
+  s.point=id==='r-station'?at(0,HUT.z+HUT.d/2+1.05):id==='r-lamp'?new V(X0+towers[2][0],LAMP().y-1.32,towers[2][1]):id==='r-ravine'?ladderUp.step.clone():TrailNavigation.safe(st.x,st.z)||at(0,st.z)
+  if(id==='r-lamp'||id==='r-ravine')ObjectiveSite.show({...st,x:s.point.x,z:s.point.z})
+  if(past(s,'r-station'))bodies(true)
   if(!Campaign.guest())muster(s)
-  if(id==='r-duel'||id==='r-hold')for(const a of foes())a.hp=0,a.root.visible=a.shadow.visible=false
+  if(id==='r-duel'||id==='r-lamp'||holding(id))for(const a of foes())a.hp=0,a.root.visible=a.shadow.visible=false
   deploy(id)
-  clock=sent=killed=pending=0;nextWave=0
+  clock=sent=sending=killed=pending=nextWave=wave=ofWave=0;warned=false;bombIn=14;bossAt=0;s.flags.boss=0
   if(id==='r-hold'){s.blocked=true;s.flags.joined=false}
-  if(id==='r-duel')s.blocked=true
-  const line={'r-climb':'climb','r-bridge':'ledge','r-duel':'duel','r-hold':'hold','r-dawn':restored?'':'held'}[id]
-  if(line&&!Campaign.guest())talk=id==='r-climb'?5:.9,said.delete(line),s.flags.line=line;else s.flags.line=''
+  if(['r-duel','r-camp','r-bridge','r-assault'].includes(id))s.blocked=true
+  const line={'r-camp':s.flags.camp?'':'near','r-climb':'climb','r-bridge':'ledge','r-ravine':'river','r-lamp':'tower','r-duel':'duel','r-hold':'hold','r-assault':'assault','r-dawn':restored?'':'held'}[id]
+  if(line&&!Campaign.guest())talk=id==='r-camp'?2.5:id==='r-climb'?4:.9,said.delete(line),s.flags.line=line;else s.flags.line=''
  }
  function once(s,key){if(said.has(key)||Campaign.guest())return;said.add(key);Lines.play(s,key)}
+ // A long drop hurts, from a tower ladder or over the edge of the gorge.
+ let peak=0,air=false
+ function tumble(){
+  const y=player.root.position.y
+  if(Ladders.on||!(jump>0)){
+   if(air&&!Ladders.on&&peak-y>6.5&&past(Campaign.current,'r-ravine')&&player.hp>0)damage(player,Math.min(60,Math.round((peak-y)*3.4)),null,null,null,'fall')
+   air=false;peak=y
+  }else{air=true;peak=Math.max(peak,y)}
+ }
  // Off the bridge is a long way down.
  function drop(s){
   const p=player.root.position
-  if(p.y>13.5||abs(p.z)>10||abs(p.x-X0)>60||player.hp<=0)return
-  const z=p.z>0||!s.flags.crossed?11.5:-11.5,q=TrailNavigation.safe(X0,z)
+  if(p.y>13.5||abs(p.z)>10||abs(p.x-X0)>60||player.hp<=0||past(s,'r-ravine')||Ladders.on)return
+  const z=11.5,q=TrailNavigation.safe(X0,z)
   $('blackout').animate([{opacity:1},{opacity:1,offset:.4},{opacity:0}],{duration:900})
   jump=up=0;player.vel.set(0,0,0);place(player,q.x,q.z)
   if(prefs.immortal)return
@@ -628,25 +1001,40 @@ const Ridge=(()=>{
   sky=mix(sky,wantSky,1-Math.exp(-dt*(s.cinema==='ridge-dawn'?.06:.12)))
   const blink=sin(now*2.2)>0?1:.12
   antennaGlow.material.opacity=blink
-  room.intensity=s.index>=2?(17+1.1*sin(now*13)+.6*sin(now*31)):0
+  room.intensity=past(s,'r-duel')||s.cinema?(17+1.1*sin(now*13)+.6*sin(now*31)):0
   door.rotation.y=-open*1.95
-  lampFrame(s,dt)
+  lampFrame(s,dt);if(dt)effects(s,dt)
+  if(s.cinema!=='ridge-flares')wearOfficer(s.step?.id==='r-assault'&&s.flags.boss?actors[s.flags.boss]:null)
   if(s.cinema){if(scenes[s.cinema])film(s,dt);return}
   if(s.done||!s.step||!dt)return
-  drop(s);player.hpBefore=player.hp
+  drop(s);tumble();player.hpBefore=player.hp
   // Trees and rocks stream in with the player. Walkers need the current map.
   if((fresh-=dt)<0){fresh=.6;let k=0;for(const id of regions.keys())for(let i=0;i<id.length;i++)k=(k*31+id.charCodeAt(i))|0;if(k!==grown){grown=k;TrailNavigation.reset()}}
   lampShot(s)
   const id=s.step.id,p=player.root.position
   if(Campaign.guest()){
-   snipers(s,dt);if(p.z<-9.4)s.flags.crossed=true
-   if(s.index>=3)bodies(true)
+   snipers(s,dt)
+   s.hint=Ladders.hint()
+   if(past(s,'r-station'))bodies(true)
    const e=person(3);if(id==='r-hold'&&!s.flags.joined&&e.root.visible)writing(e,dt)
    return
   }
   if(s.flags.line&&(talk-=dt)<0&&!Lines.busy(s)){once(s,s.flags.line);s.flags.line=''}
-  if(p.z<-9.4)s.flags.crossed=true
   companions(s,dt)
+  const near=()=>StoryEncounter.targets().filter(a=>a.hp>0)
+  if(id==='r-camp'){
+   const left=foes(),loud=left.some(a=>a.ridge.alert)
+   s.blocked=true
+   if(!s.flags.camp){
+    s.objective='Follow Captain Jackson';s.counter=''
+    if(near().some(a=>a.root.position.z<98.6&&abs(a.root.position.x-X0)<40)){s.flags.camp=true;begin(s,'ridge-camp');return}
+   }else{
+    s.objective='Clear the supply camp';s.counter='Soldiers left   '+left.length+'/10'
+    s.hint=loud?left.length&&left.length<4?Math.round(Math.min(...left.map(a=>dist(a,player))))+' m away':'':left.length>8?'Stay low. '+keyName('Mouse0')+' with the knife from behind is silent':''
+    if(loud&&left.length>4&&s.stageTime>1)once(s,'loud')
+   }
+   if(!left.length){done+=dt;s.counter='Camp clear';once(s,'cleared');if(done>2.4){s.blocked=false;Campaign.enter(s.index+1);return}}
+  }
   if(id==='r-climb'){
    const n=foes().length
    s.counter=''
@@ -654,8 +1042,24 @@ const Ridge=(()=>{
    else s.hint=''
   }
   if(id==='r-bridge'){
+   s.blocked=true
    s.counter=lampDead?'Searchlight out':s.flags.spotted?'Spotted':''
    s.hint=lampDead||s.flags.spotted||p.z<8?'':'Crouch and cross when the light swings away'
+   if(near().some(a=>a.root.position.z<.6&&a.root.position.z>-9&&a.root.position.y>18&&abs(a.root.position.x-X0)<1.4)){begin(s,'ridge-fall');return}
+  }
+  if(id==='r-ravine'){
+   const left=foes().length;s.counter=left?'Soldiers on the river   '+left:'River clear';s.hint=''
+   if(p.x<X0+8)once(s,'ladder')
+  }
+  if(id==='r-lamp'){
+   s.hint=''
+   if(!s.flags.light){s.counter='';s.objective='Climb the searchlight tower'}
+   else{
+    counter(s,dt);s.blocked=true
+    s.objective='Blind them with the light';s.counter='Soldiers left   '+(8-killed)+'/8'
+    s.hint=onTower(p)?'The light goes where you look. Soldiers caught in it cannot shoot.':'Climb back up to aim the light'
+    if(pending>=8&&killed>=8){done+=dt;s.counter='They fell back';if(done>2.2){s.blocked=false;s.flags.lamp=lampDead=true;Campaign.enter(s.index+1);return}}
+   }
   }
   if(id==='r-duel'){
    clock+=dt
@@ -663,28 +1067,50 @@ const Ridge=(()=>{
    s.blocked=true;s.counter='Snipers left   '+n+'/3'
    s.objective='Shoot the three snipers'
    s.hint=clock<14&&propIndex!==3?keyName('Digit8')+' takes out the sniper rifle':''
-   if(!n){done+=dt;s.counter='Snipers down';if(done>1.6){s.blocked=false;once(s,'duelwon');Campaign.enter(s.index+1)}}
+   if(!n){done+=dt;s.counter='Snipers down';if(done>1.6){s.blocked=false;once(s,'duelwon');Campaign.enter(s.index+1);return}}
   }else glints.forEach(g=>g.visible=false)
   if(id==='r-station'&&p.z<-66)once(s,'quiet')
-  if(id==='r-hold'){
+  if(holding(id)){
+   const total=TOTAL(id)
    clock+=dt;s.blocked=true
-   waves(s,dt)
-   sent=Math.min(1,clock/SEND);s.progress=sent
-   s.counter='Soldiers left   '+(TOTAL-killed)+'/'+TOTAL
-   s.objective=sent<1?'Hold the station   /   Message '+Math.floor(sent*100)+'%':'Finish them off'
-   if(clock>SEND*.5)once(s,'half')
-   if(sent>=1&&!s.flags.joined){s.flags.joined=true;once(s,'join')}
-   if(killed>=TOTAL){
-    if(!s.flags.joined)s.flags.joined=true
-    s.progress=1;done+=dt;s.counter='The ridge is quiet'
-    if(done>2.6&&player.hp>0&&!collapse){s.blocked=false;Campaign.enter(s.index+1)}
+   waves(s,dt);if(id==='r-assault')grenadier(s,dt)
+   const boss=bossAt&&actors[bossAt],alive=boss?.hp>0&&boss.ridge?.boss
+   if(id==='r-hold'){
+    sending+=dt;sent=Math.min(1,sending/SEND);s.progress=sent
+    if(sent>.5)once(s,'half')
+    if(sent>=1&&!s.flags.joined){s.flags.joined=true;once(s,'join')}
+   }
+   s.counter=alive?'Major Kuroda   '+Math.ceil(100*boss.hp/boss.ridge.full)+'%':'Soldiers left   '+(total-killed)+'/'+total
+   s.objective=id==='r-assault'?alive?'Stop Major Kuroda':'Hold the station':sent<1?'Hold the station   /   Message '+Math.floor(sent*100)+'%':'Finish them off'
+   if(s.flags.boss&&!alive&&bossAt)once(s,'bossdown')
+   if(killed>=total&&(id!=='r-hold'||sent>=1||(sending+=dt*9))){
+    if(id==='r-hold'&&sent<1)return
+    s.progress=id==='r-hold'?1:0;done+=dt;s.counter=id==='r-hold'?'They stopped':'The ridge is quiet'
+    if(done>2.6&&player.hp>0&&!collapse){
+     s.blocked=false
+     if(id==='r-hold')begin(s,'ridge-flares');else Campaign.enter(s.index+1)
+     return
+    }
    }
   }
+  const rung=Ladders.hint();if(rung&&!(id==='r-lamp'&&!s.flags.light&&onTower(p)&&!Ladders.on))s.hint=rung
  }
 
  // --- scenes ---------------------------------------------------------------
  const ease=(t,a,b)=>smooth((t-a)/(b-a))
- let extras=[]
+ let extras=[],crowd=[],fell=0
+ // Twelve soldiers who only appear in scenes, made once when the mission loads.
+ function troop(on){
+  if(on||crowd.length)crowd=Array.from({length:12},(_,i)=>StoryCast.actor('guard',40+i))
+  for(const a of crowd){a.root.visible=a.shadow.visible=!!on;a.lowPose=0;a.vel.set(0,0,0)}
+  return crowd
+ }
+ // Put one hand somewhere in the world, after the body has been posed.
+ function reachFor(a,side,p){
+  const [arm,fore,hand]=a.joints.find(j=>j[3]===side)||a.joints[0]
+  a.root.updateMatrixWorld(true)
+  solveBodyChain(a,{thigh:arm,shin:fore,foot:hand},side>0?1:0,arm.getWorldPosition(new V()),fore.getWorldPosition(new V()),hand.getWorldPosition(new V()),p.clone(),new V(side*.5,-.5,.5).applyQuaternion(a.root.quaternion),hand.getWorldQuaternion(new T.Quaternion()))
+ }
  function stand(s,list){
   const ids=s.members.length?s.members.map(m=>m.id).sort((a,b)=>a-b):[0]
   extras=ids.slice(0,list.length).map((id,i)=>{
@@ -709,7 +1135,7 @@ const Ridge=(()=>{
  const scenes={
   'ridge-arrive':{time:26,
    open(s){
-    const z=56
+    const z=START
     put(s,0,bend(z)-.35,z-1.5,.15);put(s,1,bend(z)+1.05,z-.7,0);if(solo(s))put(s,2,bend(z)+.75,z+1.25,0)
     stand(s,[[bend(z)-.65,z+.7,0],[bend(z)+.75,z+1.25,0],[bend(z)-1.3,z+2,0],[bend(z)+.1,z+2.5,0],[bend(z)-.7,z+3.2,0],[bend(z)+1,z+3.4,0]])
     for(const a of all(s))a.lowPose=1
@@ -717,19 +1143,136 @@ const Ridge=(()=>{
    },
    frame(s,t,dt){
     Lines.title(s,t,s.mission.card)
-    const j=person(0).root.position,z=56
-    idle(s,dt,1,{any:t>13.4&&t<15.6||t>18.4&&t<22.2?j:at(bend(38),38),jackson:t>8.3&&t<22.2?(extras[0]?.root.position):at(bend(38),38)})
-    if(t<8.2){const k=ease(t,3,8.2);look(at(bend(z)+mix(2.1,1.5,k),z+mix(4.8,3.9,k),mix(2.3,1.15,k)),at(bend(46),46,mix(5.2,2,k)),mix(54,50,k))}
+    const j=person(0).root.position,z=START
+    idle(s,dt,1,{any:t>13.4&&t<15.6||t>18.4&&t<22.2?j:at(bend(START-18),START-18),jackson:t>8.3&&t<22.2?(extras[0]?.root.position):at(bend(START-18),START-18)})
+    if(t<8.2){const k=ease(t,3,8.2);look(at(bend(z)+mix(2.1,1.5,k),z+mix(4.8,3.9,k),mix(2.3,1.15,k)),at(bend(START-10),START-10,mix(5.2,2,k)),mix(54,50,k))}
     else if(t<13.4)look(at(bend(z)-.9,z-3.6,.82),j.clone().add(new V(.12,.98,0)),34)
     else if(t<15.6)look(at(bend(z)+.15,z-1,.86),extras[0].root.position.clone().add(new V(.05,.98,0)),38)
     else if(t<18.4)look(at(bend(z)-.95,z-3.4,.8),j.clone().add(new V(.12,.98,0)),32)
     else if(t<22.2){const b=solo(s)?person(2):extras[1]||extras[0];look(at(bend(z)-.35,z-.75,.95),b.root.position.clone().add(new V(0,.98,0)),40)}
-    else{const k=ease(t,22.2,26);look(at(bend(z)+mix(-.2,-.6,k),z+mix(3.4,1.1,k),mix(1.9,1.64,k)),at(bend(43),43,2),mix(58,78,k))}
+    else{const k=ease(t,22.2,26);look(at(bend(z)+mix(-.2,-.6,k),z+mix(3.4,1.1,k),mix(1.9,1.64,k)),at(bend(START-13),START-13,2),mix(58,78,k))}
    },
    close(s){
     Lines.hide()
-    const p=TrailNavigation.safe(X0+bend(57),57.4);place(player,p.x,p.z);yaw=.2;pitch=.02
+    const p=TrailNavigation.safe(X0+bend(START+1),START+1.4);place(player,p.x,p.z);yaw=.2;pitch=.02
     if(s.index===0&&!s.begun){s.begun=true;Campaign.enter(0)}
+   }},
+  'ridge-camp':{time:11.5,keep:true,
+   open(s){
+    const z=98
+    put(s,0,bend(z)-1.5,z-.1,0);put(s,1,bend(z)+1.1,z+.5,0);if(solo(s))put(s,2,bend(z)+.2,z+1.5,0)
+    for(const a of all(s))a.lowPose=1
+   },
+   frame(s,t,dt){
+    const c=at(bend(CAMP),CAMP),j=person(0).root.position
+    idle(s,dt,1,{any:c})
+    for(const a of foes()){a.vel.set(0,0,0);animateActor(a,dt,0);StoryCast.face(a,dt)}
+    if(t<3.6){const k=ease(t,0,3.6);look(j.clone().add(new V(mix(1.9,1.2,k),mix(1.5,1.25,k),mix(2.7,2,k))),c.clone().add(new V(0,1,4)),mix(58,50,k))}
+    else if(t<7.8){const k=ease(t,3.6,7.8);look(c.clone().add(new V(mix(12.5,4,k),mix(7.2,4.6,k),mix(13,9.5,k))),c.clone().add(new V(mix(1.5,0,k),.6,0)),mix(56,48,k))}
+    else{const k=ease(t,7.8,11.5);look(c.clone().add(new V(mix(-3.6,-3.1,k),.95,mix(3.4,4.1,k))),c.clone().add(new V(.6,1.1,.2)),mix(46,40,k))}
+   },
+   close(s){mates.clear();if(!Campaign.guest())muster(s)}},
+  'ridge-fall':{time:17.5,
+   open(s){
+    setBridge(false)
+    put(s,0,-.1,6.2,0);put(s,1,.5,13.2,0);if(solo(s))put(s,2,-.7,14,0)
+    stand(s,[[.05,3.4,0],[-.35,4.6,0],[.4,5,0],[-.3,7.2,0],[.35,7.6,0],[0,8.2,0]])
+    const g=troop(true)
+    for(const [i,a] of g.entries()){const on=i<2;a.root.visible=a.shadow.visible=on;if(on)StoryCast.deploy(a,{x:X0+[-1.55,1.7][i],z:[-9.9,-10.4][i]},PI)}
+    g[0].prop.visible=false;fell=0
+   },
+   frame(s,t,dt){
+    const you=extras[0],j=person(0),cap=j.root.position,[axe,mate]=crowd
+    // The walk across, then both halves go.
+    const go=Math.min(t,4.3),swing=t<4.3?0:Math.min(1,ease(t,4.3,5.35)+.07*sin((t-5.3)*7)*Math.exp(-Math.max(0,t-5.3)*2.4)*(t>5.3?1:0))
+    if(t<6||t>12.4)hang(swing*(t>4.3?1:0));else hang(1+.012*sin(t*2.1))
+    idle(s,dt,0,{any:at(0,-20)})
+    for(const a of crowd)if(a.root.visible){animateActor(a,dt,0);StoryCast.face(a,dt)}
+    const walkers=[[you,3.4],[extras[1],4.6],[extras[2],5],[j,6.2]]
+    if(t<4.3){
+     for(const [a,z] of walkers)if(a){a.root.position.set(a.root.position.x,0,z-go*1.05);a.root.position.y=deck(X0,clamp(a.root.position.z,-8.9,8.9))??DECK;a.root.rotation.y=0;animateActor(a,dt,1.05);StoryCast.relax(a,dt);StoryCast.face(a,dt)}
+    }
+    const chop=Math.max(0,sin((t-2.5)*5.2))
+    if(axe.root.visible){const p=at(-.99,-9.3).setY(DECK+1.25);reachFor(axe,1,new V(p.x-.1,p.y+.55*chop,p.z-.14));officerKit.visible=false}
+    if(t>2.4&&t<4.3&&Math.floor((t-2.5)*5.2/TAU)!==Math.floor((t-dt-2.5)*5.2/TAU)){noise(760,.5,.1);particles(at(-.95,-9.2).setY(DECK+1.2),false,4)}
+    if(t>=4.3&&fell<1){fell=1;noise(240,.8,.9);noise(1400,.6,.5);noise(620,.6,.7,.35);tone(120,40,.5,.8);for(let i=0;i<6;i++)particles(at(rand(-1,1),rand(-8,0)).setY(DECK+.4),false,5);axe.root.visible=axe.shadow.visible=mate.root.visible=mate.shadow.visible=true}
+    // Jackson holds on to what is left of the bridge, and to you.
+    const hung=(L,n)=>new V(X0,DECK+.1-L*sin(1.16)+n*cos(1.16),9.1-L*cos(1.16)-n*sin(1.16))
+    if(t>=4.3&&t<12.2){
+     const drop=ease(t,4.3,5.35),slip=.16*ease(t,9.2,10.4),pull=t>11.3?(t-11.3)**2*5:0
+     for(const a of extras.slice(1))a.root.visible=a.shadow.visible=false
+     const seat=hung(5.3,.3),grip=hung(4.1,.1),low=hung(6.95+slip,1.05)
+     if(t<5.5)seat.lerpVectors(new V(X0,deck(X0,1.7)??DECK,1.7),hung(5.2,.28),drop),low.lerpVectors(new V(X0,deck(X0,-1)??DECK,-1),hung(6.95,1.05),drop)
+     cap.copy(seat);cap.y-=pull*.4;you.root.position.copy(low);you.root.position.y-=pull
+     for(const a of [j,you]){a.root.rotation.y=a===j?.15:PI;a.prop.visible=false;a.vel.set(0,0,0)}
+     you.root.rotation.y=PI;j.root.rotation.set(-.62*drop,.15,0,'YXZ');j.lowPose=.45*drop;you.lowPose=0
+     animateActor(j,dt,0);animateActor(you,dt,0)
+     const hand=low.clone().add(new V(.12,1.98,.12));hand.y-=pull
+     j.root.position.copy(seat).y-=pull*.4
+     reachFor(j,-1,grip);reachFor(j,1,hand);reachFor(you,1,hand);StoryCast.face(j,dt);StoryCast.face(you,dt)
+     if(t>10.5&&fell<2){fell=2;noise(1700,.5,.12);noise(700,.4,.2,.05);particles(grip,false,6)}
+     if(t>11.25&&fell<3){fell=3;noise(900,.6,.2);tone(260,60,.3,.6)}
+    }
+    const P=hung(5.6,.6)
+    renderer.domElement.style.opacity=String(t>12&&t<14.4?t<12.5?1-ease(t,12.1,12.5):ease(t,13.5,14.4):1)
+    if(t<2.4){const k=ease(t,0,2.4);look(at(mix(7.4,6.6,k),mix(5.5,3.4,k)).setY(DECK+mix(2.9,2.2,k)),at(0,mix(3.4,1.8,k)).setY(DECK+.8),mix(52,47,k))}
+    else if(t<4.3)look(at(.55,-12.1).setY(DECK+1.75),at(-.75,-8.6).setY(DECK+1.1),44)
+    else if(t<5.9){const k=ease(t,4.3,5.9);look(at(11.5,-2.2).setY(DECK+mix(2.4,.6,k)),at(0,2.6).setY(DECK-mix(.4,5,k)),58)}
+    else if(t<8.6){const k=ease(t,5.9,8.6);look(P.clone().add(new V(mix(4,3.4,k),.9,mix(-2.6,-2.2,k))),P.clone().add(new V(0,.75,-.2)),mix(50,45,k))}
+    else if(t<11.35)look(you.root.position.clone().add(new V(.28,1.42,-.42)),j.head.getWorldPosition(new V()),mix(56,50,ease(t,8.6,11)))
+    else if(t<12.6){const k=(t-11.35)/1.2;look(new V(X0+.3,mix(14.4,6.2,k*k),mix(4.4,2,k)),new V(X0,18.5,7),mix(58,74,k))}
+    else{
+     if(fell<4){fell=4;noise(420,1,1.6);noise(1900,.6,.9,.05);noise(260,.7,2.6,.3);for(const a of [...all(s),...crowd])a.root.visible=a.shadow.visible=false;hang(1);debris.visible=true;j.root.rotation.set(0,0,0);player.root.position.set(X0+41,ground(X0+41,stream(41)),stream(41));lastCell=''}
+     const k=ease(t,13.4,17.5),x=X0+mix(43.4,41,k),y=ground(x,stream(x-X0))
+     look(new V(x,max(y+mix(.62,1.5,k),5.75),stream(x-X0)+.2),new V(X0+28,y+mix(2.6,1.5,k),.5),mix(84,78,k))
+     camera.rotateZ(.34*(1-ease(t,13.6,16.6))*cos(t*1.6))
+    }
+   },
+   close(s){
+    renderer.domElement.style.opacity='';person(0).root.rotation.set(0,0,0);troop(false);setBridge(true);s.flags.spotted=!!s.flags.spotted
+    const n=s.room?.local||0,u=40.6+.9*(n%3),q=TrailNavigation.safe(X0+u,stream(u)+.7*(Math.floor(n/3)%3-.5))||at(u,stream(u))
+    place(player,q.x,q.z);yaw=PI/2;pitch=.02;mates.clear()
+    if(!Campaign.guest()){s.flags['r-bridge']=true;Campaign.enter(s.index+1)}
+   }},
+  'ridge-flares':{time:15.5,
+   open(s){
+    s.flags.joined=true;s.flags.elias=true
+    put(s,0,-7.1,-72.7,PI/2);put(s,1,-4.6,-69.6,PI/2+.3);if(solo(s))put(s,2,-6.2,-75.2,PI/2);put(s,3,-4.5,-73.9,PI/2)
+    stand(s,[[-6.8,-70.9,PI/2],[-6.3,-76.6,PI/2],[-5.4,-77.6,PI/2],[-5.6,-70.2,PI/2],[-4.4,-76.2,PI/2],[-3.4,-71.4,PI/2]])
+    for(const a of all(s))a.prop.visible=true
+    for(const [i,a] of troop(true).entries()){
+     const b=-1.2+(i-5.5)*.095,r=i?30.5+1.8*hash(i*3):27.2,q=i?safe(r*sin(b),-79+r*cos(b)):safe(27.2*sin(-1.2),-79+27.2*cos(-1.2))
+     StoryCast.deploy(a,q,Math.atan2(q.x-X0,q.z+79));a.lowPose=1;a.home=q.clone();a.prop.visible=!!i
+    }
+    fell=0
+   },
+   frame(s,t,dt){
+    const west=at(-30,-68),e=person(3).root.position,j=person(0).root.position,boss=crowd[0],b=boss.home
+    idle(s,dt,t>13?.8:.15,{any:west})
+    const up=ease(t,6.3,8.4),run=Math.max(0,t-12.7),raised=ease(t,10.5,11.2)
+    for(const [i,a] of crowd.entries()){
+     a.lowPose=1-ease(t,6.2+hash(i)*1.3,7.4+hash(i)*1.3)
+     const d=new V(X0,0,-79).sub(a.home).setY(0).normalize(),k=run*(3+hash(i*7)),x=a.home.x+d.x*k,z=a.home.z+d.z*k
+     a.root.position.set(x,stairY(x,z),z);a.vel.copy(d).multiplyScalar(run?3.4:0);animateActor(a,dt,run?3.4:0);StoryCast.face(a,dt)
+    }
+    const aim=boss.root.position.clone().add(new V(0,2.05,0)).add(new V(X0,0,-79).sub(b).setY(0).normalize().multiplyScalar(mix(-.1,.25,raised))).add(new V(.42,0,0).applyAxisAngle(upAxis,boss.root.rotation.y))
+    if(raised>0)reachFor(boss,1,aim);wearOfficer(boss,raised)
+    if(t>3.3&&fell<1){fell=1;whistle()}
+    if(t>4&&fell<2){fell=2;noise(3000,.4,1.4);tone(500,1900,.06,1.1)}
+    if(t>6.3&&fell<3){fell=3;rustle(at(-26,-69),20);flock(at(-27,-66))}
+    if(t>12.6&&fell<4){fell=4;whistle();rustle(at(-25,-70),20)}
+    const out=new V(X0,0,-79).sub(b).setY(0).normalize(),side=new V(-out.z,0,out.x)
+    if(t<2.9){const k=ease(t,0,2.9);look(e.clone().add(new V(mix(-1.75,-1.55,k),1.52,.12)),e.clone().add(new V(0,1.5,0)),mix(44,38,k))}
+    else if(t<6.3){const k=ease(t,2.9,6.3);look(j.clone().add(new V(mix(2.6,2,k),mix(1.95,1.8,k),mix(1.3,.9,k))),at(-27,-68).setY(HILL+mix(-3,1.5,k)),mix(58,52,k))}
+    else if(t<10.2){const k=ease(t,6.3,10.2);const eyeAt=b.clone().addScaledVector(out,4.6).addScaledVector(side,mix(-5.4,4.2,k));eyeAt.y=Math.max(b.y+1.7,ground(eyeAt.x,eyeAt.z)+1.3);look(eyeAt,b.clone().addScaledVector(out,-3).addScaledVector(side,mix(-2.4,2.2,k)).add(new V(0,1.05,0)),mix(52,46,k))}
+    else if(t<12.7){const k=ease(t,10.2,12.7);look(b.clone().addScaledVector(out,mix(2.1,1.7,k)).addScaledVector(side,.7).add(new V(0,1.05,0)),b.clone().add(new V(0,1.72,0)),mix(44,39,k))}
+    else look(b.clone().addScaledVector(out,11).add(new V(0,2,0)).setY(Math.max(ground(b.x+out.x*11,b.z+out.z*11)+2.1,b.y+1.6)),boss.root.position.clone().add(new V(0,1.25,0)),mix(46,58,run/2.8))
+   },
+   close(s){
+    troop(false);officerKit.visible=false;mates.clear()
+    const n=s.room?.local||0,p=safe(-2.4+1.5*(n%3),-72.6-1.3*Math.floor(n/3));place(player,p.x,p.z);yaw=PI/2-.1;pitch=-.04
+    ammo=propCapacity[propIndex];player.hp=Math.max(player.hp,100)
+    if(!Campaign.guest()){s.flags['r-hold']=true;Campaign.enter(s.index+1)}
    }},
   'ridge-door':{time:33,
    open(s){
@@ -790,18 +1333,21 @@ const Ridge=(()=>{
    },
    close(){renderer.domElement.style.opacity='';for(const a of extras)a.root.visible=a.shadow.visible=false;mark(2);Campaign.finish()}}
  }
- const words={'ridge-arrive':'arrive','ridge-door':'door','ridge-dawn':'dawn'}
+ const words={'ridge-arrive':'arrive','ridge-camp':'campview','ridge-fall':'fall','ridge-flares':'flares','ridge-door':'door','ridge-dawn':'dawn'}
  function begin(s,id){
   const c=scenes[id]
   if(!c||s.cinema===id)return
   build();root.visible=true;sanitize()
   if(carrying)requestField('drop',carrying)
+  if(traversal?.ladder)traversal=null
+  for(const o of bombs)o.art.removeFromParent()
+  bombs=[];timers=[]
   if(id==='ridge-dawn')TheatreWorld.rain(0)
   s.cinema=id;s.flightTime=0;s.skip='SPACE   /   SKIP';s.hint=''
   player.root.visible=player.shadow.visible=overlay.visible=false;$('hud').hidden=true
   glints.forEach(g=>g.visible=false)
   ObjectiveSite.hide()
-  if(id!=='ridge-arrive')for(const a of foes()){a.hp=0;a.root.visible=a.shadow.visible=false}
+  if(id!=='ridge-arrive'&&!c.keep)for(const a of foes()){a.hp=0;a.root.visible=a.shadow.visible=false}
   c.open(s);Lines.play(s,words[id])
  }
  function film(s,dt){
@@ -815,7 +1361,7 @@ const Ridge=(()=>{
   if(!c)return
   s.cinema=false;s.skip='';sanitize();Lines.stop(s)
   for(const a of extras)a.root.visible=a.shadow.visible=false
-  extras=[]
+  extras=[];renderer.domElement.style.opacity=''
   player.root.visible=player.shadow.visible=overlay.visible=true;camera.up.set(0,1,0);$('hud').hidden=hideHUD
   jump=up=0
   c.close(s)
@@ -824,7 +1370,7 @@ const Ridge=(()=>{
  }
  function clear(){
   if(!root)return
-  retire();bodies(false);glints.forEach(g=>g.visible=false)
+  retire();bodies(false);troop(false);quiet();if(traversal?.ladder)traversal=null;glints.forEach(g=>g.visible=false)
   for(const a of extras)a.root.visible=a.shadow.visible=false
   extras=[];mates.clear();said.clear();open=0;seen=0;done=0
   for(const [r,i] of roles){const a=StoryCast.people.get(r+'/'+i);if(a){a.ally=false;a.sitting=false;a.lowPose=0}}
@@ -834,22 +1380,34 @@ const Ridge=(()=>{
  function exit(){
   clear()
   if(!root)return
-  root.visible=false;blocker=null;spot.intensity=room.intensity=0
+  root.visible=false;blocker=null;rails=[];broken=false;fireGlow.intensity=0;lastCell='';spot.intensity=room.intensity=0
   for(const m of built){const i=structures.indexOf(m);if(i>=0)structures.splice(i,1)}
  }
  Campaign.register({setup,enter,tick,clear,exit,
   interact(s,st,who){
+   if(st.id==='r-lamp'){
+    s.consume=true
+    if(s.flags.light||foes().some(a=>a.ridge.kind==='gunner'&&a.hp>0))return
+    s.flags.light=true;s.flags.lamp=lampDead=false;s.flags.aim=null;pending=killed=0;nextWave=2.2;done=0;s.blocked=true
+    tone(210,640,.09,.5);noise(900,.2,.12);once(s,'light')
+   }
    if(st.id==='r-station'){s.consume=true;begin(s,'ridge-door')}
    if(st.id==='r-dawn'){s.consume=true;begin(s,'ridge-dawn')}
   },
   skip(s){if(scenes[s.cinema])complete(s)},
   receive(s,m){
-   if(!active||!s.room?.host||!m)return
+   if(!active||!m)return
+   if(m.kind==='ridge-fx'){if(s.room&&!s.room.host)play(m);return}
+   if(!s.room?.host)return
+   if(m.kind==='ridge-aim'&&taken(s)&&!onTower(player.root.position)&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(v=>Number.isFinite(v)&&abs(v)<999))s.flags.aim=m.p
    if(m.kind==='ridge-lamp'&&s.step.id==='r-bridge')killLamp(s)
    if(m.kind==='ridge-seen'&&s.step.id==='r-bridge'&&!s.flags.spotted)spotted(s)
   }})
  // Dry under the station roof, for the rain.
  const roof=p=>active&&abs(p.x-HUT.x)<HUT.w/2&&abs(p.z-HUT.z)<HUT.d/2?{x:HUT.x,z:HUT.z-.5,h:HUT.y}:null
- return {arm,roof,begin,complete,targets,sees,hold,shields,cast,foes,wake,get active(){return active},get root(){return root},
-  debug:{towers,bend,at,get sent(){return sent},get killed(){return killed},get sky(){return sky},set sky(v){sky=wantSky=v}}}
+ return {arm,roof,blinded,begin,complete,targets,sees,hold,shields,cast,foes,wake,get active(){return active},get root(){return root},
+  // Distant trees are drawn while the fight comes out of them.
+  get reach(){const s=active&&Campaign.current;return s&&(holding(s.step?.id)||s.cinema==='ridge-flares')?13:['r-camp','r-lamp','r-duel'].includes(s.step?.id)?7:0},
+  use:()=>active&&(Ladders.on||Ladders.grab()),release:()=>active&&Ladders.drop(),
+  debug:{towers,bend,at,battles,TOTAL,wild,stream,hang,setBridge,cue,ids,get broken(){return broken},get clock(){return clock},get bombs(){return bombs},set clock(v){clock=v},set sending(v){sending=v},get sent(){return sent},get killed(){return killed},get sky(){return sky},set sky(v){sky=wantSky=v}}}
 })()

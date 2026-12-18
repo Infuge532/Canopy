@@ -18,6 +18,8 @@ const TrailNavigation=(()=>{
    if(Math.abs(u-x)+Math.abs(v-z)<.01&&y[i]>-.93)open[i]=1
   }
   // On the ridge, stay off banks that a player would slide back down.
+  // Nobody but the player climbs, so tower platforms are not walkable ground.
+  if(ridgeLand)for(let i=0;i<total;i++)if(open[i]&&ridgeLand.perch(ox+i%width*step,oz+Math.floor(i/width)*step))open[i]=0
   if(ridgeLand)for(let b=1;b<depth-1;b++)for(let a=1;a<width-1;a++){
    const i=b*width+a
    if(open[i]&&ridgeLand.deck(ox+a*step,oz+b*step)===undefined&&Math.hypot(y[i+1]-y[i-1],y[i+width]-y[i-width])>.86)open[i]=0

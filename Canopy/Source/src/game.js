@@ -352,7 +352,8 @@ CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
 // A player's head shot always drops a living enemy, whatever its health.
-const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally
+const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally&&!a.ridge?.boss
+if(a.ridge?.boss)amt=min(amt,amt===105?95:60)
 a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
 if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
 if(a.player){
@@ -372,6 +373,7 @@ if(basin){basin.team++;a.readyAfter=basin.clock+5}
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
+if(traversal?.ladder)return
 // Sliding or in the air: checked before the sprint lock, since both start from a run.
 if(weapon===1&&!unarmed&&!carrying&&!meleeFX&&!takedown&&!basin?.paused){
 if(stride.slide>0){if(beginScene(slideReady())){shoot=false;return}wantLunge()}

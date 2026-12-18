@@ -370,6 +370,7 @@ const Crates=(()=>{
 
  // ---------- per frame, play or not
  function step(dt){
+  if(!stashes.length&&Warcamps.sites)buildStashes() // in the menu, before any run or story mission
   if(state!=='play')return
   for(const c of all.values()){
    c.g.visible=c.g.position.distanceToSquared(camera.position)<(c.kind==='drop'?150:62)**2&&!Arsenal.story()
@@ -388,7 +389,6 @@ const Crates=(()=>{
    const y=solidY(q.o.position.x,q.o.position.z)+.022
    if(q.o.position.y<y){q.o.position.y=y;if(abs(q.v.y)<.7){q.rest=true;q.o.rotation.set(PI/2,0,q.o.rotation.z)}else{q.v.y*=-.36;q.v.x*=.5;q.v.z*=.5;q.w.multiplyScalar(.5);if(q.o.position.distanceTo(camera.position)<18){tone(2300,1500,.05,.09);noise(3300,.07,.04)}}}
   }
-  if(!stashes.length)buildStashes()
  }
 
  // ---------- stashes: nine small chests hidden off the paths

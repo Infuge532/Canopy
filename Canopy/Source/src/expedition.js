@@ -5,7 +5,7 @@ async function prepareExpedition(){
 }
 function resetExpedition(){
  holsterToken();restoreTrailHands()
- plumeWave.value.w=0;for(let a of embers){a.root.visible=false;a.lamp.intensity=0}
+ plumeWave.value.w=0;for(let a of embers){a.root.visible=false}bloomLamp.intensity=0
  for(const s of scorchPatch)s.visible=false
  for(let o of thrownTokens.values())o.art.removeFromParent()
  thrownTokens.clear();newStock();tokenSerial=0

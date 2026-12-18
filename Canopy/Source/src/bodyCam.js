@@ -37,6 +37,7 @@ function gaitCamera(dt,p,vel,k,contactWeight){
 const stepCamera={anchor:new V(),floor:0,ready:false,round:-1}
 function travelLean(amount){
  if(!traversal)return amount
+ if(traversal.ladder)return 0
  let t=traversal.phase
  return amount*(1-.92*smooth(t/.26)*(1-smooth((t-.78)/.22)))
 }
