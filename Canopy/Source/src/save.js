@@ -355,7 +355,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==13||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==14||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

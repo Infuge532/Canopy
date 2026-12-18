@@ -1,7 +1,7 @@
 // A room keeps its signaling ID open while the host is accepting players.
 // Transport matches Canopy's bundled PeerJS service. Only explicit Connect initiates network traffic.
 const MissionRoom=(()=>{
- const data=DATA.squad,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',label='canopy-pacific-v4'
+ const data=DATA.squad,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',label='canopy-pacific-v5'
  const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>alphabet[v&31]).join('')
  const name=v=>String(v||'').replace(/[^a-z0-9_ .-]/gi,'').trim().slice(0,16)||'Scout'
  const tier=n=>data.tiers.find(t=>n<=t.max)||data.tiers.at(-1)
