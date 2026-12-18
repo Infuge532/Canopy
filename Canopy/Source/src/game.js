@@ -81,7 +81,7 @@ if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].include
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
 if(a==='KeyE'&&!repeat&&openBreachMenu())return
-if(a==='KeyE'&&!repeat&&(TownLife.use()||Economy.use()))return
+if(a==='KeyE'&&!repeat&&(Helidrop.use()||TownLife.use()||Economy.use()))return
 if(!repeat&&strideButton(a))return
 if(a==='ControlLeft'&&!repeat&&!keys.has(a)&&prefs.toggleCrouch)crouchLatch=!crouchLatch
 keys.add(a)
@@ -117,6 +117,7 @@ if(typeof Dropzone!=='undefined')Dropzone.reset()
 if(typeof Economy!=='undefined')Economy.reset()
 if(typeof TownLife!=='undefined')TownLife.reset()
 if(typeof Warcamps!=='undefined')Warcamps.reset()
+if(typeof Helidrop!=='undefined')Helidrop.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
@@ -324,6 +325,7 @@ const tracerMat=flat(0xffda78,{transparent:true,opacity:.52}),tracerGeo=new T.Bo
 function trace(a,b){
 let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
+if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
 if(a.ally&&Ambush.shields(a,source,point))return
 if(a===player){
  if(takedown)return // the player cannot act during the takedown
@@ -451,7 +453,7 @@ if(a.think<=0||a.target?.hp<=0){
 // Rivals are bolder at night and pick fights from further off.
 a.target=null;let closest=Ambush.active?Ambush.sees:skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
 for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
-if(a===b||b.hp<=0||unseenBehind(a,b))continue
+if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
 if(fieldHealth.screen(origin,eye(b))<runRules.rivals.dense){a.target=b;closest=d}}
@@ -598,7 +600,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Warcamps.step(dt);Helidrop.step(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
