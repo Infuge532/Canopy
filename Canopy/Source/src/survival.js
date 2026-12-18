@@ -146,7 +146,7 @@ function spawnBasinActor(){
     if(actors.some(q=>q.hp>0&&hypot(x-q.root.position.x,z-q.root.position.z)<(q.player?10:2.3)))continue
     if(b.duo&&hypot(basinPeer.root.position.x-x,basinPeer.root.position.z-z)<10)continue
     if(!fieldHealth.validSpawn(x,z))continue
-    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;a.dropIn=false;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
+    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
     a.root.visible=a.shadow.visible=false;a.root.rotation.y=Math.atan2(x-p.x,z-p.z);return
   }
 }
@@ -194,7 +194,7 @@ function stepBasin(dt){
     let cap=min(17,2+Math.floor((day-1)*.67)+(dark?4:0)+(b.duo?2:0))
     b.wait-=dt
     if(b.wait<=0){
-      for(let a of actors.slice(1))if(a.hp>0&&!a.dropIn&&dist(a,nearestSurvivor(a))>runRules.spawn.maxDistance+28){
+      for(let a of actors.slice(1))if(a.hp>0&&!a.dropIn&&!a.holdPost&&dist(a,nearestSurvivor(a))>runRules.spawn.maxDistance+28){
         a.hp=0;releaseRagdoll(a);a.fall=null;a.readyAfter=0;a.root.visible=a.shadow.visible=false}
       if(basinOpponents()<cap&&!Dropzone.holding())spawnBasinActor()
       b.wait=dark?max(3.2,8-.43*day):max(6,16-.84*day)

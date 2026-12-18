@@ -247,7 +247,7 @@ const visitedPosts=new Set()
 let nextPostCheck=0
 function guardBuilding(a,c){
  let x=c.x+2.29,z=c.z+5.03
- a.post=new V(x,0,z);a.roving=false;a.dropIn=false
+ a.post=new V(x,0,z);a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0
  place(a,x,z);a.root.rotation.y=PI
  a.root.visible=a.shadow.visible=dist(a,nearestSurvivor(a))<33
  if(basin){a.generation=++basin.spawned;a.partnerHeld=false}

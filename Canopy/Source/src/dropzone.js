@@ -77,7 +77,7 @@ const Dropzone=(()=>{
   if(a.fall)keepFallen(a)
   a.woodlandPost=null;a.roving=false;a.target=null
   place(a,p.x,p.z)
-  a.post=new V(p.x,0,p.z);a.dropIn=true;a.alerted=false
+  a.post=new V(p.x,0,p.z);a.dropIn=true;a.holdPost=false;a.bounty=0;a.alerted=false
   a.root.rotation.y=face
   a.root.visible=a.shadow.visible=false
   if(basin){a.generation=++basin.spawned;a.partnerHeld=false;a.readyAfter=0}

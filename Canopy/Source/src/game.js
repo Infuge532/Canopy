@@ -81,6 +81,7 @@ if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].include
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
 if(a==='KeyE'&&!repeat&&openBreachMenu())return
+if(a==='KeyE'&&!repeat&&Economy.use())return
 if(!repeat&&strideButton(a))return
 if(a==='ControlLeft'&&!repeat&&!keys.has(a)&&prefs.toggleCrouch)crouchLatch=!crouchLatch
 keys.add(a)
@@ -113,6 +114,7 @@ function resetRound(){
 clearStride()
 if(typeof Skydive!=='undefined')Skydive.reset()
 if(typeof Dropzone!=='undefined')Dropzone.reset()
+if(typeof Economy!=='undefined')Economy.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
@@ -442,7 +444,8 @@ let skill=difficultyLevels[prefs.difficulty]
 let p=a.root.position,rad=hypot(p.x,p.z)
 a.think-=dt;a.cool-=dt;a.roam-=dt
 if(a.think<=0||a.target?.hp<=0){
-a.target=null;let closest=Ambush.active?Ambush.sees:skill.range,origin=eye(a)
+// Rivals are bolder at night and pick fights from further off.
+a.target=null;let closest=Ambush.active?Ambush.sees:skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
 for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
 if(a===b||b.hp<=0)continue
 let d=craftReach(a,b,dist(a,b))
@@ -479,8 +482,8 @@ a.cool=(Ambush.active?rand(1.05,2.3):rand(.43,.93))*skill.tempo*(1+.29*(a.condit
 }
 if(a.post&&!enemy&&hypot(p.x-a.post.x,p.z-a.post.z)>(a.roving?8:3.3))dest.set(a.post.x-p.x,0,a.post.z-p.z).normalize()
 // Drop-zone rivals hold their spot until they have seen a survivor.
-if(a.dropIn&&a.target)a.alerted=true
-if(basin&&!enemy&&(!a.dropIn||a.alerted)){
+if((a.dropIn||a.holdPost)&&a.target)a.alerted=true
+if(basin&&!enemy&&(!(a.dropIn||a.holdPost)||a.alerted)){
 let q=nearestSurvivor(a).root.position
 dest.set(q.x-p.x,0,q.z-p.z).normalize()
 a.navTime=max(0,(a.navTime||0)-dt)
@@ -587,7 +590,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt)}
 openForest();campusLighting();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
@@ -605,7 +608,7 @@ await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves(
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
 basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
-grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();prepareBreach(model);await prepareExpedition()
+grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();prepareBreach(model);await prepareExpedition()
 if(typeof Flight!=='undefined')await Flight.prepare(model)
 await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()

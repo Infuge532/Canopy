@@ -172,7 +172,7 @@ function inventoryView(changed){
   row.querySelector('.kitTag').textContent=[count+' stored',slot>=0?'Slot '+keyName('Digit'+(slot+3)):'',info[k]].filter(Boolean).join(' / ')
   function button(label,disabled,fn){let b=document.createElement('button');b.textContent=label;b.dataset.packFocus=k+row.lastChild.childElementCount;b.disabled=!!(disabled||carrying||meleeFX?.held);b.onclick=fn;row.lastChild.append(b)}
   if(craftRecipes[k])button('Craft',!canCraft(k),()=>craftMake(k))
-  if(!['wood','bird','lamp','badge','herb','fish','cloak'].includes(k))button(slot>=0&&weapon===slot+3&&editSlot<0?'Active':'Equip',!count,()=>assignItem(k))
+  if(!['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch'].includes(k))button(slot>=0&&weapon===slot+3&&editSlot<0?'Active':'Equip',!count,()=>assignItem(k))
   button('Inspect',false,()=>inspectPack(k))
   if(typeof placeableItem==='function'&&placeableItem(k))button('Place',!count||!!carrying,()=>{returnPaused=false;closeInventory();beginPlacement(k)})
   if(kitInfo[k][1])button(k==='badge'&&badgeOn||k==='cloak'&&craftState.cloak?'Remove':k==='lamp'&&lampOn?'Switch off':kitInfo[k][1],!canUse(k),()=>useStored(k))
