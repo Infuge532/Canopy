@@ -13,6 +13,7 @@ function leaveBasin(){
   basin=null;restoreBasinLight()
   if(basinPeer){basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0}
   $('survival').hidden=$('teamWait').hidden=$('partnerLabel').hidden=true
+  $('pvpRoom').hidden=$('pvpScoreHUD').hidden=true;pvpArenaVisible(false)
   $('mode').hidden=$('entry').disabled=false
   $('entry').hidden=$('entryNo').hidden=false
   $('start').disabled=false;$('reset').hidden=true
@@ -48,9 +49,10 @@ function startBasin(mode,code,nickname,checkpoint=null){
     }
     return
   }
-  leaveBasin()
-  let host=mode==='host',duo=mode!=='solo'
-  const b=basin={duo,host,guest:mode==='join',name:nickname,peerName:'',clock:0,day:1,
+  // A game still in play would skip the reset, and its death timer with it.
+  leaveBasin();state='menu'
+  let pvp=mode==='pvp-host'||mode==='pvp-join',host=mode==='host'||mode==='pvp-host',duo=mode!=='solo'
+  const b=basin={duo,pvp,host,guest:mode==='join'||mode==='pvp-join',name:nickname,peerName:'',clock:0,day:1,
     team:0,spawned:0,wait:0,ready:false,paused:duo,ended:false,last:performance.now(),sent:0,kit:0,code,restore:checkpoint,nonce:saveRandom()}
   if(!duo){beginBasin();return}
   const ticket=roomTicket
@@ -62,7 +64,7 @@ function startBasin(mode,code,nickname,checkpoint=null){
        if(ticket===roomTicket){b.code=id;lobbyStatus(checkpoint?'Give your teammate the original room code.':'Share this code with your teammate.',id)}
       },
       onOpen:()=>{
-       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:20,name:b.name,host,
+       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:20,name:b.name,host,...(pvp?{pvp:true}:{}),
         ...(host&&checkpoint?{checkpoint:checkpoint.id,nonce:b.nonce}:{})})
       },
       onClose:msg=>{
@@ -82,7 +84,7 @@ function beginBasin(){
   let b=basin
   lobbyHide();hideHUD=false;entrance=0;patrols=true;round=0
   $('mode').hidden=$('entry').hidden=$('entryNo').hidden=true
-  $('survival').hidden=false;$('nav').hidden=false
+  $('survival').hidden=!!b.pvp;$('nav').hidden=false
   if(b.duo){
     state='menu';resetRound()
     b.introPending=!b.incoming&&!b.restore
@@ -90,7 +92,9 @@ function beginBasin(){
      let local=b.restore?.world||encodeWorld()
      restoreCheckpoint({mode:'join',...b.incoming,world:{...local,...b.terrain,elapsed:b.incoming.elapsed,survival:b.incoming.survival}})
     }else if(b.restore)restoreCheckpoint(b.restore)
-    showMenu('paused')
+    if(b.pvp){
+      $('menu').hidden=true;state='menu';showPvpSetup()
+    }else showMenu('paused')
     setText('title','READY');setText('eyebrow','Duo   /   '+b.peerName+' connected')
     setText('brief','Both players choose Ready to start. Pausing opens a break for both.')
     setText('action','Ready')
@@ -128,7 +132,10 @@ function resetBasinActors(){
   }
   fieldHealth.newRun()
   dressings=2
-  if(!b.guest)for(let i=0;i<(b.duo?3:2);i++)spawnBasinActor()
+  if(b.pvp){
+    for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false}
+    pvpResetRound()
+  }else if(!b.guest)for(let i=0;i<(b.duo?3:2);i++)spawnBasinActor()
   setBasinLight(0)
   toast('Day 01   /   Survive ten nights')
 }
@@ -158,6 +165,7 @@ function nearestSurvivor(a){
 function endBasin(win){
   let b=basin
   if(!b||b.ended)return
+  if(b.pvp){showPvpResults();return}
   b.ended=true
   if(b.host)basinLink?.send({t:'end',win,team:b.team})
   clearInterval(basinTimer);$('inventory').hidden=true
@@ -178,6 +186,7 @@ function refreshBasinKit(){
 function stepBasin(dt){
   let b=basin
   if(!b||b.ended)return
+  if(b.pvp){if(b.duo)stepPartner(dt);return}
   if(!b.guest){
     if(player.hp<=0&&(!b.duo||basinPeer.hp<=0)){
       b.endDelay+=dt;if(b.endDelay>1.8)endBasin(false)
@@ -217,6 +226,7 @@ function basinMenu(){
 function basinHud(){
   let b=basin
   if(!b||b.ended)return
+  if(b.pvp)return
   let within=b.clock%basinCycle,dark=within>=basinDay
   let secs=Math.ceil((dark?basinCycle:basinDay)-within)
   let left=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')

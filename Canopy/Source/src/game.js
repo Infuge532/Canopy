@@ -39,8 +39,20 @@ if(typeof updateSaveButton==='function')updateSaveButton()
 if(typeof Campaign!=='undefined'&&Campaign.active)Campaign.pause()
 }
 function requestPlay(reset){
-if(typeof saveBusy==='function'&&saveBusy())return
+ if(typeof saveBusy==='function'&&saveBusy())return
 if(state==='play')return
+// A save made while down gets back up at a safe point and keeps its run. Any
+// other Retry after a death goes on to the normal new run below.
+if(state==='lost'&&collapse?.saved){
+ const spot=Campaign.active?player.root.position:fieldHealth.start[0]
+ const [x,z]=spot?[spot.x,spot.z]:startPos()
+ reset=false;releaseRagdoll(player);collapse=null
+ place(player,x,z);player.hp=prefs.immortal?100:55
+ fieldHealth.reset(true);lastDamage=elapsed;if(basin)basin.endDelay=0
+ player.root.visible=player.shadow.visible=overlay.visible=true
+ $('down').hidden=true;$('blackout').style.opacity='0'
+ camera.fov=prefs.fov||75;camera.updateProjectionMatrix();updatePlayer(0)
+}
 const fresh=reset&&state==='menu'||!!basin?.introPending
 $('msg').textContent=''
 try{startAudio()}catch(e){console.warn('Audio unavailable',e)}
@@ -123,7 +135,7 @@ if(typeof Crates!=='undefined')Crates.reset()
 fieldHealth.reset()
 resetExpedition()
 traversal=null;unarmed=false;cancelExchange();resetRooms();clearMist();resetContacts()
-if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();Arsenal.reset();resetDamage();clearLens();pickupTime=0
+if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();Arsenal.reset();Gunsmith.reset();resetDamage();clearLens();pickupTime=0
 resetKnifeKills();$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
 $('blackout').style.opacity='0';$('down').hidden=true;$('hud').hidden=hideHUD;$('stat').hidden=!patrols
 
@@ -168,6 +180,7 @@ for(let b of actors){
 let nearby=LodgeLand.under(p)?[]:solids
 if(a.player){
  ;[x,z]=gradeMotion(p,x,z,dt)
+ if(basin?.pvp)[x,z]=pvpBound(x,z)
  let span=1+hypot(x-p.x,z-p.z)
  nearby=nearby.filter(o=>abs(p.x-o.x)<o.r+span&&abs(p.z-o.z)<o.r+span)
  if(dt>0&&autoTravel(nearby))return false
@@ -212,6 +225,7 @@ if(a.player&&jump>0&&bridgeZone(X,Z,.245)&&base<trenchRim(Z)-.39){
 if(!a.player&&a!==basinPeer&&typeof inVillage==='function'&&inVillage(X,Z,4))return true
 p.set(X,base+(a.player?jump:0),Z);return stuck||X!==x||Z!==z}
 function updatePlayer(dt){
+if(basin?.pvp&&player.hp<=0){player.vel.set(0,0,0);return}
 weaponSpring.step(dt)
 const k=s=>+keys.has(s),dx=k('KeyD')-k('KeyA'),dz=k('KeyS')-k('KeyW'),c=crouching(),sprinting=strideUpdate(dt,dx,dz)
 updatePulse(dt)
@@ -333,7 +347,7 @@ function damage(a,amt,source,point,surface=null,kind=null,origin=null){
  if(a.villager){residentHit(a,amt,source||player,point,surface,kind);return}
  if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
  if(a.ally&&(Ambush.shields(a,source,point)||Ridge.shields(a,point)))return
-if(a===player){
+if(a===player&&!basin?.pvp){
  if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
  amt=fieldHealth.incoming(amt,source,kind)
@@ -341,6 +355,17 @@ if(a===player){
 }
 if(a.hp<=0||a===meleeFX?.held)return
 if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDamage(a,amt,source,surface))return
+if(basin?.pvp){
+  if(a===basinPeer){
+    if(basin.host&&source===player){if(surface?.gun)amt=gunPower(amt,surface.gun,dist(a,player),a.hp,surface.count);a.hp=max(0,a.hp-amt);if(!a.hp)pvpScorePoint('host');sendBasin({t:'pvp-hurt',side:'guest',n:amt,hp:a.hp,score:basin.pvpScore});publishBasin()}
+    return
+  }
+  if(a===player){
+    amt=clamp(amt,0,100);a.hp=max(0,a.hp-amt);impactMotion(a,source,point,amt)
+    if(!a.hp){pvpScorePoint(source===basinPeer?'guest':'host');pvpRespawn=1.55;fieldHealth.reset(true);lastDamage=elapsed}
+    sendBasin({t:'pvp-hurt',side:'host',n:amt,hp:a.hp,score:basin.pvpScore});return
+  }
+}
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
   if(basin.guest&&source===player){
@@ -399,7 +424,7 @@ weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReach[propIndex],gun=propIndex){
 let contact=surfaceShot(from,dir,limit),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
-for(let a of actors.slice(1)){
+for(let a of [...actors.slice(1),...(basin?.pvp&&basinPeer?.hp>0?[basinPeer]:[])]){
 if(a.hp<=0)continue
 if(!melee){
  const contact=clothRay(a,ray,best)
@@ -461,6 +486,7 @@ else if(animal)requestField('hunt',animal.cargo)
 else if(settled)restingContact(settled,point,head,ray)
 else if(down)fallenContact(down,point,head,ray)
 else if(victim&&melee)holdFrame(victim,point)
+else if(victim===basinPeer&&basin?.pvp&&basin.guest){pvpSendShot(from,dir,gun)}
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
 if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
@@ -571,7 +597,7 @@ trailHud();craftDrawMarks();bleedHud()
 function tick(dt){
 if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
-if(basin){if(basin.paused)return;stepBasin(dt);if(basin.ended)return}
+if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp)pvpStep(dt);if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
 updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)

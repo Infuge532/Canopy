@@ -29,7 +29,7 @@ const Arsenal=(()=>{
  let M=null,card=null
  const story=()=>typeof Campaign!=='undefined'&&Campaign.active||typeof TheatreWorld!=='undefined'&&TheatreWorld.active
  // Story missions keep the squad's issued weapons.
- const has=i=>i===0||owned.has(i)||i<4&&story()
+ const has=i=>basin?.pvp?Number.isInteger(i)&&i>=0&&i<10:i===0||owned.has(i)||i<4&&story()
  const list=()=>gunCards.map((_,i)=>i).filter(has)
 
  // ---------- materials

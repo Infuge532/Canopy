@@ -9,7 +9,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   byId('lobbyUpdates').prepend(modeBack)
   modeBack.onclick=()=>{if(!busy)Theatre.home()}
   const previous=byId('saveShelf'),previousButton=byId('previousGames')
-  const auth=byId('lobbyAuth'), modes=byId('lobbyModes'), join=byId('lobbyJoinForm')
+  const auth=byId('lobbyAuth'), modes=byId('lobbyModes'), pvpModes=byId('lobbyPvpModes'), join=byId('lobbyJoinForm')
   const sources=byId('lobbySourceForm'), waiting=byId('lobbyWaiting')
   const nick=byId('lobbyNick'), pass=byId('lobbyPass'), room=byId('lobbyCode')
   const notice=byId('lobbyNotice'), roomCode=byId('lobbyRoomCode'), url=byId('lobbyUrl')
@@ -46,7 +46,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   }
   function focusFirst(){
     if(root.hidden||root.inert)return
-    const target=screen===auth?(nick.value?pass:nick):screen===modes?byId('lobbySolo'):
+    const target=screen===auth?(nick.value?pass:nick):screen===modes?byId('lobbySolo'):screen===pvpModes?byId('lobbyPvpHost'):
       screen===previous?(byId('savedList').querySelector('button')||byId('previousBack')):screen===waiting?byId('lobbyCancel'):screen===sources?byId('lobbyFolder'):room
     target.focus({preventScroll:true})
     if(root.scrollHeight>root.clientHeight&&target.getBoundingClientRect().bottom>innerHeight)
@@ -56,7 +56,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     if(next!==auth)pass.value=''
     clearErrors()
     screen=next;byId('saveInvite').hidden=true
-    for(const el of [auth,modes,join,sources,waiting,previous])el.hidden=el!==next
+    for(const el of [auth,modes,pvpModes,join,sources,waiting,previous])el.hidden=el!==next
     byId('lobbyCancel').hidden=next!==waiting
     modeBack.hidden=next!==auth&&next!==modes
     byId('lobbyUpdates').hidden=next===waiting||next===sources
@@ -162,8 +162,8 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   async function start(mode,code='',checkpoint=null){
     if(busy||!name||screen===waiting)return
     const ticket=++attempt
-    const duo=mode==='host'||mode==='join'
-    byId('lobbyWaitLabel').textContent=duo?'Private duo':'Solo'
+    const pvp=mode==='pvp-host'||mode==='pvp-join',duo=mode==='host'||mode==='join'||pvp
+    byId('lobbyWaitLabel').textContent=pvp?'Private PvP · 1v1':duo?'Private duo':'Solo'
     byId('lobbyWaitTitle').textContent=duo?'Room lobby':'Entering the basin'
     byId('lobbyWaitNote').hidden=!duo
     byId('lobbyInvitation').hidden=true
@@ -187,15 +187,19 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   }
   byId('previousBack').onclick=()=>{attempt++;showScreen(modes)}
   byId('lobbySolo').onclick=()=>start('solo')
+  byId('lobbyPvp').onclick=()=>{pvpModes.dataset.join='false';showScreen(pvpModes)}
+  byId('lobbyPvpHost').onclick=()=>start('pvp-host')
+  byId('lobbyPvpJoin').onclick=()=>{pvpModes.dataset.join='true';room.value='';byId('lobbyJoinTag').textContent='Original basin · 1v1';byId('lobbyJoinTitle').textContent='Join a PvP room';byId('lobbyJoinNote').textContent='Enter the eight character room code from your friend.';showScreen(join)}
+  byId('lobbyPvpBack').onclick=()=>showScreen(modes)
   byId('lobbyClassic').onclick=()=>start('classic')
   byId('lobbyHost').onclick=()=>start('host')
-  byId('lobbyJoin').onclick=()=>{room.value='';showScreen(join)}
+  byId('lobbyJoin').onclick=()=>{pvpModes.dataset.join='false';room.value='';byId('lobbyJoinTag').textContent='Two players vs AI';byId('lobbyJoinTitle').textContent='Join a duo';byId('lobbyJoinNote').textContent='Ask your friend for the private code shown in their lobby.';showScreen(join)}
   byId('lobbyBack').onclick=()=>showScreen(modes)
   join.onsubmit=e=>{
     e.preventDefault()
     const code=room.value.trim().toUpperCase()
     if(!validCode.test(code))return invalid(room,'Enter the 6–8 letters or digits in the room code.')
-    start('join',code)
+    start(pvpModes.dataset.join==='true'?'pvp-join':'join',code)
   }
   byId('lobbyCopy').onclick=async()=>{
     try{

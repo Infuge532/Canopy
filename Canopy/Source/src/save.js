@@ -78,7 +78,7 @@ const savedPoint=p=>Array.isArray(p)&&p.length===3&&p.every(savedNumber)&&p.ever
 function encodeSurvivor(){
  const rest=restingAt
  return {p:saveVector(player.root.position),v:saveVector(player.vel),hp:player.hp,yaw,pitch,kills,
-  craft:craftSave(),hunger,starve,dressings,guard,boost,intel,badgeOn,lampOn,weapon,ammo,propIndex,propStock:propStock.slice(),guns:Arsenal.save(),unarmed,
+  craft:craftSave(),hunger,starve,dressings,guard,boost,intel,badgeOn,lampOn,weapon,ammo,propIndex,propStock:propStock.slice(),guns:Arsenal.save(),gunParts:Gunsmith.save(),unarmed,
   previousTool,previousVariant,stock:{...stock},belt:belt.slice(),loadout:loadout.slice(),jump,up,walk,stance,step,crouchLatch,rollCooldown,lastDamage,
   deathReport:player.hp?'':fieldHealth.cause,fireWait,reload,carry:carrying?.id||'',waypoint:prefs.waypoint,
   seat:rest&&{id:rest.s.id,origin:saveVector(rest.start),...saveFields(rest,'angle weight lie flat out')}}
@@ -98,6 +98,12 @@ function validSurvivor(data){
 }
 function restoreSurvivor(d){
  if(!validSurvivor(d))throw Error('Incomplete inventory')
+ // A checkpoint stores durable world state, not held inputs or in-flight
+ // interactions. Clear those first so an old action cannot lock the next run.
+ sanitize();clearStride();resetRoll();cancelExchange();clearPlacement()
+ aim=shoot=false;zoom=0;inspection=inspectWeight=kick=swing=hit=hurt=0
+ fireWait=reload=swap=0;traversal=null;rolling=false;restingAt=null;carrying=null
+ endTakedown?.(true)
  place(player,d.p[0],d.p[2]);player.root.position.fromArray(d.p);player.vel.fromArray(d.v)
  player.hp=prefs.immortal?100:d.hp;yaw=d.yaw;pitch=d.pitch;kills=d.kills;hunger=d.hunger;starve=d.starve
  dressings=d.dressings;guard=d.guard;boost=d.boost;intel=d.intel
@@ -107,7 +113,7 @@ function restoreSurvivor(d){
  belt.splice(0,4,...d.belt)
  propStock.splice(0,propStock.length,...d.propStock,...propCapacity.slice(d.propStock.length));propIndex=d.propIndex;Arsenal.load(d.guns);if(!Arsenal.has(propIndex))propIndex=0;compactActive=propIndex>0
  loadoutRestore(d.loadout)
- unarmed=d.unarmed===true;weapon=d.weapon;ammo=d.ammo
+ unarmed=d.unarmed===true;weapon=d.weapon;ammo=d.ammo;Gunsmith.load(d.gunParts)
  previousTool=Number.isInteger(d.previousTool)&&d.previousTool>=1&&d.previousTool<=6?d.previousTool:2
  previousVariant=validGun(d.previousVariant)?d.previousVariant:0
  $('fieldKeys').dataset.active=unarmed?'unarmed':propNames[propIndex]
@@ -121,8 +127,18 @@ function restoreSurvivor(d){
  if(!player.hp){
   fieldHealth.cause=typeof d.deathReport==='string'&&d.deathReport?d.deathReport.slice(0,95):'Down when the checkpoint was saved'
   setText('downCause',fieldHealth.cause)
-  collapse={time:1.5,from:player.root.position.clone().add(new V(0,1.6,0)),look:pitch,roll:1,heading:yaw,landed:true}
+  collapse={time:1.5,from:player.root.position.clone().add(new V(0,1.6,0)),look:pitch,roll:1,heading:yaw,landed:true,saved:true}
   player.root.visible=player.shadow.visible=overlay.visible=false;$('down').hidden=false;updateFall(0)
+  // Keep a recovered checkpoint usable. A downed save opens at the recovery
+  // screen instead of entering the simulation with movement disabled.
+  state='lost';$('hud').hidden=true
+  showMenu('lost');setText('eyebrow','Checkpoint recovery');setText('title','DOWN');
+  setText('brief',fieldHealth.cause+' · Choose Retry to return to the last safe point.')
+  setText('action','Retry')
+ }else{
+  collapse=null;player.recovery=null;player.root.visible=player.shadow.visible=overlay.visible=true
+  $('down').hidden=true;$('blackout').style.opacity='0';$('hud').hidden=hideHUD
+  camera.fov=prefs.fov||75;camera.updateProjectionMatrix();updatePlayer(0)
  }
 }
 function encodePatrol(a){
@@ -356,7 +372,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==20||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==20||m.host!==!b.host||!!m.pvp!==!!b.pvp||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

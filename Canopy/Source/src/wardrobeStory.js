@@ -110,6 +110,7 @@ const WardrobeStory=(()=>{
     piece('Puttee',mount('RightLeg')).scale.x=-1
    }
   }
+  SoldierFinish.clothe(a,p,w)
   if(lost&&i===1)piece('Bandage',a.skin.getObjectByName('mixamorigRightArm')).position.y=.065
   if(p.role==='hayes'||lost&&i===0)piece('Cord',mount('LeftFoot')).position.x=.16
  }

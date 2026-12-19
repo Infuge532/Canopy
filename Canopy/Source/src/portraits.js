@@ -69,7 +69,7 @@ const Portraits=(()=>{
     function sample(arr,k0){return fa*arr.getComponent(j,k0)+fb*arr.getComponent(k,k0)+fc*arr.getComponent(l,k0)}
     if(rand()>sample(growth,0)*(full||short?1:sample(growth,1)))continue
     r.copy(a).multiplyScalar(fa).addScaledVector(b,fb).addScaledVector(c,fc)
-    if(abs(r.x)<.027&&(abs(r.y-1.546)<.011||r.y>1.567))continue
+    if(abs(r.x)<.027&&(abs(r.y-(SoldierFinish.uses(profile)?1.5385:1.546))<.011||r.y>1.567))continue
     axis.set(sample(normal,0),sample(normal,1),sample(normal,2)).normalize()
     if(axis.z<-.15||axis.y>.44)continue
     const length=(short?.0018:full?.0067:.0044)*(.48+.68*rand())
@@ -267,9 +267,10 @@ const Portraits=(()=>{
     else m.color.set(face.hair).multiplyScalar(2.2).addScalar(.32)
    }
    if(name==='Crop'&&role==='jackson')m.color.setRGB(6.2,5.7,5.2)
+   if(SoldierFinish.uses(profile))m=SoldierFinish.material(name,m===src.material?m.clone():m,id,geometry,profile)
    reuse.set(name,m)
    }
-   const o=new T.Mesh(geometry,m)
+   const o=new T.Mesh(SoldierFinish.uses(profile)?SoldierFinish.geometry(name,geometry,profile):geometry,m)
    if(name==='Iris'){o.position.z=-.00018;o.scale.x=.986}
    if(name==='BrowFibers'&&role==='jackson')m.color.setRGB(5.85,5.52,5.22)
    if(name==='Crop'||name==='Twist'||name.endsWith('Fiber')){
@@ -290,7 +291,7 @@ const Portraits=(()=>{
    stubble=whiskers(profile,skin)
    stubble.name='Stubble';stubble.receiveShadow=true;rig.add(stubble)
   }
-  instances.set(head,{tracks,set,detail,stubble,skin,clock:.361*id+.784*index,speech:0,weight:0,headPos:new V()})
+  instances.set(head,{profile,id,tracks,set,detail,stubble,skin,clock:.361*id+.784*index,speech:0,weight:0,headPos:new V()})
   if(typeof Expression!=='undefined')Expression.register(head,rig,profile)
   frame(head,0,false)
   return head
@@ -300,6 +301,7 @@ const Portraits=(()=>{
   if(!r)return
   r.clock+=dt
   const distance2=head.getWorldPosition(r.headPos).distanceToSquared(camera.position),near=distance2<64
+  SoldierFinish.near(r.profile,r.id,distance2)
   if(r.stubble)r.stubble.visible=distance2<7.84
   for(const o of r.detail)o.visible=near
   const amount=Number(typeof speaking==='object'?speaking?.open||0:speaking)||0

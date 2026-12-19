@@ -33,6 +33,7 @@ function setPortraitTexture(slot,tx){
 function updatePortraitMaps(force=false){
  if(!DATA.portraits||!portraitCache.length||(!force&&now>=portraitClock&&now-portraitClock<.19))return
  portraitClock=now
+ SoldierFinish.sweep()
  const radius=[6,9,12][prefs.detail],count=[2,3,5][prefs.detail]
  portraitOrder.length=0
  for(let slot of portraitCache){

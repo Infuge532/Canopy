@@ -43,7 +43,7 @@ function fakeNetwork(){
  }
 }
 ;(async()=>{
- const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']})
+ const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:process.env.CHROME_CHANNEL||'chrome'}),headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']})
  const ctx=await browser.newContext({viewport:{width:920,height:580}})
  async function boot(user,existing){
   const page=existing||await ctx.newPage()

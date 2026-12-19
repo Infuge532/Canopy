@@ -1,6 +1,7 @@
 // Gunsmith: scopes, silencers and bigger magazines for each gun, sold by one
-// resident in each town and fitted on the spot. Parts you buy are kept
-// between runs, and each one can be taken off again at the bench. The shop
+// resident in each town and fitted on the spot. Parts last for
+// one game: a new game starts with plain guns, and a saved game brings back its
+// own. Each one can be taken off again at the bench. The shop
 // screen is one gun, three upgrades and one button on each.
 const Gunsmith=(()=>{
  const GUNS=['Rifle','Pistol','SMG','Sniper']
@@ -9,15 +10,12 @@ const Gunsmith=(()=>{
   silencer:{name:'Silencer',price:150,guns:[0,1,2,3],about:()=>'Nobody hears you shoot.'},
   mag:{name:'Bigger mag',price:90,guns:[0,1,2,3],about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
  }
- const KEY='canopy.gunsmith.v1'
  const SMITH=[3,6] // Ivo in Mango Crossing, Kira in Orchid Flats
  const base=propCapacity.slice(),bigMag=g=>Math.round(base[g]*1.5)
- let profile=read(),art=null,scopeView=null,built=false
+ let profile={own:{},on:{}},art=null,scopeView=null,built=false
 
- function read(){
-  try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');return {own:d.own||{},on:d.on||{}}}catch{return {own:{},on:{}}}
- }
- function write(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch{}}
+ // Older versions kept parts on the device for every game.
+ try{localStorage.removeItem('canopy.gunsmith.v1')}catch{}
  const id=(g,p)=>g+':'+p
  const owns=(g,p)=>!!profile.own[id(g,p)]
  const fitted=(g,p)=>owns(g,p)&&profile.on[id(g,p)]!==false
@@ -33,7 +31,7 @@ const Gunsmith=(()=>{
    if(g===propIndex){if(ammo>cap)ammo=cap}else if(propStock[g]>cap)propStock[g]=cap
   }
  }
- function give(g,p){profile.own[id(g,p)]=true;profile.on[id(g,p)]=true;write();apply()}
+ function give(g,p){profile.own[id(g,p)]=true;profile.on[id(g,p)]=true;apply()}
  function buy(g,p){
   const part=PARTS[p]
   if(owns(g,p)||Economy.cash<part.price)return false
@@ -43,7 +41,7 @@ const Gunsmith=(()=>{
  }
  function toggle(g,p){
   if(!owns(g,p))return
-  profile.on[id(g,p)]=!fitted(g,p);write();apply();clack()
+  profile.on[id(g,p)]=!fitted(g,p);apply();clack()
  }
  // Muffled crack used in place of the full report.
  function shotSound(){
@@ -211,6 +209,21 @@ const Gunsmith=(()=>{
   sheet.replaceChildren(top,body,foot)
   if(held)[...sheet.querySelectorAll('button')].find(b=>b.dataset.smith===held&&!b.disabled)?.focus({preventScroll:true})
  }
+ function reset(){profile={own:{},on:{}};apply()}
+ // Parts travel inside the saved game: 1 is fitted, 0 is owned but taken off.
+ function save(){
+  const d={}
+  for(const k in profile.own)d[k]=profile.on[k]===false?0:1
+  return d
+ }
+ function load(d){
+  profile={own:{},on:{}}
+  if(d&&typeof d==='object')for(let g=0;g<4;g++)for(const p in PARTS){
+   const k=id(g,p)
+   if(PARTS[p].guns.includes(g)&&(d[k]===0||d[k]===1)){profile.own[k]=true;profile.on[k]=d[k]===1}
+  }
+  apply()
+ }
  function inspect(){return {own:profile.own,on:profile.on,cap:propCapacity.slice(),art:!!art,scoped:scoped(),quiet:quiet()}}
- return {step,quiet,aimFov,shotSound,give,buy,toggle,isSmith,smithOf,shop,inspect,PARTS,GUNS,SMITH,reset(){profile={own:{},on:{}};write();apply()}}
+ return {step,quiet,aimFov,shotSound,give,buy,toggle,isSmith,smithOf,shop,inspect,PARTS,GUNS,SMITH,reset,save,load}
 })()

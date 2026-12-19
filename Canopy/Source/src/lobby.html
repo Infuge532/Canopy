@@ -57,6 +57,9 @@
           <button type="button" id="lobbySolo" class="lb-primary">Solo survival
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
           </button>
+          <button type="button" id="lobbyPvp" class="lb-primary">PvP arena
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>
+          </button>
           <div class="lb-duo lb-label">Two players vs AI</div>
           <div class="lb-pair">
             <button type="button" id="lobbyHost" class="lb-sub">Host duo</button>
@@ -65,10 +68,20 @@
           <p class="lb-note" id="lobbyPrivacy">Duos use PeerJS signaling and a direct peer-to-peer connection. Your friend sees your nickname. Share private room codes only with trusted friends.</p>
           <button type="button" id="lobbyClassic" class="lb-back">Free roam <small>Classic solo ↗</small></button>
         </div>
+        <div id="lobbyPvpModes" hidden>
+          <div class="lb-label lb-tag">Original basin · 1v1</div>
+          <h2>Private PvP room</h2>
+          <p class="lb-note">Choose a loadout, then duel a friend in the starting area. First to 10 wins.</p>
+          <div class="lb-pair">
+            <button type="button" id="lobbyPvpHost" class="lb-sub">Create room</button>
+            <button type="button" id="lobbyPvpJoin" class="lb-sub">Join room</button>
+          </div>
+          <button type="button" id="lobbyPvpBack" class="lb-back">Back to modes</button>
+        </div>
         <form id="lobbyJoinForm" novalidate hidden>
-          <div class="lb-label lb-tag">Two players vs AI</div>
-          <h2>Join a duo</h2>
-          <p class="lb-note">Ask your friend for the private code shown in their lobby.</p>
+          <div id="lobbyJoinTag" class="lb-label lb-tag">Two players vs AI</div>
+          <h2 id="lobbyJoinTitle">Join a duo</h2>
+          <p class="lb-note" id="lobbyJoinNote">Ask your friend for the private code shown in their lobby.</p>
           <label for="lobbyCode">Room code</label>
           <input id="lobbyCode" type="text" placeholder="6–8 letters or digits" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="16" required>
           <button type="submit" class="lb-primary" id="lobbyConnect">Join room

@@ -1,6 +1,10 @@
-# CANOPY 2.7.0
+# CANOPY 2.17.0
 
 This save of the Canopy overhaul includes both the original modes and a seven-chapter Pacific rescue mission. The playable mission is **Story Mode Japan → Operation Bamboo Cage → Single player**. For cooperative play use Create room or Join room on two or more devices with the same version. The host owns checkpoints. The game also offers Free Roam and Survival in the original Canopy menu.
+
+## PvP arena
+
+Choose **Canopy → PvP arena** from the lobby, then create a private room or join one with its code. This mode is a 1v1 duel in the original Temple Trail starting area, enclosed by a visible arena boundary. Each player chooses from the existing guns before starting; the Midas is excluded. The first player to 10 knockouts wins. After the match, both players can stay for a rematch or leave. PvP uses the existing two-player peer connection, so 2v2 and free-for-all are not available in this build. Survival and co-op room flows remain available as before.
 
 ## Play
 
