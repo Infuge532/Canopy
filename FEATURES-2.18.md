@@ -6,3 +6,7 @@
 - **Built for PvP.** Own damage numbers, head shots count double, three-second respawn, kill feed, team colours and team-mate tags.
 
 Everyone in a room needs this version. Code: src/pvp.js. Test: npm run test:arena
+
+## 2.18.1
+
+- **Co-op enemies fixed.** The player who joins "Two players vs AI" gets working soldiers again. Camp leaders have 240 health, and the joining game rejected anything over 100.
