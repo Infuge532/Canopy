@@ -5,7 +5,9 @@
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
  const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=21,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
- const GOLD=10,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
+ // Midas lies in the middle of the ring. Legendary and Mythic guns stay out of
+ // PvP: like Midas they drop a player in one or two hits.
+ const GOLD=10,barred=i=>i===GOLD||gunTier[i]>=5,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
  const bite=[34,30,21,100,62,15,13,37,26,80,95]
  const R2=room=>room.size*2
@@ -263,6 +265,8 @@ const Arena=(()=>{
  function arm(){
   picks??=loadPicks()
   meleeFX=null;reload=0;swap=0;useFX=null;unarmed=false
+  // Duels use stock guns: parts and tune-ups from another game stay out.
+  if(typeof Gunsmith!=='undefined')Gunsmith.reset()
   Arsenal.arm(picks);propReset()
   for(let i=0;i<propStock.length;i++)propStock[i]=propCapacity[i]
   ammo=propCapacity[0];weapon=2;dressings=2
@@ -364,7 +368,8 @@ const Arena=(()=>{
  }
  function power(gun,amount,distance){
   const fade=gunPower(41,gun,distance,1000)/gunPower(41,gun,0,1000)
-  return bite[gun]*(amount===105?2:amount===28?.75:1)*fade
+  // Guns with no PvP number (Legendary and Mythic) deal nothing here.
+  return (bite[gun]??0)*(amount===105?2:amount===28?.75:1)*fade
  }
  function strike(a,amount,point,surface,gun,melee){
   const p=a.who
@@ -537,12 +542,12 @@ const Arena=(()=>{
  const KEEP='canopy-arena-loadout'
  function loadPicks(){
   let l;try{l=JSON.parse(localStorage.getItem(KEEP))}catch{}
-  l=Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&gunCards[i]&&i!==GOLD).slice(0,3):[]
+  l=Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&gunCards[i]&&!barred(i)).slice(0,3):[]
   return l.length?l:[0,5,4]
  }
  function pick(i){
   picks??=loadPicks()
-  if(i===GOLD)return
+  if(barred(i))return
   const at=picks.indexOf(i)
   if(at>=0){if(picks.length===1){setText('pvpStatus','Keep at least one gun');return}picks.splice(at,1)}
   else if(picks.length<3)picks.push(i);else{picks[2]=i}
@@ -590,9 +595,9 @@ const Arena=(()=>{
   const grid=$('pvpGuns');grid.replaceChildren()
   gunCards.forEach((c,i)=>{
    const card=make('button','pvpGun'+(i===GOLD?' gold':''));card.type='button';card.dataset.pvp='gun'+i;card.title=c.about
-   card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':c.about))
+   card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':barred(i)?'Not allowed in PvP':c.about))
    const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+1)))
-   card.disabled=!!own?.ready||i===GOLD;card.onclick=()=>pick(i);grid.append(card)
+   card.disabled=!!own?.ready||barred(i);card.onclick=()=>pick(i);grid.append(card)
   })
   const n=b.players.size,waiting=[...b.players.values()].filter(p=>!p.ready&&p.id!==me).map(p=>p.name)
   setText('pvpReady',own?.ready?(b.isHost&&canStart()?'Start match':'Change guns'):'Ready')

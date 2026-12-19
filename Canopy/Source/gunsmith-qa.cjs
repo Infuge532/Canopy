@@ -38,8 +38,24 @@ require('./camp-harness.cjs')('Checks/Smith.html',async({p,q,shot,start,errors})
  await q("Economy.earn(5000);for(const i of [2,3,7])Arsenal.give(i,true);for(const k of ['scope','silencer','mag'])Gunsmith.buy(0,k);kq.step(3);0")
  await meet(6);await press('gun0');await shot('smith-full')
  await press('gun3');s=await j("document.querySelector('.smithCard').textContent");check('sniper scope is built in',()=>assert.match(s,/Built in/));await shot('smith-sniper')
+ // Found guns take parts and tune-ups too.
+ await press('gun7');await press('mag');s=await j('propCapacity[7]');check('found guns take parts too',()=>assert.equal(s,45));await shot('smith-viper')
+ await press('tab-tune');await shot('smith-tune')
+ const was=await j('[Economy.cash,Gunsmith.tunePrice(7,"damage")]')
+ await press('up-damage');s=await j('[Economy.cash,Gunsmith.level(7,"damage")]')
+ check('one click buys a tune-up level',()=>assert.deepEqual(s,[was[0]-was[1],1]))
+ s=await j(`document.querySelector('#talk [data-smith="up-damage"]').closest('article').querySelector('.smithPips').textContent`)
+ check('pips show the level',()=>assert.equal(s,'●○○'))
+ await press('up-damage');await press('up-damage')
+ s=await j(`[Gunsmith.level(7,'damage'),!!document.querySelector('#talk [data-smith="up-damage"]'),Gunsmith.code(7)]`)
+ check('three levels, then fully tuned',()=>assert.deepEqual(s,[3,false,12]))
+ await press('up-rate');s=await j('[gunWait[7]<.135,Arsenal.bars(7)[0][1]>0]');check('fire rate tune-up speeds the gun up',()=>assert.deepEqual(s,[true,true]))
+ await press('gun0');s=await j("document.querySelector('#talk .smithTab.on').textContent");check('the tab stays open when picking another gun',()=>assert.equal(s,'Tune-ups'))
+ await press('tab-parts')
  for(const [w,h] of [[960,540],[1280,720],[1920,1080],[820,600]]){
-  await p.setViewportSize({width:w,height:h});for(const g of [0,3]){await press('gun'+g);s=await fits();check(`everything fits at ${w}x${h}, gun ${g}`,()=>assert.deepEqual(s,[]))}
+  await p.setViewportSize({width:w,height:h})
+  for(const tab of ['parts','tune'])for(const g of [0,3,7]){await press('tab-'+tab);await press('gun'+g);s=await fits();check(`everything fits at ${w}x${h}, gun ${g}, ${tab}`,()=>assert.deepEqual(s,[]))}
+  await press('tab-parts')
   await press('gun0');await shot('smith-'+w)
  }
  await press('done')

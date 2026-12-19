@@ -284,7 +284,8 @@ const CampKit=(()=>{
   materials();c.floor=floor(f);t.fence(f);gate(f,t)
   tower(f,-6.1,5.5,.35,['thatch','tin','tin'][i%3]);command(f,t,canvasKind);firepit(f,.5,1.5,fire)
   shelter(f,-6.5,-1.5,PI/2,canvasKind,t.cloth==='viper'?'jade':'crimson');nest(f,3.5,7.3,0)
-  rack(f,-4.3,-5.8,.5,[[7,0,7,5],[8,5,7,0],[9,3,9,5]][i%3].map(k=>k||2))
+  // The yard rack holds ordinary guns; the camp's own gun hangs in the boss's tent.
+  rack(f,-4.3,-5.8,.5,[[1,0,4,5],[5,0,1,6],[3,0,4,5]][i%3].map(k=>k||2))
   bags(f.at(-2.9,8.1,-.1),0,0,0,1.7,3)
   if(i%3===0){
    cage(f,6.2,3.9,-.5);shelter(f,6.6,-1.7,-PI/2,'tan','jade');netRoof(f,[[-5,-3.2,2.9],[5.4,-3.4,3.1],[5,.6,2.6],[-4.6,.4,2.7]])
@@ -304,6 +305,10 @@ const CampKit=(()=>{
   const [ax,,az]=spot(.15,-6.35),[lx,ly,lz]=i%3===1?spot(3.3,-2.2):spot(4.7,1.2),base=spot(0,-5.3)[1]
   const A=Crates.add('a'+i,'arms',ax,base+.1,az,c.face,{locked:true,loot:()=>Crates.campLoot(i,true)}),L=Crates.add('b'+i,'loot',lx,ly-.02,lz,c.face-.5,{locked:true,loot:()=>Crates.campLoot(i,false)})
   A.camp=L.camp=i
+  // The camp's own gun on two pegs, on the right-hand wall of the boss's tent
+  // as you walk in, clear of the table and chair. Take it with E.
+  const [wx,,wz]=spot(2.22,-4.85)
+  Crates.mount('w'+i,7+i%3,wx,base+1.32,wz,c.face-PI/2)
   return f
  }
  return {build,THEMES,materials}

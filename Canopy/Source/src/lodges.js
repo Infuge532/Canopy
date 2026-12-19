@@ -11,7 +11,8 @@ const Lodges=(()=>{
  const at=(c,u,y,w)=>{const p=lodgeWorld(c,u,w);return new V(p.x,c.fl+y,p.z)}
 
  // ---------- what is in the crates
- const COMMON=[1,4,6,5,2,3],gun=()=>pick(COMMON.filter(i=>!Arsenal.has(i)))
+ // Guns are rolled by rarity, legendary and mythic included (Crates.rollGun).
+ const gun=(where='lodge')=>Crates.rollGun(where)
  const LOOT={
   supplies:()=>({title:'Supplies',cash:odd(5,30),items:[[pick(['can','ration','fruit']),odd(1,2)],[pick(['water','aid']),1],...(chance(.4)?[[pick(['coffee','herb','chart','lamp']),1]]:[])]}),
   cash:()=>({title:'Somebody’s savings',cash:odd(70,170),items:chance(.5)?[[pick(['lighter','watch']),1]]:[]}),
@@ -20,7 +21,7 @@ const Lodges=(()=>{
   part:()=>{const p=Crates.sparePart();return p?{title:'Gunsmith’s box',cash:odd(20,60),part:p,items:[['armor',1]]}:LOOT.cash()},
   rare:()=>({title:'Rare find',rare:true,cash:odd(30,90),items:[[pick(['idol','pearls','goldbar','ruby','mask']),1]]}),
   smuggler:()=>({title:'Smugglers’ haul',rare:true,cash:odd(150,300),items:[['goldbar',1],['pearls',1],['lighter',2]]}),
-  armory:()=>{const g=gun();return {title:'Hidden armory',rare:true,cash:odd(60,140),gun:g,part:g===undefined?Crates.sparePart():undefined,items:[['armor',1],['trauma',1]]}},
+  armory:()=>{const g=gun('arms');return {title:'Hidden armory',rare:true,cash:odd(60,140),gun:g,part:g===undefined?Crates.sparePart():undefined,items:[['armor',1],['trauma',1]]}},
   radio:()=>({title:'Army strongbox',rare:true,cash:odd(120,240),part:Crates.sparePart(),items:[['armor',1],['watch',2],['chart',1]]}),
   shrine:()=>({title:'Temple offering',rare:true,cash:0,items:[['mask',1],['idol',1]]}),
   still:()=>({title:'Brewer’s strongbox',rare:true,cash:odd(220,380),items:[['watch',1],['lighter',1]]}),
@@ -39,7 +40,9 @@ const Lodges=(()=>{
  function stockAll(){
   for(const [id,q] of crates){
    const kind=q.deep?null:deal.kinds[q.c.n],lock=q.deep?q.deep>1:LOCKED.has(kind)
-   q.crate.loot=q.deep===1?LOOT[pick(['supplies','medic','cash'])]:q.deep===2?LOOT[q.c.cellar.kind]:q.deep===3?LOOT.rare:LOOT[kind]||LOOT.supplies
+   const loot=q.deep===1?LOOT[pick(['supplies','medic','cash'])]:q.deep===2?LOOT[q.c.cellar.kind]:q.deep===3?LOOT.rare:LOOT[kind]||LOOT.supplies
+   // A cache-style crate is likelier to hide a gun than a plain box.
+   q.crate.loot=q.crate.kind==='cache'?()=>{const l=loot();if(l.gun===undefined)l.gun=Crates.rollGun('cache',.3);return l}:loot
    q.crate.home={locked:lock};Crates.stock(q.crate,lock);hideCrate(q.crate,kind==='none')
   }
  }

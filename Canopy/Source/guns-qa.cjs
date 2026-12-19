@@ -18,7 +18,7 @@ let peek=async()=>null
   peek=async()=>{await snap('fail');return run(`JSON.stringify({state,zoom,aim,weapon,propIndex,unarmed,swap,reload,pickupTime,swim:stride.swim,fall:!!collapse,carry:!!carrying,trav:!!traversal,roll:!!rolling,rest:!!restingAt,use:!!useFX,hp:player.hp,bear:!!bearGrip,p:player.root.position.toArray()})`)}
   const wait=code=>page.waitForFunction(c=>window.inspectWorld(c),code)
   const snap=n=>page.screenshot({path:'Checks/Guns-'+label+'-'+n+'.jpg',quality:90})
-  await run(`(()=>{lobbyHide();patrols=false;state='play';$('menu').hidden=true;resetRound();$('hud').hidden=false;toastTime=0;prefs.immortal=true;overlay.visible=true;refreshWorld=true;for(let i=1;i<11;i++)Arsenal.give(i,true)})()`)
+  await run(`(()=>{lobbyHide();patrols=false;state='play';$('menu').hidden=true;resetRound();$('hud').hidden=false;toastTime=0;prefs.immortal=true;overlay.visible=true;refreshWorld=true;for(let i=1;i<gunCards.length;i++)Arsenal.give(i,true)})()`)
   await wait("state==='play'&&!swap&&!!atlas")
   await page.waitForTimeout(2500)
   await run('forestBears.forEach(b=>{b.hp=0;b.root.visible=false})')

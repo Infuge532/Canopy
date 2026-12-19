@@ -1,0 +1,38 @@
+// Checks that the production build holds every part of this release,
+// without a browser. Run after node build.cjs:  node release-218-check.cjs
+const fs=require('fs'),assert=require('node:assert/strict')
+process.chdir(__dirname)
+const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
+const version=require('./package.json').version
+const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
+const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.19.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
+// From 2.17.0
+check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
+check('2.18: round PvP arena for 1v1 and 2v2',()=>has('const Arena=(()=>{','id="pvpOne"','id="pvpTwo"','const R2=room=>room.size*2'))
+check('2.18: three-gun loadout screen',()=>has('id="pvpGuns"','Arsenal.arm(picks);propReset()'))
+check('2.18: legendary and mythic guns stay out of PvP',()=>has('barred=i=>i===GOLD||gunTier[i]>=5',"'Not allowed in PvP'"))
+check('2.18: duels use stock guns',()=>has("if(typeof Gunsmith!=='undefined')Gunsmith.reset()\n  Arsenal.arm(picks)"))
+check('2.18.1: co-op guest accepts camp leaders over 100 health',()=>has('function validRow(row,most=100)','!m.npc.every(r=>validRow(r,400))'))
+check('2.17.0: downed save opens the recovery screen',()=>has("'Checkpoint recovery'",'sanitize();clearStride();resetRoll();cancelExchange();clearPlacement()'))
+check('2.17.0: starting survival resets the last game',()=>has("leaveBasin();state='menu'"))
+// Gun upgrades last one game
+check('upgrades travel inside the saved game',()=>has('gunParts:Gunsmith.save()','Gunsmith.load(d.gunParts)'))
+check('a new game starts with plain guns',()=>has('Arsenal.reset();Gunsmith.reset()'))
+check('upgrades are not kept on the device',()=>{has("localStorage.removeItem('canopy.gunsmith.v1')");assert.ok(!/localStorage\.setItem\([^)]*gunsmith/i.test(html)&&!html.includes("setItem(KEY,JSON.stringify(profile))"),'gunsmith still writes to the device')})
+// Parts and tune-ups for every gun
+check('Tune-ups tab with five stats, three levels',()=>has("damage:{name:'Damage'","rate:{name:'Fire rate'","reload:{name:'Reload'","control:{name:'Recoil'","range:{name:'Range'",'const MAX=3'))
+check('parts for found guns',()=>has("const GUNS=['Rifle','Pistol','SMG','Sniper',...gunCards.slice(4).map(c=>c.name)]","silencer:{name:'Silencer',price:150,guns:without(6)"))
+check('co-op shots carry the upgrade code',()=>has('function gunBoostOf(u)','{...fabric,gun,u}'))
+// Legendary and mythic guns
+check('five new guns',()=>has("{name:'Tempest'","{name:'Dragonbreath'","{name:'Eclipse'","{name:'Wraith'","{name:'Leviathan'"))
+check('exact stats panel',()=>has('function stats(i)','function details(i)'))
+check('random loot by rarity',()=>has('function rollGun(where=','GUN_CHANCE.box'))
+check('camp guns on the wall',()=>has('mount,mounts,rollGun'))
+check('older saves with 4, 11 or 16 guns load',()=>has('[4,11,propCapacity.length].includes(d.propStock.length)'))
+// Drop-in characters
+check('MetaHuman and .glb character loader',()=>has('const CustomCast=',"if(typeof CustomCast!=='undefined')CustomCast.step(dt);","if(typeof CustomCast!=='undefined')await CustomCast.prepare()"))
+check('character data is in the build',()=>{const m=html.match(/"customCast":(\[.*?\]|\{)/);assert.ok(m,'no customCast data')})
+if(failed.length){console.log(failed.length+' failed');process.exit(1)}
+console.log('Canopy '+version+': every release check passed')

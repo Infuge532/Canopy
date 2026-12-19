@@ -203,7 +203,7 @@ const TownLife=(()=>{
   return null
  }
  function cacheLoot(){
-  return {title:'Cache',cash:Math.round(rand(70,150)),items:['watch','aid','armor','lighter'].filter(()=>rnd()<.55).map(k=>[k,1])}
+  return {title:'Cache',cash:Math.round(rand(70,150)),gun:Crates.rollGun('cache',.35),items:['watch','aid','armor','lighter'].filter(()=>rnd()<.55).map(k=>[k,1])}
  }
 
  // ---------- talking

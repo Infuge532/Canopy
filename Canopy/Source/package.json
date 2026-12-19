@@ -1,7 +1,7 @@
 {
   "name": "canopy-source",
   "private": true,
-  "version": "2.18.1",
+  "version": "2.19.0",
   "scripts": {
     "build": "node build.cjs",
     "test:portraits": "node portrait-data-qa.cjs",
@@ -12,8 +12,12 @@
     "test:camps": "node build.cjs --out=Checks/Camp.html --qa && node camp-qa.cjs",
     "test:loadout": "node build.cjs --out=Checks/Loadout.html --qa && node loadout-qa.cjs",
     "test:sticky": "node build.cjs --out=Checks/Sticky.html --qa && node sticky-qa.cjs",
-    "test:gunsmith": "node build.cjs --out=Checks/Smith.html --qa && node gunsmith-qa.cjs",
+    "test:gunsmith": "node build.cjs --out=Checks/Smith.html --qa && node upgrade-test.cjs && node gunsmith-qa.cjs",
     "test:arena": "node build.cjs --out=Checks/Arena.html --qa && node arena-qa.cjs",
+    "test:upgrades": "node upgrade-test.cjs",
+    "test:legendary": "node legendary-test.cjs",
+    "test:custom-cast": "node custom-cast-qa.cjs",
+    "test:release": "node build.cjs && node upgrade-test.cjs && node legendary-test.cjs && node custom-cast-qa.cjs && node release-check.cjs",
     "test:lodges": "node build.cjs --out=Checks/Lodge.html --qa && node lodge-qa.cjs",
     "test:knife": "node build.cjs --out=Checks/Knife.html --qa && node knife-qa.cjs",
     "test:ridge": "node build.cjs --out=Checks/Ridge.html --qa && node ridge-play-qa.cjs && node ridge-rules-qa.cjs && node ridge-duo-qa.cjs",

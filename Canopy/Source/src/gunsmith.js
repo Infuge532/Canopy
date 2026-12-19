@@ -1,47 +1,103 @@
-// Gunsmith: scopes, silencers and bigger magazines for each gun, sold by one
-// resident in each town and fitted on the spot. Parts last for
-// one game: a new game starts with plain guns, and a saved game brings back its
-// own. Each one can be taken off again at the bench. The shop
-// screen is one gun, three upgrades and one button on each.
+// Gunsmith: parts and tune-ups for every gun you own, sold by one resident in
+// each town and fitted on the spot. Parts (scope, silencer, bigger mag) go on
+// and off for free once bought. Tune-ups raise one stat of one gun a level at a
+// time, up to three levels. Everything bought lasts for one game: a new game
+// starts with plain guns, and a saved game brings back its own.
 const Gunsmith=(()=>{
- const GUNS=['Rifle','Pistol','SMG','Sniper']
+ const GUNS=['Rifle','Pistol','SMG','Sniper',...gunCards.slice(4).map(c=>c.name)],ALL=GUNS.map((_,g)=>g)
+ const without=(...l)=>ALL.filter(g=>!l.includes(g))
  const PARTS={
-  scope:{name:'Scope',price:120,guns:[0,1,2],about:()=>'Zooms in closer when you aim.'},
-  silencer:{name:'Silencer',price:150,guns:[0,1,2,3],about:()=>'Nobody hears you shoot.'},
-  mag:{name:'Bigger mag',price:90,guns:[0,1,2,3],about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
+  scope:{name:'Scope',price:120,guns:without(...gunScoped,5,6,12),about:()=>'Zooms in closer when you aim.'},
+  silencer:{name:'Silencer',price:150,guns:without(6),about:()=>'Nobody hears you shoot.'},
+  mag:{name:'Bigger mag',price:90,guns:without(4,6),about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
  }
+ // Why a part is missing from a gun.
+ const NOFIT=(g,p)=>p==='scope'&&gunScoped.has(g)?'Built in':'Doesn’t fit'
+ // Tune-ups. Each level adds the step below; three levels at most.
+ const MAX=3
+ const TUNES={
+  damage:{name:'Damage',step:.08,price:1.4,about:(g,n)=>'Hits '+pc(.08*n)+' harder.'},
+  rate:{name:'Fire rate',step:.06,price:1.2,about:(g,n)=>'Fires '+pc(.06*n)+' faster.'},
+  reload:{name:'Reload',step:.12,price:1,about:(g,n)=>'Reloads '+pc(.12*n)+' faster.'},
+  control:{name:'Recoil',step:.15,price:1,about:(g,n)=>'Kicks '+pc(.15*n)+' less'+(gunPellets[g]?', pellets '+pc(.12*n)+' tighter.':'.')},
+  range:{name:'Range',step:.1,price:1,about:(g,n)=>'Reaches '+pc(.1*n)+' farther.'}
+ }
+ const pc=x=>'+'+Math.round(x*100)+'%'
+ // Price per level grows with the gun's rarity and with the level.
+ const UNIT=[40,55,70,85,110,140,180] // by tier, up to Legendary and Mythic
+ const tunePrice=(g,k,n=level(g,k))=>Math.round(UNIT[gunTier[g]??0]*(n+1)*TUNES[k].price/5)*5
  const SMITH=[3,6] // Ivo in Mango Crossing, Kira in Orchid Flats
  const base=propCapacity.slice(),bigMag=g=>Math.round(base[g]*1.5)
- let profile={own:{},on:{}},art=null,scopeView=null,built=false
+ const baseWait=gunWait.slice(),baseReload=gunReload.slice(),baseKick=gunKick.slice()
+ const baseSpread=Object.fromEntries(Object.entries(gunPellets).map(([g,p])=>[g,p[1]]))
+ const blank=()=>({own:{},on:{},lv:{}})
+ let profile=blank(),art=null,scopeView=null,built=false
 
  // Older versions kept parts on the device for every game.
  try{localStorage.removeItem('canopy.gunsmith.v1')}catch{}
  const id=(g,p)=>g+':'+p
  const owns=(g,p)=>!!profile.own[id(g,p)]
- const fitted=(g,p)=>owns(g,p)&&profile.on[id(g,p)]!==false
+ const fitted=(g,p)=>owns(g,p)&&PARTS[p].guns.includes(g)&&profile.on[id(g,p)]!==false
+ function level(g,k){const n=profile.lv[id(g,k)];return Number.isInteger(n)?Math.max(0,Math.min(MAX,n)):0}
  function gun(){return weapon===2&&!unarmed?propIndex:-1}
  function quiet(){const g=gun();return g>=0&&fitted(g,'silencer')}
- function scoped(){const g=gun();return g>=0&&g!==3&&fitted(g,'scope')&&zoom>.55&&state==='play'}
- function aimFov(){const g=gun();return g>=0&&g!==3&&fitted(g,'scope')?20:39}
- // Magazine size follows the fitted part. Rounds above the new size go back.
+ function scoped(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')&&zoom>.55&&state==='play'}
+ function aimFov(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')?20:39}
+ // Damage and range levels of one gun as one number, sent with each shot so a
+ // partner's upgrades count on the host too. See gunBoostOf in viewProps.js.
+ function code(g){return Number.isInteger(g)&&g>=0&&g<GUNS.length?level(g,'damage')*4+level(g,'range'):0}
+ // Magazine size follows the fitted part, handling follows the tune-ups.
+ // Rounds above the new size go back.
  function apply(){
-  for(let g=0;g<4;g++){
+  for(const g of ALL){
    const cap=fitted(g,'mag')?bigMag(g):base[g]
    propCapacity[g]=cap
    if(g===propIndex){if(ammo>cap)ammo=cap}else if(propStock[g]>cap)propStock[g]=cap
+   gunWait[g]=baseWait[g]*(1-TUNES.rate.step*level(g,'rate'))
+   gunReload[g]=baseReload[g]*(1+TUNES.reload.step*level(g,'reload'))
+   gunKick[g]=baseKick[g]*(1-TUNES.control.step*level(g,'control'))
+   if(gunPellets[g])gunPellets[g][1]=baseSpread[g]*(1-.12*level(g,'control'))
   }
  }
- function give(g,p){profile.own[id(g,p)]=true;profile.on[id(g,p)]=true;apply()}
+ // Parts, and tune-ups found in crates.
+ function give(g,p){
+  if(TUNES[p]){if(level(g,p)>=MAX)return;profile.lv[id(g,p)]=level(g,p)+1;apply();return}
+  profile.own[id(g,p)]=true;profile.on[id(g,p)]=true;apply()
+ }
+ const label=p=>TUNES[p]?TUNES[p].name+' tune-up':PARTS[p]?.name||p
+ function chime(){noise(2400,.1,.1);noise(900,.12,.14,.05);tone(300,520,.08,.1,.08)}
  function buy(g,p){
   const part=PARTS[p]
-  if(owns(g,p)||Economy.cash<part.price)return false
-  Economy.earn(-part.price);give(g,p)
-  noise(2400,.1,.1);noise(900,.12,.14,.05);tone(300,520,.08,.1,.08)
+  if(!part?.guns.includes(g)||owns(g,p)||Economy.cash<part.price)return false
+  Economy.earn(-part.price);give(g,p);chime()
+  return true
+ }
+ function tune(g,k){
+  if(!TUNES[k]||!GUNS[g]||level(g,k)>=MAX)return false
+  const price=tunePrice(g,k)
+  if(Economy.cash<price)return false
+  Economy.earn(-price);give(g,k);chime()
   return true
  }
  function toggle(g,p){
   if(!owns(g,p))return
   profile.on[id(g,p)]=!fitted(g,p);apply();clack()
+ }
+ // What is still left to give from a crate: a part first, then a tune-up.
+ function spare(has){
+  const parts=[],tunes=[]
+  for(const g of ALL)if(has(g)){
+   for(const [k,p] of Object.entries(PARTS))if(p.guns.includes(g)&&!owns(g,k))parts.push([g,k])
+   for(const k in TUNES)if(level(g,k)<MAX)tunes.push([g,k])
+  }
+  return parts.length?parts:tunes
+ }
+ // How many of a gun's upgrades are bought, out of how many it can take.
+ function count(g){
+  const fits=Object.keys(PARTS).filter(p=>PARTS[p].guns.includes(g))
+  let have=fits.filter(p=>owns(g,p)).length
+  for(const k in TUNES)have+=level(g,k)
+  return [have,fits.length+Object.keys(TUNES).length*MAX]
  }
  // Muffled crack used in place of the full report.
  function shotSound(){
@@ -89,15 +145,15 @@ const Gunsmith=(()=>{
   const out={}
   // Silencer: a long can that starts at the muzzle.
   {
-   const len=[.15,.1,.13,.16][g],r=[.019,.016,.018,.021][g]
+   const len=[.15,.1,.13,.16][g]??(gunHold[g]?.long?.15:.11),r=[.019,.016,.018,.021][g]??(g===5?.021:gunHold[g]?.long?.019:.016)
    const can=new T.Group()
    can.add(tube(r,len,black,f.front.clone().addScaledVector(f.dir,len*s/2)))
    can.add(tube(r*1.08,len*.08,black,f.front.clone().addScaledVector(f.dir,len*s*.06)))
    out.silencer=can
   }
   // Scope: a tube on two rings over the middle of the gun.
-  if(g!==3){
-   const len=[.17,.11,.15][g],r=[.019,.014,.017][g],y=f.top+(g===0?.012:.028)*s
+  if(PARTS.scope.guns.includes(g)){
+   const len=[.17,.11,.15][g]??(gunHold[g]?.long?.16:.11),r=[.019,.014,.017][g]??(gunHold[g]?.long?.018:.014),y=f.top+(g===0?.012:g>3?.03:.028)*s
    const c=g===0?new V(0,y+.01,.03):f.at(f.mid+(g===2?.2:0)*f.len);c.y=g===0?c.y:g===2?f.top+.004*s:y
    const sc=new T.Group()
    sc.add(tube(r,len,black,c))
@@ -110,8 +166,9 @@ const Gunsmith=(()=>{
    }
    out.scope=sc
   }
-  // Extended magazine: a long box hanging under the middle of the gun.
-  {
+  // Extended magazine: a long box hanging under the middle of the gun. The
+  // found guns keep their own magazine shape and only hold more rounds.
+  if(g<4){
    const w=[.05,.024,.028,.032][g],h=[.17,.1,.15,.1][g],d=[.1,.03,.045,.05][g]
    const c=g===0?new V(0,-.2,-.09):f.at(f.mid+(g===1?-.25:.05)*f.len);if(g)c.y=f.bottom-h*s*.3
    const m=new T.Mesh(new T.BoxGeometry(w*s,h*s,d*s),black);m.position.copy(c);m.userData.gunsmith=true;m.frustumCulled=false
@@ -123,7 +180,7 @@ const Gunsmith=(()=>{
  }
  function build(){
   if(art)return
-  art=[partsFor(rig,0),...[1,2,3].map(g=>viewModels[g]&&partsFor(viewModels[g],g))]
+  art=[partsFor(rig,0),...ALL.slice(1).map(g=>viewModels[g]&&partsFor(viewModels[g],g))]
   const css=document.createElement('style')
   css.textContent='#gsScope{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(circle at 50% 50%,#0000 0 31vh,#000 31.4vh);transition:opacity .08s}'+
    '#gsScope:before,#gsScope:after{content:"";position:absolute;left:50%;top:50%;background:#000c}'+
@@ -133,9 +190,9 @@ const Gunsmith=(()=>{
  }
  function step(){
   if(!built){built=true;apply()}
-  if(!art&&rig.children.length&&viewModels[3])build()
+  if(!art&&rig.children.length&&viewModels[3]&&viewModels[GUNS.length-1])build()
   if(!art)return
-  for(let g=0;g<4;g++){const a=art[g];if(!a)continue;for(const p in a)a[p].visible=fitted(g,p)}
+  for(const g of ALL){const a=art[g];if(!a)continue;for(const p in a)a[p].visible=fitted(g,p)}
   const dot=rig.children.find(o=>o.isGroup&&o.children.some(c=>c.renderOrder===4));if(dot)dot.visible=!fitted(0,'scope')
   const on=scoped()&&!collapse&&!Skydive.cinema
   scopeView.style.opacity=on?1:0
@@ -154,18 +211,22 @@ const Gunsmith=(()=>{
  function photo(g){
   const parts=Object.keys(PARTS).filter(p=>fitted(g,p)),key='smith'+g+':'+parts
   if(!photos.has(key)){
-   const o=gunSubject(g)
-   for(const c of [...o.children])if(c.name.startsWith('gs:')||g===0&&parts.includes('scope')&&c.isGroup&&c.children.some(m=>m.renderOrder===4))c.removeFromParent()
-   for(const p of parts)if(art?.[g]?.[p]){const c=art[g][p].clone();c.visible=true;o.add(c)}
+   // Found guns come as a world copy holding the gun in its own frame.
+   const o=gunSubject(g),host=g>3?o.children[0]:o
+   for(const c of [...host.children])if(c.name.startsWith('gs:')||g===0&&parts.includes('scope')&&c.isGroup&&c.children.some(m=>m.renderOrder===4))c.removeFromParent()
+   for(const p of parts)if(art?.[g]?.[p]){const c=art[g][p].clone();c.visible=true;c.traverse(m=>m.visible=true);host.add(c)}
    photoGun(key,o,960,460);photos.set(key,kitPhotos[key]||kitPhotos['gun'+g]||'');delete kitPhotos[key]
   }
   return photos.get(key)
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
- // Draws the whole shop into the talk panel's sheet.
+ // Draws the whole shop into the talk panel's sheet: your guns on the left,
+ // the picked gun, then its parts or its tune-ups.
+ const pips=n=>'●'.repeat(n)+'○'.repeat(MAX-n)
  function shop(sheet,topic,{who,talk,leave}){
-  const guns=GUNS.map((_,k)=>k).filter(Arsenal.has)
+  const guns=ALL.filter(Arsenal.has)
   if(!guns.includes(topic.gun))topic.gun=guns.includes(propIndex)?propIndex:guns[0]
+  if(topic.tab!=='tune')topic.tab='parts'
   const g=topic.gun,held=sheet.contains(document.activeElement)&&document.activeElement.dataset.smith
   const redraw=()=>shop(sheet,topic,{who,talk,leave})
   const button=(id,cls,text,fn)=>{const b=make('button',cls,text);b.type='button';b.dataset.smith=id;b.onclick=fn;return b}
@@ -178,22 +239,28 @@ const Gunsmith=(()=>{
    const b=button('gun'+k,'smithGun'+(k===g?' on':''),null,()=>{topic.gun=k;redraw()})
    b.setAttribute('aria-pressed',String(k===g))
    if(kitPhotos['gun'+k]){const i=make('img');i.alt='';i.draggable=false;i.src=kitPhotos['gun'+k];b.append(i)}
-   const fits=Object.keys(PARTS).filter(p=>PARTS[p].guns.includes(k))
-   b.append(make('b','',gunCards[k].name),make('small','',fits.filter(p=>owns(k,p)).length+' of '+fits.length));list.append(b)
+   const [have,all]=count(k)
+   b.append(make('b','',gunCards[k].name),make('small','',have+' of '+all));list.append(b)
   }
-  if(Arsenal.list().some(k=>k>3))list.append(make('p','smithNote','Other guns you found can’t be upgraded.'))
 
   const view=make('div','smithView'),src=photo(g)
   if(src){const i=make('img');i.alt=gunCards[g].name;i.draggable=false;i.src=src;view.append(i)}
   view.append(make('h3','',gunCards[g].name))
 
-  const cards=make('div','smithCards')
-  for(const [p,part] of Object.entries(PARTS)){
+  const tabs=make('div','smithTabs');tabs.setAttribute('role','tablist')
+  for(const [t,name] of [['parts','Parts'],['tune','Tune-ups']]){
+   const b=button('tab-'+t,'smithTab'+(topic.tab===t?' on':''),name,()=>{topic.tab=t;redraw()})
+   b.setAttribute('role','tab');b.setAttribute('aria-selected',String(topic.tab===t));tabs.append(b)
+  }
+
+  const cards=make('div','smithCards'+(topic.tab==='tune'?' tune':''))
+  if(topic.tab==='parts')for(const [p,part] of Object.entries(PARTS)){
    const fits=part.guns.includes(g),own=owns(g,p),on=fitted(g,p),short=part.price-Economy.cash
-   const c=make('article','smithCard'+(on?' on':''))
+   const c=make('article','smithCard'+(on?' on':'')+(fits?'':' off'))
    const pic=make('div','smithIcon');pic.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true">'+ICON[p]+'</svg>'
-   c.append(pic,make('h4','',part.name),make('p','',fits?part.about(g):'This gun already has one.'))
-   if(!fits)c.append(make('div','smithState','Built in'))
+   const why=fits?'':NOFIT(g,p)
+   c.append(pic,make('h4','',part.name),make('p','',fits?part.about(g):why==='Built in'?'This gun already has one.':'Nothing like it fits this gun.'))
+   if(!fits)c.append(make('div','smithState',why))
    else if(own){
     c.append(make('div','smithState',on?'✓ On your gun':'Off, still yours'))
     c.append(button(p,on?'ghost':'go',on?'Take off':'Put on',()=>{toggle(g,p);redraw()}))
@@ -203,27 +270,49 @@ const Gunsmith=(()=>{
    }
    cards.append(c)
   }
-  const main=make('div','smithMain');main.append(view,cards)
+  else for(const [k,t] of Object.entries(TUNES)){
+   const n=level(g,k),done=n>=MAX,price=done?0:tunePrice(g,k),short=price-Economy.cash
+   const c=make('article','smithCard tuneCard'+(n?' on':''))
+   const h=make('h4','',t.name),lv=make('span','smithPips',pips(n));lv.setAttribute('aria-label','Level '+n+' of '+MAX);h.append(lv)
+   c.append(h,make('p','',n?t.about(g,n):'Stock.'))
+   if(done)c.append(make('div','smithState','✓ Fully tuned'))
+   else{
+    c.append(make('div','smithState','Next: '+t.about(g,n+1).replace(/\.$/,'')))
+    const b=button('up-'+k,'go',short>0?'$'+price+' · need $'+short:'Buy  $'+price,()=>{if(tune(g,k))redraw()})
+    b.disabled=short>0;c.append(b)
+   }
+   cards.append(c)
+  }
+  const main=make('div','smithMain');main.append(view,tabs,cards)
   const body=make('div','smithBody');body.append(list,main)
   const foot=make('footer','smithFoot');foot.append(button('talk','ghost','Just talk',talk),button('done','ghost','Done',leave))
   sheet.replaceChildren(top,body,foot)
   if(held)[...sheet.querySelectorAll('button')].find(b=>b.dataset.smith===held&&!b.disabled)?.focus({preventScroll:true})
  }
- function reset(){profile={own:{},on:{}};apply()}
- // Parts travel inside the saved game: 1 is fitted, 0 is owned but taken off.
+ function reset(){profile=blank();apply()}
+ // Parts and tune-ups travel inside the saved game. A part is 1 when fitted and
+ // 0 when owned but taken off; a tune-up is its level, 1 to 3. 2.17.0 saves
+ // hold parts for the first four guns only and load as they are.
  function save(){
   const d={}
   for(const k in profile.own)d[k]=profile.on[k]===false?0:1
+  for(const k in profile.lv)if(profile.lv[k]>0)d[k]=profile.lv[k]
   return d
  }
  function load(d){
-  profile={own:{},on:{}}
-  if(d&&typeof d==='object')for(let g=0;g<4;g++)for(const p in PARTS){
-   const k=id(g,p)
-   if(PARTS[p].guns.includes(g)&&(d[k]===0||d[k]===1)){profile.own[k]=true;profile.on[k]=d[k]===1}
+  profile=blank()
+  if(d&&typeof d==='object')for(const g of ALL){
+   for(const p in PARTS){
+    const k=id(g,p)
+    if(PARTS[p].guns.includes(g)&&(d[k]===0||d[k]===1)){profile.own[k]=true;profile.on[k]=d[k]===1}
+   }
+   for(const t in TUNES){
+    const k=id(g,t)
+    if(Number.isInteger(d[k])&&d[k]>=1&&d[k]<=MAX)profile.lv[k]=d[k]
+   }
   }
   apply()
  }
- function inspect(){return {own:profile.own,on:profile.on,cap:propCapacity.slice(),art:!!art,scoped:scoped(),quiet:quiet()}}
- return {step,quiet,aimFov,shotSound,give,buy,toggle,isSmith,smithOf,shop,inspect,PARTS,GUNS,SMITH,reset,save,load}
+ function inspect(){return {own:profile.own,on:profile.on,lv:profile.lv,cap:propCapacity.slice(),wait:gunWait.slice(),reload:gunReload.slice(),kick:gunKick.slice(),art:!!art,scoped:scoped(),quiet:quiet()}}
+ return {step,quiet,aimFov,shotSound,give,buy,tune,toggle,level,tunePrice,code,spare,count,label,isSmith,smithOf,shop,inspect,PARTS,TUNES,MAX,GUNS,SMITH,reset,save,load}
 })()

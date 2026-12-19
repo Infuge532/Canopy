@@ -1,23 +1,37 @@
 // Camera-local prop art, with one authored glove rig shared across variants.
 // Names, magazines and handling for every gun. Models and finds are in arsenal.js.
-const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7],propStock=propCapacity.slice()
+const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas','tempest','dragonbreath','eclipse','wraith','leviathan'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7,40,12,5,50,12],propStock=propCapacity.slice()
 // Per-gun handling, indexed like propNames: rifle, pistol, SMG, sniper.
 // The rifle hits harder and holds its damage at range. The SMG fires much
 // faster, kicks less and fades past close range. A sniper hit always drops a rival.
-const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45],gunReach=[68,68,68,150,68,40,26,68,68,120,68],scopeFov=9
+// Guns 11 to 15 are the legendary and mythic finds (see gunCards in arsenal.js).
+const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32,.082,.3,1.15,.068,.2],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45,.55,1.35,1.3,.42,.8],gunReach=[68,68,68,150,68,40,26,68,68,120,68,95,44,220,120,200],scopeFov=9
 // Reload speed, and the guns that keep firing while the trigger is down.
-const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95],gunAuto=new Set([0,2,7,8]),gunScoped=new Set([3,9])
-const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4]
+const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95,1.05,.62,.7,1.2,1],gunAuto=new Set([0,2,7,8,11,12,14]),gunScoped=new Set([3,9,13,15])
+const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58,.9,.52,.6,1.2,.7],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4,1.05,1.4,1.5,.85,1.2]
 // Share of the rifle's damage each bullet or pellet does.
-const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2]
-function gunPower(amount,gun,distance,hp=100,count=1){
+const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2,1.55,.55,9.5,2.3,6]
+// Where the SMG and the shotguns start to fade, over how many metres, and how
+// much they lose by the end: [start, span, loss]. Range tune-ups stretch it.
+const gunFade={2:[14,26,.45],5:[9,22,.8],6:[4,11,.8],12:[12,24,.7]}
+// far stretches the distances where the SMG and shotguns start to fade (Range tune-up).
+function gunPower(amount,gun,distance,hp=100,count=1,far=1){
+ distance/=far
  if(gun===3)return amount===105&&hp<=105?amount:400
  if(amount===105&&hp<=105)return amount
- if(gun===2&&amount<105)return amount*.72*(1-.45*clamp((distance-14)/26))
- if(gun===5||gun===6)return amount*gunHit[gun]*count*(1-.8*clamp((distance-(gun===5?9:4))/(gun===5?22:11)))
+ if(gun===2&&amount<105)return amount*.72*gunFadeAt(2,distance)
+ if(gunPellets[gun])return amount*gunHit[gun]*count*gunFadeAt(gun,distance)
  if(gun>3)return amount*gunHit[gun]
  return amount
 }
+function gunFadeAt(gun,distance){const f=gunFade[gun];return f?1-f[2]*clamp((distance-f[0])/f[1]):1}
+// Gunsmith tune-ups travel with each shot as one number, damage level times 4
+// plus range level, so a partner's upgraded gun hits as hard on the host.
+const gunUpCode=u=>Number.isInteger(u)&&u>0&&u<16?u:0
+function gunBoostOf(u){return 1+.08*(gunUpCode(u)>>2)}
+function gunFarOf(u){return 1+.1*(gunUpCode(u)&3)}
+function gunShotCode(g){return typeof Gunsmith!=='undefined'?Gunsmith.code(g):0}
+const gunReachOf=g=>gunReach[g]*gunFarOf(gunShotCode(g))
 function scopedIn(){return compactActive&&gunScoped.has(propIndex)&&weapon===2&&!unarmed&&zoom>.35}
 // Patrols are normally hidden past 33 m. The sniper scope and spyglass see further.
 function patrolSight(){return scopedIn()?gunReach[propIndex]-10:spy>.2?95:33}
@@ -245,8 +259,10 @@ function shadeFieldGlass(m){
 
 // Zoom and input are untouched. These are two presentations of the same
 // in-game artwork, with a single cached 2D surround for the circular view.
+// How far each found scope zooms in.
+const gunGlass={9:-22,13:-27,15:-20}
 function glassFovShift(index,v){
- return index===9?-22*smooth(v):index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
+ return gunGlass[index]?gunGlass[index]*smooth(v):index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
 }
 function hideGlass(){
  const node=$('glassView')

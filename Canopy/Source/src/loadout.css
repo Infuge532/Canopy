@@ -1,6 +1,10 @@
 /* Gun and item slots beside the ammo count, the backpack screen and the item guide. */
-body{--t0:#8c9a92;--t1:#5fae58;--t2:#4b93d8;--t3:#b06be0;--t4:#f2b02e}
-[data-tier="0"]{--tier:var(--t0)}[data-tier="1"]{--tier:var(--t1)}[data-tier="2"]{--tier:var(--t2)}[data-tier="3"]{--tier:var(--t3)}[data-tier="4"]{--tier:var(--t4)}
+body{--t0:#8c9a92;--t1:#5fae58;--t2:#4b93d8;--t3:#b06be0;--t4:#f2b02e;--t5:#ff7b22;--t6:#ff3d6e}
+[data-tier="0"]{--tier:var(--t0)}[data-tier="1"]{--tier:var(--t1)}[data-tier="2"]{--tier:var(--t2)}[data-tier="3"]{--tier:var(--t3)}[data-tier="4"]{--tier:var(--t4)}[data-tier="5"]{--tier:var(--t5)}[data-tier="6"]{--tier:var(--t6)}
+/* Mythic guns shimmer in their slot, cell and picture, unless the system asks for reduced motion. */
+@keyframes mythicShine{0%,100%{filter:drop-shadow(0 0 5px #ff3d6eaa)}50%{filter:drop-shadow(0 0 8px #c25cffcc)}}
+[data-tier="6"]:not(.kitTag){animation:mythicShine 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-tier="6"]{animation:none}}
 
 /* ---- in play ---- */
 #hud #mag{box-sizing:border-box;width:150px;min-width:0;height:82px}
@@ -85,7 +89,11 @@ body{--t0:#8c9a92;--t1:#5fae58;--t2:#4b93d8;--t3:#b06be0;--t4:#f2b02e}
 #packDetail>small{display:block;margin-top:12px;color:color-mix(in srgb,var(--tier) 72%,white)}
 #packDetail>.bigPic+h3{margin-top:14px}
 #inventory .kitTag{font:600 14px/1.4 Barlow;letter-spacing:.04em;margin-top:10px}
-#packDetail>i{display:grid;grid-template-columns:78px 1fr;align-items:center;font:14px Barlow;margin:6px 0}
+#packDetail>i{display:grid;grid-template-columns:78px 1fr 70px;align-items:center;font:14px Barlow;margin:6px 0}
+#packDetail>i em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#fff3d0}
+#packDetail .gunStats{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 4px;padding:8px 10px;font:13px/1.3 Barlow;background:#0b1a1499;border-left:2px solid var(--tier,#8fa39566)}
+#packDetail p.statNote{font:12px/1.35 Barlow;color:#9fae9d;margin:2px 0 8px}
+#packDetail .gunStats dt{color:#aebbab;white-space:nowrap}#packDetail .gunStats dd{margin:0;color:#fffdf0;text-align:right;font-variant-numeric:tabular-nums}
 #packDetail u{height:6px;background:#ffffff22;display:block}#packDetail u:before{content:"";display:block;height:6px;width:var(--v);background:var(--hot)}
 .acts,.slotPick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acts:empty{display:none}
 #packDetail button{min-height:40px;padding:0 14px;font:600 16px Barlow;color:#f6c78c;border:1px solid #eca94a9c;border-radius:2px}

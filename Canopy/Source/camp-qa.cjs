@@ -2,7 +2,7 @@
 // node build.cjs --out=Checks/Camp.html --qa && node camp-qa.cjs
 const assert=require('node:assert/strict'),failed=[],out={}
 const check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+String(e.message).slice(0,400))}}
-require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
+require('./camp-harness.cjs')('Checks/Camp.html',async({q,shot,start,errors})=>{
  await start()
  const j=async s=>JSON.parse(await q(`JSON.stringify(${s})`))
  await q(`(()=>{
@@ -61,6 +61,11 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
  await q('resetRound();state="paused";cq.clear();kq.step(3);0')
  const fresh=await j('[Arsenal.list(),Crates.inspect().filter(c=>c[0][0]!=="L").map(c=>c[2]),Crates.plan.slice().sort()]')
  check('a new run takes the guns back and locks the crates',()=>{assert.deepEqual(fresh[0],[0]);assert.equal(fresh[1].filter(s=>s==='locked').length,6);assert.equal(fresh[1].filter(s=>s==='shut').length,9);assert.equal(fresh[2].filter(k=>k==='midas').length,1)})
+ // Each camp's own gun hangs on the wall of the boss's tent: E takes it off.
+ const wall=[];for(const i of [0,1,2])wall.push(await j(`(()=>{const q=Crates.mounts.get('w${i}'),a=q.a;cq.clear();cq.player();place(player,q.x+1.1*sin(a),q.z+1.1*cos(a));yaw=a;pitch=-.18;kq.step(4);const log=[$('pick').hidden,$('pickName').textContent,q.o.visible]
+  kq.live(()=>inputAction(bindings.KeyE,true));kq.live(()=>inputAction(bindings.KeyE,false));kq.step(4);log.push(Arsenal.has(${7+i}),propIndex,weapon,q.o.visible);return log})()`))
+ console.log('wall',JSON.stringify(wall));await shot('camp-wall-gun')
+ check('each camp hangs its own gun on the wall, and E takes it off',()=>{wall.forEach((w,i)=>{assert.deepEqual(w,[false,'Take the '+['Viper AK','Ridge Hammer','Blackwater'][i]+'   /   off the wall',true,true,7+i,2,false])})})
  const openOne=id=>j(`(()=>{const c=Crates.all.get('${id}'),a=c.a;cq.clear();cq.player();place(player,c.x+1.5*sin(a),c.z+1.5*cos(a));yaw=a;pitch=-.4;kq.step(4);const log=[$('pickName').textContent]
   const E=()=>{kq.live(()=>inputAction(bindings.KeyE,true));kq.live(()=>inputAction(bindings.KeyE,false))}
   if(c.state==='locked'){E();log.push(Crates.busy,c.state);cq.aimAt(c.lock.getWorldPosition(new V()).add(new V(0,-.03,0)));kq.step(1);cq.aimAt(c.lock.getWorldPosition(new V()).add(new V(0,-.03,0)));kq.live(()=>{shoot=true;attack();shoot=false});kq.step(8);log.push(c.state);kq.step(20);kq.live(()=>equip(1));kq.step(25)}
@@ -69,7 +74,7 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
  for(const id of ['a0','a1','a2','b0','b1','b2'])out.crates[id]=await openOne(id)
  console.log(JSON.stringify(out.crates))
  check('camp crates: E is refused, one shot breaks the lock, then it opens',()=>{for(const c of Object.values(out.crates)){assert.match(c[0],/lock/i);assert.equal(c[1],false);assert.equal(c[2],'locked');assert.equal(c[3],'shut');assert.equal(c[4],true);assert.equal(c[6],'empty');assert.equal(c.at(-1),true)}})
- check('each arms crate holds its own camp gun, straight into the hands',()=>{for(const i of [0,1,2]){const c=out.crates['a'+i];assert.equal(c[7],7+i);assert.equal(c[8],7+i);assert.equal(c[9],2)}})
+ check('each arms crate holds a random gun you did not have, straight into the hands',()=>{for(const i of [0,1,2]){const c=out.crates['a'+i];assert.ok(c[7]>0&&c[7]!==10&&![7,8,9].includes(c[7]),String(c[7]));assert.equal(c[8],c[7]);assert.equal(c[9],2)}})
  const stash=[];for(let i=0;i<9;i++)stash.push(await openOne('s'+i));console.log(JSON.stringify(stash.map(s=>[s[0],s[2],s[4]])))
  check('stashes open without a lock and one holds Midas',()=>{assert.ok(stash.every(s=>/Open hidden stash/.test(s[0])&&s[3]==='empty'),JSON.stringify(stash));assert.equal(stash.filter(s=>s[4]===10).length,1)})
  const rare=await j("[stock.goldbar,stock.idol,stock.pearls,Economy.price(0,'goldbar','sell')]");check('stashes hold valuables that traders buy',()=>{assert.ok(rare[0]>0&&rare[3]>=200)})
@@ -81,7 +86,7 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,start,errors})=>{
  const back=await j('[Arsenal.list(),Crates.inspect().filter(c=>c[2]==="empty").length,propIndex]')
  check('guns and opened crates survive a save',()=>{assert.deepEqual(back[0],saved[0].slice().sort((a,b)=>a-b));assert.equal(back[1],15)})
  const old=await j('(()=>{const s=JSON.parse(JSON.stringify(sv[0]));delete s.guns;s.propStock=s.propStock.slice(0,4);s.propIndex=2;restoreSurvivor(s);return [Arsenal.list(),propIndex,propStock.length]})()')
- check('a save from before this update keeps its four guns',()=>assert.deepEqual(old,[[0,1,2,3],2,11]))
+ check('a save from before this update keeps its four guns',()=>assert.deepEqual(old,[[0,1,2,3],2,16]))
 
  // ---- camps: manned, hostile, restocked
  const men=await j(`(()=>{patrols=true;resetRound();state='paused';let n=0;while(!Warcamps.live&&n++<400)kq.step(1);kq.step(5);return [Warcamps.inspect().sites.map(s=>s[5]),Warcamps.sites.map(c=>c.crew.map(a=>!!a.scarf?.visible))]})()`)

@@ -152,7 +152,7 @@ function receiveBasin(m){
     }
     if(m.t==='tag'&&Number.isInteger(m.i)&&m.i>0&&m.i<actors.length&&[28,36,41,105,110].includes(m.n)&&(m.w===undefined||validGun(m.w))&&validPellets(m.c)){
       let a=actors[m.i]
-      if(a.hp<=0||a.generation!==m.gen||basinPeer.hp<=0||a===meleeFX?.held||dist(a,basinPeer)>(m.n===110?3:gunReach[m.w||0]+2))return
+      if(a.hp<=0||a.generation!==m.gen||basinPeer.hp<=0||a===meleeFX?.held||dist(a,basinPeer)>(m.n===110?3:gunReach[m.w||0]*gunFarOf(m.u)+2))return
       if(b.clock-(b.lastTag??-1)<.04)return
       b.lastTag=b.clock;a.closeContact=m.n===110
       const anchor=decodeAnchor(a,m.anchor)
@@ -165,10 +165,10 @@ function receiveBasin(m){
        const test=contact.clone()
        if(historic&&historic.p.distanceToSquared(a.root.position)<1)test.add(historic.p).sub(a.root.position)
        const origin=eye(basinPeer),delta=test.sub(origin),range=delta.length()
-       if(range>gunReach[m.w||0]+1||obstacle(origin,delta.normalize(),range)<range-.38)return
+       if(range>gunReach[m.w||0]*gunFarOf(m.u)+1||obstacle(origin,delta.normalize(),range)<range-.38)return
       }
       const amount=anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n
-      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w,count:m.c}:null)
+      damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w,count:m.c,u:gunUpCode(m.u)}:null)
       publishBasin()
     }
   }

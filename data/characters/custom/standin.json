@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "note": "A plain grey test person. Set enabled to true to see it in front of Temple Trail, then set it back to false.",
+  "height": 1.78,
+  "wander": 6,
+  "spots": [
+    { "at": "Temple Trail", "offset": [1.5, -5], "facing": 180 }
+  ]
+}

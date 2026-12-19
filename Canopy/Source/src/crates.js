@@ -145,6 +145,8 @@ const Crates=(()=>{
  function roll(c){
   if(c.got)return c.got
   const got=c.got={items:[],cash:0,...(typeof c.loot==='function'?c.loot():c.loot)}
+  // Any box that does not roll its own gun still might hold one.
+  if(!('gun' in got))got.gun=rollGun('box',GUN_CHANCE.box)
   if(got.gun!==undefined&&Arsenal.has(got.gun)){got.cash+=Math.round(rand(90,160));delete got.gun}
   clearInside(c)
   const list=[]
@@ -162,8 +164,8 @@ const Crates=(()=>{
    c.inside.add(o);list.push({o,k})
   })
   c.things=list
-  const rare=got.gun!==undefined||got.rare
-  c.shine.material.color.set(got.gun===10||got.rare?0xffcf5a:got.gun!==undefined?0xffab5c:0xd8d2b0);c.glow=got.gun===10||got.rare?.75:rare?.5:.14
+  const rare=got.gun!==undefined||got.rare,tier=got.gun!==undefined?gunTier[got.gun]:-1
+  c.shine.material.color.set(tier===6?0xff3d6e:tier===5?0xff8a2a:got.gun===10||got.rare?0xffcf5a:got.gun!==undefined?0xffab5c:0xd8d2b0);c.glow=tier>=4||got.rare?.75:rare?.5:.14
   return got
  }
  function collect(c){
@@ -172,8 +174,8 @@ const Crates=(()=>{
   got.taken=true
   if(got.cash)Economy.earn(got.cash)
   for(const [k,n] of got.items){for(let i=0;i<n;i++)storeItem(k);names.push(kitNames[k]+(n>1?' ×'+n:''))}
-  if(got.part){Gunsmith.give(...got.part);names.push(Gunsmith.PARTS[got.part[1]].name+' for the '+Gunsmith.GUNS[got.part[0]])}
-  if(got.gun!==undefined)names.unshift(gunCards[got.gun].name)
+  if(got.part){Gunsmith.give(...got.part);names.push(Gunsmith.label(got.part[1])+' for the '+Gunsmith.GUNS[got.part[0]])}
+  if(got.gun!==undefined)names.unshift((gunTier[got.gun]>=5?tierNames[gunTier[got.gun]]+' ':'')+gunCards[got.gun].name)
   toast((got.title||'Crate')+'   /   '+[got.cash?'$'+got.cash:'',...names].filter(Boolean).join('   ·   '))
   c.onTaken?.(got)
  }
@@ -233,8 +235,14 @@ const Crates=(()=>{
    const s=inReach(p,REACH+.35)*.82
    if(s<best){best=s;focus=c}
   }
+  for(const q of mounts.values()){
+   if(!q.o.visible||q.g.position.distanceToSquared(camera.position)>9)continue
+   const s=inReach(q.g.position,REACH+.35)*.8
+   if(s<best){best=s;focus=q}
+  }
   if(!focus)return
   fieldFocus=nearItem=roomFocus=null
+  if(focus.mount){$('pick').hidden=false;setText('interactKey',keyName('KeyE'));setText('pickName','Take the '+gunCards[focus.gun].name+'   /   off the wall');return}
   const c=focus,locked=c.state==='locked'
   $('pick').hidden=false;setText('interactKey',keyName(locked?'Mouse0':'KeyE'))
   setText('pickName',locked?(weapon===2&&!unarmed?'Shoot the lock off':'Locked   /   Shoot the lock off'):c.kind==='stash'?'Open hidden stash':c.kind==='cache'?'Open cache':'Open crate')
@@ -243,6 +251,7 @@ const Crates=(()=>{
   const c=focus
   if(!c||state!=='play')return false
   focus=null
+  if(c.mount){takeDown(c);return true}
   if(c.state==='locked'){toast('Padlocked   /   Shoot the lock off');tone(310,180,.09,.1);noise(1900,.12,.06);c.jolt=.22;return true}
   begin(c);return true
  }
@@ -323,13 +332,13 @@ const Crates=(()=>{
   if(got.taken){return}
   collect(c)
   for(const q of c.things)q.o.visible=false
-  if(got.gun!==undefined){
-   const i=got.gun;Arsenal.give(i)
-   // Straight into the hands, held up to look at.
-   if(weapon!==2||unarmed){unarmed=false;weapon=2}
-   propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i]=propCapacity[i];compactActive=i!==0;$('fieldKeys').dataset.active=propNames[i]
-   swap=0;inspection=2.2;inspectWeight=.75;clack();Arsenal.showCard(i,i===10?'One of a kind':'New gun')
-  }
+  if(got.gun!==undefined){const i=got.gun;Arsenal.give(i);handGun(i,Arsenal.foundTitle(i))}
+ }
+ // Straight into the hands, held up to look at.
+ function handGun(i,title){
+  if(weapon!==2||unarmed){unarmed=false;weapon=2}
+  propStock[propIndex]=ammo;propIndex=i;ammo=propStock[i]=propCapacity[i];compactActive=i!==0;$('fieldKeys').dataset.active=propNames[i]
+  swap=0;inspection=2.2;inspectWeight=.75;clack();Arsenal.showCard(i,title)
  }
  function finish(){
   if(!play)return
@@ -383,6 +392,11 @@ const Crates=(()=>{
    if(c.state==='ajar'&&!play&&c.got&&!c.got.taken){c.shine.visible=true;c.shine.material.opacity=c.glow*(.75+.25*sin(elapsed*3))}
    if(c.glint){const d=c.g.position.distanceTo(camera.position);c.glint.material.opacity=c.state==='empty'?0:(1-smooth((d-9)/6))*smooth((d-1.6)/1.2)*max(0,sin(elapsed*1.9+c.x))**14*.9}
   }
+  for(const q of mounts.values()){
+   const near=q.g.position.distanceToSquared(camera.position)<62**2&&!Arsenal.story()
+   q.g.visible=near;q.o.visible=near&&!Arsenal.has(q.gun)
+   if(q.o.visible){const d=q.g.position.distanceTo(camera.position);q.glint.material.opacity=(1-smooth((d-7)/5))*smooth((d-1.2)/1)*max(0,sin(elapsed*1.7+q.x))**12*.8}else q.glint.material.opacity=0
+  }
   for(let i=loose.length-1;i>=0;i--){
    const q=loose[i];q.age+=dt
    if(q.age>26){scene.remove(q.o);loose.splice(i,1);continue}
@@ -433,45 +447,100 @@ const Crates=(()=>{
   if(!plan.length)deal()
  }
  function line2(g,mat,a,b,r){const o=tube(g,mat,a,b,r,r*.7);return o}
- // One stash in nine holds Midas. Two more hold guns. The rest are valuables.
+ // One stash in nine holds Midas. What the other eight hold is rolled when you
+ // open them: a gun about half the time, otherwise valuables, a part or kit.
  function deal(){
-  const kinds=['midas','gun','gun','gold','idol','pearls','parts','gold','kit']
+  const kinds=['midas',...Array(8).fill('roll')]
   for(let i=kinds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]]}
   plan=kinds
  }
- const COMMON=[1,4,6,5,2,3]
- const pool=()=>COMMON.filter(i=>!Arsenal.has(i))
+ // ---------- random guns
+ // How likely each rarity is, by where you are looking: Standard, Uncommon,
+ // Rare, Camp special, One of a kind (Midas, stashes only), Legendary, Mythic.
+ // A rarity's share is split between the guns of it you do not have yet; once
+ // you have them all, that share goes to the others.
+ const ODDS={
+  crate:[34,28,18,8,0,3.2,.8],   // bandit crate in a camp's yard
+  arms:[12,20,26,14,0,9,3],      // arms crate in the boss's tent
+  drop:[14,22,24,12,0,10,3.5],   // supply drop
+  stash:[8,14,22,14,0,15,7],     // hidden stash
+  cache:[20,26,22,10,0,7,2.5],   // a cache, in town or in a lodge
+  lodge:[26,28,20,8,0,5,1.4],    // lodge gun crate and armory
+  box:[30,30,18,6,0,2.6,.6]      // any other box you open
+ }
+ const GUN_CHANCE={crate:.6,arms:1,drop:.6,stash:.5,cache:.35,lodge:1,box:.08}
+ function rollGun(where='box',chance=1){
+  if(Math.random()>=chance)return undefined
+  const odds=ODDS[where]||ODDS.box,left=gunCards.map((_,i)=>i).filter(i=>i&&i!==10&&!Arsenal.has(i))
+  let total=0;const w=left.map(i=>{const t=gunTier[i],same=left.filter(j=>gunTier[j]===t).length;const v=(odds[t]||0)/same;total+=v;return v})
+  if(!total)return undefined
+  let r=Math.random()*total
+  for(const [k,i] of left.entries()){r-=w[k];if(r<0)return i}
+  return left[left.length-1]
+ }
  const pick=l=>l[Math.floor(Math.random()*l.length)]
  const odd=(a,b)=>Math.round(a+(b-a)*Math.random())
  function sparePart(){
-  const opts=[];for(let g=0;g<4;g++)if(Arsenal.has(g))for(const [k,p] of Object.entries(Gunsmith.PARTS))if(p.guns.includes(g)&&!Gunsmith.inspect().own[g+':'+k])opts.push([g,k])
+  // A part for a gun you own, or a tune-up once every part is bought.
+  const opts=Gunsmith.spare(Arsenal.has)
   return opts.length?pick(opts):undefined
  }
+ const VALUABLES=['goldbar','idol','pearls','ruby','mask','watch','lighter']
+ const KIT=['armor','trauma','adrenaline','aid','ration','water','can']
  function stashLoot(kind){
   const base={title:'Hidden stash',rare:true,cash:odd(60,140),items:[]}
   if(kind==='midas')return {...base,gun:10,items:[['goldbar',1]]}
-  if(kind==='gun'){const g=pick(pool());return g!==undefined?{...base,gun:g}:{...base,items:[['goldbar',1],['pearls',1]]}}
-  if(kind==='gold')return {...base,items:[['goldbar',2]]}
-  if(kind==='idol')return {...base,items:[['idol',1],['watch',1]]}
-  if(kind==='pearls')return {...base,items:[['pearls',1],['lighter',2]]}
-  if(kind==='parts'){const p=sparePart();return {...base,part:p,items:p?[['trauma',1]]:[['idol',1]]}}
-  return {...base,items:[['armor',1],['trauma',2],['adrenaline',2]]}
+  if(kind==='roll'){
+   const g=rollGun('stash',GUN_CHANCE.stash)
+   if(g!==undefined)return {...base,gun:g,items:Math.random()<.5?[[pick(VALUABLES),1]]:[]}
+   kind=pick(['gold','idol','pearls','parts','kit','gold','pearls'])
+  }
+  if(kind==='gun'){const g=rollGun('stash');return g!==undefined?{...base,gun:g}:{...base,items:[['goldbar',1],['pearls',1]]}}
+  if(kind==='gold')return {...base,items:[['goldbar',odd(1,2)],...(Math.random()<.4?[[pick(VALUABLES),1]]:[])]}
+  if(kind==='idol')return {...base,items:[['idol',1],[pick(['watch','lighter','ruby']),1]]}
+  if(kind==='pearls')return {...base,items:[['pearls',1],[pick(['lighter','watch','mask']),odd(1,2)]]}
+  if(kind==='parts'){const p=sparePart();return {...base,part:p,items:p?[[pick(KIT),1]]:[['idol',1]]}}
+  return {...base,items:[['armor',1],['trauma',odd(1,2)],[pick(['adrenaline','aid','ration']),2]]}
  }
- // Each camp's arms crate holds that camp's own gun. Restocked crates hold
- // whatever is still missing, then spare parts and cash.
+ // Every camp crate is rolled when it is first opened, and again after the
+ // camp restocks. Arms crates always hold a gun while you are missing any.
+ // Each camp's own gun is not in a crate: it hangs on the wall (see mount).
  function campLoot(i,arms){
   const base={title:arms?'Arms crate':'Bandit crate',cash:odd(50,130),items:[]}
-  const own=7+i,left=pool()
   if(arms){
-   if(!Arsenal.has(own))return {...base,gun:own}
-   const g=pick(left);return g!==undefined?{...base,gun:g}:{...base,cash:odd(160,280),part:sparePart(),items:[['armor',1]]}
+   const g=rollGun('arms',GUN_CHANCE.arms)
+   return g!==undefined?{...base,gun:g,part:Math.random()<.3?sparePart():undefined}:{...base,cash:odd(160,280),part:sparePart(),items:[[pick(['armor','trauma']),1]]}
   }
-  const g=Math.random()<.7?pick(left):undefined
-  return {...base,gun:g,items:[[pick(['aid','can','ration','water']),2],...(g===undefined?[[pick(['watch','armor','lighter']),1]]:[])]}
+  const g=rollGun('crate',GUN_CHANCE.crate)
+  return {...base,gun:g,part:g===undefined&&Math.random()<.25?sparePart():undefined,items:[[pick(['aid','can','ration','water','fruit']),odd(1,2)],...(g===undefined?[[pick(['watch','armor','lighter','trauma']),1]]:[])]}
  }
  function dropLoot(){
-  const g=Math.random()<.6?pick(pool()):undefined
+  const g=rollGun('drop',GUN_CHANCE.drop)
   return {title:'Supply drop',cash:odd(120,260),gun:g,part:g===undefined&&Math.random()<.6?sparePart():undefined,items:[['aid',2],[Math.random()<.5?'ration':'can',1],['water',1],...(Math.random()<.6?[['armor',1]]:[])]}
+ }
+
+ // ---------- a camp's own gun, hanging on the wall of the boss's tent
+ // Two pegs on a plank. It is there until you own that gun; in co-op each of
+ // you takes your own. Nothing to save: owning the gun is the record.
+ const mounts=new Map()
+ function mount(id,gun,x,y,z,angle){
+  const m=materials(),g=group(scene,x,y,z);g.rotation.y=angle
+  // Turned side-on, the gun's length runs along the plank, muzzle to the left.
+  // Its bore line sits on two hooks: one under the handguard, one at the wrist of the stock.
+  const o=Arsenal.worldModel(gun);o.rotation.y=PI/2
+  const b=new T.Box3().setFromObject(o),mid=(b.min.x+b.max.x)/2,low=gunHold[gun]?.long?0:-.02
+  o.position.set(-mid,-low,.03);g.add(o)
+  box(g,m.armsPlain,0,-.02,-.035,1.3,.3,.03,.004)
+  for(const hx of [-.28-mid,.24-mid]){mesh(g,new T.CylinderGeometry(.011,.014,.11,8).rotateX(PI/2),m.steel,hx,-.014,.025);box(g,m.steel,hx,.004,.074,.02,.03,.012,.004)}
+  g.traverse(n=>{if(n.isMesh)n.castShadow=true})
+  const glint=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xffe2a8,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));glint.scale.setScalar(.3);glint.position.set(-.2,.05,.08);g.add(glint)
+  const q={id,gun,g,o,glint,x,y,z,a:angle,mount:true};mounts.set(id,q);return q
+ }
+ function takeDown(q){
+  if(Arsenal.has(q.gun)||!Arsenal.give(q.gun))return
+  q.o.visible=false;noise(900,.1,.09)
+  handGun(q.gun,'Off the wall')
+  toast(gunCards[q.gun].name+'   /   taken off the wall')
  }
 
  // ---------- two players
@@ -508,7 +577,7 @@ const Crates=(()=>{
   restoreWorldExtras=function(d){l(d);if(d?.crates)load(d.crates)}}
  // A crate somebody already emptied, as a save remembers it.
  function drained(c){c.state='empty';c.got={taken:true,items:[]};c.open=1.93;poseLid(c);c.shine.visible=false}
- return {sparePart,drained,add,remove,stock,restock,hit,strike,blast,prompt,use,begin,play:step1,hands,step,reset,message,send,campLoot,dropLoot,stashLoot,breakLock,model,BEAT,
+ return {sparePart,drained,mount,mounts,rollGun,add,remove,stock,restock,hit,strike,blast,prompt,use,begin,play:step1,hands,step,reset,message,send,campLoot,dropLoot,stashLoot,breakLock,model,BEAT,
   get busy(){return !!play},get all(){return all},get stashes(){return stashes},get plan(){return plan},
   inspect(){return [...all.values()].map(c=>[c.id,c.kind,c.state,+c.x.toFixed(1),+c.z.toFixed(1),c.got?.gun])}}
 })()

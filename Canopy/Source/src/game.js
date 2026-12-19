@@ -359,17 +359,19 @@ if(basin?.pvp){if(a===player)Arena.wound(amt,null);return}
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
   if(basin.guest&&source===player){
-    tagBasin({t:'tag',i:actors.indexOf(a),gen:a.generation,n:amt,w:surface?.gun||0,anchor:surface?.anchor,at:basin.clock})
+    tagBasin({t:'tag',i:actors.indexOf(a),gen:a.generation,n:amt,w:surface?.gun||0,u:surface?.u||undefined,anchor:surface?.anchor,at:basin.clock})
     hit=.11;$('mark').style.color='#fff';return
   }
 }
 if(source?.player&&surface&&!a.player)amt=CharacterCore.power(a,amt,dist(a,source),surface)
-if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp,surface.count)
+if(surface?.gun&&!a.player)amt=gunPower(amt,surface.gun,dist(a,source),a.hp,surface.count,gunFarOf(surface.u))
 CharacterCore.impact(a,CharacterCore.zone(surface),amt)
 if(a.player&&guard>0){let blocked=min(guard,amt*.72);guard-=blocked;amt-=blocked}
 if(a.player&&Campaign.active)Campaign.current.stats.damage+=min(a.hp,amt)
 // A player's head shot always drops a living enemy, whatever its health.
 const headKill=amt===105&&source?.player&&!a.player&&!a.partner&&!a.ally&&!a.ridge?.boss
+// Damage tune-up from the gunsmith. A head shot keeps its value.
+if(surface?.u&&!a.player&&amt!==105)amt*=gunBoostOf(surface.u)
 if(a.ridge?.boss)amt=min(amt,amt===105?95:60)
 a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
 if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
@@ -412,7 +414,8 @@ meleeFX={age:0,held:false,contact:false,...take};noise(840,.19,.17,.044,.16);ret
 else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
-function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReach[propIndex],gun=propIndex){
+function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReachOf(propIndex),gun=propIndex){
+const u=melee?0:gunShotCode(gun)
 let contact=surfaceShot(from,dir,limit),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
 for(let a of [...actors.slice(1),...(basin?.pvp?Arena.foes():[])]){
@@ -470,7 +473,7 @@ else if(resident&&melee)holdFrame(resident.r,point)
 else if(resident){
  // The quick spheres pick the resident, the figure itself gives the exact wound.
  const skin=clothRay(resident.r,ray,limit)
- residentHit(resident.r,skin?.value??resident.amount,player,skin?.point||point,{...(skin||{part:resident.amount===105?3:resident.amount===28?1:0}),gun})
+ residentHit(resident.r,skin?.value??resident.amount,player,skin?.point||point,{...(skin||{part:resident.amount===105?3:resident.amount===28?1:0}),gun,u})
 }
 else if(winged)requestField('hunt',winged.cargo)
 else if(animal)requestField('hunt',animal.cargo)
@@ -478,7 +481,7 @@ else if(settled)restingContact(settled,point,head,ray)
 else if(down)fallenContact(down,point,head,ray)
 else if(victim?.rival)Arena.strike(victim,amount,point,fabric&&{...fabric,gun},gun,melee)
 else if(victim&&melee)holdFrame(victim,point)
-else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
+else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun,u})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
 if(!melee&&basin?.pvp)Arena.fired(point,gun)
 if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
@@ -592,7 +595,7 @@ fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp)Arena.step(dt);if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
-updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
+updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);if(typeof CustomCast!=='undefined')CustomCast.step(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 if(reload>0){reload=max(0,reload-dt*gunReload[propIndex]);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
@@ -673,6 +676,7 @@ if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()
 player.ambushModel=model;prepareTakedown(model)
 if(typeof StoryCast!=='undefined')await StoryCast.prepare(model)
 Lodges.prepare()
+if(typeof CustomCast!=='undefined')await CustomCast.prepare()
 if(typeof RescueSaw!=='undefined')await RescueSaw.prepare()
 updatePlayer(0);overlay.visible=!lobbyIsOpen();$('load').hidden=true;
 if(typeof Theatre!=='undefined'&&!(typeof LiveCanopyTest!=='undefined'&&location.search.includes('classic')))Theatre.init()

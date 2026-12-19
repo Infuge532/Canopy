@@ -13,7 +13,13 @@ const gunCards=[
  {name:'Viper AK',label:'VIPER AK   /   AUTO',about:'Viper Camp’s rifle. Two or three hits, wild kick.'},
  {name:'Ridge Hammer',label:'RIDGE HAMMER   /   BELT',about:'Red Ridge’s machine gun. 100 rounds, slow reload.'},
  {name:'Blackwater',label:'BLACKWATER   /   SCOPED',about:'Black Creek’s marksman rifle. One hit to the chest.'},
- {name:'Midas',label:'MIDAS   /   HAND CANNON',about:'Solid gold. One of a kind. Nothing gets up.'}]
+ {name:'Midas',label:'MIDAS   /   HAND CANNON',about:'Solid gold. One of a kind. Nothing gets up.'},
+ // Legendary and mythic: very rare, in any crate, stash or drop.
+ {name:'Tempest',label:'TEMPEST   /   AUTO',about:'Legendary rifle. Fast, steady, two hits to the chest.'},
+ {name:'Dragonbreath',label:'DRAGONBREATH   /   AUTO SHOTGUN',about:'Legendary drum shotgun. Ten pellets a shot, full auto.'},
+ {name:'Eclipse',label:'ECLIPSE   /   HEAVY SCOPED',about:'Legendary heavy rifle. One hit anywhere on the body.'},
+ {name:'Wraith',label:'WRAITH   /   AUTO',about:'Mythic rifle. Almost no kick, and deadly at any range.'},
+ {name:'Leviathan',label:'LEVIATHAN   /   SCOPED SEMI',about:'Mythic marksman rifle. One hit to the chest, as fast as you can pull.'}]
 // Where each new gun sits: hands, hip rest, iron sight line, and whether it is
 // held like a long gun.
 const gunHold={
@@ -23,7 +29,15 @@ const gunHold={
  7:{long:true,r:[.037,-.082,.196],l:[-.043,-.062,-.165],sight:.102},
  8:{long:true,r:[.038,-.086,.2],l:[-.046,-.08,-.13],sight:.112},
  9:{long:true,r:[.037,-.082,.2],l:[-.042,-.068,-.16],sight:.1},
- 10:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.108}}
+ 10:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.108},
+ 11:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 12:{long:true,r:[.037,-.084,.19],l:[-.045,-.07,-.2],sight:.073},
+ 13:{long:true,r:[.038,-.086,.2],l:[-.044,-.072,-.25],sight:.112},
+ 14:{long:true,r:[.037,-.08,.19],l:[-.043,-.062,-.19],sight:.1},
+ 15:{long:true,r:[.037,-.08,.2],l:[-.043,-.064,-.22],sight:.1}}
+// Rarity of every gun, the item guide's order: Standard, Uncommon, Rare, Camp
+// special, One of a kind, Legendary, Mythic. Colors are in loadout.css.
+const gunTier=[0,0,1,2,2,1,1,3,3,3,4,5,5,5,6,6],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind','Legendary','Mythic']
 const Arsenal=(()=>{
  const FIRST=4,owned=new Set([0])
  let M=null,card=null
@@ -63,7 +77,12 @@ const Arsenal=(()=>{
    gold:std(0xf2b544,{metalness:.95,roughness:.24,bumpMap:engrave,bumpScale:.0011,envMapIntensity:1.7,emissive:0x4a2a04,emissiveIntensity:.35}),
    ivory:std(0xeee2c8,{roughness:.42,bumpMap:grain,bumpScale:.0004}),
    glass:std(0x20343d,{metalness:.2,roughness:.08,emissive:0x0c2b36,emissiveIntensity:.6}),
-   glowRed:flat(0xff4a2c),glowGreen:flat(0x9dff6a)}
+   glowRed:flat(0xff4a2c),glowGreen:flat(0x9dff6a),
+   // Legendary and mythic finishes.
+   carbon:make(0x26282a,.25,.7),enamel:make(0x7c1812,.35,.36),
+   obsidian:std(0x0c0d11,{metalness:.65,roughness:.17,envMapIntensity:1.7,bumpMap:grain,bumpScale:.0003}),
+   ceramic:std(0xe8e5de,{metalness:.05,roughness:.3,bumpMap:grain,bumpScale:.0003,envMapIntensity:1.3}),
+   glowOrange:flat(0xff8a2a),glowMythic:flat(0xff3d6e)}
   return M
  }
 
@@ -260,6 +279,120 @@ const Arsenal=(()=>{
    for(const s of [-1,1]){k.side('ivory',[[.066,y-.05],[.095,y-.048],[.104,y-.076],[.116,y-.134],[.085,y-.139],[.074,y-.09]],.0058,s*.0142,.002);k.pin('gold',.0095,.003,y-.092,.094,s*.0178,20);k.pin('red',.005,.0035,y-.092,.094,s*.0184,5)}
    k.box('gold',0,y-.148,.102,.03,.008,.052,.003);k.side('black',[[.092,y-.002],[.108,y+.018],[.117,y+.016],[.108,y-.006]],.008)
    return k.g
+  }  ,
+  // Tempest: legendary rifle. Carbon handguard, a long rail, orange glow strips.
+  11(){
+   const k=bench(),y=.038
+   k.tube('blue',.0085,-.64,-.08,y);k.tube('black',.0135,-.7,-.632,y);for(let i=0;i<3;i++)for(const s of [-1,1])k.box('glowOrange',s*.0128,y,-.688+i*.017,.002,.005,.009,.0005)
+   k.ring('steel',.014,.0022,y,-.632)
+   const hand=[];for(let i=0;i<8;i++){const a=i*TAU/8+PI/8;hand.push([.025*cos(a),.025*sin(a)])}
+   k.run('carbon',hand,-.43,-.07,y,.003)
+   for(const s of [-1,1]){k.box('glowOrange',s*.0236,y+.002,-.25,.0015,.004,.3,.0006);for(let i=0;i<5;i++)k.box('black',s*.0235,y-.012,-.39+i*.07,.003,.01,.04,.001)}
+   for(let i=0;i<34;i++)k.box('black',0,y+.03,-.42+i*.018,.016,.006,.009,.001)
+   k.side('blue',[[-.08,y+.026],[.22,y+.026],[.226,y-.034],[-.08,y-.04]],.036,0,.005)
+   k.box('steel',0,y+.003,.08,.03,.012,.11,.002);k.box('glowOrange',0,y+.027,.13,.004,.0015,.13,.0005)
+   // Front post and rear aperture.
+   k.side('black',[[-.6,y+.03],[-.594,y+.064],[-.586,y+.064],[-.578,y+.03]],.005);k.box('glowOrange',0,y+.0645,-.59,.003,.003,.004,.0005)
+   k.side('black',[[.15,y+.034],[.156,y+.062],[.184,y+.062],[.19,y+.034]],.022);k.box('carbon',0,y+.06,.17,.008,.012,.008,.001)
+   const bolt=k.part('bolt');k.into(bolt).box('steel',.0205,y+.01,.06,.006,.01,.05,.002);k.pin('steel',.004,.024,y+.01,.04,.032);k.into()
+   k.side('carbon',[[.0,y-.036],[.07,y-.036],[.058,y-.158],[-.014,y-.15]],.028,0,.005);k.box('glowOrange',.0142,y-.1,.03,.0012,.06,.012,.0004)
+   k.guard('blue',.08,.165,y-.04,.034);k.trigger(.12,y-.042)
+   k.side('black',grip(.154,y-.036,.09,.034,.03),.03,0,.008)
+   k.side('carbon',[[.22,y+.018],[.44,y+.004],[.444,y-.11],[.41,y-.114],[.3,y-.05],[.22,y-.04]],.03,0,.008)
+   k.side('black',[[.44,y+.006],[.452,y+.006],[.456,y-.112],[.444,y-.114]],.032,0,.003);k.box('glowOrange',0,y-.02,.34,.031,.003,.08,.001)
+   return k.g
+  },
+  // Dragonbreath: legendary drum shotgun. Red enamel, a brass-banded drum, a
+  // muzzle shaped like an open mouth, vents that glow after each shot.
+  12(){
+   const k=bench(),y=.036
+   k.tube('blue',.0145,-.5,-.02,y);k.tube('enamel',.021,-.585,-.5,y,0,.0175);k.tube('black',.012,-.5855,-.57,y)
+   for(const s of [-1,1]){const t=k.box('brass',s*.017,y+.004,-.556,.006,.022,.03,.002);t.rotation.y=s*.25}
+   k.ring('brass',.0205,.0026,y,-.5)
+   for(let i=0;i<7;i++){k.box('enamel',0,y+.017,-.46+i*.05,.02,.006,.032,.002);k.box('glowOrange',0,y+.0205,-.46+i*.05,.012,.0015,.02,.0005)}
+   k.side('enamel',[[-.09,y+.026],[.19,y+.026],[.205,y+.008],[.205,y-.046],[-.09,y-.05]],.04,0,.006)
+   for(const s of [-1,1])k.box('brass',s*.0205,y-.004,.05,.002,.034,.16,.001)
+   k.post('brass',.003,y+.026,y+.035,-.495)
+   // Drum magazine under the receiver.
+   k.pin('black',.072,.052,y-.112,.025);for(const s of [-1,1]){k.pin('brass',.074,.004,y-.112,.025,s*.024);k.pin('steel',.018,.006,y-.112,.025,s*.029)}
+   k.box('black',0,y-.05,.025,.03,.03,.05,.004)
+   k.run('black',[[-.022,-.02],[-.026,0],[-.021,.019],[.021,.019],[.026,0],[.022,-.02],[.01,-.026],[-.01,-.026]],-.32,-.12,y-.022,.004)
+   for(let i=0;i<8;i++)k.box('enamel',0,y-.024,-.3+i*.024,.053,.03,.006,.002)
+   const bolt=k.part('bolt');k.into(bolt).box('steel',.0215,y+.006,.08,.006,.012,.05,.002);k.pin('brass',.005,.02,y+.006,.06,.03);k.into()
+   k.guard('enamel',.1,.18,y-.052,.034);k.trigger(.14,y-.054)
+   k.side('black',grip(.17,y-.048,.088,.035,.03),.031,0,.008)
+   k.side('enamel',[[.2,y+.014],[.4,y-.002],[.406,y-.108],[.38,y-.114],[.28,y-.06],[.2,y-.048]],.034,0,.009)
+   k.side('black',[[.4,y],[.414,y],[.418,y-.11],[.406,y-.112]],.036,0,.003)
+   return k.g
+  },
+  // Eclipse: legendary heavy rifle. Long fluted barrel, a big muzzle brake, a
+  // folded bipod and a wide scope with an orange ring.
+  13(){
+   const k=bench(),y=.04
+   k.tube('steel',.0112,-.86,-.1,y);for(let i=0;i<6;i++){const a=i*TAU/6;k.tube('black',.0024,-.8,-.5,y+.0104*sin(a),.0104*cos(a),.0024,6)}
+   k.box('black',0,y,-.9,.042,.03,.07,.004);for(const s of [-1,1])for(let i=0;i<3;i++)k.box('steel',s*.0212,y,-.92+i*.02,.002,.018,.008,.0005)
+   k.run('black',[[-.022,.016],[-.025,-.012],[-.014,-.028],[.014,-.028],[.025,-.012],[.022,.016],[.012,.022],[-.012,.022]],-.48,-.08,y,.003)
+   for(let i=0;i<6;i++)for(const s of [-1,1])k.box('steel',s*.0238,y-.004,-.44+i*.06,.003,.012,.028,.001)
+   for(const s of [-1,1]){k.wire('worn',[[s*.012,y-.03,-.46],[s*.016,y-.036,-.34],[s*.014,y-.034,-.2]],.004,12);k.box('black',s*.014,y-.036,-.19,.01,.01,.02,.003)}
+   k.side('black',[[-.08,y+.028],[.22,y+.028],[.232,y+.006],[.226,y-.04],[-.08,y-.044]],.042,0,.006)
+   k.box('steel',0,y-.07,.05,.032,.06,.07,.004)
+   // Scope.
+   const sy=y+.074
+   k.tube('black',.017,-.12,.14,sy);k.tube('black',.03,-.24,-.13,sy,0,.031);k.tube('black',.031,-.135,-.11,sy,0,.017);k.tube('black',.023,.135,.21,sy)
+   k.tube('glass',.027,-.2412,-.238,sy);k.tube('glass',.019,.2095,.2115,sy);k.ring('glowOrange',.0285,.0022,sy,-.232)
+   k.post('worn',.011,sy+.014,sy+.028,.01);k.pin('worn',.011,.034,sy,.01,.018)
+   for(const z of [-.06,.08]){k.ring('steel',.0182,.004,sy,z);k.box('steel',0,y+.046,z,.018,.034,.018,.002)}
+   const bolt=k.part('bolt');k.into(bolt).pin('steel',.0045,.04,y+.004,.11,.03);mesh(bolt,new T.SphereGeometry(.009,12,10),materials().steel,.052,y+.004,.11);k.into()
+   k.guard('black',.08,.17,y-.044,.034);k.trigger(.124,y-.046)
+   k.side('black',grip(.158,y-.04,.09,.034,.03),.03,0,.008)
+   k.side('black',[[.226,y+.014],[.42,y+.004],[.426,y-.118],[.4,y-.122],[.31,y-.07],[.226,y-.042]],.034,0,.008)
+   k.side('carbon',[[.27,y+.012],[.4,y+.008],[.4,y+.028],[.27,y+.03]],.03,0,.006)
+   k.side('worn',[[.42,y+.008],[.436,y+.008],[.44,y-.124],[.426,y-.126]],.036,0,.004);k.box('glowOrange',0,y-.06,.43,.037,.004,.01,.001)
+   return k.g
+  },
+  // Wraith: mythic rifle. Black glass-smooth body, rings of red-pink light
+  // floating around the barrel, a small reflex sight.
+  14(){
+   const k=bench(),y=.038
+   k.tube('obsidian',.0088,-.62,-.1,y);k.tube('obsidian',.0125,-.66,-.6,y,0,.0105)
+   for(let i=0;i<6;i++){k.ring('glowMythic',.0175,.0018,y,-.56+i*.065);k.ring('obsidian',.0205,.0026,y,-.53+i*.065)}
+   for(const a of [0,TAU/3,2*TAU/3])k.tube('obsidian',.0028,-.58,-.18,y+.021*sin(a+PI/2),.021*cos(a+PI/2),.0028,6)
+   k.run('obsidian',[[-.02,.024],[-.026,.004],[-.022,-.032],[.022,-.032],[.026,.004],[.02,.024]],-.2,.22,y,.003)
+   for(const s of [-1,1]){k.box('glowMythic',s*.0262,y+.004,.03,.0012,.003,.36,.0005);k.box('glowMythic',s*.0228,y-.026,.05,.0012,.0025,.24,.0005)}
+   // Reflex sight: a frame, the glass, a dot.
+   k.box('obsidian',0,y+.03,.0,.024,.006,.07,.002);for(const s of [-1,1])k.box('obsidian',s*.012,y+.05,-.01,.004,.036,.03,.001);k.box('obsidian',0,y+.068,-.01,.028,.004,.03,.001)
+   k.box('glass',0,y+.05,-.015,.02,.03,.002,.0005);k.box('glowMythic',0,y+.062,-.014,.0028,.0028,.001,.0004)
+   const bolt=k.part('bolt');k.into(bolt).box('obsidian',.0255,y+.012,.09,.005,.009,.05,.002);k.pin('glowMythic',.0035,.012,y+.012,.07,.031);k.into()
+   const arc=[],back=[];for(let i=0;i<=6;i++){const u=i/6,c=.2,a=u*.4;arc.push([-.012-c*(1-cos(a)),y-.032-c*sin(a)]);back.push([.048-c*(1-cos(a))*1.1,y-.032-(c-.02)*sin(a)])}
+   k.side('obsidian',[...arc,...back.reverse()],.025,0,.004);k.box('glowMythic',.0128,y-.08,-.005,.0012,.04,.012,.0004)
+   k.guard('obsidian',.085,.165,y-.036,.034);k.trigger(.122,y-.038)
+   k.side('obsidian',grip(.155,y-.034,.088,.034,.032),.03,0,.008)
+   k.side('obsidian',[[.22,y+.016],[.42,y+.004],[.43,y-.02],[.36,y-.03],[.43,y-.1],[.426,y-.118],[.4,y-.12],[.28,y-.06],[.22,y-.036]],.026,0,.006)
+   k.box('glowMythic',0,y-.07,.4,.027,.003,.04,.001)
+   return k.g
+  },
+  // Leviathan: mythic marksman rifle. White ceramic shell, black steel, a
+  // shrouded muzzle and a scope ringed in red-pink light.
+  15(){
+   const k=bench(),y=.036
+   k.tube('obsidian',.0098,-.78,-.1,y);k.tube('ceramic',.019,-.81,-.69,y,0,.016);k.tube('black',.012,-.8105,-.78,y)
+   for(let i=0;i<3;i++)k.ring('glowMythic',.0195,.0017,y,-.79+i*.04)
+   const hand=[[-.022,.02],[-.027,-.004],[-.02,-.03],[.02,-.03],[.027,-.004],[.022,.02],[.01,.026],[-.01,.026]]
+   k.run('ceramic',hand,-.5,-.08,y,.004)
+   for(const s of [-1,1]){k.box('glowMythic',s*.0272,y-.004,-.29,.0012,.003,.38,.0005);for(let i=0;i<4;i++)k.box('obsidian',s*.0262,y-.016,-.45+i*.1,.003,.01,.05,.001)}
+   k.side('ceramic',[[-.08,y+.026],[.22,y+.026],[.232,y+.004],[.226,y-.038],[-.08,y-.042]],.04,0,.006)
+   k.box('obsidian',0,y+.002,.06,.042,.012,.12,.002)
+   const sy=y+.07
+   k.tube('ceramic',.016,-.11,.14,sy);k.tube('ceramic',.026,-.21,-.12,sy,0,.027);k.tube('ceramic',.027,-.125,-.1,sy,0,.016);k.tube('obsidian',.021,.135,.2,sy)
+   k.tube('glass',.023,-.2112,-.208,sy);k.tube('glass',.017,.1995,.2015,sy);k.ring('glowMythic',.025,.0022,sy,-.2);k.ring('glowMythic',.0165,.0016,sy,.0)
+   k.post('obsidian',.01,sy+.012,sy+.026,.02);for(const z of [-.06,.08]){k.ring('obsidian',.0172,.004,sy,z);k.box('obsidian',0,y+.044,z,.016,.03,.016,.002)}
+   const bolt=k.part('bolt');k.into(bolt).box('obsidian',.0218,y+.006,.08,.005,.01,.06,.002);k.into()
+   k.side('obsidian',[[.0,y-.04],[.06,y-.04],[.058,y-.12],[-.004,y-.118]],.026,0,.004);k.box('glowMythic',.0132,y-.08,.03,.0012,.05,.008,.0004)
+   k.guard('ceramic',.08,.165,y-.04,.034);k.trigger(.12,y-.042)
+   k.side('obsidian',grip(.155,y-.036,.088,.034,.03),.03,0,.008)
+   k.side('ceramic',[[.226,y+.016],[.43,y+.002],[.436,y-.12],[.41,y-.124],[.36,y-.09],[.36,y-.05],[.3,y-.05],[.27,y-.07],[.226,y-.04]],.032,0,.008)
+   k.side('obsidian',[[.43,y+.004],[.444,y+.004],[.448,y-.122],[.436,y-.124]],.034,0,.003)
+   return k.g
   }
  }
 
@@ -319,10 +452,47 @@ const Arsenal=(()=>{
  }
  function missing(i){toast(gunCards[i].name+' not found yet   /   Look in bandit camps, supply drops and hidden stashes');noise(420,.06,.08)}
 
- // ---------- damage numbers shown on the card
- const bars=i=>{
-  const hits=[41,41,41*.72,220,86,8*17,12*15,53,44,100,190][i]
-  return [['Damage',clamp(hits/200)],['Fire rate',clamp(.1/gunWait[i])],['Range',clamp([68,40,26,150,45,20,10,62,66,120,50][i]/150)],['Rounds',clamp(propCapacity[i]/60)]]
+ // ---------- damage numbers shown on the card and in the backpack
+ // Everything here is worked out from the same tables the shots use, so the
+ // numbers stay true after a gunsmith tune-up. Damage is a hit at close range
+ // on a rival with no armour: chest 41 and legs 28 before the gun's own share.
+ function stats(i){
+  const up=gunShotCode(i),boost=gunBoostOf(up),far=gunFarOf(up),pel=gunPellets[i]
+  const per=n=>n*(i===2?.72:i>3||pel?gunHit[i]:1)*boost
+  const one=i===3?400:per(41),limb=i===3?400:per(28),count=pel?pel[0]:1
+  const body=one*count,rate=60/gunWait[i],reach=gunReach[i]*far,fade=gunFade[i]
+  return {up,body,one,limb,count,rate,reach,
+   full:fade?fade[0]*far:reach,spread:pel?pel[1]:0,dps:body/gunWait[i],
+   reload:1.56/gunReload[i],kick:gunKick[i],rounds:propCapacity[i],
+   kills:i===3||body>=100?1:Math.ceil(100/body),auto:gunAuto.has(i),scoped:gunScoped.has(i),tier:gunTier[i]}
+ }
+ const r0=n=>String(Math.round(n))
+ // The bars, each with its exact figure.
+ function bars(i){
+  const s=stats(i)
+  return [['Damage',clamp(s.body/200),i===3?'One hit':s.count>1?r0(s.one)+' × '+s.count:r0(s.body)],
+   ['Fire rate',clamp(.1/gunWait[i]),r0(s.rate)+' rpm'],
+   ['Range',clamp(s.reach/150),r0(s.reach)+' m'],
+   ['Rounds',clamp(propCapacity[i]/60),String(propCapacity[i])]]
+ }
+ // The full list for the backpack's detail panel.
+ function details(i){
+  const s=stats(i),out=[]
+  out.push(['Chest hit',i===3?'Drops anyone':s.count>1?r0(s.one)+' × '+s.count+' pellets = '+r0(s.body):r0(s.body)])
+  out.push(['Leg hit',i===3?'Drops anyone':s.count>1?r0(s.limb)+' × '+s.count+' = '+r0(s.limb*s.count):r0(s.limb)])
+  out.push(['Head shot','Drops anyone'])
+  out.push(['Chest hits to drop',s.kills+(s.kills===1?' hit':' hits')+', without armour'])
+  out.push(['Damage / sec',r0(s.dps)])
+  out.push(['Fire rate',r0(s.rate)+' rounds a minute · '+(s.auto?'auto':'one per pull')])
+  out.push(['Range',r0(s.reach)+' m'])
+  if(gunFade[i])out.push(['Full damage to',r0(s.full)+' m'])
+  if(s.spread)out.push(['Pellet spread',(s.spread*1000).toFixed(0)+' mrad'])
+  out.push(['Magazine',s.rounds+' rounds'])
+  out.push(['Reload',s.reload.toFixed(2)+' s'])
+  out.push(['Recoil',r0(s.kick*50)+' / 100'])
+  if(s.scoped)out.push(['Scope','Built in'])
+  if(s.up)out.push(['Tune-ups','Damage +'+r0((gunBoostOf(s.up)-1)*100)+'%  ·  range +'+r0((gunFarOf(s.up)-1)*100)+'%'])
+  return out
  }
  function ui(){
   if(card)return
@@ -331,6 +501,9 @@ const Arsenal=(()=>{
    '#gunCard.on{opacity:1;transform:none}#gunCard small{display:block;letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:#ffc77d}#gunCard b{display:block;font-size:27px;letter-spacing:.06em;text-transform:uppercase;margin:3px 0 4px}'+
    '#gunCard p{margin:0 0 10px;font-size:13px;opacity:.85}#gunCard i{display:grid;grid-template-columns:78px 1fr;align-items:center;font-style:normal;font-size:12px;margin:5px 0}#gunCard i u{height:5px;background:#ffffff22;display:block}#gunCard i u:before{content:"";display:block;height:5px;width:var(--v);background:var(--hot)}'+
    '#gunCard.gold{border-color:#ffd25a}#gunCard.gold b{color:#ffd25a}'+
+   '#gunCard.legendary{border-color:#ff7b22;box-shadow:0 0 26px #ff7b2240}#gunCard.legendary b,#gunCard.legendary small:first-child{color:#ff9a4a}'+
+   '#gunCard.mythic{border-color:#ff3d6e;box-shadow:0 0 30px #ff3d6e55}#gunCard.mythic b,#gunCard.mythic small:first-child{color:#ff6d93}'+
+   '#gunCard i{grid-template-columns:78px 1fr 64px}#gunCard i em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;opacity:.9}'+
    ''
   document.head.appendChild(css)
   card=document.createElement('div');card.id='gunCard';card.setAttribute('role','status');$('hud').appendChild(card)
@@ -338,10 +511,10 @@ const Arsenal=(()=>{
  let cardTime=0
  function showCard(i,title='New gun'){
   ui();const c=gunCards[i]
-  card.className=i===10?'gold':'';card.replaceChildren()
+  card.className=i===10?'gold':gunTier[i]===5?'legendary':gunTier[i]===6?'mythic':'';card.replaceChildren()
   const add=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;card.append(e);return e}
   add('small',title);add('b',c.name);add('p',c.about)
-  for(const [n,v] of bars(i)){const row=add('i',n),u=document.createElement('u');u.style.setProperty('--v',Math.round(v*100)+'%');row.append(u)}
+  for(const [n,v,f] of bars(i)){const row=add('i',n),u=document.createElement('u'),e=document.createElement('em');u.style.setProperty('--v',Math.round(v*100)+'%');e.textContent=f;row.append(u,e)}
   const at=loadout.indexOf(i);add('small',at<0?keyName('KeyI')+'  inventory':'Slot '+slotKey(at)+'   ·   '+keyName('KeyI')+'  to move it')
   void card.offsetWidth;card.classList.add('on');cardTime=5
  }
@@ -357,13 +530,15 @@ const Arsenal=(()=>{
   // Runs saved before guns had to be found keep the four they had.
   for(const i of Array.isArray(d)?d:[0,1,2,3])if(Number.isInteger(i)&&gunCards[i])owned.add(i)
  }
- return {has,list,give,arm,missing,bars,prepare,worldModel,frame,showCard,step,reset,save,load,story,
+ // The card's title for a gun just found.
+ const foundTitle=i=>i===10?'One of a kind':gunTier[i]===6?'Mythic gun':gunTier[i]===5?'Legendary gun':'New gun'
+ return {has,list,give,arm,missing,bars,stats,details,foundTitle,prepare,worldModel,frame,showCard,step,reset,save,load,story,
   get owned(){return [...owned]}}
 })()
 
 // One pull of a shotgun is several rays. The wounds land one by one here; for
 // a guest they are added up per target, so the host gets one message each.
-const gunPellets={5:[8,.034],6:[12,.07]}
+const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05]}
 let pelletTags=null
 function tagBasin(m){
  if(!pelletTags){sendBasin(m);return}
@@ -377,7 +552,7 @@ function firePellets(o,d){
  pelletTags=new Map()
  for(let i=0;i<count;i++){
   const a=i*2.39996+Math.random()*.5,r=spread*sqrt((i+.4)/count)*(1-.35*zoom)
-  resolveAttack(false,o.clone(),d.clone().addScaledVector(u,cos(a)*r).addScaledVector(v,sin(a)*r).normalize(),gunReach[gun],gun)
+  resolveAttack(false,o.clone(),d.clone().addScaledVector(u,cos(a)*r).addScaledVector(v,sin(a)*r).normalize(),gunReachOf(gun),gun)
  }
  const tags=pelletTags;pelletTags=null
  for(const m of tags.values())sendBasin(m)

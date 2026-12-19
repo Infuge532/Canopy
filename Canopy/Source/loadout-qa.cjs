@@ -79,7 +79,7 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
  await q("sv.loadout=[7,7,'nope',{},99];sv.guns=[0,7];restoreSurvivor(sv);0");s=await slots();check('a damaged save cannot break the slots',()=>assert.deepEqual(s,[7,null,null,null,null]))
 
  // ---- look, at three window sizes
- await q("for(let i=1;i<11;i++)Arsenal.give(i,true);loadout.splice(0,5,0,5,7,10,'aid');dressings=2;slotSeen=null;weapon=2;propIndex=0;compactActive=false;ammo=30;hideHUD=false;0")
+ await q("for(let i=1;i<gunCards.length;i++)Arsenal.give(i,true);loadout.splice(0,5,0,5,7,10,'aid');dressings=2;slotSeen=null;weapon=2;propIndex=0;compactActive=false;ammo=30;hideHUD=false;0")
  for(const [w,h] of [[1440,900],[1280,720],[960,540]]){
   await p.setViewportSize({width:w,height:h});await q("resize();kq.live(()=>{$('menu').hidden=true;$('hud').hidden=false});kq.step(40);kq.show();0")
   await p.waitForTimeout(300);await shot('loadout-hud-'+w)

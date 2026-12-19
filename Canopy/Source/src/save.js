@@ -90,7 +90,7 @@ function validSurvivor(data){
  return d&&savedPoint(d.p)&&savedPoint(d.v)&&[d.hp,d.yaw,d.pitch,d.kills,d.hunger,d.starve,d.dressings,d.guard,d.boost,d.intel,d.ammo,d.jump,d.up,d.walk,d.stance,d.step,d.rollCooldown,d.lastDamage,d.fireWait,d.reload].every(savedNumber)
   &&d.hp>=0&&d.hp<=100&&d.hunger>=0&&d.hunger<=100&&abs(d.pitch)<1.7&&d.dressings>=0&&d.guard>=0
   &&Number.isInteger(d.weapon)&&d.weapon>=0&&d.weapon<=6&&Number.isInteger(d.propIndex)&&d.propIndex>=0&&d.propIndex<propCapacity.length
-  &&Array.isArray(d.propStock)&&[4,propCapacity.length].includes(d.propStock.length)&&d.propStock.every(savedNumber)
+  &&Array.isArray(d.propStock)&&[4,11,propCapacity.length].includes(d.propStock.length)&&d.propStock.every(savedNumber)
   &&Array.isArray(d.belt)&&d.belt.length===4&&d.belt.every(k=>typeof k==='string'&&Object.hasOwn(kitInfo,k))
   &&d.stock&&typeof d.stock==='object'&&Object.values(d.stock).every(v=>savedNumber(v)&&v>=0)
   &&typeof d.carry==='string'&&d.carry.length<128

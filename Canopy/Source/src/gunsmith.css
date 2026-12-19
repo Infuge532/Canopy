@@ -1,4 +1,4 @@
-/* The gunsmith's shop: your guns, the picked gun, and its three upgrades. */
+/* The gunsmith's shop: your guns, the picked gun, and its parts or tune-ups. */
 #talk.bench{align-items:center;padding:0;background:radial-gradient(ellipse at 50% 40%,#06150fc4,#030b08f2);backdrop-filter:blur(7px)}
 #talk.bench .sheet{box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(8px,2vh,20px);width:min(96vw,1140px);height:min(94vh,760px);padding:clamp(10px,2vh,22px) clamp(14px,2vw,28px);background:none;border:0}
 .bench .smithTop,.bench .smithFoot{display:flex;justify-content:space-between;align-items:center;gap:20px}
@@ -34,6 +34,19 @@
 #talk.bench .ghost{background:none;border:1px solid #f2edce4d;color:#fffdf0}
 #talk.bench .ghost:hover{background:#ffffff1f;color:#fff}
 #talk.bench .smithFoot button{font-weight:700;font-size:17px;padding:9px 22px}
+.smithTabs{display:flex;gap:8px}
+#talk.bench .smithTab{flex:0 0 auto;font-weight:700;font-size:16px;padding:6px 18px;background:none;border:1px solid #f2edce4d;color:#c9d2c5;text-transform:uppercase;letter-spacing:.04em}
+#talk.bench .smithTab:hover{background:#ffffff1f;color:#fff}
+#talk.bench .smithTab.on{background:#2c4437;border-color:var(--hot);color:#fffdf0;box-shadow:inset 0 -2px 0 var(--hot)}
+.smithCards.tune{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.smithCard.off{opacity:.62}
+.smithCard.tuneCard{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:4px;padding:clamp(8px,1.4vh,14px)}
+.tuneCard h4{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:clamp(16px,2.6vh,20px)!important;white-space:nowrap}
+.smithPips{font:700 14px/1 Arial;letter-spacing:.08em;color:var(--hot)}
+#talk.bench .tuneCard p{min-height:0;font-size:13px}
+.tuneCard .smithState{font-size:13px;font-weight:600}
+#talk.bench .tuneCard button{font-size:15px;padding:clamp(6px,1.2vh,10px) 4px}
+#talk.bench .tuneCard .go:disabled{font-size:13px}
 @media(max-width:760px){
  .smithBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.smithGuns{flex-direction:row}
  .smithGun img,.smithNote{display:none}#talk.bench .smithGun{flex:1;min-height:0}

@@ -139,7 +139,7 @@ const SquadActors=(()=>{
   const i=actors.indexOf(a)
   if(i<1)return false
   if(source===player&&!s.cinema&&guards.has(i)){
-   s.room.send({kind:'actor-tag',seq:++sequence,i,gen:a.generation,n,w:surface?.gun||0,anchor:surface?.anchor})
+   s.room.send({kind:'actor-tag',seq:++sequence,i,gen:a.generation,n,w:surface?.gun||0,u:surface?.u||undefined,anchor:surface?.anchor})
   }
   return true
  }
@@ -165,8 +165,8 @@ const SquadActors=(()=>{
   if(m.anchor&&!anchor)return
   const contact=anchor?skinPoint(anchor):(m.n===105?a.head:a.chest).getWorldPosition(new V())
   const origin=eye(peer.a),dir=contact.clone().sub(origin),range=dir.length()
-  if(range>(m.n===110||peer.pose.u?2.7:gunReach[m.w||0]+1)||obstacle(origin,dir.normalize(),range)<range-.42)return
-  const surface=anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w}:null
+  if(range>(m.n===110||peer.pose.u?2.7:gunReach[m.w||0]*gunFarOf(m.u)+1)||obstacle(origin,dir.normalize(),range)<range-.42)return
+  const surface=anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w,u:gunUpCode(m.u)}:null
   const amount=anchor?CharacterCore.power(a,anchor.part===3?105:Math.abs(anchor.part)===1?28:41,range,anchor):m.n===110?max(110,a.hp):m.n
   peer.lastHit=elapsed
   damage(a,amount,peer.a,contact,surface)

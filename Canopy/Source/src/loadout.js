@@ -2,7 +2,7 @@
 // backpack screen that arranges them. Key 1 is always the knife. A slot entry is
 // a gun index, a supply name, or null. `weapon` and `belt` stay the hand state
 // the rest of the game reads; holdSlot() translates a slot into them.
-const gunTier=[0,0,1,2,2,1,1,3,3,3,4],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind']
+// gunTier and tierNames live in arsenal.js, beside the guns.
 // Kept in the backpack only: ingredients, worn gear and things to sell.
 const bagOnly=new Set(['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch','goldbar','idol','pearls','ruby','mask'])
 let packPick=null,packHover=null,packDrag=null,slotPulse=-1,handNext=null
@@ -201,9 +201,15 @@ function packCell(e,o={}){
  b.oncontextmenu=ev=>{ev.preventDefault();packPick=e;packQuick(e)}
  return b
 }
-function statBar(name,value){
- const row=document.createElement('i'),u=document.createElement('u')
- row.textContent=name;u.style.setProperty('--v',Math.round(value*100)+'%');row.append(u);return row
+function statBar(name,value,figure){
+ const row=document.createElement('i'),u=document.createElement('u'),e=document.createElement('em')
+ row.textContent=name;u.style.setProperty('--v',Math.round(value*100)+'%');e.textContent=figure??'';row.append(u,e);return row
+}
+// Every number about a gun, as a two-column table under the bars.
+function statTable(e){
+ const box=document.createElement('dl');box.className='gunStats'
+ for(const [k,v] of Arsenal.details(e)){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;box.append(t,d)}
+ return box
 }
 function packDetail(info){
  const box=$('packDetail'),make=typeof packPick==='string'&&packPick.startsWith('make:')?packPick.slice(5):null,e=make||packPick
@@ -214,7 +220,8 @@ function packDetail(info){
  if(isGun(e))add('small',tierNames[gunTier[e]],'kitTag').dataset.tier=gunTier[e]
  add('h3',entryName(e));add('p',isGun(e)?gunCards[e].about:kitInfo[e][0])
  if(isGun(e)){
-  for(const [n,v] of Arsenal.bars(e))box.append(statBar(n,v))
+  for(const [n,v,f] of Arsenal.bars(e))box.append(statBar(n,v,f))
+  box.append(statTable(e));add('p','Hits at close range on a rival without armour. Past 14 m every shot loses a little, up to 31% at 88 m.','statNote')
   add('div',entryCount(e)+' / '+propCapacity[e]+' rounds loaded','kitTag')
  }else if(!make)add('div',['×'+qty(e),info[e]].filter(Boolean).join('   /   '),'kitTag')
  const acts=add('div','','acts')
@@ -265,9 +272,11 @@ function paintPack(info){
 // ---- Settings: everything there is to find --------------------------------
 function gunSource(i){
  if(i===0)return 'You start with it.'
+ if(gunTier[i]===6)return 'Mythic. The rarest find there is: any crate, stash, cache or supply drop might hold one, hidden stashes most often.'
+ if(gunTier[i]===5)return 'Legendary. Very rare: any crate, stash, cache or supply drop might hold one, arms crates and hidden stashes most often.'
  if(i===10)return 'In one of the hidden stashes, under a camouflage net. A stake with red cloth marks each stash.'
- if(i>=7)return 'In the arms crate at '+['Viper Camp','Red Ridge','Black Creek'][i-7]+'.'
- return 'Bandit camp crates, supply drops, hidden stashes and old lodges.'
+ if(i>=7)return 'On the wall of the boss’s tent at '+['Viper Camp','Red Ridge','Black Creek'][i-7]+'. Now and then in a crate elsewhere.'
+ return 'At random in bandit camp crates, supply drops, caches, hidden stashes and old lodges.'
 }
 function paintGuide(){
  prepareKitIcons()
