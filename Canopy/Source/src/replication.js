@@ -5,8 +5,8 @@ function avatarRow(a){
   return [Math.round(p.x*100)/100,Math.round(p.y*100)/100,Math.round(p.z*100)/100,
     Math.round(a.root.rotation.y*100)/100,Math.ceil(a.hp),a.generation||0,Math.round(a.vel.length()*100)/100,a.flare>0?1:0]
 }
-function validRow(row){
-  return Array.isArray(row)&&row.length===8&&row.every(v=>Number.isFinite(v)&&abs(v)<1e6)&&row[4]>=0&&row[4]<=100&&Number.isInteger(row[5])
+function validRow(row,most=100){
+  return Array.isArray(row)&&row.length===8&&row.every(v=>Number.isFinite(v)&&abs(v)<1e6)&&row[4]>=0&&row[4]<=most&&Number.isInteger(row[5])
 }
 function publishBasin(){
   let b=basin
@@ -85,7 +85,7 @@ function receiveBasin(m){
   if(m.t==='sync'){
     if(!validRow(m.me)||typeof m.paused!=='boolean')return
     if(b.guest&&(!Number.isFinite(m.clock)||m.clock<0||m.clock>basinGoal||!Number.isInteger(m.team)||
-      !Array.isArray(m.npc)||m.npc.length!==actors.length-1||!m.npc.every(validRow)||
+      !Array.isArray(m.npc)||m.npc.length!==actors.length-1||!m.npc.every(r=>validRow(r,400))||
       !Array.isArray(m.items)||m.items.length!==gear.length||!m.items.every(n=>n===0||n===1)))return
     b.paused=m.paused
     basinPeer.wearsCloak=m.cloak>0;basinPeer.cloaked=m.cloak===2
