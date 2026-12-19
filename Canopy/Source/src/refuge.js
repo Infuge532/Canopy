@@ -265,6 +265,7 @@ function residentHit(r,n,a=player,point=null,surface=null,kind=null){
   frighten(r,a);return
  }
  if(a===player)$('mark').style.color='#ff642b'
+ LegendKills.mark(r,surface?.gun,a)
  residentDown(r,a)
  if(headshot)breakCostume(r)
 }

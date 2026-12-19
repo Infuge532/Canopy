@@ -42,7 +42,7 @@ let o=mesh(scene,fragmentShape,m)
 o.position.copy(p);o.scale.set(s,s*ratio,s*.51)
 shards.push({o,velocity,flightTime,spin:rand(-9,9)})
 if(shards.length>154)scene.remove(shards.shift().o)}
-function restoreCast(a){a.pendingCut=false;healCut(a);resetCostume(a)}
+function restoreCast(a){LegendKills.clear(a);a.pendingCut=false;healCut(a);resetCostume(a)}
 function fallenContact(a,p,head,ray){
 let f=a.fall
 corpseHit(a.load||a,ray,p)

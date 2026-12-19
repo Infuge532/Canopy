@@ -1,7 +1,7 @@
 {
   "name": "canopy-source",
   "private": true,
-  "version": "2.19.0",
+  "version": "2.20.0",
   "scripts": {
     "build": "node build.cjs",
     "test:portraits": "node portrait-data-qa.cjs",
@@ -16,6 +16,7 @@
     "test:arena": "node build.cjs --out=Checks/Arena.html --qa && node arena-qa.cjs",
     "test:upgrades": "node upgrade-test.cjs",
     "test:legendary": "node legendary-test.cjs",
+    "test:legend": "node build.cjs --out=Checks/Legend.html --qa && node legend-qa.cjs && node legend-duo-qa.cjs",
     "test:custom-cast": "node custom-cast-qa.cjs",
     "test:release": "node build.cjs && node upgrade-test.cjs && node legendary-test.cjs && node custom-cast-qa.cjs && node release-check.cjs",
     "test:lodges": "node build.cjs --out=Checks/Lodge.html --qa && node lodge-qa.cjs",

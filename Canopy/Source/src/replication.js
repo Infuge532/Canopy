@@ -70,7 +70,7 @@ function receiveAvatar(a,r){
   a.replica=r;a.hp=r[4]
 }
 function receiveBasin(m){
-  if(trailMessage(m)||craftMessage(m)||Crates.message(m)||Lodges.message(m))return
+  if(trailMessage(m)||craftMessage(m)||LegendKills.message(m)||LegendPowers.message(m)||Crates.message(m)||Lodges.message(m))return
   if(typeof handleSaveMessage==='function'&&handleSaveMessage(m))return
   if(m.t==='reaction'&&basin?.guest){readImpact(m);return}
   if(m.t==='gib'&&basin?.guest){receiveGib(m);return}

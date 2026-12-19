@@ -15,11 +15,11 @@ const gunCards=[
  {name:'Blackwater',label:'BLACKWATER   /   SCOPED',about:'Black Creek’s marksman rifle. One hit to the chest.'},
  {name:'Midas',label:'MIDAS   /   HAND CANNON',about:'Solid gold. One of a kind. Nothing gets up.'},
  // Legendary and mythic: very rare, in any crate, stash or drop.
- {name:'Tempest',label:'TEMPEST   /   AUTO',about:'Legendary rifle. Fast, steady, two hits to the chest.'},
- {name:'Dragonbreath',label:'DRAGONBREATH   /   AUTO SHOTGUN',about:'Legendary drum shotgun. Ten pellets a shot, full auto.'},
- {name:'Eclipse',label:'ECLIPSE   /   HEAVY SCOPED',about:'Legendary heavy rifle. One hit anywhere on the body.'},
- {name:'Wraith',label:'WRAITH   /   AUTO',about:'Mythic rifle. Almost no kick, and deadly at any range.'},
- {name:'Leviathan',label:'LEVIATHAN   /   SCOPED SEMI',about:'Mythic marksman rifle. One hit to the chest, as fast as you can pull.'}]
+ {name:'Tempest',label:'TEMPEST   /   AUTO',about:'Legendary rifle. Two hits to the chest, and the body crackles with lightning.'},
+ {name:'Dragonbreath',label:'DRAGONBREATH   /   AUTO SHOTGUN',about:'Legendary drum shotgun. Full auto, and the last shell breathes fire.'},
+ {name:'Eclipse',label:'ECLIPSE   /   HEAVY SCOPED',about:'Legendary heavy rifle. One hit, and the body goes pitch black with Eclipse loot on it.'},
+ {name:'Wraith',label:'WRAITH   /   AUTO',about:'Mythic rifle. Almost no kick. A kill makes you nearly invisible for 3 seconds.'},
+ {name:'Leviathan',label:'LEVIATHAN   /   SCOPED SEMI',about:'Mythic marksman rifle. Rounds stick in and blow up a second later.'}]
 // Where each new gun sits: hands, hip rest, iron sight line, and whether it is
 // held like a long gun.
 const gunHold={
@@ -556,6 +556,7 @@ function firePellets(o,d){
  }
  const tags=pelletTags;pelletTags=null
  for(const m of tags.values())sendBasin(m)
+ if(gun===LegendPowers.BREATH&&ammo<=0)LegendPowers.breath(o.clone(),d.clone())
 }
 const validGun=w=>Number.isInteger(w)&&w>=0&&w<gunReach.length
 const validPellets=c=>c===undefined||Number.isInteger(c)&&c>0&&c<=12

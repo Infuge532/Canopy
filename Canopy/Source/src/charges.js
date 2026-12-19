@@ -208,43 +208,47 @@ function burst(o){
 function popToken(o){
  if(!thrownTokens.delete(o.id))return
  o.art.removeFromParent()
- const p=o.p.clone();lightBloom(p)
- sendBasin({t:'trailBloom',p:p.toArray(),id:o.id})
+ burstAt(o.p.clone(),o.side,o.id)
+}
+// One explosion. `safe` leaves both players out of it.
+function burstAt(p,side,id=null,{power=blastPower,core=blastCore,reach=blastReach,safe=false}={}){
+ lightBloom(p)
+ sendBasin({t:'trailBloom',p:p.toArray(),id})
  function pulse(pos,height){
   let dir=pos.clone().addScaledVector(upAxis,height).sub(p),d=dir.length()
-  if(d>=blastReach)return 0
-  let value=blastPower*(1-smooth((d-blastCore)/(blastReach-blastCore)))
+  if(d>=reach)return 0
+  let value=power*(1-smooth((d-core)/(reach-core)))
   if(d>.3&&wallRay(p,dir.normalize(),d)<d-.16)return 0
   return Math.ceil(value)
  }
  const torn=new Map()
  for(let a of [...actors,...(basin?.duo?[basinPeer]:[])]){
-  if(!a.hp)continue
+  if(!a.hp||safe&&(a.player||a.partner||a===basinPeer))continue
   let n=pulse(a.root.position,.81)
   if(!n)continue
   if(a===basinPeer)sendBasin({t:'trailHurt',points:n,kind:'blast',p:p.toArray()})
-  else damage(a,n,a.player?null:o.side===2?basinPeer:player,null,null,'blast',p)
+  else damage(a,n,a.player?null:side===2?basinPeer:player,null,null,'blast',p)
   if(a!==basinPeer&&!a.player&&a.clothFX){if(a.hp<=0)torn.set(a,n);else scorchBody(a,.15+.4*n/100)}
  }
  for(let r of [...villagers,...hermits]){
   if(!r.hp)continue
   let n=pulse(r.root.position,.84)
   if(!n)continue
-  residentHit(r,n,o.side===2?basinPeer:player,null,null,'blast')
+  residentHit(r,n,side===2?basinPeer:player,null,null,'blast')
   if(r.hp<=0)torn.set(r,n);else scorchBody(r,.15+.4*n/100)
  }
  blastBodies(p,pulse,torn);Crates.blast(p)
  for(let b of forestBears){
   if(!b.hp)continue
   let n=pulse(b.root.position,.78)
-  if(n)woundBear(b,n,b.root.position.clone().addScaledVector(upAxis,.84),b.i%2?1:-1,o.side)
+  if(n)woundBear(b,n,b.root.position.clone().addScaledVector(upAxis,.84),b.i%2?1:-1,side)
  }
  for(let f of [...foxes,...flight]){
   if(!f.alive||!f.cargo)continue
   let n=pulse((f.root||f.bird).position,f.bird?0:.32)
   if(n>=22){
-   let pos=(o.side===1?player:basinPeer).root.position
-   authorizeField({op:'hunt',id:f.cargo.id,x:pos.x,z:pos.z},o.side)
+   let pos=(side===1?player:basinPeer).root.position
+   authorizeField({op:'hunt',id:f.cargo.id,x:pos.x,z:pos.z},side)
   }
  }
  // A blast sets off every sticky it reaches. Each one is removed before it

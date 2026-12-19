@@ -67,6 +67,7 @@ const craftHunger=()=>craftState.coffee>0?.45:1
 const craftCloaked=()=>craftState.cloak&&stock.cloak>0&&elapsed-craftState.shotAt>3.5
 // Effective distance from a patrol to a target. Larger means harder to notice.
 function craftReach(a,b,d){
+ d*=LegendPowers.veilOf(b)
  if((b===player?craftCloaked():b===basinPeer&&b.cloaked))d/=.55
  if(a.lured>elapsed)d/=.55
  return d

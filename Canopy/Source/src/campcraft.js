@@ -175,7 +175,7 @@ function keepFallen(a){
  root.add(skin)
  skin.applyMatrix4(a.root.matrixWorld);skin.position.sub(root.position)
  a.root.visible=false;a.shadow.visible=false;releaseRagdoll(a);a.fall=null
- fieldObjects.set(id,{id,root,type:'body',skeleton,position:root.position,expires:fieldTime()+2*basinCycle})
+ fieldObjects.set(id,{id,root,type:'body',skeleton,position:root.position,expires:fieldTime()+2*basinCycle,legend:a.legend||0,legendAt:a.legendAt})
  drapeSuit(fieldObjects.get(id),a)
  groundBody(fieldObjects.get(id))
  if(basin?.host){sendBasin({t:'field',op:'settle',id,x:p.x,z:p.z,side:1,at:fieldTime()});replicateBody(fieldObjects.get(id))}

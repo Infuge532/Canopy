@@ -5,7 +5,8 @@
 const Economy=(()=>{
  const STORE='canopy.stash.v1'
  // ---------- new pack items: valuables only traders want
- Object.assign(kitNames,{tags:'Dog tags',lighter:'Brass lighter',watch:'Field watch',goldbar:'Gold bar',idol:'Jade idol',pearls:'Pearl necklace',ruby:'Raw ruby',mask:'Golden mask'})
+ Object.assign(kitNames,{tags:'Dog tags',lighter:'Brass lighter',watch:'Field watch',goldbar:'Gold bar',idol:'Jade idol',pearls:'Pearl necklace',ruby:'Raw ruby',mask:'Golden mask',
+  shard:'Eclipse shard',blackcoin:'Black sun coin',corona:'Corona ring',umbra:'Umbra heart',crown:'Eclipse crown'})
  Object.assign(kitInfo,{
   tags:['Taken from a fallen rival. Traders and bounty boards pay for them.'],
   lighter:['A heavy brass lighter. Sells well in Mango Crossing.'],
@@ -14,7 +15,19 @@ const Economy=(()=>{
   idol:['An old jade idol with gold eyes. Somebody buried it for a reason. Worth a great deal.'],
   pearls:['A string of river pearls. Rare, and worth good money.'],
   ruby:['Dug out of the rock by hand and never cut. Found in the cellars under the old lodges.'],
-  mask:['A thin gold mask from a buried shrine. The eyes follow you. Nothing else out here is worth as much.']})
+  mask:['A thin gold mask from a buried shrine. The eyes follow you. Few things out here are worth as much.'],
+  shard:['A splinter of something that gives back no light. Left by everyone Eclipse kills. Traders pay well.'],
+  blackcoin:['A black coin with a burning edge. Nobody knows who struck it. Only found on Eclipse kills.'],
+  corona:['A ring of white fire around nothing at all. Cold to the touch. Only found on Eclipse kills.'],
+  umbra:['It beats, slowly. Very rare, and worth a small fortune. Only found on Eclipse kills.'],
+  crown:['The sun, blotted out and worn as a crown. The most valuable thing in the jungle. Only found on Eclipse kills.']})
+ const sun=(x,y,r,w=4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r+w)+'" fill="#ff8a2a"/><circle cx="'+x+'" cy="'+y+'" r="'+(r+w*.45)+'" fill="#ffe9b8"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#07060a"/>'
+ Object.assign(packIcons,{
+  shard:'<path d="M38 4L58 30L46 76L24 52Z" fill="#0b0910" stroke="#ff9a3c" stroke-width="3"/><path d="M38 4L40 44L46 76M40 44L24 52M40 44L58 30" stroke="#ffdb9a" stroke-width="2" fill="none"/>',
+  blackcoin:sun(40,40,27,5)+'<path d="M40 20V28M40 52V60M20 40H28M52 40H60M26 26L31 31M49 49L54 54M54 26L49 31M31 49L26 54" stroke="#ffb259" stroke-width="3"/><circle cx="40" cy="40" r="8" fill="none" stroke="#ffb259" stroke-width="3"/>',
+  corona:'<circle cx="40" cy="40" r="25" fill="none" stroke="#ff8a2a" stroke-width="13"/><circle cx="40" cy="40" r="25" fill="none" stroke="#fff3d6" stroke-width="5"/><circle cx="59" cy="23" r="7" fill="#fff"/>',
+  umbra:'<path d="M40 73C4 46 8 14 27 14Q37 14 40 25Q43 14 53 14C72 14 76 46 40 73Z" fill="#0a070f" stroke="#ff8a2a" stroke-width="4"/><path d="M40 25L34 39L45 46L37 60M34 39L22 35M45 46L58 38" stroke="#ffd48a" stroke-width="3" fill="none"/>',
+  crown:'<path d="M10 66L6 26L24 42L40 12L56 42L74 26L70 66Z" fill="#0c0a12" stroke="#ff9a3c" stroke-width="4"/><path d="M13 58H67" stroke="#ffdb9a" stroke-width="3"/>'+sun(40,45,8,4)})
  Object.assign(packIcons,{
   tags:'<path d="M22 8Q40 30 58 8" stroke="#9aa39a" stroke-width="3" fill="none"/><rect x="18" y="24" width="26" height="42" rx="9" fill="#b9bdb1" transform="rotate(-12 31 45)"/><rect x="36" y="22" width="26" height="42" rx="9" fill="#d8dace" transform="rotate(10 49 43)"/><path d="M43 34H56M43 41H58M43 48H53" stroke="#6b716a" stroke-width="3" transform="rotate(10 49 43)"/>',
   lighter:'<rect x="24" y="26" width="32" height="44" rx="5" fill="#c49a45"/><rect x="24" y="14" width="22" height="14" rx="3" fill="#a77f34"/><path d="M50 20Q58 8 52 2Q64 12 56 22Z" fill="#ff8a3d"/><path d="M28 34H52M28 60H52" stroke="#8a6726" stroke-width="3"/>',
@@ -26,11 +39,13 @@ const Economy=(()=>{
   ruby:'<path d="M22 24H58L70 40L40 70L10 40Z" fill="#c21a3a"/><path d="M22 24L30 40H50L58 24ZM30 40L40 70L50 40Z" fill="#ee5570"/><path d="M10 40H70" stroke="#7d0d22" stroke-width="2"/>',
   mask:'<path d="M18 18Q40 4 62 18Q68 50 40 74Q12 50 18 18Z" fill="#f0bd48"/><path d="M24 34Q31 27 37 34Q31 39 24 34ZM43 34Q49 27 56 34Q49 39 43 34Z" fill="#33230c"/><path d="M40 34V50M31 59Q40 64 49 59" stroke="#8d6217" stroke-width="3" fill="none"/><path d="M24 18L30 8M40 13V4M56 18L50 8" stroke="#ffdf8a" stroke-width="4"/>'})
  const VALUABLES=['tags','lighter','watch','goldbar','idol','pearls','ruby','mask']
+ // Eclipse loot, only on bodies the Eclipse rifle drops: [item, chance, chance on a leader].
+ const ECLIPSE=[['shard',1,1],['blackcoin',.45,.8],['corona',.2,.45],['umbra',.08,.2],['crown',.025,.08]]
  const CASH='<rect x="8" y="22" width="60" height="34" rx="4" fill="#4f7d4a" transform="rotate(-8 38 39)"/><rect x="12" y="26" width="60" height="34" rx="4" fill="#79a96b"/><circle cx="42" cy="43" r="10" fill="#5e8f52"/><path d="M45 37Q38 35 38 40T46 46Q46 51 38 49M42 34V52" stroke="#e8f0d8" stroke-width="3" fill="none"/>'
 
  // ---------- prices. Each village pays more for some goods and sells others cheaper.
  const BUY={can:12,ration:10,fruit:6,aid:35,water:18,armor:85,chart:40,lamp:30}
- const SELL={tags:14,lighter:24,watch:46,bird:9,fruit:3,can:5,ration:4,aid:14,water:7,armor:30,chart:15,goldbar:210,idol:170,pearls:125,ruby:150,mask:320}
+ const SELL={tags:14,lighter:24,watch:46,bird:9,fruit:3,can:5,ration:4,aid:14,water:7,armor:30,chart:15,goldbar:210,idol:170,pearls:125,ruby:150,mask:320,shard:60,blackcoin:110,corona:240,umbra:420,crown:1000}
  const TOWNS=[
   {market:4,home:3,trader:0,note:'Cheap food. Pays well for watches and lighters.',
    buy:{can:.75,fruit:.7,ration:.8},sell:{watch:1.3,lighter:1.25,tags:.85}},
@@ -178,9 +193,10 @@ const Economy=(()=>{
   if(key&&looted.has(key)&&fieldObjects.get(id)?.type==='body')looted.add(id)
   if(key)a.lootKey=0
  }
- function rollLoot(rich,villager){
+ function rollLoot(rich,villager,eclipse){
   const got=[],add=(k,n=1)=>{for(let i=0;i<n;i++)storeItem(k);got.push(kitNames[k]+(n>1?' ×'+n:''))}
-  const money=Math.round(rand(6,30)*(rich?4:1))
+  const money=Math.round(rand(6,30)*(rich?4:1)*(eclipse?3:1))
+  if(eclipse)for(const [k,p,q] of ECLIPSE)if(rnd()<(rich?q:p))add(k,k==='shard'&&(rich||rnd()<.3)?2:1)
   if(!villager&&rnd()<.62)add('tags')
   if(rnd()<.26)add('lighter')
   if(rnd()<(rich?.6:.12))add('watch')
@@ -191,10 +207,11 @@ const Economy=(()=>{
  function search(b){
   looted.add(b.key)
   const rich=!!(b.a?.leader||b.o?.leader)
-  const {money,got}=rollLoot(rich,!!(b.a||b.o)?.villager)
+  const eclipse=LegendKills.eclipsed(b.a||b.o),{money,got}=rollLoot(rich,!!(b.a||b.o)?.villager,eclipse)
   earn(money)
   noise(900,.12,.16);noise(2400,.05,.1,.06);tone(620,880,.06,.08,.12)
-  toast('Searched   /   $'+money+(got.length?'   ·   '+got.join(', '):''))
+  if(eclipse){tone(210,840,.07,.5);tone(315,1260,.05,.6,.12)}
+  toast((eclipse?'Eclipse loot':'Searched')+'   /   $'+money+(got.length?'   ·   '+got.join(', '):''))
  }
 
  // ---------- money
@@ -311,7 +328,7 @@ const Economy=(()=>{
   for(const b of bodies()){
    const s=inReach(b.o?b.p:b.p.clone().setY(b.p.y+.1),2.95)
    // An unsearched body is searched before it can be carried.
-   if(s<Infinity&&(s<best||b.o&&fieldFocus===b.o)){best=s;focus={kind:'body',b};label='Search body'}
+   if(s<Infinity&&(s<best||b.o&&fieldFocus===b.o)){best=s;focus={kind:'body',b};label=LegendKills.eclipsed(b.a||b.o)?'Take Eclipse loot':'Search body'}
   }
   for(const s of spots){
    const score=inReach(s.point,s.reach+.4)
@@ -522,7 +539,7 @@ const Economy=(()=>{
  const saveExtras=saveWorldExtras,loadExtras=restoreWorldExtras
  saveWorldExtras=function(){const d=saveExtras();if(d)d.economy=save();return d}
  restoreWorldExtras=function(d){loadExtras(d);if(d?.economy)load(d.economy)}
- return {build,step,prompt,use,close,reset,night,earn,save,load,price,
+ return {build,step,prompt,use,close,reset,night,earn,save,load,price,rollFor:rollLoot,show:open,
   get cash(){return cash},get job(){return job},get profile(){return profile},
   inspect(){return {cash,job:job&&{title:job.title,left:jobLeft()},night:night(),freeClock:+freeClock.toFixed(1),spots:spots.length,
    bodies:bodies().length,offers:offers.map(l=>l.map(o=>o.title)),profile,traders:[0,1].map(t=>{const r=traderOf(t);return r&&[r.name,r.mode,+r.root.position.x.toFixed(1),+r.root.position.z.toFixed(1),!!trader(t)]})}},

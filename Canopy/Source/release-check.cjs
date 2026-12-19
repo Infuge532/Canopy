@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.19.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -31,6 +31,10 @@ check('exact stats panel',()=>has('function stats(i)','function details(i)'))
 check('random loot by rarity',()=>has('function rollGun(where=','GUN_CHANCE.box'))
 check('camp guns on the wall',()=>has('mount,mounts,rollGun'))
 check('older saves with 4, 11 or 16 guns load',()=>has('[4,11,propCapacity.length].includes(d.propStock.length)'))
+// Powers of the legendary and mythic guns
+check('2.20: Eclipse and Tempest bodies',()=>has('const LegendKills=(()=>{','LegendKills.mark(a,surface?.gun,source)','LegendKills.mark(r,surface?.gun,a)'))
+check('2.20: Eclipse loot can be found and sold',()=>has("const ECLIPSE=[['shard',1,1]",'umbra:420,crown:1000'))
+check('2.20: Fire Breath, Ghost Walk and Depth Charge',()=>has('const LegendPowers=(()=>{','LegendPowers.breath(o.clone(),d.clone())','LegendPowers.veilOf(b)','LegendPowers.stick(point'))
 // Drop-in characters
 check('MetaHuman and .glb character loader',()=>has('const CustomCast=',"if(typeof CustomCast!=='undefined')CustomCast.step(dt);","if(typeof CustomCast!=='undefined')await CustomCast.prepare()"))
 check('character data is in the build',()=>{const m=html.match(/"customCast":(\[.*?\]|\{)/);assert.ok(m,'no customCast data')})

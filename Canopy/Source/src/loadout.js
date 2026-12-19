@@ -4,7 +4,7 @@
 // the rest of the game reads; holdSlot() translates a slot into them.
 // gunTier and tierNames live in arsenal.js, beside the guns.
 // Kept in the backpack only: ingredients, worn gear and things to sell.
-const bagOnly=new Set(['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch','goldbar','idol','pearls','ruby','mask'])
+const bagOnly=new Set(['wood','bird','lamp','badge','herb','fish','cloak','tags','lighter','watch','goldbar','idol','pearls','ruby','mask','shard','blackcoin','corona','umbra','crown'])
 let packPick=null,packHover=null,packDrag=null,slotPulse=-1,handNext=null
 
 const isGun=e=>typeof e==='number'

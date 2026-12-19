@@ -68,7 +68,7 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
 
  // ---- together with the lodges
  await q("loadout.splice(0,5,0,null,null,null,null);stock.ruby=1;stock.mask=1;slotSeen=new Set();loadoutStep();0")
- s=await slots();const sellable=await j("['tags','lighter','watch','goldbar','idol','pearls','ruby','mask'].filter(k=>!bagOnly.has(k))")
+ s=await slots();const sellable=await j("['tags','lighter','watch','goldbar','idol','pearls','ruby','mask','shard','blackcoin','corona','umbra','crown'].filter(k=>!bagOnly.has(k))")
  check('rubies and masks stay in the backpack',()=>{assert.ok(!s.includes('ruby')&&!s.includes('mask'));assert.deepEqual(sellable,[])})
  await q("stock.ruby=stock.mask=0;0")
 

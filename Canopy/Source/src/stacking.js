@@ -137,7 +137,7 @@ function bodyTransforms(root){
 function saveBody(o){
  let transforms=[]
  for(let m of bodyTransforms(o.root))transforms.push(...m.position.toArray(),...m.quaternion.toArray(),...m.scale.toArray())
- return {id:o.id,expires:o.expires,settling:carrySettling.has(o),pose:transforms.map(x=>Math.round(x*1e6)/1e6),support:o.support,...(o.cut?{cut:o.cut}:{})}
+ return {id:o.id,expires:o.expires,settling:carrySettling.has(o),pose:transforms.map(x=>Math.round(x*1e6)/1e6),support:o.support,...(o.cut?{cut:o.cut}:{}),...(o.legend?{legend:o.legend}:{})}
 }
 function replicateBody(o){
  if(basin?.host&&!o.owner)sendBasin({t:'field',op:'pose',id:o.id,x:o.position.x,z:o.position.z,side:1,at:fieldTime(),record:saveBody(o)})
@@ -172,6 +172,7 @@ function restoreBody(data){
  }
  const lost=Number.isInteger(data.cut)&&data.cut>0&&data.cut<32?data.cut&~(o.cut|0):0
  if(lost){o.root.updateMatrixWorld(true);if(lost&1)severHead(o);if(lost&30)scorchBody(o,1);addCut(o,lost);o.burnAt=undefined;if(o.clothFX?.burn)o.clothFX.burn.value.y=0}
+ if(data.legend===1||data.legend===2)o.legend=data.legend
  o.expires=expires;o.support=typeof data.support==='string'?data.support:null
  o.root.updateMatrixWorld(true);o.cradle=o.flex=null
  o.shell=measuredShell(o)

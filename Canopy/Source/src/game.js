@@ -127,6 +127,7 @@ clearStride()
 if(typeof Skydive!=='undefined')Skydive.reset()
 if(typeof Dropzone!=='undefined')Dropzone.reset()
 if(typeof Economy!=='undefined')Economy.reset()
+LegendPowers.reset()
 if(typeof TownLife!=='undefined')TownLife.reset()
 if(typeof Lodges!=='undefined')Lodges.reset()
 if(typeof Warcamps!=='undefined')Warcamps.reset()
@@ -389,6 +390,7 @@ if(typeof fieldDisplay!=='undefined')fieldDisplay.elimination?.(a,source)
 if(a.player){if(carrying)requestField('drop',carrying);firstPersonFall();return}
 if(source?.player){kills++;if(!Campaign.active)toast('Rival eliminated') }
 if(basin){basin.team++;a.readyAfter=basin.clock+5}
+LegendKills.mark(a,surface?.gun,source)
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
@@ -411,7 +413,7 @@ if(beginScene(dropReady()||wallReady()))return
 const take=nextKnifeTake()
 if(take.scene&&beginScene(take.scene))return
 meleeFX={age:0,held:false,contact:false,...take};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;LegendPowers.fired();const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReachOf(propIndex),gun=propIndex){
@@ -483,6 +485,7 @@ else if(victim?.rival)Arena.strike(victim,amount,point,fabric&&{...fabric,gun},g
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun,u})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
+if(!melee&&gun===LegendPowers.DEPTH&&best<limit)LegendPowers.stick(point,victim?.rival?null:victim||resident?.r||down)
 if(!melee&&basin?.pvp)Arena.fired(point,gun)
 if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
 return best<limit
@@ -626,6 +629,7 @@ if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
 a.life=-1}}
 if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
 
+LegendKills.step(dt);LegendPowers.step(dt)
 if(!basin&&!cleared&&!Dropzone.armed&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
 cleared=true;toast('Area clear   /   '+keyName('KeyN')+' for new patrols')}
 }
