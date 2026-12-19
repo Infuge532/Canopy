@@ -59,7 +59,7 @@ try{startAudio()}catch(e){console.warn('Audio unavailable',e)}
 if(reset)resetRound()
 state='play';$('menu').hidden=true;$('hud').hidden=hideHUD||!!collapse||!!breachPlay;$('help').hidden=true;sanitize()
 if(basin)basin.introPending=false
-if(fresh&&typeof Skydive!=='undefined')Skydive.arm()
+if(fresh&&!basin?.pvp&&typeof Skydive!=='undefined')Skydive.arm()
 const view=$('view')
 view.focus({preventScroll:true});view.style.cursor='none'
 // Embedded browsers can reject pointer lock or never report a result.
@@ -180,7 +180,7 @@ for(let b of actors){
 let nearby=LodgeLand.under(p)?[]:solids
 if(a.player){
  ;[x,z]=gradeMotion(p,x,z,dt)
- if(basin?.pvp)[x,z]=pvpBound(x,z)
+ if(basin?.pvp)[x,z]=Arena.bound(x,z)
  let span=1+hypot(x-p.x,z-p.z)
  nearby=nearby.filter(o=>abs(p.x-o.x)<o.r+span&&abs(p.z-o.z)<o.r+span)
  if(dt>0&&autoTravel(nearby))return false
@@ -355,17 +355,7 @@ if(a===player&&!basin?.pvp){
 }
 if(a.hp<=0||a===meleeFX?.held)return
 if(Campaign.active&&typeof StoryEncounter!=='undefined'&&StoryEncounter.remoteDamage(a,amt,source,surface))return
-if(basin?.pvp){
-  if(a===basinPeer){
-    if(basin.host&&source===player){if(surface?.gun)amt=gunPower(amt,surface.gun,dist(a,player),a.hp,surface.count);a.hp=max(0,a.hp-amt);if(!a.hp)pvpScorePoint('host');sendBasin({t:'pvp-hurt',side:'guest',n:amt,hp:a.hp,score:basin.pvpScore});publishBasin()}
-    return
-  }
-  if(a===player){
-    amt=clamp(amt,0,100);a.hp=max(0,a.hp-amt);impactMotion(a,source,point,amt)
-    if(!a.hp){pvpScorePoint(source===basinPeer?'guest':'host');pvpRespawn=1.55;fieldHealth.reset(true);lastDamage=elapsed}
-    sendBasin({t:'pvp-hurt',side:'host',n:amt,hp:a.hp,score:basin.pvpScore});return
-  }
-}
+if(basin?.pvp){if(a===player)Arena.wound(amt,null);return}
 if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
   if(basin.guest&&source===player){
@@ -400,6 +390,7 @@ if(basin){basin.team++;a.readyAfter=basin.clock+5}
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
+if(basin?.pvp&&Arena.locked()){shoot=false;return}
 if(traversal?.ladder)return
 // Sliding or in the air: checked before the sprint lock, since both start from a run.
 if(weapon===1&&!unarmed&&!carrying&&!meleeFX&&!takedown&&!basin?.paused){
@@ -424,7 +415,7 @@ weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReach[propIndex],gun=propIndex){
 let contact=surfaceShot(from,dir,limit),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
-for(let a of [...actors.slice(1),...(basin?.pvp&&basinPeer?.hp>0?[basinPeer]:[])]){
+for(let a of [...actors.slice(1),...(basin?.pvp?Arena.foes():[])]){
 if(a.hp<=0)continue
 if(!melee){
  const contact=clothRay(a,ray,best)
@@ -485,10 +476,11 @@ else if(winged)requestField('hunt',winged.cargo)
 else if(animal)requestField('hunt',animal.cargo)
 else if(settled)restingContact(settled,point,head,ray)
 else if(down)fallenContact(down,point,head,ray)
+else if(victim?.rival)Arena.strike(victim,amount,point,fabric&&{...fabric,gun},gun,melee)
 else if(victim&&melee)holdFrame(victim,point)
-else if(victim===basinPeer&&basin?.pvp&&basin.guest){pvpSendShot(from,dir,gun)}
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
+if(!melee&&basin?.pvp)Arena.fired(point,gun)
 if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
 return best<limit
 }
@@ -570,7 +562,7 @@ if(cue.textContent!==gait){
 cue.textContent=gait
 cue.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:190,easing:'ease-out'})}
 $('pace').style.transform='scaleX('+clamp(player.vel.length()/6.4)+')'
-setText('hp',prefs.immortal?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'#ff5529':'#fffce8'
+setText('hp',prefs.immortal&&!basin?.pvp?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'#ff5529':'#fffce8'
 setText('ammo',weapon==2?String(ammo).padStart(2,'0'):'');setText('ammoLabel',weapon==2?('/ '+propCapacity[propIndex]):'')
 setText('weaponLabel',weapon==2?(gunCards[propIndex].label):'FIELD KNIFE')
 if(Crates.busy)$('pick').hidden=true
@@ -597,14 +589,14 @@ trailHud();craftDrawMarks();bleedHud()
 function tick(dt){
 if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
-if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp)pvpStep(dt);if(basin.ended)return}
+if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp)Arena.step(dt);if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
 updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 if(reload>0){reload=max(0,reload-dt*gunReload[propIndex]);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
-if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
+if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin&&!basin.pvp){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
 else if(takedown)stepTakedown(dt)
 else if(Crates.busy)Crates.play(dt)
@@ -655,6 +647,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
+if(basin?.pvp)Arena.frame()
 if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
 openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()

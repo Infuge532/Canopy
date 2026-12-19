@@ -1,15 +1,23 @@
 <section id="pvpRoom" hidden aria-label="PvP arena">
   <div class="pvpPanel">
-    <div class="pvpOverline">BASIN 14 <span>·</span> PRIVATE DUEL</div>
-    <h1 id="pvpTitle">Choose your loadout</h1>
-    <p id="pvpSubtitle">Select one of the available guns. Midas is not included.</p>
-    <div id="pvpOpponents" class="pvpOpponents"></div>
-    <div id="pvpWeapons" class="pvpWeapons"></div>
-    <div class="pvpActions">
-      <span id="pvpStatus" aria-live="polite">First to 10 wins</span>
-      <button id="pvpReady" class="pvpPrimary" type="button">Ready</button>
-      <button id="pvpLeave" type="button">Leave room</button>
-    </div>
+    <aside>
+      <div class="pvpLabel">Room code</div>
+      <div class="pvpCodeRow"><output id="pvpCode"></output><button id="pvpCopy" type="button">Copy</button></div>
+      <div class="pvpMode" role="group" aria-label="Match size"><button id="pvpOne" type="button">1v1</button><button id="pvpTwo" type="button">2v2</button></div>
+      <div id="pvpTeams"></div>
+      <button id="pvpSwap" type="button" hidden>Switch side</button>
+      <button id="pvpLeave" type="button">Leave</button>
+    </aside>
+    <main>
+      <h1 id="pvpTitle"></h1>
+      <p id="pvpSub"></p>
+      <div id="pvpSlots"></div>
+      <div id="pvpGuns"></div>
+      <footer><span id="pvpStatus" aria-live="polite"></span><button id="pvpReady" type="button">Ready</button></footer>
+    </main>
   </div>
 </section>
-<div id="pvpScoreHUD" hidden><span id="pvpScoreNames"></span><b id="pvpScoreValue">0 : 0</b><small>FIRST TO 10</small></div>
+<div id="pvpHud" hidden>
+  <div class="pvpBoard"><span id="pvpUs"></span><b id="pvpScore">0 : 0</b><span id="pvpThem"></span></div>
+  <div id="pvpFeed"></div><div id="pvpCount" hidden></div><div id="pvpMate" hidden></div>
+</div>

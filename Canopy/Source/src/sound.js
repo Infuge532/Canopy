@@ -52,9 +52,9 @@ jungle()
 setInterval(()=>{if(audio.state!='running')return
 let pan=rand(-1,1)
 for(let j=0;j<5;j++)tone(4930,4720,.007,.05,j*.068,pan)},1150)}
-function fxShot(bot,pan=0,vol=1){
+function fxShot(bot,pan=0,vol=1,kind){
 if(!audio)return
-const gun=bot?1:gunTone[propIndex]
+const gun=bot?gunTone[kind]??1:gunTone[propIndex]
 let v=(bot?.25:.76*gunLoud[propIndex])*vol
 noise(1150*gun,v,.21,0,pan);tone(162*gun,42*gun,v,.28,0,pan,'triangle');noise(380,v*.75,.47,.014,pan);noise(820,v*.25,.5,.134,-pan)
 let echo=rand(.15,.22),variation=rand(.91,1.12)

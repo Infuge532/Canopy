@@ -163,13 +163,13 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     if(busy||!name||screen===waiting)return
     const ticket=++attempt
     const pvp=mode==='pvp-host'||mode==='pvp-join',duo=mode==='host'||mode==='join'||pvp
-    byId('lobbyWaitLabel').textContent=pvp?'Private PvP · 1v1':duo?'Private duo':'Solo'
+    byId('lobbyWaitLabel').textContent=pvp?'PvP arena':duo?'Private duo':'Solo'
     byId('lobbyWaitTitle').textContent=duo?'Room lobby':'Entering the basin'
     byId('lobbyWaitNote').hidden=!duo
     byId('lobbyInvitation').hidden=true
     byId('lobbyCopy').textContent='Copy code'
     roomCode.textContent=''
-    showScreen(waiting,mode==='host'?'Creating a room…':mode==='join'?'Connecting to room…':'Starting…')
+    showScreen(waiting,mode==='host'||mode==='pvp-host'?'Creating a room…':duo?'Connecting to room…':'Starting…')
     try{
       await startBasin(mode,code,name,checkpoint)
     }catch{
@@ -189,7 +189,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   byId('lobbySolo').onclick=()=>start('solo')
   byId('lobbyPvp').onclick=()=>{pvpModes.dataset.join='false';showScreen(pvpModes)}
   byId('lobbyPvpHost').onclick=()=>start('pvp-host')
-  byId('lobbyPvpJoin').onclick=()=>{pvpModes.dataset.join='true';room.value='';byId('lobbyJoinTag').textContent='Original basin · 1v1';byId('lobbyJoinTitle').textContent='Join a PvP room';byId('lobbyJoinNote').textContent='Enter the eight character room code from your friend.';showScreen(join)}
+  byId('lobbyPvpJoin').onclick=()=>{pvpModes.dataset.join='true';room.value='';byId('lobbyJoinTag').textContent='PvP arena';byId('lobbyJoinTitle').textContent='Join an arena';byId('lobbyJoinNote').textContent='Enter the eight character room code from your friend.';showScreen(join)}
   byId('lobbyPvpBack').onclick=()=>showScreen(modes)
   byId('lobbyClassic').onclick=()=>start('classic')
   byId('lobbyHost').onclick=()=>start('host')

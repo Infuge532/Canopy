@@ -37,12 +37,5 @@ require('./camp-harness.cjs')(process.argv[2]||'Checks/Recover.html',async({p,q,
    s=await j('[kills,propCapacity[0]]');check(mode+': that save keeps its run too',()=>assert.deepEqual(s,[5,45]))
   })
  }
- await part('PvP',async()=>{
-  // One side of a duel, with no network.
-  await q("startBasin('solo');state='menu';Object.assign(basin,{pvp:true,host:true,duo:false,ended:false,paused:false,peerName:'Rival'});basin.pvpReady=basin.peerReady=true;requestPlay(true);pvpArenaVisible(true);prefs.immortal=false;0")
-  await q("Skydive.reset();elapsed=60;damage(player,400,basinPeer);0")
-  const s=await j('[player.hp,basin.pvpScore.guest]');check('PvP: a kill scores',()=>assert.deepEqual(s,[0,1]))
-  await alive('PvP, respawning')
- })
  check('no page errors',()=>assert.deepEqual(errors,[]))
 }).then(()=>{if(failed.length)process.exit(1);console.log('recovery checks passed')}).catch(e=>{console.error(e);process.exit(1)})

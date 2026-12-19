@@ -37,7 +37,6 @@ function publishBasin(){
 function applyReplica(a,dt){
   let r=a.replica;if(!r)return
   interpolateMotion(a,dt)
-  if(basin?.pvp)pvpClampActor(a)
   a.flare=r[7]?.036:0
   animateActor(a,dt,clamp(r[6],0,7))
   if(a===basinPeer)remoteVariant(a,a.viewIndex||0,a.reloadPose||0)
@@ -71,7 +70,6 @@ function receiveAvatar(a,r){
   a.replica=r;a.hp=r[4]
 }
 function receiveBasin(m){
-  if(pvpMessage(m,basin))return
   if(trailMessage(m)||craftMessage(m)||Crates.message(m)||Lodges.message(m))return
   if(typeof handleSaveMessage==='function'&&handleSaveMessage(m))return
   if(m.t==='reaction'&&basin?.guest){readImpact(m);return}

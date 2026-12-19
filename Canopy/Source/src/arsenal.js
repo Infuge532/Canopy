@@ -29,7 +29,7 @@ const Arsenal=(()=>{
  let M=null,card=null
  const story=()=>typeof Campaign!=='undefined'&&Campaign.active||typeof TheatreWorld!=='undefined'&&TheatreWorld.active
  // Story missions keep the squad's issued weapons.
- const has=i=>basin?.pvp?Number.isInteger(i)&&i>=0&&i<10:i===0||owned.has(i)||i<4&&story()
+ const has=i=>basin?.pvp?owned.has(i):i===0||owned.has(i)||i<4&&story()
  const list=()=>gunCards.map((_,i)=>i).filter(has)
 
  // ---------- materials
@@ -350,13 +350,14 @@ const Arsenal=(()=>{
   if(cardTime>0&&(cardTime-=dt)<=0)card.classList.remove('on')
  }
  function reset(){owned.clear();owned.add(0);cardTime=0;card?.classList.remove('on')}
+ const arm=l=>{owned.clear();for(const i of l)owned.add(i)}
  const save=()=>[...owned]
  function load(d){
   owned.clear();owned.add(0)
   // Runs saved before guns had to be found keep the four they had.
   for(const i of Array.isArray(d)?d:[0,1,2,3])if(Number.isInteger(i)&&gunCards[i])owned.add(i)
  }
- return {has,list,give,missing,bars,prepare,worldModel,frame,showCard,step,reset,save,load,story,
+ return {has,list,give,arm,missing,bars,prepare,worldModel,frame,showCard,step,reset,save,load,story,
   get owned(){return [...owned]}}
 })()
 
