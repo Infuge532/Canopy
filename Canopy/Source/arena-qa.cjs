@@ -17,7 +17,7 @@ function fakePeer(){
  const b=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--use-angle=metal','--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
  const errors=[]
  try{
-  const ctx=await b.newContext({viewport:{width:four?640:1280,height:four?400:760}}),peers=new Map(),links=new Map()
+  const ctx=await b.newContext({viewport:{width:four?960:1280,height:four?600:760}}),peers=new Map(),links=new Map()
   await ctx.exposeBinding('hub',async({page},kind,id,x,y)=>{
    const push=(p,...a)=>p.evaluate(a=>window.hubIn(...a),a).catch(()=>{})
    if(kind==='reg'){peers.set(id,page);return true}
@@ -53,7 +53,13 @@ function fakePeer(){
   await h.p.locator('[data-pvp=slot0]').click();await h.p.locator('[data-pvp=slot0]').click()
   await h.p.locator('[data-pvp=gun7]').click();await h.p.locator('[data-pvp=gun9]').click()
   await h.shot(four?'arena-room4':'arena-room')
-  const gold=await h.p.locator('[data-pvp=gun10]').isDisabled();check('all eleven guns are listed, Midas only in the arena',()=>assert.ok(gold))
+  for(const [w,t] of four?[]:[[1280,720],[1440,900],[900,560]]){
+   await h.p.setViewportSize({width:w,height:t})
+   const top=await h.p.evaluate(()=>{const r=document.querySelector('#pvpRoom');r.scrollTop=0;const a=document.querySelector('.pvpPanel').getBoundingClientRect().top;r.scrollTop=1e5;const z=document.querySelector('#pvpReady').getBoundingClientRect().bottom;r.scrollTop=0;return [a,z,innerHeight,r.scrollHeight-r.clientHeight]})
+   console.log('     room at '+w+'x'+t,top.map(Math.round).join());check('the whole room screen can be reached at '+w+'x'+t,()=>assert.ok(top[0]>=0&&top[1]<=top[2]));await h.shot('arena-room-'+w)
+  }
+  if(!four)await h.p.setViewportSize({width:1280,height:760})
+  const gold=await h.p.locator('[data-pvp=gun10]').isDisabled(),barred=(await Promise.all([11,12,13,14,15].map(i=>h.p.locator('[data-pvp=gun'+i+']').isDisabled()))).every(Boolean);check('Midas and the legendary guns cannot be picked',()=>assert.ok(gold&&barred))
   for(const c of all)await c.p.locator('#pvpReady').click()
   await h.until("$('pvpReady').textContent==='Start match'")
   await h.p.locator('#pvpReady').click()
@@ -68,6 +74,7 @@ function fakePeer(){
   // Walk out in every direction: always stopped on the circle.
   const ring=await h.j("(()=>{const out=[];for(let i=0;i<40;i++){const a=i*TAU/40;place(player,Arena.C.x+26*cos(a),Arena.C.z+26*sin(a));for(let k=0;k<90;k++){player.vel.set(6*cos(a),0,6*sin(a));moveActor(player,1/30);Arena.step(0)}const p=player.root.position;out.push(Math.hypot(p.x-Arena.C.x,p.z-Arena.C.z))}return [Math.max(...out),Math.min(...out),out.filter(d=>d>28).length]})()")
   check('the field is a circle nobody gets past',()=>{assert.ok(ring[0]<=28.51,ring.join())});console.log('     ring reach',ring)
+  const track=async(c,name,f)=>{const aim=setInterval(()=>c.q(`{const e=Arena.foes().find(v=>v.who.name==='${name}');if(e){const q=e.chest.getWorldPosition(new V()).sub(camera.position);yaw=Math.atan2(-q.x,-q.z);pitch=Math.atan2(q.y,Math.hypot(q.x,q.z))}};0`).catch(()=>{}),60);try{return await f()}finally{clearInterval(aim)}}
   // Real shots along the real camera, at a rival standing in the open.
   const face=async(a,t,x,z,d)=>{await t.q(`place(player,${x},${z-d});player.hp=100;0`);await a.q(`place(player,${x},${z});0`)
    await a.until(`(()=>{const e=Arena.foes().find(v=>v.who.name==='${t.name}');return e&&Math.hypot(e.root.position.x-(${x}),e.root.position.z-(${z-d}))<1})()`)
@@ -85,8 +92,8 @@ function fakePeer(){
   check('the killed player comes back',()=>assert.ok(true))
   assert.ok(await g.until("player.hp===100&&!collapse&&state==='play'"),'respawn');assert.ok(await h.until("Arena.others().find(p=>p.name==='Rowan').avatar.hp===100"),'seen again')
   // The other way round, from a guest.
-  await g.q('0');await face(g,h,...open);await h.until('elapsed>8');await g.until('swap<=0&&ammo>0')
-  await g.q("inputAction('Mouse0',true);0");const back=await h.until('player.hp<=0||Arena.room.score[1]>0');await g.q("inputAction('Mouse0',false);0")
+  await g.q('0');await face(g,h,...open);await h.until('elapsed>8');await g.until('swap<=0');await g.q('chooseVariant(7);0');await g.until('swap<=0&&propIndex===7&&ammo>0')
+  await g.q("inputAction('Mouse0',true);0");const back=await track(g,h.name,()=>h.until('player.hp<=0||Arena.room.score[1]>0'));await g.q("inputAction('Mouse0',false);0")
   check('a guest can kill the host',()=>assert.ok(back))
   await h.until("player.hp===100&&!collapse")
   // Pick up a gun as the guest: gone for both, and in a slot.

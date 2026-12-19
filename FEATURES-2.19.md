@@ -57,6 +57,9 @@ Two new rarities above the old ones, with their own colours: Legendary (orange) 
 - Any rigged .glb character, MetaHumans included, can be dropped into data/characters/custom with a small settings file and is built into the game. It is fitted to height, stands on the ground, walks, turns and waves.
 - A switched-off stand-in test person shows the format. Steps for exporting a MetaHuman through Blender are in docs/METAHUMANS.md.
 
+## PvP screen
+- The whole loadout screen can be reached in small windows, and the result is in view when a match ends.
+
 ## Tests
 - No browser: npm run test:release (build, upgrade-test, legendary-test, custom-cast-qa and release-check on the production build).
 - Browser: npm run test:gunsmith, test:camps and test:loadout.

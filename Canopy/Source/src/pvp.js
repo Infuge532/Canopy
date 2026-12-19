@@ -557,7 +557,7 @@ const Arena=(()=>{
  function showRoom(){
   if(!b)return
   picks=loadPicks();lobbyHide();$('menu').hidden=$('hud').hidden=true;state='menu';overlay.visible=false
-  prepareKitIcons();$('pvpRoom').hidden=false;paintRoom();$('pvpReady').focus({preventScroll:true})
+  prepareKitIcons();$('pvpRoom').hidden=false;paintRoom();$('pvpRoom').scrollTop=0;$('pvpReady').focus({preventScroll:true})
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  const photo=i=>{const box=make('div','pvpPic');if(kitPhotos['gun'+i]){const im=make('img');im.alt='';im.draggable=false;im.src=kitPhotos['gun'+i];box.append(im)}return box}
