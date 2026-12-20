@@ -10,9 +10,9 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   modeBack.onclick=()=>{if(!busy)Theatre.home()}
   const previous=byId('saveShelf'),previousButton=byId('previousGames')
   const auth=byId('lobbyAuth'), modes=byId('lobbyModes'), pvpModes=byId('lobbyPvpModes'), join=byId('lobbyJoinForm')
-  const sources=byId('lobbySourceForm'), waiting=byId('lobbyWaiting')
+  const waiting=byId('lobbyWaiting')
   const nick=byId('lobbyNick'), pass=byId('lobbyPass'), room=byId('lobbyCode')
-  const notice=byId('lobbyNotice'), roomCode=byId('lobbyRoomCode'), url=byId('lobbyUrl')
+  const notice=byId('lobbyNotice'), roomCode=byId('lobbyRoomCode')
   const keyFor=name=>'canopy.profile.v1:'+name.toLowerCase()
   const lastKey='canopy.recentProfile.v1', validName=/^[a-zA-Z0-9_-]{2,16}$/
   const validCode=/^[A-Z0-9]{6,8}$/
@@ -47,7 +47,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   function focusFirst(){
     if(root.hidden||root.inert)return
     const target=screen===auth?(nick.value?pass:nick):screen===modes?byId('lobbySolo'):screen===pvpModes?byId('lobbyPvpHost'):
-      screen===previous?(byId('savedList').querySelector('button')||byId('previousBack')):screen===waiting?byId('lobbyCancel'):screen===sources?byId('lobbyFolder'):room
+      screen===previous?(byId('savedList').querySelector('button')||byId('previousBack')):screen===waiting?byId('lobbyCancel'):room
     target.focus({preventScroll:true})
     if(root.scrollHeight>root.clientHeight&&target.getBoundingClientRect().bottom>innerHeight)
       panel.scrollIntoView({block:'nearest'})
@@ -56,10 +56,10 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     if(next!==auth)pass.value=''
     clearErrors()
     screen=next;byId('saveInvite').hidden=true
-    for(const el of [auth,modes,pvpModes,join,sources,waiting,previous])el.hidden=el!==next
+    for(const el of [auth,modes,pvpModes,join,waiting,previous])el.hidden=el!==next
     byId('lobbyCancel').hidden=next!==waiting
     modeBack.hidden=next!==auth&&next!==modes
-    byId('lobbyUpdates').hidden=next===waiting||next===sources
+    byId('lobbyUpdates').hidden=next===waiting
     say(message)
     focusFirst()
   }
@@ -222,18 +222,6 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
       if(ticket===attempt)lobbyShow()
     }
   }
-  async function update(...args){
-    if(busy)return
-    setBusy(true)
-    clearErrors()
-    say('Checking for updates…')
-    try{
-      const message=await updateBasin(...args)
-      say(message||'Update check complete.')
-    }catch{
-      say('Could not check for updates. Check the source and try again.',true)
-    }finally{setBusy(false)}
-  }
   // Update downloads in the background, then the same button restarts the game.
   const updateButton=byId('lobbyUpdate'),updateText=byId('lobbyUpdateText')
   let updateReady=false,checking=false
@@ -251,18 +239,6 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     updateText.textContent=ready?'Restart to update':percent!==undefined?'Updating '+percent+'%':'Update'
     updateButton.title=version?'Canopy '+version:''
   })
-  byId('lobbySource').hidden=!window.canopyDesktop
-  byId('lobbySource').onclick=()=>{url.value='';showScreen(sources)}
-  byId('lobbyFolder').onclick=()=>update('folder')
-  byId('lobbySourceBack').onclick=()=>{url.value='';showScreen(name?modes:auth)}
-  sources.onsubmit=e=>{
-    e.preventDefault()
-    let address
-    try{address=new URL(url.value.trim())}catch{}
-    if(!address||address.protocol!=='https:'||address.username||address.password)
-      return invalid(url,'Enter an HTTPS address without a username or password.')
-    update(address.href)
-  }
   root.addEventListener('input',clearErrors)
   document.addEventListener('keydown',e=>{
     if(!lobbyIsOpen())return
@@ -273,7 +249,6 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
       else if(screen===join)byId('lobbyBack').click()
         if(screen===previous)byId('previousBack').click()
       if(screen===waiting)byId('lobbyCancel').click()
-      if(screen===sources)byId('lobbySourceBack').click()
     }
     if(e.key==='Tab'){
       const stops=[...root.querySelectorAll('input,button:not(:disabled)')].filter(el=>el.getClientRects().length)

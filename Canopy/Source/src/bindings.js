@@ -162,7 +162,7 @@ function pollMenuPad(ms){
   else if(root===$('briefMenu'))Briefing.back()
   else if(root===$('storyRoom'))StoryLobby.back()
   else if(root===$('theatre'))Theatre.back()
-  else if(root===$('lobby'))for(let id of ['previousBack','lobbyBack','lobbyCancel','lobbySourceBack','lobbyModeBack'])if($(id).getClientRects().length){$(id).click();break}
+  else if(root===$('lobby'))for(let id of ['previousBack','lobbyBack','lobbyCancel','lobbyModeBack'])if($(id).getClientRects().length){$(id).click();break}
   return
  }
  let dir=mask&40?-1:1

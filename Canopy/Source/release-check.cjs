@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.1');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))

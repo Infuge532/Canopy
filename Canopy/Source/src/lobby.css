@@ -62,8 +62,6 @@
 #lobby .lb-primary svg { width:24px; height:24px }
 #lobby .lb-sub { background:#071b15bd; border:1px solid #c2d8c57a; justify-content:center; padding:0 18px; height:44px }
 #lobby .lb-updates { display:flex; gap:6px }
-#lobby #lobbySource { padding:0; width:44px }
-#lobbyFolder { width:100%; margin-top:20px }
 #lobby .lb-profile { border-bottom:1px solid var(--lb-line); padding-bottom:13px; margin-bottom:20px }
 #lobby .lb-profile span { min-width:0 }
 #lobby .lb-profile b { font:600 16px "Segoe UI",Arial,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -116,7 +114,6 @@
   #lobby .lb-label { font-size:11px }
   #lobby .lb-brand svg { width:31px }
   #lobby #lobbyUpdate { padding:0 12px; font-size:16px; height:40px }
-  #lobby #lobbySource { width:40px; height:40px }
   #lobby h1 { font-size:clamp(55px,19vw,88px); margin:2px 0 7px }
   #lobby .lb-kicker:before { width:22px }
   #lobby .lb-cycle { margin-top:12px }
@@ -158,7 +155,7 @@
 @media(max-height:660px){#lobby .lb-tail{display:none}#lobby .lb-shell{padding-block:12px}#lobby .lb-head{padding:0;border:none}#lobby .lb-panel{padding:14px 20px}#lobby .lb-main{padding-block:10px 0}#lobby label{margin-top:8px}#lobby input{min-height:36px;padding-block:8px}#lobby .lb-primary{margin-top:12px;height:40px}#lobby .lb-switch{margin-top:2px}}
 @media(max-width:895px){#lobby .lb-hero p{max-width:32ch}#lobby .lb-cycle{font-size:10px;letter-spacing:.05em;gap:10px}}
 @media(max-width:730px){#lobby .lb-brand{font-size:10px;gap:6px;letter-spacing:.09em}#lobby .lb-head{flex-wrap:wrap;gap:8px}#lobby .lb-hero p{font-size:14px;max-width:42ch}#lobby .lb-main{padding-block:14px}#lobby .lb-panel{padding:18px}#lobby .lb-cycle{margin-top:11px}#lobby .lb-sub,#lobby #lobbySettings,#lobby #lobbyUpdate{height:36px;font-size:14px;padding:0 8px;gap:5px}#lobby .lb-updates{gap:4px}#lobby .lb-tail{display:none}#lobby svg:not(.lb-brand svg){width:15px}#lobby .lb-head{padding-bottom:8px}}
-@media(max-width:440px){#lobby .lb-brand{max-width:108px}#lobby .lb-updates .lb-sub svg{display:none}#lobby #lobbySource svg{display:block}#lobby #lobbySource{width:28px}}
+@media(max-width:440px){#lobby .lb-brand{max-width:108px}#lobby .lb-updates .lb-sub svg{display:none}}
 @media(prefers-reduced-motion:reduce){html body *{animation-duration:1ms!important;transition-duration:1ms!important}}
 
 #lobby #lobbyModeBack{border-color:#e0c08955;color:var(--lb-gold)}
