@@ -5,7 +5,8 @@ const GunFeel=(()=>{
  const RAD=PI/180,EASE=2.2,LOADED=.6,FLASH=.03,BUFFER=.1
  const classes={pistol:[.16,.1],smg:[.2,.13],shotgun:[.23,.15],rifle:[.25,.18],marksman:[.36,.26],lmg:[.38,.26],sniper:[.48,.35]}
  const kinds=['rifle','pistol','smg','sniper','pistol','shotgun','shotgun','rifle','lmg','marksman','pistol','rifle','shotgun','sniper','rifle','marksman',
-  'pistol','pistol','smg','smg','smg','rifle','rifle','rifle','rifle','rifle','shotgun','shotgun','lmg','marksman','marksman','rifle','smg','rifle','rifle','lmg']
+  'pistol','pistol','smg','smg','smg','rifle','rifle','rifle','rifle','rifle','shotgun','shotgun','lmg','marksman','marksman','rifle','smg','rifle','rifle','lmg',
+  'pistol','pistol','smg','marksman','smg','pistol','lmg','rifle','shotgun','smg','lmg','shotgun','sniper','lmg']
  const aimTime=i=>classes[kinds[i]][0],sprintTime=i=>classes[kinds[i]][1]
  const armed=()=>weapon===2&&!unarmed
 
@@ -136,9 +137,11 @@ const GunFeel=(()=>{
 const GunSound=(()=>{
  const COPIES=5,store=new Map(),last={}
  const families=['rifle','light','light','heavy','heavy','heavy','heavy','rifle','rifle','heavy','heavy','rifle','heavy','heavy','rifle','heavy',
-  'light','heavy','light','light','rifle','rifle','rifle','rifle','heavy','heavy','heavy','heavy','rifle','heavy','heavy','rifle','light','rifle','rifle','heavy']
+  'light','heavy','light','light','rifle','rifle','rifle','rifle','heavy','heavy','heavy','heavy','rifle','heavy','heavy','rifle','light','rifle','rifle','heavy',
+  'light','heavy','light','heavy','light','light','heavy','rifle','heavy','light','rifle','heavy','heavy','heavy']
  const actions=['auto','auto','auto','bolt','wheel','pump','break','auto','auto','auto','auto','auto','auto','bolt','auto','auto',
-  'auto','auto','auto','auto','auto','auto','auto','auto','auto','bolt','auto','pump','auto','bolt','auto','auto','auto','auto','auto','break']
+  'auto','auto','auto','auto','auto','auto','auto','auto','auto','bolt','auto','pump','auto','bolt','auto','auto','auto','auto','auto','break',
+  'auto','break','auto','bolt','auto','auto','auto','auto','pump','auto','auto','pump','bolt','break']
  // Small deterministic noise, so every copy of the game has the same set.
  function dice(n){let s=n*7919+17;return ()=>{s=(s*16807)%2147483647;return s/1073741823.5-1}}
  const drive=(x,k)=>Math.tanh(x*k)

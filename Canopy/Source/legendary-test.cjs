@@ -44,10 +44,11 @@ const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Error,Symbol,Pro
 vm.createContext(ctx)
 vm.runInContext(code,ctx,{filename:'legendary.js'})
 const w=ctx,A=w.Arsenal,C=w.Crates,N=w.gunCards.length
-const NEW=[11,12,13,14,15],RARE=[...NEW,32,33,34,35],LONG=[...NEW,...Array.from({length:18},(_,i)=>i+18)]
+const NEW=[11,12,13,14,15],GUNS22=Array.from({length:14},(_,i)=>i+36),RARE=[...NEW,32,33,34,35,...GUNS22.filter(i=>i>=40)],
+ LONG=[...NEW,...Array.from({length:18},(_,i)=>i+18),...GUNS22.filter(i=>![36,37,41].includes(i))]
 
-check('36 guns, every table has a row for each',()=>{
- assert.equal(N,36)
+check('50 guns, every table has a row for each',()=>{
+ assert.equal(N,50)
  for(const k of ['propNames','propCapacity','gunWait','gunKick','gunReach','gunReload','gunTone','gunLoud','gunHit','gunTier'])assert.equal(w[k].length,N,k)
  for(let i=4;i<N;i++)assert.ok(w.gunHold[i],'hold '+i)
  assert.deepEqual(NEW.map(i=>w.tierNames[w.gunTier[i]]),['Legendary','Legendary','Legendary','Mythic','Mythic'])
@@ -144,7 +145,20 @@ check('supply drops and yard crates vary',()=>{
  const seen=new Set();for(let k=0;k<400;k++){const d=C.dropLoot(),c=C.campLoot(1,false);seen.add(d.gun);seen.add(c.gun);for(const [it] of [...d.items,...c.items])assert.equal(typeof it,'string')}
  assert.ok(seen.size>8,'many different guns: '+seen.size)
 })
-check('a 2.17 save with eleven guns still loads',()=>{assert.ok(/\[4,11,16,propCapacity\.length\]\.includes\(d\.propStock\.length\)/.test(src('save.js')))})
+check('saves with 4, 11, 16 or 36 guns still load',()=>{assert.ok(/\[4,11,16,36,propCapacity\.length\]\.includes\(d\.propStock\.length\)/.test(src('save.js')))})
+check('2.22: fourteen new guns with the right rarity, and one name each',()=>{
+ assert.deepEqual(GUNS22.map(i=>w.gunCards[i].name),['Rivet Gun','Flare Pistol','Brush Cutter','Harpoon Rifle','Yellowjacket','Ricochet','Ironwood','Mirage','Tidecaller','Lantern','Bramble','Hydra','Storm Crown','Starfall'])
+ assert.deepEqual(GUNS22.map(i=>w.tierNames[w.gunTier[i]]),['Uncommon','Uncommon','Uncommon','Rare',...Array(7).fill('Legendary'),'Mythic','Mythic','Mythic'])
+ const names=w.gunCards.map(c=>c.name.toLowerCase());assert.equal(new Set(names).size,names.length,'two guns share a name')
+ assert.equal(new Set(w.propNames).size,w.propNames.length)
+ assert.ok(w.gunPellets[44]&&w.gunPellets[47]&&w.gunScoped.has(48)&&w.gunGlass[48]<0,'shotguns and the scope')
+ for(const i of [38,40,42,43,45,46])assert.ok(w.gunAuto.has(i),'auto '+i)
+ for(const i of [36,37,39,41,44,47,48,49])assert.ok(!w.gunAuto.has(i),'one per pull '+i)
+})
+check('2.22: the new legendary and mythic guns drop through the same tables and crate glow',()=>{
+ const crate=roll('crate');for(const g of GUNS22)assert.ok(crate.guns.has(g),'gun '+g)
+ const c=src('crates.js');assert.ok(c.includes('tier===6?0xff3d6e:tier===5?0xff8a2a'))
+})
 check('each camp hangs its own gun and the yard rack has none of them',()=>{
  const k=src('campKit.js');assert.ok(k.includes("Crates.mount('w'+i,7+i%3,"));assert.ok(k.includes('[[1,0,4,5],[5,0,1,6],[3,0,4,5]]'))
 })

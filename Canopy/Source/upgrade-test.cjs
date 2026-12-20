@@ -32,9 +32,9 @@ let w=world(store),G=w.Gunsmith
 const base={wait:w.gunWait.slice(),reload:w.gunReload.slice(),kick:w.gunKick.slice(),cap:w.propCapacity.slice(),spread:[w.gunPellets[5][1],w.gunPellets[6][1]]}
 
 check('every gun has a name and can be tuned',()=>{
- assert.equal(G.GUNS.length,36);for(let g=0;g<36;g++){assert.ok(G.GUNS[g]);for(const k in G.TUNES)assert.ok(G.tunePrice(g,k)>0)}
+ assert.equal(G.GUNS.length,50);for(let g=0;g<50;g++){assert.ok(G.GUNS[g]);for(const k in G.TUNES)assert.ok(G.tunePrice(g,k)>0)}
 })
-check('every gun but the sawed-off takes at least one part',()=>{for(let g=0;g<36;g++)assert.equal(Object.values(G.PARTS).some(p=>p.guns.includes(g)),g!==6,'gun '+g)})
+check('every gun but the sawed-off takes at least one part',()=>{for(let g=0;g<50;g++)assert.equal(Object.values(G.PARTS).some(p=>p.guns.includes(g)),g!==6,'gun '+g)})
 check('parts only where they fit',()=>{
  for(const g of [3,9,13,15])assert.ok(!G.PARTS.scope.guns.includes(g),'scoped gun '+g)
  assert.ok(!G.PARTS.scope.guns.includes(12)&&G.PARTS.mag.guns.includes(12)&&G.PARTS.scope.guns.includes(14),'new guns')

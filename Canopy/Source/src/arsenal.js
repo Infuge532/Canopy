@@ -40,7 +40,22 @@ const gunCards=[
  {name:'Frostbite',label:'FROSTBITE   /   AUTO',about:'Legendary SMG. Every hit freezes the target and slows it down.'},
  {name:'Bloodmoon',label:'BLOODMOON   /   AUTO',about:'Legendary rifle. Every hit gives you health back.'},
  {name:'Stormcaller',label:'STORMCALLER   /   AUTO',about:'Mythic rifle. Every fourth hit calls lightning down on the target.'},
- {name:'Singularity',label:'SINGULARITY   /   HEAVY',about:'Mythic launcher. The round opens a black hole that drags rivals in, then collapses.'}]
+ {name:'Singularity',label:'SINGULARITY   /   HEAVY',about:'Mythic launcher. The round opens a black hole that drags rivals in, then collapses.'},
+ // 2.22: every one of these has a power of its own (legendPowers.js).
+ {name:'Rivet Gun',label:'RIVET GUN   /   SEMI',about:'Nail gun. A hit pins the target to the wall behind it for a second.'},
+ {name:'Flare Pistol',label:'FLARE PISTOL   /   SINGLE',about:'One flare at a time. Sets the target on fire and lights up the area.'},
+ {name:'Brush Cutter',label:'BRUSH CUTTER   /   AUTO',about:'Fast, light rounds that go through thin walls, planks and fences.'},
+ {name:'Harpoon Rifle',label:'HARPOON RIFLE   /   SINGLE',about:'Fires a harpoon on a line. A hit drags the target to you.'},
+ {name:'Yellowjacket',label:'YELLOWJACKET   /   AUTO',about:'Legendary SMG. Rounds bend toward the nearest enemy.'},
+ {name:'Ricochet',label:'RICOCHET   /   SEMI',about:'Legendary pistol. Rounds bounce off walls up to three times.'},
+ {name:'Ironwood',label:'IRONWOOD   /   BELT',about:'Legendary machine gun. Fires faster the longer you hold the trigger.'},
+ {name:'Mirage',label:'MIRAGE   /   AUTO',about:'Legendary rifle. Reloading leaves a copy of you behind that draws enemy fire.'},
+ {name:'Tidecaller',label:'TIDECALLER   /   PUMP',about:'Legendary shotgun. Each shot sends a wave that knocks enemies off their feet.'},
+ {name:'Lantern',label:'LANTERN   /   AUTO',about:'Legendary SMG. Enemies you hit glow for 6 seconds, through walls and smoke.'},
+ {name:'Bramble',label:'BRAMBLE   /   MACHINE GUN',about:'Legendary machine gun. Missed rounds grow thorns that hurt enemies who walk through.'},
+ {name:'Hydra',label:'HYDRA   /   PUMP',about:'Mythic shotgun. Every pellet that hits splits into three more.'},
+ {name:'Storm Crown',label:'STORM CROWN   /   SCOPED BOLT',about:'Mythic sniper. Lightning strikes where the round lands and jumps to enemies nearby.'},
+ {name:'Starfall',label:'STARFALL   /   CHARGE',about:'Mythic launcher. Hold the trigger to charge, let go to drop a meteor where you aim.'}]
 // Where each new gun sits: hands, hip rest, iron sight line, and whether it is
 // held like a long gun.
 const gunHold={
@@ -75,10 +90,24 @@ const gunHold={
  32:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.14],sight:.1},
  33:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.19],sight:.1},
  34:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
- 35:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1}}
+ 35:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 36:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 37:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 38:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
+ 39:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 40:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
+ 41:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 42:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
+ 43:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.15],sight:.1},
+ 44:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 45:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
+ 46:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.19],sight:.1},
+ 47:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.15],sight:.1},
+ 48:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 49:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1}}
 // Rarity of every gun, the item guide's order: Standard, Uncommon, Rare, Camp
 // special, One of a kind, Legendary, Mythic. Colors are in loadout.css.
-const gunTier=[0,0,1,2,2,1,1,3,3,3,4,5,5,5,6,6,1,2,1,1,2,1,1,2,2,1,2,2,2,1,2,2,5,5,6,6],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind','Legendary','Mythic']
+const gunTier=[0,0,1,2,2,1,1,3,3,3,4,5,5,5,6,6,1,2,1,1,2,1,1,2,2,1,2,2,2,1,2,2,5,5,6,6,1,1,1,2,5,5,5,5,5,5,5,6,6,6],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind','Legendary','Mythic']
 const Arsenal=(()=>{
  const FIRST=4,owned=new Set([0])
  let M=null,card=null
@@ -125,8 +154,10 @@ const Arsenal=(()=>{
    ceramic:std(0xe8e5de,{metalness:.05,roughness:.3,bumpMap:grain,bumpScale:.0003,envMapIntensity:1.3}),
    glowOrange:flat(0xff8a2a),glowMythic:flat(0xff3d6e),
    ice:std(0x9fd6ec,{metalness:.15,roughness:.16,envMapIntensity:1.5,bumpMap:grain,bumpScale:.0006}),
-   glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff)}
-  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory',wood:'wood dark',paint:'shell red scale enamel obsidian ceramic ice',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
+   glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff),
+   jacket:make(0xe0a516,.3,.34),tide:make(0x0d4a52,.45,.3),
+   glowAmber:flat(0xffc23a),glowTide:flat(0x3ee0c8),glowMirage:flat(0xc7a6ff),glowThorn:flat(0x7dff4a),glowStar:flat(0xfff0b8)}
+  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory',wood:'wood dark',paint:'shell red scale enamel obsidian ceramic ice jacket tide',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
   // Under brass and gold there is only more of the same.
   for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xf0cd86,.55)
   return M
@@ -458,6 +489,12 @@ const Arsenal=(()=>{
   if(s.tip==='brake'){k.tube('black',b*1.55,tip-.05,tip+.004,y);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(s.glow?s.a:'steel',q*b*1.5,y,tip-.04+i*.014,.0022,.006,.007,.0005)}
   if(s.tip==='fat'){k.tube(s.glow?s.f:'black',b*1.9,tip-.02,tip+.1,y);for(let i=0;i<4;i++)k.ring(s.glow?s.a:'worn',b*1.9,.0016,y,tip+i*.025)}
   if(s.tip==='coil'){for(let i=0;i<7;i++)k.ring(i%2?s.f:s.a,.017+.001*i,.0022,y,tip+.004+i*.026);for(const q of [-1,1])k.side(s.m,[[tip-.05,y+.003],[tip+.12,y+.02],[tip+.12,y-.016],[tip-.02,y-.008]],.006,q*.021)}
+  if(s.tip==='spear'){k.tube('steel',.004,tip-.09,tip+.06,y);k.tube('steel',.0125,tip-.17,tip-.09,y,0,.0006);for(const q of [-1,1]){const o=k.box('steel',q*.009,y,tip-.088,.0035,.004,.03,.001);o.rotation.y=-q*.5}k.ring('tape',.014,.004,y-.032,tip+.2);k.pin('worn',.018,.026,y-.032,tip+.2)}
+  if(s.tip==='crown'){k.ring(s.f,b*2.3,.0026,y,tip+.02);for(let i=0;i<7;i++){const a=i*TAU/7+PI/2,o=k.box(i%2?s.a:s.f,b*2.3*cos(a),y+b*2.3*sin(a),tip-.004,.004,.004,.05,.001);o.rotation.z=a}}
+  if(s.tip==='triple'){for(let i=0;i<3;i++){const a=i*TAU/3+PI/2,x=.017*cos(a),q=y+.017*sin(a);k.tube(s.m,b*.85,tip-.03,tip+.14,q,x);k.ring(s.a,b*.9,.0018,q,tip-.03,x)}}
+  if(s.tip==='star'){k.ring(s.a,.024,.003,y,tip+.03);for(let i=0;i<5;i++){const a=i*TAU/5+PI/2,o=k.box(i%2?s.f:s.a,.034*cos(a),y+.034*sin(a),tip+.03,.007,.024,.012,.002);o.rotation.z=a-PI/2}}
+  if(s.tip==='thorn'){for(let i=0;i<9;i++){const a=i*2.4,o=k.box(s.a,b*1.6*cos(a),y+b*1.6*sin(a),tip+.03+i*.03,.003,.003,.016,.0005);o.rotation.x=.6;o.rotation.z=a}}
+  if(s.tip==='lantern'){k.tube(s.a,.011,tip+.015,tip+.075,y);for(let i=0;i<4;i++){const a=i*TAU/4+PI/4;k.box(s.f,.017*cos(a),y+.017*sin(a),tip+.045,.003,.003,.075,.001)}k.ring(s.f,.018,.0025,y,tip+.01);k.ring(s.f,.018,.0025,y,tip+.08)}
   if(s.tip==='maw'){k.tube(s.m,.036,tip-.03,tip+.07,y,0,.025);k.ring(s.a,.033,.0032,y,tip-.03);k.ring(s.a,.027,.0022,y,tip+.045);for(let i=0;i<3;i++){const a=i*TAU/3+PI/2;k.box('ceramic',.036*cos(a),y+.036*sin(a),tip,.008,.008,.1,.003)}}
   // Fore-end.
   const soft=s.f==='wood'||s.f==='dark'
@@ -538,6 +575,9 @@ const Arsenal=(()=>{
  }
  build[16]=()=>sidearm({m:'black',top:'blue',a:'glowGreen',grip:'black',w:.028,len:.2,r:.0095,out:.045,mag:.07})
  build[17]=()=>sidearm({m:'worn',top:'steel',a:'glowRed',grip:'wood',w:.034,len:.27,r:.0115,out:.006,mag:.006})
+ build[36]=()=>sidearm({m:'worn',top:'brass',a:'glowRed',grip:'black',w:.036,len:.24,r:.012,out:.03,mag:.05})
+ build[37]=()=>sidearm({m:'shell',top:'shell',a:'glowOrange',grip:'black',w:.034,len:.2,r:.019,out:.07,mag:.004})
+ build[41]=()=>sidearm({m:'obsidian',top:'ceramic',a:'glowOrange',grip:'carbon',w:.03,len:.24,r:.01,out:.03,mag:.03})
  const longSpecs={
   18:{m:'black',f:'black',a:'steel',len:.3,hand:-.2,mag:'stick',stock:'wire',top:'irons'},
   19:{m:'blue',f:'black',a:'brass',len:.4,hand:-.26,mag:'curve',stock:'wire',top:'irons',tip:'brake'},
@@ -556,7 +596,18 @@ const Arsenal=(()=>{
   32:{m:'ceramic',f:'ice',a:'glowIce',len:.46,hand:-.3,mag:'curve',stock:'skeleton',top:'reflex',tip:'fat',glow:1},
   33:{m:'obsidian',f:'enamel',a:'glowBlood',len:.62,hand:-.42,mag:'curve',stock:'solid',top:'irons',tip:'brake',glow:1},
   34:{m:'obsidian',f:'ceramic',a:'glowStorm',len:.66,hand:-.44,mag:'box',stock:'skeleton',top:'reflex',tip:'coil',glow:1},
-  35:{m:'obsidian',f:'obsidian',a:'glowVoid',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'maw',bore:2.1,wide:1.35,glow:1}}
+  35:{m:'obsidian',f:'obsidian',a:'glowVoid',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'maw',bore:2.1,wide:1.35,glow:1},
+  38:{m:'worn',f:'tape',a:'brass',len:.32,hand:-.2,mag:'stick',stock:'wire',top:'irons',tip:'brake'},
+  39:{m:'blue',f:'wood',a:'steel',len:.6,hand:-.44,mag:'none',stock:'wood',top:'irons',tip:'spear',bore:1.5},
+  40:{m:'black',f:'jacket',a:'glowAmber',len:.34,hand:-.22,mag:'stick',stock:'wire',top:'reflex',tip:'brake',glow:1},
+  42:{m:'blue',f:'dark',a:'glowOrange',len:.62,hand:-.4,mag:'drum',stock:'wood',top:'irons',tip:'fat',bore:1.2,wide:1.15,bipod:1,glow:1},
+  43:{m:'ceramic',f:'carbon',a:'glowMirage',len:.52,hand:-.34,mag:'curve',stock:'skeleton',top:'reflex',tip:'brake',glow:1},
+  44:{m:'obsidian',f:'tide',a:'glowTide',len:.56,hand:-.36,mag:'tube',stock:'solid',top:'irons',tip:'fat',bore:1.5,shells:1,glow:1},
+  45:{m:'obsidian',f:'brass',a:'glowAmber',len:.36,hand:-.22,mag:'curve',stock:'wire',top:'reflex',tip:'lantern',glow:1},
+  46:{m:'obsidian',f:'dark',a:'glowThorn',len:.66,hand:-.42,mag:'box',stock:'solid',top:'irons',tip:'thorn',bore:1.2,wide:1.15,bipod:1,glow:1},
+  47:{m:'obsidian',f:'scale',a:'glowMythic',len:.5,hand:-.34,mag:'tube',stock:'solid',top:'irons',tip:'triple',bore:1.3,glow:1},
+  48:{m:'obsidian',f:'gold',a:'glowStorm',len:.78,hand:-.46,mag:'box',stock:'skeleton',top:'scope',tip:'crown',bipod:1,knob:1,glow:1},
+  49:{m:'obsidian',f:'ceramic',a:'glowStar',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'star',bore:1.8,wide:1.3,glow:1}}
  for(const [i,s] of Object.entries(longSpecs))build[i]=()=>longGun(s)
 
  // Merge each rigid group by material, keeping the parts that move apart.
@@ -654,6 +705,7 @@ const Arsenal=(()=>{
   out.push(['Reload',s.reload.toFixed(2)+' s'])
   out.push(['Recoil',r0(s.kick*50)+' / 100'])
   if(s.scoped)out.push(['Scope','Built in'])
+  const pw=typeof LegendPowers!=='undefined'&&LegendPowers.about(i);if(pw)out.push(['Power',pw])
   if(s.up)out.push(['Tune-ups','Damage +'+r0((gunBoostOf(s.up)-1)*100)+'%  ·  range +'+r0((gunFarOf(s.up)-1)*100)+'%'])
   return out
  }
@@ -701,7 +753,7 @@ const Arsenal=(()=>{
 
 // One pull of a shotgun is several rays. The wounds land one by one here; for
 // a guest they are added up per target, so the host gets one message each.
-const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05],26:[8,.04]}
+const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05],26:[8,.04],44:[8,.06],47:[8,.05]}
 let pelletTags=null
 function tagBasin(m){
  if(!pelletTags){sendBasin(m);return}
@@ -720,6 +772,7 @@ function firePellets(o,d){
  const tags=pelletTags;pelletTags=null
  for(const m of tags.values())sendBasin(m)
  if(gun===LegendPowers.BREATH&&ammo<=0)LegendPowers.breath(o.clone(),d.clone())
+ if(gun===LegendPowers.WAVE)LegendPowers.wave(o.clone(),d.clone())
 }
 const validGun=w=>Number.isInteger(w)&&w>=0&&w<gunReach.length
-const validPellets=c=>c===undefined||Number.isInteger(c)&&c>0&&c<=12
+const validPellets=c=>c===undefined||Number.isInteger(c)&&c>0&&c<=40

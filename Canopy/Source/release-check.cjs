@@ -30,7 +30,7 @@ check('five new guns',()=>has("{name:'Tempest'","{name:'Dragonbreath'","{name:'E
 check('exact stats panel',()=>has('function stats(i)','function details(i)'))
 check('random loot by rarity',()=>has('function rollGun(where=','GUN_CHANCE.box'))
 check('camp guns on the wall',()=>has('mount,mounts,rollGun'))
-check('older saves with 4, 11, 16 or 36 guns load',()=>has('[4,11,16,propCapacity.length].includes(d.propStock.length)'))
+check('older saves with 4, 11, 16 or 36 guns load',()=>has('[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
 // Powers of the legendary and mythic guns
 check('2.20: Eclipse and Tempest bodies',()=>has('const LegendKills=(()=>{','LegendKills.mark(a,surface?.gun,source)','LegendKills.mark(r,surface?.gun,a)'))
 check('2.20: Eclipse loot can be found and sold',()=>has("const ECLIPSE=[['shard',1,1]",'umbra:420,crown:1000'))
@@ -43,6 +43,9 @@ check('2.22: gun and building finish',()=>has('const GunFinish=','const BuildFin
 check('2.22: Sluice map, Duel mode and win sequence',()=>has('const Sluice=','const Match=','Match.duel()'))
 check('2.22: co-op turns other versions away',()=>has('m.protocol!==22','protocol:22,',"label='canopy-pacific-v11'"))
 check('2.22: white weapon bar',()=>has('const GunBar=','id="gunBar"','GunBar.paint()','id="throws"'))
+check('2.22: 14 more guns with powers',()=>has("{name:'Rivet Gun'","{name:'Yellowjacket'","{name:'Storm Crown'","{name:'Starfall'",'const PIN=36,FLARE=37'))
+check('2.22: powers wired into shots, reloads and enemy aim',()=>has('LegendPowers.pierce(from,dir,limit,gun)','LegendPowers.after(from,dir,point','LegendPowers.aim(propIndex','LegendPowers.reloaded()','LegendPowers.lure(a,enemy)','LegendPowers.charging(propIndex)'))
+check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=26','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
 // Drop-in characters
 check('MetaHuman and .glb character loader',()=>has('const CustomCast=',"if(typeof CustomCast!=='undefined')CustomCast.step(dt);","if(typeof CustomCast!=='undefined')await CustomCast.prepare()"))
 check('character data is in the build',()=>{const m=html.match(/"customCast":(\[.*?\]|\{)/);assert.ok(m,'no customCast data')})

@@ -61,7 +61,7 @@ require('./camp-harness.cjs')('Checks/GunBar.html',async({p,q,start,browser,erro
    out.push({i,name:gunCards[i].name,held:propIndex===i,w:im?.naturalWidth||0,h:im?.naturalHeight||0,src:im?.src||'',auto:$('modeAuto').classList.contains('on')===gunAuto.has(i),cap:$('ammoLabel').textContent===String(propCapacity[i])})
   }
   return out})()`)
- check('every gun has a picture and the right numbers',()=>{assert.equal(sheet.length,36);for(const g of sheet)assert.ok(g.held&&g.w>80&&g.h>20&&g.auto&&g.cap,JSON.stringify({...g,src:''}))})
+ check('every gun has a picture and the right numbers',()=>{assert.equal(sheet.length,50);for(const g of sheet)assert.ok(g.held&&g.w>80&&g.h>20&&g.auto&&g.cap,JSON.stringify({...g,src:''}))})
  {const t=await browser.newPage();await t.setViewportSize({width:1260,height:720})
   await t.setContent('<body style="margin:0;background:#28313f;color:#fff;font:13px Arial;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">'+sheet.map(g=>'<div style="height:112px;text-align:center"><div style="height:88px;display:grid;place-items:center"><img style="max-width:190px;max-height:84px" src="'+g.src+'"></div>'+g.i+' '+g.name+'</div>').join(''));await t.waitForTimeout(300);await t.screenshot({path:'Checks/gunbar-all.png'});await t.close()}
 

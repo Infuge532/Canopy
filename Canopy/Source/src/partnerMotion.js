@@ -51,7 +51,8 @@ function readGesture(a,g){
 }
 // ---- The gun in another player's hands -------------------------------------
 const gunReloads=['mag','mag','mag','bolt','wheel','shells','break','mag','belt','mag','mag','mag','mag','bolt','mag','mag',
- 'mag','mag','mag','mag','mag','mag','mag','mag','mag','shells','shells','shells','mag','bolt','mag','mag','mag','mag','mag','break']
+ 'mag','mag','mag','mag','mag','mag','mag','mag','mag','shells','shells','shells','mag','bolt','mag','mag','mag','mag','mag','break',
+ 'mag','break','mag','bolt','mag','mag','belt','mag','shells','mag','belt','shells','bolt','break']
 const span=(t,a,b)=>smooth((t-a)/(b-a))
 // [down, muzzle up, roll, how far the left hand has left the gun, hand on the
 // gun (x y z), hand at the pouch 0..1] for progress t of a reload.

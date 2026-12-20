@@ -13,6 +13,7 @@ const kit=`window.fq={
  try{
   const [h,g]=all;await joinRoom(all);await startMatch(all);await g.q("state='paused';0");await h.q(kit)
   const run=s=>h.j(`(()=>{const q=window.fq;${s}})()`)
+  const STAR=49 // fires on release after a one second charge: see power-solo-qa.cjs
   const want=await run('return gunCards.map((c,i)=>({name:c.name,kind:GunFeel.kinds[i],aim:GunFeel.aimTime(i),run:GunFeel.sprintTime(i),wait:gunWait[i],auto:gunAuto.has(i)}))')
   for(const hz of [60,144]){
    const t=await run(`return gunCards.map((c,i)=>{q.gun(i);q.home();aim=true;return q.until(()=>zoom>.999998,1/${hz})})`)
@@ -22,7 +23,7 @@ const kit=`window.fq={
   check('letting go halfway returns from that point',()=>assert.ok(half[1]<half[0]&&half[0]-half[1]<.12&&half[2]>half[1]&&half[3]<.2))
   for(const tap of [false,true]){
    const t=await run(`return gunCards.map((c,i)=>{q.gun(i);q.home();keys.add('ShiftLeft');keys.add('KeyW');q.go(1/60,24);const n=ammo,w=runWeight,s=stride.block;inputAction('Mouse0',true);if(${tap}){q.go(1/60);inputAction('Mouse0',false)}const t=q.until(()=>ammo<n,1/60,1);const r=runWeight;sanitize();return [t+${tap?1/60:0},w,r,s]})`)
-   check('sprint to fire'+(tap?', from a quick tap':', holding'),()=>t.forEach((v,i)=>{assert.ok(v[3]>0,'was sprinting');assert.ok(v[0]>want[i].run-.018&&v[0]<want[i].run+.04,want[i].name+' '+v.map(n=>n.toFixed(3)));assert.ok(v[2]<.12,'gun is up '+v[2].toFixed(2))}))
+   check('sprint to fire'+(tap?', from a quick tap':', holding'),()=>t.forEach((v,i)=>{if(i===STAR)return;assert.ok(v[3]>0,'was sprinting');assert.ok(v[0]>want[i].run-.018&&v[0]<want[i].run+.04,want[i].name+' '+v.map(n=>n.toFixed(3)));assert.ok(v[2]<.12,'gun is up '+v[2].toFixed(2))}))
   }
   const rates=[]
   for(const hz of [30,60,144])rates.push(await run(`return [0,2,7,8].map(i=>{q.gun(i);q.home();propCapacity[i];ammo=900;shoot=true;GunFeel.press();attack();const n=ammo;q.go(1/${hz},${hz}*8);sanitize();return (n-ammo)/8*60})`))
@@ -50,7 +51,7 @@ const kit=`window.fq={
   console.log('     marks',JSON.stringify(marks));check('body, head and kill marks look different and end on time',()=>{const o=i=>marks[i][0];assert.equal(new Set([0,3,6].map(i=>marks[i][1])).size,3);assert.ok([0,3,6].every(i=>o(i)==='1')&&[2,5,8].every(i=>o(i)==='0'));assert.ok(marks[3][2]>marks[0][2]);assert.notEqual(marks[6][3],marks[7][3]);assert.equal(marks[9][1],marks[6][1])})
   // Flash, on every gun, and smaller on the sights.
   const flash=await run("return gunCards.map((c,i)=>{const one=ads=>{q.gun(i);q.home();if(ads){aim=true;q.go(1/60,40)}attack();let n=0,size=0;const s=()=>{const f=overlay.getObjectsByProperty('type','Sprite').filter(o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return o.material.map===glow&&o.material.blending===T.AdditiveBlending});if(f.length){n++;size=Math.max(size,f[0].scale.x)}};for(let k=0;k<12;k++){q.go(1/240);s()}return [n/240,size]};return [one(false),one(true)]})")
-  check('every gun has a flash of about 30 ms',()=>flash.forEach((f,i)=>assert.ok(f[0][0]>.015&&f[0][0]<.036,want[i].name+' '+f[0])))
+  check('every gun has a flash of about 30 ms',()=>flash.forEach((f,i)=>assert.ok(i===STAR||f[0][0]>.015&&f[0][0]<.036,want[i].name+' '+f[0])))
   check('the flash is half the size when aiming',()=>flash.forEach((f,i)=>assert.ok(!f[1][0]||Math.abs(f[1][1]/f[0][1]-.5)<.06,want[i].name+' '+f[1])))
   // Sound.
   const sound=await run(`startAudio();for(let i=0;i<80;i++)GunSound.step();const ear=b=>{const d=b.getChannelData(0);let e=0,z=0,p=0,bad=0;for(let i=0;i<d.length;i++){if(!Number.isFinite(d[i]))bad++;e+=d[i]*d[i];p=Math.max(p,Math.abs(d[i]));if(i&&d[i]*d[i-1]<0)z++}return [Math.sqrt(e/d.length),z/d.length*audio.sampleRate/2,p,bad]};

@@ -7,9 +7,9 @@ const Gunsmith=(()=>{
  const GUNS=['Rifle','Pistol','SMG','Sniper',...gunCards.slice(4).map(c=>c.name)],ALL=GUNS.map((_,g)=>g)
  const without=(...l)=>ALL.filter(g=>!l.includes(g))
  const PARTS={
-  scope:{name:'Scope',price:120,guns:without(...gunScoped,5,6,12,26,27,35),about:()=>'Zooms in closer when you aim.'},
+  scope:{name:'Scope',price:120,guns:without(...gunScoped,5,6,12,26,27,35,37,39,44,47,49),about:()=>'Zooms in closer when you aim.'},
   silencer:{name:'Silencer',price:150,guns:without(6),about:()=>'Nobody hears you shoot.'},
-  mag:{name:'Bigger mag',price:90,guns:without(4,6),about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
+  mag:{name:'Bigger mag',price:90,guns:without(4,6,37,39,49),about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
  }
  // Why a part is missing from a gun.
  const NOFIT=(g,p)=>p==='scope'&&gunScoped.has(g)?'Built in':'Doesn’t fit'

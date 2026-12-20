@@ -8,7 +8,7 @@ Choose **Canopy → PvP arena** from the lobby, then create a private room or jo
 
 ## New in 2.22.0
 
-[PvP overhaul and a new weapon bar](FEATURES-2.22.md): takedowns, new gun feel, faster climbing, first-person death, better looking guns and buildings, the Sluice map, Duel mode, a win sequence and a clean white weapon bar.
+[PvP overhaul, a new weapon bar and 14 new guns](FEATURES-2.22.md): 14 guns with a power each (50 guns in all), takedowns, new gun feel, faster climbing, first-person death, better looking guns and buildings, the Sluice map, Duel mode, a win sequence and a clean white weapon bar.
 
 ## New in 2.21.0
 
