@@ -6,38 +6,8 @@ body{--t0:#8c9a92;--t1:#5fae58;--t2:#4b93d8;--t3:#b06be0;--t4:#f2b02e;--t5:#ff7b
 [data-tier="6"]:not(.kitTag){animation:mythicShine 2.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){[data-tier="6"]{animation:none}}
 
-/* ---- in play ---- */
-#hud #mag{box-sizing:border-box;width:150px;min-width:0;height:82px}
-#hud #mag #weaponLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em}
-#hud #slots{--w:clamp(50px,calc(5.6vw * var(--unit)),88px);left:auto;right:calc(3vw + 150px * var(--unit) + 8px);bottom:4.2vh;width:auto;transform:none;translate:none;display:flex;align-items:flex-end;gap:5px}
-#hud #slots #slot0{display:none}
-#hud #slots .slot{flex:none;display:grid;place-items:center;width:var(--w);height:calc(var(--w) * .74);overflow:hidden;border:1px solid #f2edce30;border-bottom:3px solid var(--tier,#f2edce4d);background:linear-gradient(#0b1a14cc,color-mix(in srgb,var(--tier,#20352b) 34%,#08130fe8));transform:none;translate:none;box-shadow:0 2px 8px #0005}
-#hud #slots .slot.active{border-color:#fff3d0;border-bottom-color:var(--hot);translate:0 -7px;background:linear-gradient(#2a3a30e6,color-mix(in srgb,var(--tier,#7a5a2c) 62%,#17120be8));box-shadow:0 0 0 1px #fff3d0,0 6px 14px #0007}
-#hud #slots .slot.vacant{background:#07140f70;border-color:#f2edce1c;box-shadow:none}
-#hud #slots .slot>span{left:6px;top:3px;font:700 12px Consolas,monospace;color:#fff7d8;max-width:none}
-#hud #slots .slot.vacant>span{opacity:.5}
-#hud #slots .slot>small{position:absolute;right:6px;bottom:2px;font:700 14px Barlow;letter-spacing:.02em;color:#fffdf0}
-#hud #slots .slot.low>small{color:var(--alarm)}
-#hud #slots .kitPhoto{width:62%;height:82%}
-#hud #slots .gunPhoto{width:96%;height:90%}
-#hud #slots svg{width:56%;height:66%;opacity:.95}
-#hud #slots #slot1{width:calc(var(--w) * .68)}#hud #slots #slot1 svg{width:82%}
+/* The bar in play is in gunBar.css. */
 .gunWord{font:700 12px/1.1 Barlow;text-transform:uppercase;text-align:center}
-#hud #fieldKeys{left:auto;right:3vw;translate:none;width:auto;display:flex;gap:4px;bottom:calc(4.2vh + 98px * var(--unit))}
-#hud #fieldKeys :is(#hintKeyP,#hintDigit7,#hintDigit8){display:none}
-#hud #fieldKeys span{flex-direction:row;padding:4px 10px}
-#hud #pack{bottom:calc(4.2vh + 136px * var(--unit));max-width:40vw;text-align:right}
-@media(max-width:1030px),(max-height:660px){
- #hud #mag{width:118px;height:70px}
- #hud #slots{--w:clamp(44px,6.4vw,64px);right:calc(3vw + 118px * var(--unit) + 6px);gap:3px}
- #hud #slots .slot>small{font-size:12px}
- #hud #fieldKeys{bottom:calc(4.2vh + 84px * var(--unit))}
- #hud #pack{bottom:calc(4.2vh + 118px * var(--unit))}
-}
-@media(max-width:700px){
- #hud #slots{right:3vw;--w:min(12.5vw,56px);bottom:calc(4.2vh + 80px * var(--unit))}
- #hud #fieldKeys{display:none}
-}
 
 /* ---- backpack screen ---- */
 #inventory{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#06150fb0,#030b08ea);backdrop-filter:blur(7px);user-select:none;-webkit-user-select:none}

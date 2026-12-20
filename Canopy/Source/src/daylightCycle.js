@@ -123,7 +123,7 @@ light.horizon.copy(light.nightFog).lerp(light.fog,day).lerp(gold,warmth*.83)
 scene.fog.color.copy(light.horizon)
 scene.fog.density=light.density+.005*night+.007*warmth
 scene.environmentIntensity=light.ambient*(.23+.77*day+.2*warmth)
-overlay.environmentIntensity=light.foreground*(.28+.72*day+.19*warmth)
+overlay.environmentIntensity=light.foreground*(.5+.5*day+.12*warmth)
 for(let {light:l,base,original,ground,indirect} of light.lights){
 let warm=indirect?light.twilight:light.gold
 l.color.copy(original).lerp(warm,warmth*.86).lerp(light.blue,night*.93)

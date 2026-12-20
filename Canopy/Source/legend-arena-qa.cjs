@@ -6,9 +6,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
  const {browser,all,errors}=await openArena(),[h,g]=all
  try{
   await joinRoom(all)
-  for(const s of [2,1,0])if(await h.p.locator('[data-pvp=slot'+s+']').isEnabled())await h.p.locator('[data-pvp=slot'+s+']').click()
-  // One gun always stays, so the three picks end as the last three clicked.
-  for(const i of [11,13,14])await h.p.locator('[data-pvp=gun'+i+']').click()
+  for(const [s,i] of [[0,11],[1,13],[2,14]]){await h.p.locator('[data-pvp=slot'+s+']').click();await h.p.locator('[data-pvp=gun'+i+']').click()}
   await h.shot('legend-arena-room');const picked=await h.j("JSON.parse(localStorage.getItem('canopy-arena-loadout'))")
   check('legendary and mythic guns go in the loadout',()=>assert.ok(picked.filter(i=>i>10).length>=2,picked.join()))
   await startMatch(all)

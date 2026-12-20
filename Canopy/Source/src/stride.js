@@ -15,6 +15,7 @@ function swimFilter(deep){
  }
 }
 function clearStride(){
+ Mantle.reset();if(typeof DeathView!=='undefined')DeathView.reset()
  swimFilter(false)
  Object.assign(stride,blankStride())
 }
@@ -69,8 +70,8 @@ function strideUpdate(dt,dx,dz){
   s.anticipate=1-s.waiting/.085
   if(!s.waiting){up=4.6;jump=.005;s.anticipate=0;s.fall=0}
  }
- const sprinting=!!(!idle&&!aim&&!shoot&&!crouching()&&!s.low&&!s.slide&&!walkKey&&!s.swim&&keys.has('ShiftLeft')&&(dx||dz))
- s.block=sprinting?.15:max(0,s.block-dt)
+ const sprinting=!!(!idle&&!aim&&!shoot&&!GunFeel.wanted()&&!crouching()&&!s.low&&!s.slide&&!walkKey&&!s.swim&&keys.has('ShiftLeft')&&(dx||dz))
+ s.block=sprinting?GunFeel.sprintBlock():max(0,s.block-dt)
  s.rush=mix(s.rush,sprinting?1:0,1-Math.exp(-dt*12))
  if(craftState.rush>0){s.cool=0;if(sprinting&&keys.has('KeyW')&&!carrying)s.dash=max(s.dash,.12)}
  if(sprinting&&reload>0){reload=0;clack()}
@@ -99,7 +100,7 @@ function strideStance(c,p,dt){
 }
 function footCue(p,speed){
  const deck=deckHeight(p.x,p.z),wet=p.y<.025
- const surface=wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
+ const surface=sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
  stride.surface=surface
  const volume=clamp(speed/4,.22,1.56),side=sin(walk)>0?.12:-.12
  const bands={water:[1260,3620],wood:[244,760],dirt:[454,2560],stone:[702,2050],leaves:[620,4110]}[surface]
@@ -121,16 +122,8 @@ function registerFootstep(p,speed){
 // the light count, which recompiles every material in the middle of a fight.
 const viewPulse=new T.PointLight(0xffc48c,0,3.7);scene.add(viewPulse)
 function pulseView(){
- const i=gunKick[propIndex]*(prefs.motion??1)
- stride.rateX+=i*.72
- stride.rateY+=i*[.16,-.23,.14,.075,-.14,.19,-.16][stride.sequence++%7]
  if(prefs.effects<1)return
  viewPulse.position.set(.12,-.13,-.81).applyQuaternion(camera.quaternion).add(camera.position)
  viewPulse.intensity=1.4
 }
-function updatePulse(dt){
- for(const [s,r] of [['springX','rateX'],['springY','rateY']]){
-  stride[r]=(stride[r]-dt*stride[s]*247)*Math.exp(-dt*18)
-  stride[s]+=dt*stride[r]
- }
-}
+function updatePulse(){stride.springX=GunFeel.up;stride.springY=GunFeel.side}

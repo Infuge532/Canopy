@@ -96,7 +96,7 @@ const Arsenal=(()=>{
    for(let i=0;i<260;i++){const x=i*155.763%w,y=i*317.363%h;c.strokeStyle=i%3?'#fffbe86a':'#2b262055';c.lineWidth=.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+5+14*cos(i*.3),y+5*sin(i*.7));c.stroke()}
   })
   const walnut=canvasTex(512,512,(c,w,h)=>{
-   c.fillStyle='#8a5230';c.fillRect(0,0,w,h)
+   c.fillStyle='#7d553a';c.fillRect(0,0,w,h)
    for(let i=0;i<190;i++){const y=i*h/190;c.strokeStyle=['#4a2412a0','#a9683b90','#c98a5266','#37190c8c'][i%4];c.lineWidth=.6+2.2*abs(sin(i*2.3));c.beginPath();for(let x=0;x<=w;x+=16)c.lineTo(x,y+5*sin(x*.013+i*.31)+3*sin(x*.041+i));c.stroke()}
    for(let i=0;i<7000;i++){c.fillStyle=i%2?'#2a120735':'#e2a86a26';c.fillRect(i*71.31%w,i*37.77%h,5+i%9,.9)}
   })
@@ -111,7 +111,7 @@ const Arsenal=(()=>{
   for(const t of [grain,walnut,scales,engrave])t.wrapS=t.wrapT=T.RepeatWrapping
   const make=(c,metalness,roughness,o={})=>std(c,{map:grain,bumpMap:grain,bumpScale:.0006,roughnessMap:grain,metalness,roughness,envMapIntensity:1.2,...o})
   M={blue:make(0x2b3136,.72,.5),steel:make(0x7b8287,.78,.42),black:make(0x1b1d1e,.2,.86),worn:make(0x4a4f50,.62,.55),
-   wood:std(0xb39a82,{map:walnut,bumpMap:walnut,bumpScale:.0012,roughness:.56,metalness:0}),
+   wood:std(0x92796a,{map:walnut,bumpMap:walnut,bumpScale:.0009,roughness:.46,metalness:0}),
    dark:std(0x5a3f31,{map:walnut,bumpMap:walnut,bumpScale:.0012,roughness:.7}),
    brass:make(0xc9973f,.8,.34),shell:make(0xa22a20,.05,.6),red:make(0x8e2018,.25,.62),tape:std(0x4d4a3b,{map:fabric,bumpMap:fabric,bumpScale:.001,roughness:1}),
    scale:std(0xffffff,{map:scales,bumpMap:scales,bumpScale:.0016,roughness:.62}),
@@ -126,10 +126,19 @@ const Arsenal=(()=>{
    glowOrange:flat(0xff8a2a),glowMythic:flat(0xff3d6e),
    ice:std(0x9fd6ec,{metalness:.15,roughness:.16,envMapIntensity:1.5,bumpMap:grain,bumpScale:.0006}),
    glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff)}
+  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory',wood:'wood dark',paint:'shell red scale enamel obsidian ceramic ice',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
+  // Under brass and gold there is only more of the same.
+  for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xf0cd86,.55)
   return M
  }
 
  // ---------- a small modelling kit, in view units
+ // Share a smooth normal between faces that meet at a gentle angle.
+ function soften(geo,limit=.62){
+  const p=geo.attributes.position,n=geo.attributes.normal,at=new Map(),key=i=>Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4),src=n.array.slice()
+  for(let i=0;i<p.count;i++){const k=key(i);let l=at.get(k);if(!l)at.set(k,l=[]);l.push(i)}
+  for(const l of at.values())for(const i of l){let x=0,y=0,z=0;const a=src[i*3],b=src[i*3+1],c=src[i*3+2];for(const j of l){const d=a*src[j*3]+b*src[j*3+1]+c*src[j*3+2];if(d>limit){x+=src[j*3];y+=src[j*3+1];z+=src[j*3+2]}}const L=Math.hypot(x,y,z)||1;n.setXYZ(i,x/L,y/L,z/L)}
+ }
  function bench(){
   const g=new T.Group(),m=materials()
   let host=g
@@ -139,16 +148,18 @@ const Arsenal=(()=>{
    into(o){host=o||g;return kit},
    part(name,x=0,y=0,z=0){const p=group(g,x,y,z);p.name=name;g.userData[name]=p;return p},
    // A side profile given as [z,y] points, extruded across the gun.
+   // Wooden and moulded furniture is carved round; metal keeps its flats.
    side(mat,pts,w,x=0,r=.0025){
-    const s=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1]))),b=min(r,w*.3)
-    const geo=new T.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:2,curveSegments:8})
+    const carved=(mat==='wood'||mat==='dark'||r>.006)&&w>.022,s=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1]))),b=carved?w*.42:min(r,w*.3)
+    const geo=new T.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:carved?min(b,.011):b,bevelOffset:carved?-min(b,.011):-b,bevelSegments:carved?6:2,curveSegments:8})
+    if(carved)soften(geo)
     geo.translate(0,0,-(w-2*b)/2);geo.rotateY(-PI/2);return on(uvScale(geo,7),mat,x)
    },
    // A cross-section given as [x,y] points, run along the barrel.
    run(mat,pts,z0,z1,y=0,r=.002){
-    const s=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1]))),len=abs(z1-z0)
+    const round=mat==='wood'||mat==='dark'||mat==='scale',line=pts.map(p=>new T.Vector2(p[0],p[1])),s=new T.Shape(round?new T.SplineCurve([...line,line[0]]).getPoints(40).slice(0,-1):line),len=abs(z1-z0)
     const geo=new T.ExtrudeGeometry(s,{depth:len-2*r,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelOffset:-r,bevelSegments:2,curveSegments:10})
-    geo.translate(0,0,min(z0,z1)+r);return on(uvScale(geo,7),mat,0,y)
+    if(round)soften(geo);geo.translate(0,0,min(z0,z1)+r);return on(uvScale(geo,7),mat,0,y)
    },
    tube(mat,r,z0,z1,y=0,x=0,r2=r,n=24){const geo=new T.CylinderGeometry(r2,r,abs(z1-z0),n);geo.rotateX(-PI/2);return on(geo,mat,x,y,(z0+z1)/2)},
    pin(mat,r,w,y,z,x=0,n=14){const geo=new T.CylinderGeometry(r,r,w,n);geo.rotateZ(PI/2);return on(geo,mat,x,y,z)},
@@ -573,7 +584,7 @@ const Arsenal=(()=>{
   if(!copies.has(i)){
    const src=viewModels[i],hold=group(new T.Group())
    const o=src.clone();o.visible=true;hold.add(o)
-   o.traverse(m=>{if(m.isMesh){if(m.userData.gunsmith){m.visible=false;return}if(!paints.has(m.material)){const c=m.material.clone();c.onBeforeCompile=m.material.onBeforeCompile;paints.set(m.material,c)}m.material=paints.get(m.material);m.castShadow=true;m.frustumCulled=true}})
+   o.traverse(m=>{if(m.isMesh){if(m.userData.gunsmith){m.visible=false;return}if(!paints.has(m.material)){const c=m.material.clone();c.onBeforeCompile=m.material.onBeforeCompile;c.customProgramCacheKey=m.material.customProgramCacheKey;paints.set(m.material,c)}m.material=paints.get(m.material);m.castShadow=true;m.frustumCulled=true}})
    copies.set(i,hold)
   }
   const c=copies.get(i).clone();c.visible=true;return c

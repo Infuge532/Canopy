@@ -32,6 +32,7 @@ const toast=()=>{},noise=()=>{},tone=()=>{},clack=()=>{}
 `
 const code=[engine,helpers,
  cut(src('viewProps.js'),'const propNames=','function scopedIn'),
+ src('gunFinish.js'),
  src('arsenal.js'),
  'const Gunsmith={code:g=>levels[g]||0,spare:()=>[[0,"mag"]]},levels={};',
  src('crates.js'),

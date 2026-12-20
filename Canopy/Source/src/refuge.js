@@ -249,7 +249,7 @@ function residentContact(ray,best,melee){
 // and `surface` come from the shot; a blast has neither.
 function residentHit(r,n,a=player,point=null,surface=null,kind=null){
  if(!r.hp||r===meleeFX?.held)return
- if(a===player){hit=.15;$('mark').style.color='#fff'}
+ if(a===player)GunFeel.mark(n===105?'head':'body')
  if(basin?.guest&&!r.hermit){tagBasin({t:'civil',i:r.id,n,w:surface?.gun||0,u:surface?.u||undefined,anchor:surface?.anchor});return}
  const headshot=n===105
  if(a?.player&&surface)n=CharacterCore.power(r,n,dist(r,a),surface)
@@ -264,7 +264,7 @@ function residentHit(r,n,a=player,point=null,surface=null,kind=null){
   if(surface?.anchor)addClothMark(r,surface.anchor)
   frighten(r,a);return
  }
- if(a===player)$('mark').style.color='#ff642b'
+ if(a===player)GunFeel.mark('kill')
  LegendKills.mark(r,surface?.gun,a)
  residentDown(r,a)
  if(headshot)breakCostume(r)

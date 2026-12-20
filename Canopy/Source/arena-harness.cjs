@@ -11,7 +11,7 @@ function fakePeer(){
  function conn(key,label){const ev={},c={key,label,serialization:'raw',open:false,on(k,f){ev[k]=f},ev,dataChannel:{bufferedAmount:0},send(s){hub('send',self.id,key,s)},close(){if(!c.open)return;c.open=false;hub('close',self.id,key);ev.close?.()},go(){c.open=true;ev.open?.()}};conns.set(key,c);return c}
  window.hubIn=(kind,key,x)=>{if(kind==='conn'){const c=conn(key,x);self.ev.connection(c);setTimeout(()=>c.go(),5)}else if(kind==='data')conns.get(key)?.ev.data?.(x);else if(kind==='close'){const c=conns.get(key);if(c?.open){c.open=false;c.ev.close?.()}}}
 }
-async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],width=1280,height=760}={}){
+async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],width=1280,height=760,wire={delay:0}}={}){
  const b=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--use-angle=metal','--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
  const errors=[],ctx=await b.newContext({viewport:{width,height}}),peers=new Map(),links=new Map()
  await ctx.exposeBinding('hub',async({page},kind,id,x,y)=>{
@@ -20,7 +20,7 @@ async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],wid
   if(kind==='connect'){const host=peers.get(x);if(!host)return false;links.set(y,[page,host]);await push(host,'conn',y,'canopy-arena-v1');return true}
   const l=links.get(x);if(!l)return
   const to=l[0]===page?l[1]:l[0]
-  if(kind==='send')push(to,'data',x,y);if(kind==='close')push(to,'close',x)
+  if(kind==='send'&&wire.delay)setTimeout(()=>push(to,'data',x,y),wire.delay);else if(kind==='send')push(to,'data',x,y);if(kind==='close')push(to,'close',x)
  })
  const boot=async name=>{
   const p=await ctx.newPage()

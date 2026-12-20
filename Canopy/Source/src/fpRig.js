@@ -31,11 +31,14 @@ function travelHands(dt){
  }
  if(traversal.ladder){Ladders.hands();return}
  let v=traversal,t=v.phase
- stowHands(smooth(t/.148)*(1-smooth((t-.841)/.159)))
+ const way=Mantle.gun()
+ stowHands((way?.stow??1)*smooth(t/.148)*(1-smooth((t-.841)/.159)))
  let face=v.heading,right=new V(-face.z,0,face.x)
  camera.updateMatrixWorld(true)
  let lens=Math.tan(handCam.fov*PI/360)/Math.tan(camera.fov*PI/360)
  for(let {side,palm,arm} of braceHands){
+  // Over something low the right hand keeps hold of the gun.
+  if(way?.hands===1&&side>0)continue
   let q=t-(side>0?.034:0),extend=smooth((q-.045)/.17)*(1-smooth((q-.46)/.26))
   if(extend<=0)continue
   let target=v.anchor.clone().addScaledVector(right,.244*side)

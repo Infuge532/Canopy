@@ -90,21 +90,21 @@ function paintSlots(){
  const held=heldEntry()
  for(let i=0;i<5;i++){
   const el=$('slot'+(i+2)),e=loadout[i],live=ownEntry(e),shown=live?e:null,s=barState[i]??={}
-  if(s.shown!==shown||s.photo!==!!slotPhotoReady){
-   s.shown=shown;s.photo=!!slotPhotoReady
-   el.innerHTML='<span></span>'+(live?entryPic(e):'')+'<small></small>'
-   el.classList.toggle('vacant',!live);el.dataset.tier=isGun(shown)?gunTier[shown]:''
-   el.setAttribute('aria-label',live?entryName(e):'Empty slot')
+  const pic=live?GunBar.art(e):''
+  if(s.shown!==shown||s.pic!==pic){
+   s.shown=shown;s.pic=pic;s.n=null
+   el.innerHTML='<span></span>'+pic+'<small></small>'
+   el.classList.toggle('vacant',!live);el.setAttribute('aria-label',live?entryName(e):'Empty slot')
   }
-  const key=slotKey(i),n=live?String(entryCount(e)):''
+  const key=GunBar.cap('Digit'+(i+2)),n=!live?'':isGun(e)||entryCount(e)>1?String(entryCount(e)):''
   if(el.firstChild.textContent!==key)el.firstChild.textContent=key
-  if(el.lastChild.textContent!==n)el.lastChild.textContent=n
+  if(s.n!==n){s.n=n;el.lastChild.innerHTML=GunBar.digits(n,3.2)}
   el.classList.toggle('low',live&&isGun(e)&&entryCount(e)<=propCapacity[e]*.2)
-  el.classList.toggle('active',live&&e===held)
+  el.classList.toggle('active',live&&!heldToken&&e===held)
  }
- const knife=$('slot1'),key=keyName('Digit1')
+ const knife=$('slot1'),key=GunBar.cap('Digit1')
  if(knife.firstElementChild.textContent!==key)knife.firstElementChild.textContent=key
- knife.classList.toggle('active',!carrying&&weapon===1)
+ knife.classList.toggle('active',!carrying&&!heldToken&&!unarmed&&weapon===1)
  if(slotPulse>=0){
   $('slot'+(slotPulse+2)).animate([{filter:'brightness(2.4)',scale:1.16},{filter:'none',scale:1}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'})
   slotPulse=-1

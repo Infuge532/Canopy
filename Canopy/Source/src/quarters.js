@@ -141,5 +141,5 @@ supply(x+2.65,h+(cell?.342:.633),z+2,'aid')
 supply(x+X+W*.037,h+.866,z+Z+.29,'water')
 supply(x+X-W*.175,h+.88,z+Z+.194,'can')
 supply(x+X+W*.115,h+.88,z+Z-.222,'fruit')
-furnish(c,g);consolidate(g)}
+furnish(c,g);Clutter.house(c,g);consolidate(g)}
 

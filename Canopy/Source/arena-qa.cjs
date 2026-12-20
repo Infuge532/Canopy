@@ -50,8 +50,7 @@ function fakePeer(){
   await h.until('Arena.room.players.size==='+all.length)
   check('everybody is in the room',()=>assert.ok(code.length===8))
   // The loadout screen: three guns, clicked like a player would.
-  await h.p.locator('[data-pvp=slot0]').click();await h.p.locator('[data-pvp=slot0]').click()
-  await h.p.locator('[data-pvp=gun7]').click();await h.p.locator('[data-pvp=gun9]').click()
+  for(const [s,g] of [[0,4],[1,7],[2,9]]){await h.p.locator('[data-pvp=slot'+s+']').click();await h.p.locator('[data-pvp=gun'+g+']').click()}
   await h.shot(four?'arena-room4':'arena-room')
   for(const [w,t] of four?[]:[[1280,720],[1440,900],[900,560]]){
    await h.p.setViewportSize({width:w,height:t})
@@ -112,6 +111,8 @@ function fakePeer(){
   // To ten, then a rematch.
   await g.until('player.hp>0');await h.until('Arena.room.score.length===2')
   for(let i=0;i<12&&await h.q("Arena.room.phase==='play'");i++){await g.until("player.hp===100&&!collapse||Arena.room.phase!=='play'");if(await h.q("Arena.room.phase!=='play'"))break;await g.until('elapsed-0>0');await g.q("bornNow=0;0").catch(()=>{});await g.p.waitForTimeout(1600);const was=await h.q('Arena.room.score[0]');await h.q("{const a=Arena.others().find(p=>p.name==='Rowan').avatar;Arena.strike(a,105,a.root.position.clone(),null,9,false)};0");await h.until(`Arena.room.score[0]>${was}||Arena.room.phase!=='play'`,6000)}
+  // The win sequence runs first, then each player goes back to the guns.
+  await each(c=>c.until("!$('matchButtons').hidden"));await h.shot(four?'arena-end4':'arena-end');for(const c of all)await c.p.locator('#matchGuns').click()
   const over=await each(c=>c.until("Arena.room?.phase==='over'&&!$('pvpRoom').hidden"));check('first to ten ends the match for everyone',()=>assert.ok(over.every(Boolean)))
   await h.shot(four?'arena-over4':'arena-over');await g.shot(four?'arena-lost4':'arena-lost')
   for(const c of all)await c.p.locator('#pvpReady').click()

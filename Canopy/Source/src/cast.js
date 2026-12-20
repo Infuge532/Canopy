@@ -126,7 +126,9 @@ if(a.prop){a.harness.rotation.set(0,0,0);a.helmet.rotation.set(0,0,0)}
 if(a.player)a.hips.position.z*=.4
 let vault=a.player?traversal?.phase:a.remoteVault
 if(vault!=null){
- let tuck=smooth((vault-.085)/.214)*(1-smooth((vault-.636)/.25))
+ // Hanging from a high edge the legs stay straight until the chest is over it.
+ const hang=a.player?Mantle.ledge():a.vaultLedge??0
+ let tuck=smooth((vault-.085)/.214)*(1-smooth((vault-.636)/.25))*(1-smooth((hang-.75)/.5))
  a.hips.position.y=mix(a.hips.position.y,.562,tuck)
  a.chest.rotateX(-.21*tuck)
  a.chest.rotateZ(.105*tuck)
@@ -176,7 +178,7 @@ function fitFoot(a,leg,index,dt,air,lift,vault,speed){
   if(plant<.23||speed<.2||leg.lock&&leg.lock.distanceToSquared(ankle)>.215**2)leg.lock=null
   if(!leg.lock&&plant>.89&&speed>.2)leg.lock=ankle.clone()
   if(leg.lock)goal.lerp(leg.lock,.69*plant)
-  let support=solidY(goal.x,goal.z)
+  let support=max(solidY(goal.x,goal.z),a.player||a.partner?Mantle.support(goal.x,goal.z,pos.y+.2):-Infinity)
   let floor=pos.y+clamp(support-pos.y,-.205,.215)+.112
   let correction=clamp(floor-ankle.y,-.174,.26)*(floor>ankle.y?1-air:plant)
   leg.correction=mix(leg.correction||0,correction,1-Math.exp(-dt*30))

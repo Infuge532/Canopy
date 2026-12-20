@@ -74,8 +74,14 @@ function updatePatrolArt(a){
  a.relief.model.visible=show
  for(let o of a.relief.old)o.visible=!show
 }
-function remoteVariant(a,index,progress){
+function remoteVariant(a,index){
  if(!a?.prop||!a.partner)return
+ // A change of gun dips out of sight and comes up as the new one.
+ if(a.shownGun===undefined)a.shownGun=index
+ if(a.stowed){a.shownGun=index;a.wasStowed=true}
+ else if(a.wasStowed){a.wasStowed=false;a.swapTime=.22}
+ else if(index!==a.shownGun){if(!(a.swapTime>0))a.swapTime=.44;if(a.swapTime<=.24)a.shownGun=index}
+ index=a.shownGun
  if(!a.models){
   a.models={old:a.prop.children.slice(),clones:[null]}
  }
@@ -87,10 +93,6 @@ function remoteVariant(a,index,progress){
  }
  for(let m of a.models.old)if(m!==a.spark)m.visible=!index
  for(const [k,o] of a.models.clones.entries())if(o)o.visible=k===index
- if(a.prop.visible&&progress>0){
-  let w=sin(PI*progress)
-  a.prop.rotation.z+=.47*w;a.prop.position.y-=.102*w
- }
 }
 function propReset(){
  propIndex=0;compactActive=false
@@ -194,16 +196,16 @@ function variantFrame(dt){
  let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)
  viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
     mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.16*sin(PI*swap/.34)-.035*arc-.048*landing+.08*w,
-    (long?-.476:-.49)+.041*kick+.073*zoom-.04*w+.03*arc)
+    (long?-.476:-.49)+.046*kick*GunFeel.back()+.073*zoom-.04*w+.03*arc)
  if(glass&&gunScoped.has(propIndex))viewRig.position.y-=shade*.136
  Arsenal.frame(selected,cycle)
- viewRig.rotation.set(.043+.11*kick-.092*runWeight+.3*arc+up*.013+swayY*.11,
+ viewRig.rotation.set(.043+.075*kick*GunFeel.tip()-.092*runWeight+.3*arc+up*.013+swayY*.11,
     ((long?.166:.202)+swayX*.22)*(1-zoom)+.34*arc+runWeight*.48+1.02*w,
     -.047*(1-zoom)-.64*arc+.18*runWeight+.016*walkBeat-.44*w,'YXZ')
  // Iron sights: level the gun and bring its sight line to the middle of the view.
  if(hold&&!gunScoped.has(selected)){
   const w=smooth(zoom)*(1-arc)
-  viewRig.rotation.x-=.043*w;viewRig.position.y=mix(viewRig.position.y,-hold.sight-.0035+.02*kick,w)
+  viewRig.rotation.x-=.043*w;viewRig.position.y=mix(viewRig.position.y,-hold.sight-.0035,w)
  }
  if(selected===2&&compactFrame){
   // Retain the same existing zoom path and follow the authored hand pose.

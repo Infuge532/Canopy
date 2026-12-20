@@ -1,0 +1,273 @@
+// How an arena match runs and ends. The host alone decides rounds, the zone and
+// the winner; everybody else is told. Then, on each screen by itself: the round
+// result, or for the last one a replay of the final kill through the winner's
+// eyes, the winner at the landmark, the score and a rematch.
+const Match=(()=>{
+ const FREEZE=3000,FIGHT=40000,ZONE=15000,HOLD=3000,TURN=3500,TO=6,TELL=250
+ let r=null,show=null,told=null,count=blank()
+ const room=()=>Arena.room,duel=()=>room()?.mode==='duel',now=()=>Arena.hostNow()
+ function blank(){return {shots:0,hits:0,heads:0,damage:0,round:0,best:0}}
+ const teamHas=(t,f)=>[...room().players.values()].some(p=>p.team===t&&f(p))
+ const hp=p=>p.id===Arena.me?player.hp:p.avatar?.hp||0
+
+ // ---------- rounds, on the host
+ let bag=[]
+ function kit(){
+  // Both sides get the same two guns, changed every second round.
+  if(bag.length<2)bag=shuffled(gunCards.map((c,i)=>i).filter(i=>gunTier[i]<4))
+  const a=bag.pop(),b2=bag.findIndex(i=>GunFeel.kinds[i]!==GunFeel.kinds[a]);return [a,bag.splice(max(0,b2),1)[0]]
+ }
+ const tell=m=>{room().link.send(m);hear(m)}
+ function hostStart(){if(room().isHost&&duel()){bag=[];told={n:0,kit:null,draws:0,next:0};nextRound(600)}}
+ function nextRound(delay){
+  const t=told;if(!t.redo){t.n++;if(!t.kit||t.n%2===1)t.kit=kit()}t.redo=false
+  Object.assign(t,{phase:'fight',at:performance.now()+delay,down:new Set,judge:0,hold:[0,0],last:performance.now(),next:0})
+  tell({t:'round',n:t.n,at:t.at,kit:t.kit,swap:Math.floor((t.n-1)/2)%2,score:room().score})
+ }
+ function fell(id){if(told?.phase&&told.phase!=='done'&&told.down){told.down.add(id);told.judge||=performance.now()+TELL}}
+ function settle(team,why){
+  const t=told,b=room();t.phase='done'
+  if(team<0&&++t.draws<2){t.redo=true;tell({t:'won',team:-1,why,score:b.score,next:t.n})}
+  else{
+   if(team<0){b.score[0]++;b.score[1]++}else b.score[team]++
+   t.draws=0
+   const a=b.score.findIndex((n,i)=>n>=TO&&n>b.score[1-i])
+   if(a>=0){const m={t:'end',won:a,score:b.score,why};told=null;b.link.send(m);Arena.finish(m);return}
+   tell({t:'won',team,why,score:b.score,next:t.n+1})
+  }
+  t.next=performance.now()+TURN
+ }
+ // Runs on the network timer, so it goes on in a hidden window.
+ function host(){
+  const t=told,b=room();if(!t||b?.phase!=='play')return
+  const at=performance.now(),dt=at-t.last;t.last=at
+  if(t.phase==='done'){if(t.next&&at>=t.next)nextRound(200);return}
+  // Two deaths a moment apart count as one moment.
+  if(t.judge&&at>=t.judge){
+   const up=[0,1].map(s=>teamHas(s,p=>!t.down.has(p.id)));t.judge=0
+   if(!up[0]&&!up[1])return settle(-1,'Both down')
+   if(!up[0]||!up[1])return settle(up[0]?0:1,'Elimination')
+  }
+  const gone=at-t.at-FREEZE
+  if(t.phase==='fight'&&gone>=FIGHT){t.phase='zone';tell({t:'zone',at:t.at+FREEZE+FIGHT})}
+  if(t.phase==='zone'){
+   const z=zoneSpot(),there=[0,1].map(s=>teamHas(s,p=>{if(t.down.has(p.id)||hp(p)<=0)return false;const q=p.id===Arena.me?player.root.position:p.avatar.root.position;return hypot(q.x-z.x,q.z-z.z)<=z.r&&abs(q.y-z.y)<1.3}))
+   const who=there[0]&&!there[1]?0:there[1]&&!there[0]?1:-1
+   for(const s of [0,1])t.hold[s]=who===s?t.hold[s]+dt:there[0]&&there[1]?t.hold[s]:0
+   if(at-(t.said||0)>120){t.said=at;tell({t:'hold',who:there[0]&&there[1]?2:who,part:who<0?0:min(1,t.hold[who]/HOLD)})}
+   if(who>=0&&t.hold[who]>=HOLD)return settle(who,'Zone held')
+   if(gone>=FIGHT+ZONE){const life=[0,1].map(s=>[...b.players.values()].filter(p=>p.team===s&&!t.down.has(p.id)).reduce((a,p)=>a+Math.round(hp(p)),0));settle(life[0]===life[1]?-1:life[0]>life[1]?0:1,life[0]===life[1]?'Even health':'More health')}
+  }
+ }
+ function zoneSpot(){
+  if(room()?.map==='sluice'){const z=Sluice.zone;return {x:Sluice.X+z.u,z:Sluice.Z+z.w,y:SLUICE.y-1,r:z.r}}
+  return {x:Arena.C.x,z:Arena.C.z,y:stairY(Arena.C.x,Arena.C.z),r:3}
+ }
+
+ // ---------- rounds, on every screen
+ const whole=n=>Number.isInteger(n)&&n>=0&&n<200
+ function hear(m){
+  const b=room();if(!b||b.phase!=='play'||!duel())return
+  if(m.t==='round'){
+   if(!Number.isFinite(m.at)||!Array.isArray(m.kit)||!m.kit.every(i=>gunCards[i]))return
+   r={n:m.n|0,at:m.at,kit:m.kit.slice(0,2),swap:m.swap===1,phase:'fight',who:-1,part:0};b.score=[m.score?.[0]|0,m.score?.[1]|0]
+   count.best=max(count.best,count.round);count.round=0
+   banner();Arena.spawn(true);Arena.paintScore();tone(392,392,.1,.16);card()
+  }else if(!r)return
+  else if(m.t==='zone'&&Number.isFinite(m.at)){r.phase='zone';r.zoneAt=m.at;tone(660,660,.12,.22);tone(880,880,.1,.3,.16);say2('The zone is open')}
+  else if(m.t==='hold'){const was=r.who;r.who=m.who|0;r.part=clamp(+m.part||0);if(r.who===mineTeam()&&was!==r.who)tone(520,700,.06,.12)}
+  else if(m.t==='won'){
+   r.phase='done';b.score=[m.score?.[0]|0,m.score?.[1]|0];Arena.paintScore()
+   show={kind:'round',t:0,team:m.team|0,why:String(m.why||'').slice(0,24),next:m.next|0};const win=show.team===mineTeam()
+   sting(show.team<0?'draw':win?'win':'lose',.6)
+  }
+ }
+ const mineTeam=()=>room()?.players.get(Arena.me)?.team??0
+ const since=()=>r?now()-r.at:0
+ // Held in place, hands off the trigger, until the count is over.
+ const rooted=()=>duel()&&room().phase==='play'&&(!r||since()<FREEZE)
+ const frozen=()=>rooted()||duel()&&r?.phase==='done'
+ const left=()=>!r?0:r.phase==='zone'?max(0,ZONE-(now()-r.zoneAt)):max(0,FIGHT-max(0,since()-FREEZE))
+
+ // ---------- small pieces of interface
+ const $m=id=>$('match'+id)
+ function card(){
+  const el=$m('Kit');el.replaceChildren();const h=document.createElement('p');h.textContent=room().score[0]===TO-1&&room().score[1]===TO-1?'Final round':'Round '+r.n;el.append(h)
+  for(const i of r.kit){const d=document.createElement('div');if(kitPhotos['gun'+i]){const im=document.createElement('img');im.alt='';im.src=kitPhotos['gun'+i];d.append(im)}const n=document.createElement('b');n.textContent=gunCards[i].name;d.append(n);el.append(d)}
+ }
+ let note='',noteAt=-9
+ function say2(text){note=text;noteAt=elapsed}
+ function banner(){show=null;$m('Show').hidden=true;$m('Show').className=''}
+ function paint(){
+  const b=room(),on=!!b&&b.phase==='play'&&duel()&&!!r
+  $m('Clock').hidden=!on;$m('Kit').hidden=!on||since()>=FREEZE+400;$m('Note').hidden=!(on&&(elapsed-noteAt<2.4||r.phase==='zone'))
+  if(on){
+   const s=left()/1000;setText('matchClock',r.phase==='done'?'':s>=10?String(Math.ceil(s)):s.toFixed(1));$m('Clock').classList.toggle('hot',s<10)
+   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
+   const ink=r.who<0||r.who===2?0xffffff:Arena.ink(r.who);if(b.map==='sluice')Sluice.showZone(r.phase==='zone',ink,r.part)
+  }else if(Sluice.built)Sluice.showZone(false)
+  $m('Layer').classList.toggle('on',showing())
+  if(showing()&&!$m('Buttons').hidden){const empty=![0,1].every(t=>teamHas(t,()=>true)),own=b.players.get(Arena.me)?.ready,want=empty?'They left':own?'Waiting for the others':'Rematch';setText('matchAgain',want);$('matchAgain').disabled=empty||own}
+  if(show?.kind==='round'){
+   const el=$m('Show'),t=show.t,win=show.team===mineTeam();el.hidden=t<.6;el.className='round '+(show.team<0?'draw':win?'win':'lose')
+   setText('matchTitle',show.team<0?'DRAW':win?'ROUND WON':'ROUND LOST');setText('matchWhy',show.why)
+   const own=b.score[mineTeam()],their=b.score[1-mineTeam()];setText('matchScore',t<1.2?'':own+' : '+their)
+  }
+ }
+
+ // A dead player in 2v2 looks over the team-mate's shoulder.
+ let watched=null
+ function watch(){
+  if(!duel()||room().phase!=='play'||!collapse){watched=null;return false}
+  if(DeathView.view&&!DeathView.over())return false
+  const pal=[...room().players.values()].find(p=>p.id!==Arena.me&&p.team===mineTeam()&&p.avatar?.hp>0),a=pal?.avatar;if(!a)return false
+  if(watched!==a){watched=a;DeathView.reset();$('down').hidden=true;toast('Watching '+pal.name)}
+  const f=new V(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y)),head=a.root.position.clone();head.y+=1.62
+  const at=head.clone().addScaledVector(f,-2.1).add(new V(-f.z*.45,.28,f.x*.45))
+  camera.position.copy(cameraSweep(head,at));camera.rotation.set((a.lookPitch||0)*.7-.05,a.root.rotation.y,0,'YXZ');camera.fov=70;camera.updateProjectionMatrix();return true
+ }
+
+ // ---------- what happened, kept for a few seconds so it can be shown again
+ let tape=[],events=[]
+ const KEEP=7000
+ function record(id,at,m){tape.push({id,at,m});if(tape.length>1400||tape[0].at<at-KEEP){const from=performance.now()-KEEP;tape=tape.filter(e=>e.at>=from)}}
+ function note2(kind,id,m){const at=performance.now();events.push({kind,id,at,m});if(events.length>160)events=events.filter(e=>e.at>at-KEEP);if(kind==='died')final={at,id,by:m.by}}
+ let final=null
+
+ // ---------- the end of the match
+ function sting(kind,delay=0){
+  // Three chords of our own: up for a win, down and quieter for a loss.
+  const set={win:[[262,330,392],[330,392,523],[392,523,659,784]],lose:[[262,311,392],[233,277,349],[196,233,294]],draw:[[262,349],[294,392]]}[kind],v=kind==='win'?.085:.055
+  set.forEach((c,i)=>c.forEach(f=>{tone(f,f,v,i===set.length-1?1.5:.34,delay+i*.2,0,'triangle');tone(f/2,f/2,v*.7,i===set.length-1?1.3:.3,delay+i*.2)}))
+  if(kind==='win')tone(65,42,.3,.7,delay+.4)
+ }
+ // Seconds on this screen: 0 slow motion, .8 replay, 4 black, 4.3 the winner.
+ const CUT={replay:.8,black:4,win:4.3,score:5.5,skip:1.5}
+ function end(m){
+  const b=room();told=null;count.best=max(count.best,count.round)
+  const mate=final&&b.players.get(final.by),use=!DuelKills.scene&&prefs.motion!==0&&final&&performance.now()-final.at<2500&&mate&&final.by!==final.id&&tape.some(e=>e.id===final.by)
+  const held=!!DuelKills.scene,calm=prefs.motion===0||matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(state!=='play'){state='play';$('menu').hidden=$('help').hidden=true}
+  show={kind:'match',calm,held,t:0,won:m.won,by:use?final.by:null,victim:use?final.id:null,kill:final?.at||0,tape:tape.slice(),events:events.slice(),stage:'slow',skip:false,gun:propIndex,left:m.left||''}
+  // A takedown was the final kill, seen up close already: let it finish.
+  if(!use)show.t=CUT.black-(held?1.5:.5)
+  captured=false;sanitize();tone(58,36,.4,.9);$('hud').hidden=$('pvpHud').hidden=true;document.body.classList.add('matchEnd');for(const k of ['Clock','Kit','Note'])$m(k).hidden=true
+ }
+ const pace=()=>!show?1:show.kind==='round'?show.t<.6?.35:1:show.stage==='slow'?show.calm?1:show.held?.6:.3:1
+ const showing=()=>show?.kind==='match'
+ function skip(){if(showing()&&show.t>=CUT.skip&&show.t<CUT.win){show.t=CUT.win;return true}return false}
+ function begin2(){ // the replay
+  const s=show;s.stage='replay';DuelKills.clear();collapse=null;DeathView.reset();$('down').hidden=true
+  s.clock=s.kill-2700;s.done=new Set(s.events.filter(e=>e.at<s.clock))
+  for(const p of room().players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);a.fall=null;a.hp=0;a.generation=-1;a.fallenLife=null;a.root.visible=a.shadow.visible=false;p.poses=null}
+  s.lists=new Map();for(const p of room().players.values())s.lists.set(p.id,{list:s.tape.filter(e=>e.id===p.id&&e.at>s.clock-400).map(e=>({at:e.at,m:e.m})),lag:0,rough:0})
+ }
+ function replay(dt){
+  const s=show,b=room(),near=s.clock>s.kill-260
+  GunFeel.recoil(dt);kick=GunFeel.kickNow()
+  s.clock+=dt*1000*(near?.42:1)
+  for(const p of b.players.values()){
+   const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue
+   Arena.follow({...p,avatar:a,poses:s.lists.get(p.id)},dt,s.clock-(p.id===s.by?0:110))
+   if(a.fall)poseFall(a,dt)
+   else if(a.hp>0&&a.replica){animateActor(a,dt,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0);if(a.prone)applyProneBody(a,a.prone)}
+  }
+  const eye=s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar
+  for(const e of s.events)if(!s.done.has(e)&&e.at<=s.clock){
+   s.done.add(e);const p=b.players.get(e.id),a=e.id===Arena.me?Arena.double():p?.avatar;if(!a)continue
+   if(e.kind==='shot'){if(e.id===s.by){GunFeel.shot(e.m.w,()=>.5);fxShot(false,0,.9,e.m.w);report()}else Arena.heard({...p,avatar:a},e.m)}
+   if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
+  }
+  if(!eye||eye.hp<=0){camera.updateProjectionMatrix();return}
+  // Through the winner's eyes, with the winner's gun.
+  eye.root.visible=eye.shadow.visible=false;if(eye.killKnife)eye.killKnife.visible=false
+  const p=eye.root.position,knife=eye.knifePose>=1,ads=eye.aimPose||0
+  camera.position.set(p.x,p.y+1.645*(1-.32*(eye.lowPose||0)),p.z);camera.rotation.set(eye.lookPitch||0,eye.root.rotation.y,0,'YXZ')
+  weapon=knife?1:2;if(propIndex!==(eye.viewIndex||0)){propIndex=eye.viewIndex||0;compactActive=propIndex!==0;ammo=propCapacity[propIndex]}
+  swap=0;meleeFX=useFX=null;unarmed=false;yaw=eye.root.rotation.y;pitch=eye.lookPitch||0;zoom=knife?0:ads;reload=eye.reloadPose?1.56*(1-eye.reloadPose):0;overlay.visible=true;player.hp=100;player.vel.copy(eye.vel)
+  camera.fov=mix(prefs.fov??80,typeof Gunsmith!=='undefined'?Gunsmith.aimFov():39,zoom)+(compactActive&&!knife?glassFovShift(propIndex,zoom):0);camera.updateProjectionMatrix()
+ }
+ function stagePlace(){
+  const b=room();if(b.map==='sluice')return {x:Sluice.X+3.1,z:Sluice.Z+1.9,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}
+  return stage||=findStage()
+ }
+ // In the Village: cleared ground by a house, where no plant stands between the
+ // winner and the camera. The same for everybody, and looked for only once.
+ let stage=null
+ function findStage(){
+  const {x:X,z:Z}=Arena.C,up=new V(0,1.2,0),bare=(x,z)=>reserved(x,z,.3)&&bank(x,z)>1.2,out=(x,z)=>!camps.some(c=>abs(c.x-x)<5.6&&abs(c.z-z)<5.6)&&hypot(x-X,z-Z)<27
+  let best=null,score=-1
+  for(let x=X-22;x<=X+22;x+=2)for(let z=Z-22;z<=Z+22;z+=2){
+   if(!out(x,z)||bank(x,z)<1.2||solids.some(o=>o.top>stairY(x,z)+.2&&hypot(o.x-x,o.z-z)<o.r+.8))continue
+   const y=stairY(x,z);if(abs(y-ground(x,z))>.5||wallRay(new V(x,y+1.2,z),up.clone().normalize(),9)<8.9)continue // out of doors
+   for(let k=0;k<8;k++){
+    const yaw=k*PI/4,f=new V(-sin(yaw),0,-cos(yaw)),p=new V(x,y,z).add(up);let n=0
+    for(const turn of [-.55,-.3,0,.35]){const d=f.clone().applyAxisAngle(upAxis,turn),r=min(wallRay(p,d,4.6),obstacle(p,d,4.6));if(r<4.4||!out(x+d.x*4,z+d.z*4)){n=-1;break}for(const q of [1,2,3,4])if(bare(x+d.x*q,z+d.z*q)&&abs(stairY(x+d.x*q,z+d.z*q)-y)<.35)n++}
+    if(n<0)continue
+    // Something built behind is better than open jungle.
+    const back=wallRay(p,f.clone().negate(),9);n+=back<9&&back>1.2?5:0
+    if(n>score){score=n;best={x,z,yaw}}
+   }
+  }
+  return best||{x:Arena.spots[0][0],z:Arena.spots[0][1],yaw:0}
+ }
+ function begin3(){ // the winner
+  const s=show,b=room();s.stage='win';overlay.visible=false;zoom=reload=0;weapon=2;collapse=null;DeathView.reset();$('down').hidden=true;player.root.visible=player.shadow.visible=false
+  const list=[...b.players.values()].filter(p=>p.team===s.won),at=stagePlace();s.at=at;s.cast=[]
+  for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);hideKnife(a);a.fall=null;a.root.visible=a.shadow.visible=false;a.hp=0}
+  const f=new V(-sin(at.yaw),0,-cos(at.yaw)),side=new V(f.z,0,-f.x)
+  list.forEach((p,i)=>{
+   const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)return
+   const off=list.length>1?(i?-.62:.62):0;place(a,at.x+side.x*off,at.z+side.z*off);a.root.rotation.set(0,at.yaw,0,'YXZ')
+   Object.assign(a,{hp:100,lowPose:0,aimPose:0,knifePose:0,reloadPose:0,prone:0,sliding:false,stowed:false,remoteVault:null,remoteRoll:null,lookPitch:.04,replica:[0,0,0,0,100,0,0,0]});a.shownGun=undefined;s.cast.push(a)
+  })
+  s.f=f;s.side=side;finalCard();sting(s.won===mineTeam()?'win':'lose')
+ }
+ function winner(dt){
+  const s=show,u=s.t-CUT.win,{at,f,side}=s
+  for(const a of s.cast){a.aimPose=.75*smooth((u-.5)/.5)*(1-smooth((u-2.2)/.8));animateActor(a,dt,0);remoteVariant(a,a.viewIndex||0)}
+  // A slow push in from low and to one side.
+  const push=s.calm?.6:smooth(u/7),y=stairY(at.x,at.z)+.95,c=new V(at.x,y+.18,at.z),eye=c.clone().addScaledVector(f,mix(3.5,2.35,push)).addScaledVector(side,mix(1.5,.75,push));eye.y=y+mix(-.12,.2,push)
+  camera.position.copy(cameraSweep(c,eye));camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(camera.position,c.clone().addScaledVector(side,-.55),upAxis));camera.fov=46;camera.updateProjectionMatrix()
+ }
+ function finalCard(){
+  const s=show,b=room(),win=s.won===mineTeam(),el=$m('Show');el.hidden=false;el.className='match '+(win?'win':'lose')
+  setText('matchTitle',win?'YOU WIN':'YOU LOSE');setText('matchWhy',s.left||(win?'':[...b.players.values()].filter(p=>p.team===s.won).map(p=>p.name).join(' + ')+' won'))
+  setText('matchScore','')
+ }
+ function step(dt){
+  if(show){
+   const was=show.t;show.t+=dt/pace()
+   if(show.kind==='match'){
+    const s=show
+    if(s.stage==='slow'&&s.t>=CUT.replay){if(s.by!==null&&s.t<CUT.black)begin2();else s.stage='cut'}
+    if(s.stage==='replay'&&s.t<CUT.black)replay(dt)
+    if(s.t>=CUT.win&&s.stage!=='win')begin3()
+    if(s.stage==='win')winner(dt)
+    const dark=s.t<CUT.win?smooth((s.t-CUT.black+.12)/.14):1-smooth((s.t-CUT.win)/.4)
+    $('blackout').style.opacity=s.t>CUT.black-.2?dark:0
+    $m('Tag').hidden=s.stage!=='replay';if(s.stage==='replay')setText('matchTag','Final kill  ·  '+(room().players.get(s.by)?.name||''))
+    $m('Skip').hidden=s.t<CUT.skip||s.t>=CUT.win
+    if(s.stage==='win'&&was<CUT.score&&s.t>=CUT.score){
+     const b=room(),own=b.score[mineTeam()],their=b.score[1-mineTeam()],acc=count.shots?Math.round(100*count.hits/count.shots):0
+     setText('matchScore',own+' : '+their);const box=$m('Stats');box.replaceChildren();box.hidden=false
+     const good=s.won===mineTeam()?null:acc>=35?'Good aim today.':count.best>=150?'One of those rounds was huge.':count.heads?'Clean headshots.':'You made them work for it.'
+     for(const [n,v] of [['Accuracy',acc+'%'],['Damage',Math.round(count.damage)],['Headshots',count.heads],[duel()?'Best round':'Kills',duel()?Math.round(count.best)+' damage':b.players.get(Arena.me)?.kills||0]]){const d=document.createElement('div'),k=document.createElement('span'),x=document.createElement('b');k.textContent=n;x.textContent=v;d.append(k,x);box.append(d)}
+     if(good){const q=document.createElement('p');q.textContent=good;box.append(q)}
+     setText('matchAgain','Rematch');$('matchAgain').disabled=false;$m('Buttons').hidden=false;$m('Again').focus({preventScroll:true});if(document.pointerLockElement)document.exitPointerLock()
+    }
+   }
+  }
+ }
+ // The score counts, the room or the next match: every way out passes here.
+ function clear(){document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false)}
+ $('matchAgain').onclick=()=>{Arena.again()}
+ $('matchGuns').onclick=()=>Arena.leavePlay()
+ $('matchQuit').onclick=()=>toBasinMenu()
+ $('matchSkip').onclick=skip
+ addEventListener('keydown',e=>{if(!showing())return;e.stopImmediatePropagation();if(['Space','Enter','Escape'].includes(e.code)&&skip())e.preventDefault()},true)
+ $m('Layer').onclick=e=>{if(!e.target.closest('button'))skip()}
+ const tally=(k,n=1)=>{count[k]+=n;if(k==='damage')count.round+=n}
+ return {rooted,watch,get count3(){return rooted()?clamp(Math.ceil((FREEZE-since())/1000),1,3):0},hostStart,host,hear,fell,frozen,paint,step,pace,record,event:note2,end,clear,skip,tally,duel,zoneSpot,CUT,FREEZE,FIGHT,ZONE,TO,
+  get kit(){return duel()&&r?r.kit:null},get swap(){return !!r?.swap},get showing(){return showing()},get round(){return r},get show(){return show},get count(){return count},get told(){return told}}
+})()

@@ -21,10 +21,10 @@ const knifeScenes={
 }
 
 // ---- Choosing one ---------------------------------------------------------
-function sceneSetup(kind,a){
- const p=player.root.position,v=a.root.position,to=v.clone().sub(p);to.y=0
+function sceneSetup(kind,a,p=player.root.position,aim=yaw){
+ const v=a.root.position,to=v.clone().sub(p);to.y=0
  const gap=to.length()
- if(gap>.05)to.multiplyScalar(1/gap);else to.set(-sin(yaw),0,-cos(yaw))
+ if(gap>.05)to.multiplyScalar(1/gap);else to.set(-sin(aim),0,-cos(aim))
  const face=Math.atan2(-to.x,-to.z),s={kind,a,O:v.clone(),face,fwd:to,gap,spin:wrapTurn(a.root.rotation.y-face-PI),wall:0,h:max(0,p.y-v.y)}
  const [x,z]=knifeScenes[kind].spot
  if(kind==='wall'){

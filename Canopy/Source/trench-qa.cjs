@@ -46,7 +46,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
    place(cutX(t,z),trenchFloor(z)+.096,z)
    player.vel.x=side*6.4
    for(let i=0;i<6;i++){moveActor(player,.05);steps++}
-   if(abs(p.x-cutX(t,p.z))>.84||p.y>trenchFloor(p.z)+.175)problems.push(['leak',t.x,z,side,...p.toArray()])
+   if(abs(p.x-cutX(t,p.z))>.84||p.y-jump>max(trenchFloor(p.z),Mantle.support(p.x,p.z,trenchFloor(p.z)+bootStep+.1))+.175)problems.push(['leak',t.x,z,side,...p.toArray()])
    presses++
   }
  }

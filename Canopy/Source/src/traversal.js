@@ -11,7 +11,8 @@ function travelClear(x,y,z,height,landing,obstacles=solids){
  return true
 }
 function travelSample(v,t){
- if(v.auto)return lowTravelSample(v,t)
+ if(v.move&&v.plan)return Mantle.sample(v,t)
+ if(v.auto&&!v.move)return lowTravelSample(v,t)
  let rise=smooth((t-.05)/.257),lower=smooth((t-.716)/.284)
  let slide=smooth((t-.262)/.46)
  let y=mix(mix(v.start.y,v.top,rise),v.end.y,lower)
@@ -31,8 +32,8 @@ function planTraversal(start,x,z,top,label,anchor,low=null){
   let reach=heading.length()
   if(reach<.36)return null
   heading.normalize()
-  let v={start,end,top,label,age:0,phase:0,initialStance:stance,heading,anchor,duration:clamp(.878+.13*reach,.99,1.26)}
-  if(low)Object.assign(v,low,{auto:true,duration:(lowVaultSamples.length-1)/60})
+  let v={start,end,top,label,age:0,phase:0,initialStance:stance,heading,anchor,duration:.65,move:'window'}
+  if(low)Object.assign(v,low,{auto:true,move:undefined,duration:(lowVaultSamples.length-1)/60})
   let near=solids.filter(o=>abs(start.x-o.x)<reach+o.r+.26&&abs(start.z-o.z)<reach+o.r+.26)
   let steps=max(27,Math.ceil(reach/.047))
   for(let i=0;i<=steps;i++){
@@ -43,8 +44,10 @@ function planTraversal(start,x,z,top,label,anchor,low=null){
   return v
  }
 function travelRoute(){
- if(carrying||meleeFX||useFX||cutting||traversal||jump>0||collapse||reload||basin?.paused||swap>.035)return null
+ if(carrying||meleeFX||useFX||cutting||traversal||collapse||basin?.paused||swap>.035)return null
  let start=player.root.position.clone(),fx=-sin(yaw),fz=-cos(yaw)
+ // In the air, only something to grab.
+ if(jump>0)return up<3.2?Mantle.find():null
  const plan=(...args)=>planTraversal(start,...args)
  for(let c of camps){
   if(c.kind!=='cabin'||abs(c.x-start.x)>5.2||abs(c.z-start.z)>4.4)continue
@@ -60,29 +63,24 @@ function travelRoute(){
    }
   }
  }
- for(let o of solids){
-  let h=o.top-start.y
-  if(o.treeID||h<.36||h>1.8||o.r>.99||abs(start.x-o.x)>2||abs(start.z-o.z)>2)continue
-  let x=o.x-start.x,z=o.z-start.z,along=x*fx+z*fz
-  if(along<.1||along>o.r+.82||abs(x*fz-z*fx)>o.r+.04)continue
-  let d=along+o.r+.49
-  let route=plan(start.x+fx*d,start.z+fz*d,o.top+.09,'Vault obstacle',new V(o.x,o.top,o.z))
-  if(route)return route
- }
+ const climb=Mantle.find();if(climb)return climb
  let x=start.x+fx*1.33,z=start.z+fz*1.33,h=stairY(x,z)-start.y
  if(h>=.5&&h<=1.8)return plan(x,z,start.y+h+.12,'Climb ledge',new V(x-fx*.28,start.y+h,z-fz*.28))
  return null
 }
 function tryTravel(path=travelRoute()){
  if(!path)return false
- traversal=path;shoot=aim=false;inspection=0;player.vel.set(0,0,0)
+ if(reload){reload=0;clack()}
+ path.floor=Mantle.floor;traversal=path;shoot=aim=false;inspection=0;up=0;player.vel.set(0,0,0)
  noise(365,.098,.22)
  return true
 }
 function advanceTravel(dt){
  if(traversal.ladder){Ladders.advance(dt);return}
  let v=traversal
- v.age+=dt
+ // Pulling back in the first part lets go and drops to where it started.
+ if(v.plan&&!v.back&&v.phase<.4&&keys.has('KeyS'))v.back=true
+ v.age=v.back?max(0,v.age-dt*1.5):v.age+dt
  let t=v.phase=clamp(v.age/v.duration),pose=travelSample(v,t),p=pose.p
  player.root.position.copy(p)
  player.vel.set(0,0,0)
@@ -93,8 +91,13 @@ function advanceTravel(dt){
   noise(1680,.042,.16,.034,.21)
  }
  if(t>=.659&&!v.released){v.released=true;noise(982,.074,.19)}
+ if(v.back&&!v.age){stepCamera.ready=false;traversal=null;jump=0;stance=v.initialStance;Mantle.floor=v.floor??null;stepSound(p);return}
  if(t===1){
-  traversal=null;jump=0;stance=1;step=1.43
+  // The stair smoothing must not ease in from the ground we climbed off.
+  stepCamera.ready=false
+  traversal=null;jump=0;stance=v.last??1;step=1.43;Mantle.floor=v.onto&&v.end.y>stairY(v.end.x,v.end.z,v.end.y)+.02?v.end.y:null
+  if(v.plan&&!v.onto&&v.end.y-v.ground>.05){jump=v.end.y-v.ground;up=-1.6;Mantle.drop(v.ground)}
+  if(v.plan&&!v.auto&&keys.has('KeyW'))player.vel.copy(v.heading).multiplyScalar(min(5.5,max(v.speed,2.4))*.85)
   if(v.auto&&keys.has("KeyW"))player.vel.copy(v.heading).multiplyScalar(v.speed*.72)
   stepSound(p)
  }
@@ -178,7 +181,9 @@ function lowTravelPath(near){
 }
 function autoTravel(near){
  if(stride.low||stride.slide||stride.swim||state!=='play'||!keys.has('KeyW')||player.vel.lengthSq()<2.25||crouching()||jump||aim||shoot||restingAt||traversal||rolling||carrying||collapse||meleeFX||reload||pickupTime>0||cutting||useFX||clinch||exchange||placement||bearGrip||heldToken||basin?.paused||swap>.04)return false
- const route=lowTravelPath(near)
+ if(prefs.autoMantle===0)return false
+ const route=lowTravelPath(near)||Mantle.auto()
  if(!route)return false
+ route.auto=true
  return tryTravel(route)
 }

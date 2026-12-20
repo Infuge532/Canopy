@@ -92,13 +92,13 @@ function prepareKitIcons(one){
   if(!one)for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
   // Dark metal on coloured tiles needs more light than the supplies do.
   studio.environmentIntensity=1.5;for(const l of studio.children)if(l.isLight)l.intensity*=2.1
-  if(one){const hold=new T.Group();hold.add(one.g);shoot(one.id,hold,[.1,-PI/2,.12],one.w,one.h,1.86)}
+  if(one){const hold=new T.Group();hold.add(one.g);shoot(one.id,hold,one.angle??[.1,-PI/2,.12],one.w,one.h,1.86)}
   else for(let i=0;i<gunCards.length;i++){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
  }finally{
   pivot.clear();renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows
  }
 }
-function photoGun(id,g,w,h){prepareKitIcons({id,g,w,h})}
+function photoGun(id,g,w,h,angle){prepareKitIcons({id,g,w,h,angle})}
 // The gun alone, muzzle to the right, without hands or muzzle flash.
 function gunSubject(i){
  if(i>3)return Arsenal.worldModel(i)

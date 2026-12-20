@@ -1,0 +1,76 @@
+/* The weapon bar, bottom right: the gun in hand, its rounds, the quick slots and
+   the throwables. Every size is in --g, one unit of the reference layout. */
+#hud #gunBar{--g:calc(clamp(.78px,min(100vh/930,100vw/1400),1.9px) * var(--unit));--ink:#f5f6fb;--dim:#f5f6fb73;
+ position:absolute;right:calc(var(--g) * 24);bottom:calc(var(--g) * 24);display:flex;align-items:flex-start;height:calc(var(--g) * 104);color:var(--ink);font-family:Barlow,sans-serif;filter:drop-shadow(0 1px 1.5px #000b)}
+/* Only a soft shade behind it, so white stays readable over sky and sand. */
+#hud #gunBar:before{content:"";position:absolute;z-index:-1;inset:calc(var(--g) * -120) calc(var(--g) * -24) calc(var(--g) * -24) calc(var(--g) * -300);background:radial-gradient(ellipse 100% 100% at 100% 100%,#05080fc7,#05080fa6 40%,#05080f6b 66%,#05080f24 86%,transparent);pointer-events:none}
+#gunBar kbd{box-sizing:border-box;display:grid;place-items:center;min-width:calc(var(--g) * 22);height:calc(var(--g) * 22);padding:0 calc(var(--g) * 4);border-radius:calc(var(--g) * 3);background:#eeeef6;color:#191b26;font:700 calc(var(--g) * 15)/1 Barlow,sans-serif;letter-spacing:0;text-transform:uppercase;white-space:nowrap}
+#gunBar .digits{display:block;height:100%;width:auto;overflow:visible;fill:none;stroke:currentColor;stroke-linejoin:round;opacity:1;filter:none}
+#gunBar .bar{flex:none;width:max(1px,calc(var(--g) * 2));height:calc(var(--g) * 36);margin:calc(var(--g) * 12) calc(var(--g) * 19) 0;background:#eeeef699}
+
+/* ---- the gun and its rounds ---- */
+#hud #gunBar #mag{position:relative;inset:auto;display:block;flex:none;width:auto;min-width:calc(var(--g) * 247);height:calc(var(--g) * 104);padding:0;border:0;background:none;scale:none;text-align:left}
+#magRow{display:flex;align-items:flex-start;height:calc(var(--g) * 60)}
+/* Without rounds to show, the picture closes up to the divider. */
+#mag:not(.gun) #magRow{justify-content:flex-end}#mag:not(.gun) #ammoArt{min-width:0}#ammoArt:empty{display:none}
+#gunArt{flex:none;display:flex;align-items:center;justify-content:flex-end;width:calc(var(--g) * 152);height:calc(var(--g) * 60)}
+#gunArt img{display:block;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+#gunArt svg{height:calc(var(--g) * 48);width:auto;max-width:100%;fill:currentColor}
+#gunArt .gunWord{font-size:calc(var(--g) * 17)}
+#ammoArt{flex:none;height:calc(var(--g) * 36);margin:calc(var(--g) * 17) 0 0 calc(var(--g) * 21);min-width:calc(var(--g) * 44)}
+#ammoArt[data-wide="3"]{min-width:calc(var(--g) * 69)}
+#capArt{flex:none;height:calc(var(--g) * 15);margin:calc(var(--g) * 17) 0 0 calc(var(--g) * 11);color:#f5f6fbb8}
+#hud #gunBar #mag :is(#ammo,#ammoLabel){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#hud #gunBar #reloadBar{position:absolute;left:calc(var(--g) * 173);bottom:calc(var(--g) * 45);width:calc(var(--g) * 44);height:max(1px,calc(var(--g) * 2));background:var(--ink)}
+#mag.low #ammoArt{color:var(--alarm)}
+/* Anything that is not a gun says what it is where the gun shows its modes. */
+#hud #gunBar #mag #weaponLabel{display:none}
+#hud #gunBar #mag:not(.gun) #weaponLabel{display:block;position:absolute;right:0;top:calc(var(--g) * 73);overflow:visible;color:var(--ink);font:600 calc(var(--g) * 15)/1.2 Barlow,sans-serif;letter-spacing:.04em;text-align:right}
+#hud #gunBar #mag.fists #ammoLabel{width:auto;height:auto;overflow:visible;clip-path:none;left:0;top:calc(var(--g) * 73);padding:0;font:600 calc(var(--g) * 15)/1.2 Barlow,sans-serif;color:#f5f6fbb8}
+#mag:not(.gun) :is(#gunModes,#capArt){display:none}
+#gunModes{position:absolute;left:calc(var(--g) * 5);top:calc(var(--g) * 70);display:flex;align-items:center;height:calc(var(--g) * 22)}
+#gunModes svg{box-sizing:content-box;display:block;width:calc(var(--g) * 22);height:calc(var(--g) * 22);margin-left:calc(var(--g) * 12);padding:0 calc(var(--g) * 3) calc(var(--g) * 5);margin-bottom:calc(var(--g) * -5);border-bottom:max(1px,calc(var(--g) * 2)) solid transparent;fill:none;stroke:currentColor;opacity:.5}
+#gunModes svg+svg{margin-left:calc(var(--g) * 5)}
+#gunModes svg.on{opacity:1;border-color:currentColor}
+#gunModes .bar{height:calc(var(--g) * 26);margin:0 calc(var(--g) * 10) 0 calc(var(--g) * 20);background:#eeeef666}
+
+/* ---- quick slots and throwables: one cell each, icon over key ---- */
+#hud #gunBar #slots,#throws{position:static;inset:auto;display:flex;flex:none;align-items:flex-start;gap:calc(var(--g) * 5);width:auto;height:calc(var(--g) * 88);transform:none;translate:none}
+#hud #gunBar #slots #slot0{display:none}
+#hud #gunBar :is(.slot,.toss){position:relative;flex:none;box-sizing:border-box;display:block;width:calc(var(--g) * 48);height:calc(var(--g) * 88);padding:0;border:0;background:none;box-shadow:none;overflow:visible;transform:none;translate:none;animation:none}
+#hud #gunBar #slots #slot1{width:calc(var(--g) * 42)}
+#hud #gunBar .toss{width:calc(var(--g) * 42)}
+#hud #gunBar :is(.slot,.toss)>:is(img,svg,.gunWord){position:absolute;left:50%;top:calc(var(--g) * 31);translate:-50% -50%;width:auto;height:auto;max-width:100%;max-height:calc(var(--g) * 30);object-fit:contain;fill:currentColor;opacity:.82;filter:none;animation:none;pointer-events:none}
+#hud #gunBar :is(.slot,.toss)>svg{width:calc(var(--g) * 30);height:calc(var(--g) * 30)}
+#hud #gunBar #slot1>svg{width:calc(var(--g) * 40);height:calc(var(--g) * 20);rotate:-45deg}
+#hud #gunBar .slot>.gunWord{width:100%;font-size:calc(var(--g) * 11)}
+#hud #gunBar :is(.slot,.toss)>span{position:absolute;left:50%;top:calc(var(--g) * 56);translate:-50% 0;max-width:none;box-sizing:border-box;display:grid;place-items:center;min-width:calc(var(--g) * 22);height:calc(var(--g) * 22);padding:0 calc(var(--g) * 4);border-radius:calc(var(--g) * 3);background:#eeeef6;color:#191b26;font:700 calc(var(--g) * 15)/1 Barlow,sans-serif;letter-spacing:0;text-transform:uppercase;white-space:nowrap;overflow:visible}
+#hud #gunBar :is(.slot,.toss)>small{position:absolute;left:0;right:0;top:calc(var(--g) * -2);bottom:auto;height:calc(var(--g) * 13);display:flex;justify-content:center;color:var(--ink)}
+#hud #gunBar #slots .slot.active>span{color:#191b26}
+/* The one in hand is underlined, like the gun's modes. */
+#hud #gunBar :is(.slot,.toss):after{content:"";position:absolute;left:50%;top:calc(var(--g) * 83);translate:-50% 0;width:calc(var(--g) * 28);height:max(1px,calc(var(--g) * 2));background:currentColor;opacity:0}
+#hud #gunBar :is(.slot,.toss).active:after{opacity:1}
+#hud #gunBar :is(.slot,.toss).active>:is(img,svg,.gunWord){opacity:1}
+#hud #gunBar .slot.low>small{color:var(--alarm)}
+/* Nothing there: a dot, and a key that has gone quiet. */
+#hud #gunBar :is(.vacant,.spent)>span{background:#b9bac77a;color:#191b26b0}
+#hud #gunBar :is(.vacant,.spent)>:is(svg,img,small){display:none}
+#hud #gunBar :is(.vacant,.spent):before{content:"";position:absolute;left:50%;top:calc(var(--g) * 31);translate:-50% -50%;width:calc(var(--g) * 7);aspect-ratio:1;border-radius:50%;background:#c9cad6b3}
+
+/* ---- what sits around it ---- */
+#hud #fieldKeys{left:auto;right:calc(3vw - 2px);translate:none;width:auto;display:flex;gap:4px;bottom:calc(clamp(.78px,min(100vh/930,100vw/1400),1.9px) * var(--unit) * 140)}
+#hud #fieldKeys :is(#hintKeyP,#hintDigit7,#hintDigit8,#hintDigit9,#hintKeyT){display:none}
+#hud #fieldKeys span{flex-direction:row;padding:4px 0;border:0;background:none;font-weight:600;text-shadow:0 1px 3px #000}
+#hud #fieldKeys kbd{border:0;background:#eeeef6;color:#191b26;font:700 14px/1.3 Barlow,sans-serif}
+#hud #pack{bottom:calc(clamp(.78px,min(100vh/930,100vw/1400),1.9px) * var(--unit) * 176);max-width:40vw;text-align:right}
+body[data-camera="2"] #hud #gunBar :is(#slots,#throws,.split){display:none!important}
+body[data-camera="2"]:not(.cameraNumbers) #hud:not(.checkingMagazine) #gunBar{visibility:hidden}
+#hud #gunBar :is(#throws,.split){transition:visibility .22s ease,opacity .22s ease}
+#glassView:not([hidden])~#hud #gunBar :is(#throws,.split){visibility:hidden}
+#hud.spyView #gunBar :is(#throws,.split),#hud.wildHold #gunBar{visibility:hidden}
+@media(max-width:740px){
+ #hud #gunBar{--g:calc(.74px * var(--unit));flex-wrap:wrap;justify-content:flex-end;width:calc(var(--g) * 470);height:auto;row-gap:calc(var(--g) * 8)}
+ #hud #gunBar #mag{order:9}#hud #gunBar .split.first{display:none}
+ #hud #fieldKeys{display:none}
+ #hud #pack{bottom:calc(.74px * var(--unit) * 250)}
+}

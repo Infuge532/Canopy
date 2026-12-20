@@ -37,11 +37,11 @@ require('./camp-harness.cjs')('Checks/Legend.html',async({q,p,shot,start,errors}
  await q('kq.step(260);window.bod=kept(A);look(bod.position.clone());0')
  s=await j('[!!bod,bod.legend,new Set(mats(bod)).size,mats(bod)[0]]')
  check('the settled body stays black',()=>assert.deepEqual(s,[true,1,1,'legend1|']));await shot('legend-eclipse')
- await q('look(bod.position.clone(),1.7);supplies(.016);0')
+ await q('look(bod.position.clone(),1.7);kq.live(()=>supplies(.016));0')
  s=await j("[$('pickName').textContent,$('pick').hidden]");check('the prompt offers Eclipse loot',()=>assert.deepEqual(s,['Take Eclipse loot',false]))
  await q("window.cash0=Economy.cash;kq.live(()=>Economy.use());0")
  s=await j('[Economy.cash-cash0,stock.shard]');check('searching pays more cash and at least one shard',()=>{assert.ok(s[0]>=18);assert.ok(s[1]>=1)})
- await q('look(bod.position.clone(),1.7);supplies(.016);0');s=await j("$('pickName').textContent+$('pick').hidden");check('a body pays once',()=>assert.ok(!/Eclipse loot.*false/.test(s),s))
+ await q('look(bod.position.clone(),1.7);kq.live(()=>supplies(.016));0');s=await j("$('pickName').textContent+$('pick').hidden");check('a body pays once',()=>assert.ok(!/Eclipse loot.*false/.test(s),s))
 
  // ---- save and load
  await q('window.sv=JSON.parse(JSON.stringify(encodeSurvivor()));window.had=stock.shard;window.bid=bod.id;stock.shard=0;restoreSurvivor(sv);kq.step(2);0')
@@ -60,7 +60,7 @@ require('./camp-harness.cjs')('Checks/Legend.html',async({q,p,shot,start,errors}
  s=await j('LegendKills.inspect()');check('arcs and light are on',()=>{assert.ok(s.bolts>5);assert.ok(s.lamp>0)});await shot('legend-tempest-falling')
  await q('kq.step(280);window.bod=kept(A);look(bod.position.clone(),2.4);0');s=await j('[bod.legend,new Set(mats(bod)).size,mats(bod)[0],LegendKills.inspect().bolts>0]')
  check('it goes on crackling once it lies still',()=>assert.deepEqual(s,[2,1,'legend2|',true]));await shot('legend-tempest')
- s=await j("(()=>{const k=['shard','blackcoin','corona','umbra','crown'],a=k.map(qty).join();look(bod.position.clone(),1.7);supplies(.016);const l=$('pickName').textContent;kq.live(()=>Economy.use());return [l,a===k.map(qty).join()]})()")
+ s=await j("(()=>{const k=['shard','blackcoin','corona','umbra','crown'],a=k.map(qty).join();look(bod.position.clone(),1.7);kq.live(()=>supplies(.016));const l=$('pickName').textContent;kq.live(()=>Economy.use());return [l,a===k.map(qty).join()]})()")
  check('Tempest bodies have ordinary loot',()=>assert.deepEqual(s,['Search body',true]))
 
  // ---- villagers and grenades after the kill
@@ -75,7 +75,7 @@ require('./camp-harness.cjs')('Checks/Legend.html',async({q,p,shot,start,errors}
  console.log('average worth: normal $'+pay[0].toFixed(0)+', Eclipse $'+pay[1].toFixed(0));check('Eclipse bodies are worth at least four times as much',()=>assert.ok(pay[1]>pay[0]*4))
 
  // ---- selling
- await q("for(const k of ['shard','blackcoin','corona','umbra','crown'])stock[k]=2;Economy.show('trade',0);0")
+ await q("for(const k of ['shard','blackcoin','corona','umbra','crown'])stock[k]=2;state='play';Economy.show('trade',0);0")
  await p.waitForTimeout(100);await p.locator('#trade .row',{hasText:'Eclipse crown'}).scrollIntoViewIfNeeded();await shot('legend-sell')
  s=await j('[Economy.cash]');await p.locator('#trade .row',{hasText:'Eclipse crown'}).locator('button').click()
  const after=await j('[Economy.cash,stock.crown]');check('a trader buys the crown for $1000',()=>assert.deepEqual(after,[s[0]+1000,1]))

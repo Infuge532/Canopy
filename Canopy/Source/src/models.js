@@ -264,6 +264,7 @@ if(reaction>0){
 a.chest.rotateX(-.22*reaction);a.chest.rotateZ(a.flinch*.19*reaction)
 a.head.rotateZ(a.flinch*.15*reaction)}
 hurtPose(a,dt)
+if(a.partner)slideBody(a,dt)
 pose(a,dt)
 if(a.partner)applyPartnerPose(a,dt)
 a.prop.rotation.x+=reaction*.41
@@ -272,7 +273,7 @@ a.spark.visible=a.flare>0;a.flare-=dt
 if(a.condition)conditionPose(a,dt)
 if(typeof partialRagdoll==="function")partialRagdoll(a,dt)
 }
-let {x,z}=a.root.position;a.shadow.position.set(x,max(.012,stairY(x,z,a.root.position.y)+.08),z)}
+let {x,z}=a.root.position;a.shadow.position.set(x,max(.012,max(stairY(x,z,a.root.position.y),a.player||a.partner?Mantle.support(x,z,a.root.position.y+.1):-Infinity)+.08),z)}
 function wildlife(model,aviary){
  spawnWildlife(model)
  const colors=[0xbe3417,0x1b7683,0xe89512],plumage=new Map()

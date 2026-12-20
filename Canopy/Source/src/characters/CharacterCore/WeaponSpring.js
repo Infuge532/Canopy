@@ -6,6 +6,7 @@ const weaponSpring=(()=>{
  function reset(){x=y=px=py=vx=vy=head=shots.length=0}
  function active(){return prefs.cameraStyle===2&&!aim&&!reload&&!rolling&&!unarmed&&weapon===2&&!carrying&&!inspection&&!traversal&&!meleeFX}
  function mouse(dx,dy){
+  dy=GunFeel.pull(dy)
   if(!active()){yaw-=dx;pitch=clamp(pitch-dy,-1.566,1.49);return}
   const nx=clamp(x-dx,-k.maxYaw,k.maxYaw),ny=clamp(y-dy,-k.maxPitch,k.maxPitch)
   yaw+=x-dx-nx;pitch=clamp(pitch+y-dy-ny,-1.566,1.49)

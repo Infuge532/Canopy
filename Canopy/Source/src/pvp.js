@@ -4,25 +4,27 @@
 // relays, keeps the score and hands out pickups. Each player owns their own health.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=23,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=25,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
- const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,17,54,14,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65]
+ const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,20,54,17,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65]
  const duelCard={11:'Two hits to the chest. The body crackles with lightning.',12:'Full auto shotgun. The last shell breathes fire.',13:'One hit anywhere. The body turns pitch black.',
   14:'Three hits. A kill makes you nearly invisible for 3 seconds.',15:'The round sticks in and blows up a second later.',32:'Every hit freezes a rival and slows them down.',33:'Every hit gives you health back.',
   34:'Every fourth hit calls down lightning.',35:'Opens a black hole that drags rivals in, then collapses.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
- let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null
+ let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null,skew=null,nextPing=0
  const on=()=>!!basin?.pvp
  const live=()=>on()&&b?.phase==='play'
  const mine=()=>b?.players.get(me)
  const foes=()=>live()?[...b.players.values()].filter(p=>p.id!==me&&p.team!==mine()?.team&&p.avatar?.hp>0).map(p=>p.avatar):[]
  const others=()=>b?[...b.players.values()].filter(p=>p.id!==me):[]
- const inside=(x,z,r=EDGE)=>hypot(x-C.x,z-C.z)<=r
+ const inside=(x,z,r=EDGE)=>sluice()?abs(x-Sluice.X)<=Sluice.EDGE[0]+.01&&abs(z-Sluice.Z)<=Sluice.EDGE[1]+.01:hypot(x-C.x,z-C.z)<=r
+ const sluice=()=>b?.map==='sluice'
  function bound(x,z){
+  if(sluice())return Sluice.bound(x,z)
   const d=hypot(x-C.x,z-C.z)
   if(d<=EDGE)return [x,z]
   return [C.x+(x-C.x)*EDGE/d,C.z+(z-C.z)*EDGE/d]
@@ -103,7 +105,8 @@ const Arena=(()=>{
   const isHost=mode==='pvp-host',ticket=roomTicket
   leaveBasin();state='menu'
   me=0;life=0;items=[]
-  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,code,name,players:new Map(),size:1,phase:'lobby',score:[0,0],
+  skew=null;nextPing=0
+  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
    clock:0,day:1,team:0,spawned:0,wait:0,ready:true,paused:false,ended:false,last:performance.now(),lastLight:0,endDelay:0}
   const mineRoom=b,here=()=>basin===mineRoom&&roomTicket>ticket
   const fail=msg=>{if(here())toBasinMenu(msg)}
@@ -114,23 +117,24 @@ const Arena=(()=>{
    onOpen:()=>{if(here()&&!isHost)b.link.send({t:'hi',v:VERSION,name})},
    onLeave:id=>{if(here())gone(id)},
    onMessage:(m,id)=>{if(here())isHost?hostGets(m,id):guestGets(m)}})
-  basinTimer=setInterval(beat,50)
+  basinTimer=setInterval(beat,33)
  }
  function close(){
   if(!b)return
+  DuelKills.clear();Match.clear()
   for(const p of b.players.values())stowAvatar(p)
   for(const i of items)if(i.g)scene.remove(i.g)
   items=[];b=null
   if(dome)dome.visible=false
   for(const f of foxes)f.root.visible=true
-  $('pvpRoom').hidden=$('pvpHud').hidden=true;$('pvpFeed').replaceChildren();$('mode').hidden=false;$('downKey').hidden=false
+  document.body.classList.remove('inArena');$('pvpRoom').hidden=$('pvpHud').hidden=true;$('pvpFeed').replaceChildren();$('mode').hidden=false;$('downKey').hidden=false
  }
 
  // ---------- messages
  const cleanName=n=>typeof n==='string'&&/^[A-Za-z0-9_-]{2,16}$/.test(n)
  const roster=()=>[...b.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,ready:p.ready,kills:p.kills,deaths:p.deaths}))
- function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,phase:b.phase,score:b.score,players:roster()});paintRoom()}}
- function say(m){if(!b)return;if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
+ function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
+ function say(m){if(!b)return;if(m.t==='shot'||m.t==='died')Match.event(m.t,me,m);if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
  function hostGets(m,id){
   const p=b.players.get(id)
   if(m.t==='hi'){
@@ -144,6 +148,8 @@ const Arena=(()=>{
   if(!p)return
   if(m.t==='set'&&b.phase!=='play'){if(typeof m.ready==='boolean')p.ready=m.ready;if(m.swap)swapTeam(p);pushRoom();return}
   if(m.t==='take'){grant(m.i,id);return}
+  if(m.t==='grab'){if(Number.isInteger(m.v)&&b.players.has(m.v)&&m.v!==id)DuelKills.judge(m,id);return}
+  if(m.t==='ping'){if(Number.isFinite(m.c))b.link.send({t:'pong',c:m.c,h:performance.now()},id);return}
   if(['pose','shot','hit','died','door','power'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
  }
  function guestGets(m){
@@ -155,15 +161,25 @@ const Arena=(()=>{
     if(!Number.isInteger(r?.id)||!cleanName(r.name)||![0,1].includes(r.team))continue
     seen.add(r.id);const p=b.players.get(r.id)||{};b.players.set(r.id,Object.assign(p,{id:r.id,name:r.name,team:r.team,ready:!!r.ready,kills:r.kills|0,deaths:r.deaths|0}))
    }
-   for(const [id,p] of b.players)if(!seen.has(id)){stowAvatar(p);b.players.delete(id)}
-   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.score=[m.score?.[0]|0,m.score?.[1]|0]
+   for(const [id,p] of b.players)if(!seen.has(id)){DuelKills.down(id,null);stowAvatar(p);b.players.delete(id)}
+   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'?'sluice':'ring';b.mode=m.mode==='duel'?'duel':'ten';b.score=[m.score?.[0]|0,m.score?.[1]|0]
    if(m.phase!=='play')b.phase=m.phase==='over'?'over':'lobby'
    if(was==='play'&&m.phase==='lobby'){leavePlay();toast('The other side left')}
-   else if($('pvpRoom').hidden&&b.phase!=='play')showRoom();else paintRoom()
+   else if($('pvpRoom').hidden&&b.phase!=='play'&&!Match.showing)showRoom();else paintRoom()
    return
   }
   if(m.t==='start'){begin(m);return}
   if(m.t==='item'){setItem(m);return}
+  if(['round','zone','hold','won'].includes(m.t)){Match.hear(m);return}
+  if(m.t==='cut'){DuelKills.start(m);return}
+  if(m.t==='free'){DuelKills.free(m);return}
+  if(m.t==='nograb'){DuelKills.refused();return}
+  if(m.t==='pong'){
+   // The quickest round trip gives the best guess at the host's clock.
+   const t=performance.now(),trip=t-m.c
+   if(trip>=0&&Number.isFinite(m.h)&&(!skew||trip<=skew.trip+2))skew={trip,off:m.h-(m.c+trip/2)}
+   return
+  }
   if(m.t==='end'){finish(m);return}
   if(Number.isInteger(m.f)&&m.f!==me)both(m,m.f)
  }
@@ -171,20 +187,23 @@ const Arena=(()=>{
  function both(m,id){
   const p=b.players.get(id);if(!p)return
   const own=id===me
+  if(!own&&(m.t==='shot'||m.t==='died'))Match.event(m.t,id,m)
   if(m.t==='pose'){if(!own)readPose(p,m);return}
   if(m.t==='shot'){if(!own)hearShot(p,m);return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
   if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
   if(m.t==='hit'&&!own&&m.to!==me&&m.w===LegendPowers.FROST){const a=b.players.get(m.to)?.avatar;if(a?.hp>0)LegendPowers.chill(a)}
-  if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);return}
+  if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);else if(m.to!==me&&!own)flinch(b.players.get(m.to)?.avatar,p,m.n);return}
   if(m.t==='died'){
    const by=b.players.get(m.by)
    if(!own&&p.avatar){LegendPowers.forget(p.avatar);fall(p,by);LegendKills.duel(p.avatar,m.w)}
+   DuelKills.down(id,m.by)
    if(m.by===me&&by!==p&&m.w===LegendPowers.WRAITH)LegendPowers.ghostOn()
    feed(by,p,m.w,m.head)
-   if(m.by===me&&by!==p){kills++;hit=.3;$('mark').style.color='#ff642b';toast('You got '+p.name);tone(860,210,.13,.16)}
+   if(m.by===me&&by!==p){kills++;GunFeel.mark('kill');if(b.mode!=='duel')toast('You got '+p.name)}
    if(b.isHost&&b.phase==='play'){
     p.deaths++;if(by&&by!==p)by.kills++
+    if(b.mode==='duel'){Match.fell(id);pushRoom();return}
     b.score[by&&by!==p?by.team:1-p.team]++
     pushRoom()
     const won=b.score.findIndex(n=>n>=WIN)
@@ -194,6 +213,7 @@ const Arena=(()=>{
  }
  function gone(id){
   const p=b.players.get(id);if(!p)return
+  DuelKills.down(id,null)
   stowAvatar(p);b.players.delete(id)
   if(b.phase==='play'&&[0,1].some(t=>![...b.players.values()].some(q=>q.team===t))){b.phase='lobby';b.score=[0,0];for(const q of b.players.values())q.ready=false;leavePlay();toast(p.name+' left the match')}
   pushRoom()
@@ -206,31 +226,33 @@ const Arena=(()=>{
  // ---------- a match
  function start(){
   if(!b?.isHost||!canStart())return
-  b.score=[0,0];for(const p of b.players.values())p.kills=p.deaths=0
+  b.redo=false;b.score=[0,0];for(const p of b.players.values())p.kills=p.deaths=0
   const kinds=[2,3,4,5,6,7,8,9];for(let i=kinds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]]}
-  pushRoom();const m={t:'start',kinds};b.link.send(m);begin(m)
+  b.phase='play';pushRoom();const m={t:'start',kinds};b.link.send(m);begin(m);Match.hostStart()
  }
  const canStart=()=>b&&b.players.size>1&&[0,1].every(t=>[...b.players.values()].some(p=>p.team===t))&&[...b.players.values()].every(p=>p.ready)
  function begin(m){
   if(!mine())return
-  b.phase='play';b.score=[0,0];$('pvpRoom').hidden=true;$('menu').hidden=true
+  Match.clear();b.phase='play';b.score=[0,0];$('pvpRoom').hidden=true;$('menu').hidden=true
   lobbyHide();state='menu';entrance=0;picks=loadPicks()
-  for(const p of others())dress(p)
+  // Own figure too: the replay and the winner shot need to show this player.
+  for(const p of b.players.values())dress(p)
   requestPlay(true)
   startAt=elapsed;kills=0
   layItems(Array.isArray(m.kinds)?m.kinds:[])
-  $('mode').hidden=$('survival').hidden=$('stat').hidden=true;$('pvpHud').hidden=false;$('pvpFeed').replaceChildren()
-  paintScore();tone(392,588,.12,.3)
+  $('mode').hidden=$('survival').hidden=$('stat').hidden=true;$('pvpHud').hidden=false;document.body.classList.add('inArena');$('pvpFeed').replaceChildren()
+  paintScore();tone(392,588,.12,.3);if(b.mode!=='duel')DeathView.warm(picks)
  }
  // Called from the round reset, in place of patrols and a co-op start.
  function reset(){
+  DuelKills.clear()
   for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false;releaseRagdoll(a);a.fall=null;a.post=null;a.roving=false}
   fieldHealth.newRun();setBasinLight(.2)
   for(const o of gear)o.g.visible=false
   for(const f of foxes){f.alive=false;f.root.visible=false}
   for(const c of Crates.all.values())c.g.visible=false
   if(typeof forestBears!=='undefined')for(const o of forestBears)o.root.visible=false
-  force().visible=true
+  force().visible=!sluice()
   for(const p of others())if(p.avatar){hideKnife(p.avatar);p.avatar.replica=p.avatar.sample=null;p.avatar.hp=0;p.avatar.root.visible=p.avatar.shadow.visible=false}
   if(b.phase==='play')spawn(true)
  }
@@ -251,7 +273,13 @@ const Arena=(()=>{
   const list=findSpots(),team=mine()?.team||0,side=team?1:-1
   const pals=others().filter(p=>p.team===team),index=pals.filter(p=>p.id<me).length
   let spot
-  if(first)spot=[...list].sort((p,q)=>side*(q[0]-p[0])+(abs(p[1]-C.z)-abs(q[1]-C.z))*.5)[index]
+  if(sluice()){
+   // Each side has its own end; in a duel they change ends every second round.
+   let end=side*(Match.swap?-1:1)
+   if(!first){const foe=foes().map(a=>a.root.position),near=e=>foe.length?Math.min(...foe.map(p=>abs(p.z-Sluice.Z-17.5*e))):20;end=near(1)>near(-1)?1:-1}
+   const s=Sluice.spawns(end)[first?index:Math.floor(Math.random()*4)];spot=[s.x,s.z]
+  }
+  else if(first)spot=[...list].sort((p,q)=>side*(Match.swap?-1:1)*(q[0]-p[0])+(abs(p[1]-C.z)-abs(q[1]-C.z))*.5)[index]
   else{
    const foe=foes().map(a=>a.root.position)
    const far=([x,z])=>foe.length?Math.min(...foe.map(p=>hypot(p.x-x,p.z-z))):0
@@ -262,7 +290,7 @@ const Arena=(()=>{
   place(player,x,z);player.hp=100;life++;bornAt=elapsed;hunger=100;bleedOff()
   fieldHealth.reset(true);lastDamage=-10;window.setTimeout(()=>{if(on())$('startGrace').hidden=true})
   sanitize();jump=up=0;stance=1;landing=stagger=lateral=0;crouchLatch=false
-  yaw=Math.atan2(x-C.x,z-C.z);pitch=0
+  yaw=sluice()?Sluice.spawns(z>Sluice.Z?1:-1).find(s=>s.x===x)?.yaw??(z>Sluice.Z?0:PI):Math.atan2(x-C.x,z-C.z);pitch=0
   overlay.visible=player.root.visible=player.shadow.visible=true
   $('down').hidden=true;$('blackout').style.opacity=$('dmg').style.opacity='0';flashRed(0)
   if(state==='play')$('hud').hidden=hideHUD
@@ -271,23 +299,25 @@ const Arena=(()=>{
  const bleedOff=()=>{player.bleeding=0;clearCondition(player)}
  function arm(){
   picks??=loadPicks()
+  const kit=Match.kit||picks
   meleeFX=null;reload=0;swap=0;useFX=null;unarmed=false
   // Duels use stock guns: parts and tune-ups from another game stay out.
   if(typeof Gunsmith!=='undefined')Gunsmith.reset()
-  Arsenal.arm(picks);propReset()
+  Arsenal.arm(kit);propReset()
   for(let i=0;i<propStock.length;i++)propStock[i]=propCapacity[i]
-  ammo=propCapacity[0];weapon=2;dressings=2
-  loadout.splice(0,5,picks[0]??null,picks[1]??null,picks[2]??null,'aid',null)
-  if(picks[0]!==0)chooseVariant(picks[0])
+  ammo=propCapacity[0];weapon=2;dressings=Match.kit?0:2
+  loadout.splice(0,5,kit[0]??null,kit[1]??null,kit[2]??null,Match.kit?null:'aid',null)
+  if(kit[0]!==0)chooseVariant(kit[0])
   swap=.2
  }
  function finish(m){
   if(!b)return
   b.phase='over';b.won=m.won===1?1:0;b.score=[m.score?.[0]|0,m.score?.[1]|0]
   for(const p of b.players.values())p.ready=false
-  leavePlay();if(b.isHost)pushRoom()
+  Match.end(m);if(b.isHost)pushRoom()
  }
  function leavePlay(){
+  DuelKills.clear();Match.clear()
   sanitize();captured=false;state='menu'
   if(document.pointerLockElement)document.exitPointerLock()
   releaseRagdoll(player);collapse=null;player.recovery=null;place(player,...startPos());overlay.visible=false
@@ -313,26 +343,61 @@ const Arena=(()=>{
    const dyed=o.userData.plain.map(m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.color?.lerp(ink,.8);if(c.emissive){c.emissive.copy(ink);c.emissiveIntensity=.12}return c})
    o.material=Array.isArray(o.material)?dyed:dyed[0]
   })
-  a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null
+  a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;a.fallenLife=null;p.poses=null
  }
  const pool=[]
  function stowAvatar(p){
   const a=p.avatar;if(!a)return
   LegendPowers.forget(a);LegendKills.clear(a)
-  releaseRagdoll(a);hideKnife(a);a.fall=null;a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;p.avatar=null;pool.push(a)
+  releaseRagdoll(a);hideKnife(a);a.fall=null;a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;p.avatar=p.poses=null;pool.push(a)
  }
+ // Others are shown a moment late, between two poses that have both arrived,
+ // so one late message never makes anybody jump. Poses carry the sender's clock.
+ const LATE=100,LATEST=150,STRETCH=100
  function readPose(p,m){
+  const r=m.p
+  if(!p.avatar||b.phase!=='play'||!validRow(r))return
+  if(!r[4]){if(p.avatar.hp>0)fall(p,null);return}
+  const t=performance.now(),at=Number.isFinite(m.c)?m.c:t,q=p.poses||={list:[],lag:null,rough:0}
+  const last=q.list.at(-1);if(last&&at<=last.at)return
+  // The smallest delay seen is the clock difference; it may drift up slowly.
+  q.lag=q.lag===null?t-at:min(t-at,q.lag+.5);Match.record(p.id,at+q.lag,m);q.rough=max((t-at)-q.lag,q.rough*.98)
+  q.list.push({at,m});if(q.list.length>40)q.list.shift()
+ }
+ function usePose(p,m){
   const a=p.avatar,r=m.p
-  if(!a||b.phase!=='play'||!validRow(r))return
-  if(!r[4]){if(a.hp>0)fall(p,null);return}
   if(a.hp<=0||a.generation!==r[5]){
-   if(a.fallenLife===r[5])return
-   releaseRagdoll(a);place(a,r[0],r[2]);a.root.rotation.y=r[3];a.generation=r[5];a.replica=null;clearCondition(a)
+   if(a.fallenLife===r[5])return false
+   releaseRagdoll(a);hideKnife(a);place(a,r[0],r[2]);a.root.position.y=r[1];a.root.rotation.y=r[3];a.generation=r[5];a.bornAt=elapsed;a.shownGun=undefined;clearCondition(a)
   }
-  queueMotion(a,r);a.replica=r;a.hp=r[4]
+  a.replica=r;a.hp=r[4]
   a.viewIndex=Number.isInteger(m.g)&&gunCards[m.g]?m.g:0;a.reloadPose=Number.isFinite(m.r)?clamp(m.r):0
   a.prone=Number.isFinite(m.l)?clamp(m.l):0;readGesture(a,m.a)
+  return true
  }
+ // With `clock`, the poses come from the replay's recording instead.
+ function followPoses(p,dt,clock){
+  const q=p.poses,a=p.avatar
+  if(!q?.list.length)return
+  const t=clock??performance.now()-q.lag-clamp(q.rough+60,LATE,LATEST)
+  if(clock===undefined&&DuelKills.busy(p.id)){while(q.list.length>1&&q.list[1].at<=t)q.list.shift();q.now=null;return}
+  while(q.list.length&&q.list[0].at<=t){const n=q.list.shift();if(usePose(p,n.m)){q.was=q.now;q.now=n}}
+  const now=q.now;if(!now||a.hp<=0||now.m.p[5]!==a.generation)return
+  const next=q.list[0],r=now.m.p,o=next&&next.m.p[5]===r[5]&&next.m.p[4]?next:null
+  let to=r,u=0,span=1
+  if(o){to=o.m.p;span=max(1,o.at-now.at);u=clamp((t-now.at)/span)}
+  else if(q.was&&q.was.m.p[5]===r[5]){
+   // Nothing newer yet: carry on the same way for a moment, then stand still.
+   const w=q.was.m.p;span=max(1,now.at-q.was.at);u=min(t-now.at,STRETCH)/span
+   to=[2*r[0]-w[0],2*r[1]-w[1],2*r[2]-w[2],r[3]]
+  }
+  const x=to[0]-r[0],y=to[1]-r[1],z=to[2]-r[2],pos=a.root.position
+  if(x*x+y*y+z*z>4){pos.set(r[0],r[1],r[2]);a.root.rotation.y=r[3];a.vel.setScalar(0);return}
+  pos.set(r[0]+x*u,r[1]+y*u,r[2]+z*u)
+  a.root.rotation.y=r[3]+Math.atan2(sin(to[3]-r[3]),cos(to[3]-r[3]))*min(1,u)
+  a.vel.lerp(new V(x,0,z).multiplyScalar(1000/span),1-Math.exp(-dt*14))
+ }
+ function flinch(a,p,n){if(a&&a.hp>0&&!a.fall&&p.avatar&&Number.isFinite(n))impactMotion(a,p.avatar,null,clamp(n,0,400))}
  function fall(p,by){
   const a=p.avatar
   if(!a||a.hp<=0)return
@@ -342,10 +407,11 @@ const Arena=(()=>{
  function moveAvatars(dt){
   for(const p of others()){
    const a=p.avatar;if(!a)continue
+   followPoses(p,dt)
    if(a.fall){poseFall(a,dt);continue}
-   if(a.hp<=0||!a.replica)continue
-   interpolateMotion(a,dt);const q=a.root.position;[q.x,q.z]=bound(q.x,q.z)
-   animateActor(a,dt,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0,a.reloadPose||0)
+   if(a.hp<=0||!a.replica||DuelKills.busy(p.id))continue
+   const q=a.root.position;[q.x,q.z]=bound(q.x,q.z)
+   animateActor(a,dt,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0)
    if(a.prone)applyProneBody(a,a.prone)
   }
  }
@@ -356,7 +422,8 @@ const Arena=(()=>{
   const from=a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):eye(a)
   for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);if(to.distanceTo(camera.position)<3)fieldHearing.flyby(from,to)}
   const d=from.distanceTo(camera.position),right=new V(1,0,0).applyQuaternion(camera.quaternion)
-  fxShot(true,clamp(right.dot(from.clone().sub(camera.position).normalize()),-1,1),2.2*gunLoud[m.w]/(1+d*.05),m.w)
+  const way=from.clone().sub(camera.position).normalize()
+  GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9})
  }
 
  // ---------- shooting each other
@@ -369,8 +436,8 @@ const Arena=(()=>{
  function sendShot(){
   if(!batch){batch={to:[],w:0,hits:new Map()};queueMicrotask(()=>{
    const s=batch;batch=null;if(!live())return
-   if(s.to.length)say({t:'shot',w:s.w,to:s.to})
-   for(const h of s.hits.values())say(h)
+   if(s.to.length){say({t:'shot',w:s.w,to:s.to});Match.tally('shots');if(s.hits.size)Match.tally('hits')}
+   for(const h of s.hits.values()){say(h);Match.tally('damage',min(100,h.n));if(h.head)Match.tally('heads')}
   })}
   return batch
  }
@@ -387,7 +454,7 @@ const Arena=(()=>{
   if(!melee)LegendPowers.duelHit(a,gun)
   const s=sendShot(),old=s.hits.get(p.id)||{t:'hit',to:p.id,life:a.generation,n:0,w:melee?-1:gun,head:false}
   old.n=+(old.n+n).toFixed(1);old.head||=amount===105&&!melee;s.hits.set(p.id,old)
-  hit=.19;$('mark').style.color=amount===105?'#ffce4a':'#fff';tone(amount===105?760:550,210,.1,.1)
+  GunFeel.mark(amount===105&&!melee?'head':'body')
   impactMotion(a,player,point,n);bloodHit(a,n,player,point,surface)
  }
  // Damage from a power: a blast, fire, lightning or a black hole.
@@ -402,16 +469,24 @@ const Arena=(()=>{
  const teamOf=id=>b?.players.get(id)?.team
  // Only ever called for this player, so health cannot drift between machines.
  function wound(n,p,m){
-  if(!live()||player.hp<=0||elapsed-bornAt<SAFE&&shotAt<bornAt||elapsed-startAt<COUNT)return
+  if(!live()||player.hp<=0||elapsed-bornAt<SAFE&&shotAt<bornAt||elapsed-startAt<COUNT&&b.mode!=='duel'||Match.frozen())return
   const source=p?.avatar||null
   if(m?.w===LegendPowers.FROST)LegendPowers.chill(player)
   player.hp=max(0,player.hp-n);lastDamage=elapsed;flashRed(.76)
   if(source)impactMotion(player,source,null,n)
   fieldHealth.notice(source,null)
-  if(player.hp>0)return
+  if(player.hp<=0)die(p,m)
+ }
+ // `body` is the figure to fall from, when a takedown has posed one.
+ function die(p,m,body){
+  const source=p?.avatar||null
+  // Shot in the middle of a takedown: fall from where that had put this player.
+  body||=DuelKills.body||player
+  player.hp=0;lastDamage=elapsed;flashRed(.76)
   killer=p&&p.id!==me?p.name:'';if(restingAt)restingAt=null
-  resetRoll();firstPersonFall();if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:'  ·  Knife'):''
+  resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:'  ·  Knife'):''
   say({t:'died',by:p?.id??me,w:m?.w??-2,head:!!m?.head})
+  if(!b.isHost){feed(p||mine(),mine(),m?.w??-2,!!m?.head);DuelKills.down(me,p?.id??me)}
  }
 
  // ---------- guns and bandages in the houses
@@ -423,6 +498,7 @@ const Arena=(()=>{
   for(const c of homes)for(const p of at.filter(p=>abs(p.x-c.x)<4.2&&abs(p.z-c.z)<4.6).slice(0,3))spread.push({c,p})
   const firsts=homes.map(c=>spread.find(s=>s.c===c)).filter(Boolean),rest=spread.filter(s=>!firsts.includes(s))
   let n=0
+  if(sluice()||b.mode==='duel'){items=[];return}
   items=[...firsts,...rest].map((s,i)=>{
    const gun=kinds.length&&(i<firsts.length||n<kinds.length&&i%2)?kinds[n++%kinds.length]:'aid'
    return {kind:gunCards[gun]||gun==='aid'?gun:'aid',p:s.p.clone(),up:true}
@@ -507,42 +583,55 @@ const Arena=(()=>{
  }
 
  // ---------- each tick and each network beat
+ // True while the end of a match has taken over the screen.
  function step(dt){
-  if(!live())return
+  Match.step(dt)
+  if(Match.showing){if(Match.show.stage==='slow'){moveAvatars(dt);DuelKills.step(dt);return false}return true}
+  if(!live())return false
   b.clock=0
-  moveAvatars(dt)
+  moveAvatars(dt);DuelKills.step(dt)
   const p=player.root.position
   if(!inside(p.x,p.z,EDGE+.01)){[p.x,p.z]=bound(p.x,p.z)}
-  if(dome){dome.material.uniforms.t.value=elapsed;dome.material.uniforms.eye.value.copy(camera.position).sub(dome.position)}
+  if(dome?.visible){dome.material.uniforms.t.value=elapsed;dome.material.uniforms.eye.value.copy(camera.position).sub(dome.position)}
   for(const i of items)if(i.halo&&i.up)i.halo.material.opacity=.26+.14*sin(elapsed*3+i.p.x)
-  if(collapse){
-   const left=Math.ceil(DOWN-collapse.time);setText('downText',left>0?'BACK IN '+left:'');$('downKey').hidden=true;$('blackout').style.opacity=0
-   if(collapse.time>=DOWN)spawn(false)
+  if(collapse&&b.mode==='duel'){setText('downText','DOWN');$('downKey').hidden=true}
+  else if(collapse){
+   const gone=(performance.now()-(collapse.at??=performance.now()-collapse.time*1000))*.001,left=Math.ceil(DOWN-gone);setText('downText',left>0?'BACK IN '+left:'');$('downKey').hidden=true
+   if(gone>=DOWN)spawn(false)
   }
  }
  function frame(){
+  Match.paint()
   if(!live())return
-  const left=Math.ceil(COUNT-(elapsed-startAt)),el=$('pvpCount')
+  const left=b.mode==='duel'?Match.count3:Math.ceil(COUNT-(elapsed-startAt)),el=$('pvpCount')
   el.hidden=left<=0||state!=='play';if(left>0)setText('pvpCount',String(left))
   paintTags()
  }
  function beat(){
   if(!b)return
   const now=performance.now()
+  if(!b.isHost&&now>nextPing&&b.link.lines){nextPing=now+(skew?2000:250);b.link.send({t:'ping',c:now})}
   if(b.phase!=='play')return
+  DuelKills.idle()
+  if(b.isHost&&b.mode==='duel'){Match.host();if(b?.phase!=='play')return}
   if(b.isHost)items.forEach((o,i)=>{if(!o.up&&o.back&&now>o.back){o.back=0;const m={t:'item',i,up:true};b.link.send(m);setItem(m)}})
   if(player.hp<=0&&now-lastPose<400)return
   lastPose=now
   const row=avatarRow(player);row[4]=max(0,min(100,row[4]));row[5]=life;if(state!=='play')row[6]=0
-  say({t:'pose',p:row,a:localGesture().map(v=>Math.round(v*1000)/1000),g:propIndex,r:reload?+(clamp(1-reload/1.56)).toFixed(2):0,l:+stride.prone.toFixed(2)})
+  const pose={t:'pose',c:Math.round(now),p:row,a:localGesture().map(v=>Math.round(v*1000)/1000),g:propIndex,r:reload?+(clamp(1-reload/1.56)).toFixed(2):0,l:+stride.prone.toFixed(2)}
+  if(player.hp>0)Match.record(me,now,pose)
+  say(pose)
  }
- const locked=()=>live()&&(elapsed-startAt<COUNT||player.hp<=0)
+ const locked=()=>Match.showing||live()&&(b.mode!=='duel'&&elapsed-startAt<COUNT||player.hp<=0||Match.frozen())
+ // Ready for a rematch, from the end screen.
+ const again=()=>{if(b?.isHost)b.redo=true;change({ready:true})}
 
  // ---------- score, kill feed, team-mate name tags
  function paintScore(){
   const own=mine();if(!b||!own)return
   const t=own.team,names=k=>[...b.players.values()].filter(p=>p.team===k).map(p=>p.id===me?'You':p.name).join(' + ')||'…'
   setText('pvpUs',names(t));setText('pvpThem',names(1-t));setText('pvpScore',b.score[t]+' : '+b.score[1-t])
+  for(const [id,n] of [['pvpPipsUs',b.score[t]],['pvpPipsThem',b.score[1-t]]]){const el=$(id);el.hidden=b.mode!=='duel';if(el.childElementCount!==Match.TO)el.replaceChildren(...Array.from({length:Match.TO},()=>document.createElement('i')));[...el.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
   $('pvpHud').style.setProperty('--us',teamCss[t]);$('pvpHud').style.setProperty('--them',teamCss[1-t])
  }
  function feed(by,p,gun,head){
@@ -550,7 +639,7 @@ const Arena=(()=>{
   if(by&&by!==p)part(by.name,teamCss[by.team])
   part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':'fell');part(p.name,teamCss[p.team])
   $('pvpFeed').prepend(row);while($('pvpFeed').childElementCount>4)$('pvpFeed').lastChild.remove()
-  setTimeout(()=>row.remove(),6000)
+  setTimeout(()=>row.remove(),5000)
  }
  function paintTags(){
   const el=$('pvpMate'),pal=others().find(p=>p.team===mine()?.team&&p.avatar?.hp>0)
@@ -565,68 +654,108 @@ const Arena=(()=>{
  function loadPicks(){
   let l;try{l=JSON.parse(localStorage.getItem(KEEP))}catch{}
   l=Array.isArray(l)?[...new Set(l)].filter(i=>Number.isInteger(i)&&gunCards[i]&&!barred(i)).slice(0,3):[]
-  return l.length?l:[0,5,4]
+  for(const i of [0,5,4,7])if(l.length<3&&!l.includes(i))l.push(i)
+  return l
  }
+ // The chosen slot takes the gun. A gun already carried swaps places instead.
+ let slot=0,peek=null,kind='all'
  function pick(i){
   picks??=loadPicks()
-  if(barred(i))return
+  if(barred(i)||mine()?.ready)return
   const at=picks.indexOf(i)
-  if(at>=0){if(picks.length===1){setText('pvpStatus','Keep at least one gun');return}picks.splice(at,1)}
-  else if(picks.length<3)picks.push(i);else{picks[2]=i}
+  if(at===slot)return
+  if(at>=0)picks[at]=picks[slot]
+  picks[slot]=i;peek=null
   try{localStorage.setItem(KEEP,JSON.stringify(picks))}catch{}
-  tone(at>=0?430:620,at>=0?330:880,.05,.09);paintRoom()
+  tone(620,880,.05,.09);paintRoom()
  }
  function showRoom(){
   if(!b)return
   picks=loadPicks();lobbyHide();$('menu').hidden=$('hud').hidden=true;state='menu';overlay.visible=false
-  prepareKitIcons();$('pvpRoom').hidden=false;paintRoom();$('pvpRoom').scrollTop=0;$('pvpReady').focus({preventScroll:true})
+  prepareKitIcons();$('pvpRoom').hidden=false;paintRoom();$('pvpRoom').scrollTop=0;peek=null;$('pvpReady').focus({preventScroll:true})
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  const photo=i=>{const box=make('div','pvpPic');if(kitPhotos['gun'+i]){const im=make('img');im.alt='';im.draggable=false;im.src=kitPhotos['gun'+i];box.append(im)}return box}
+ // Numbers as they are in the arena: damage from the table above, the rest from
+ // the tables the guns themselves use. `low` marks the ones where less is better.
+ function figures(i){
+  const pel=gunPellets[i]?.[0]||1,fade=gunFade[i],climb=(.12+.42*gunKick[i])*(gunWait[i]>.3?2.6:1)
+  return [['Damage',bite[i]*pel,160,pel>1?Math.round(bite[i])+' × '+pel:String(Math.round(bite[i]))],
+   ['Full damage to',fade?fade[0]:gunReach[i],150,Math.round(fade?fade[0]:gunReach[i])+' m'],
+   ['Fire rate',60/gunWait[i],1000,Math.round(60/gunWait[i])+' / min'],
+   ['Magazine',propCapacity[i],60,String(propCapacity[i])],
+   ['Aim time',GunFeel.aimTime(i)*1000,500,Math.round(GunFeel.aimTime(i)*1000)+' ms',true],
+   ['Recoil',climb,2,climb.toFixed(2)+'°',true],
+   ['Reload',1.56/gunReload[i],3.2,(1.56/gunReload[i]).toFixed(1)+' s',true]]
+ }
+ // A large picture, photographed the first time it is wanted. A finished picture
+ // in assets/loadout takes its place. Without either, the small one is used.
+ const large=new Map()
+ function bigPhoto(i){
+  if(DATA.loadout?.[i])return DATA.loadout[i]
+  if(!large.has(i)){const g=gunSubject(i);if(g)photoGun('big'+i,g,1120,500);large.set(i,kitPhotos['big'+i]||kitPhotos['gun'+i]||'');delete kitPhotos['big'+i]}
+  return large.get(i)
+ }
+ const families=[['all','All',()=>true],['rifle','Rifles',k=>k==='rifle'||k==='lmg'],['smg','SMGs',k=>k==='smg'],['shotgun','Shotguns',k=>k==='shotgun'],['sniper','Long range',k=>k==='sniper'||k==='marksman'],['pistol','Pistols',k=>k==='pistol'],['best','Legendary',(k,i)=>gunTier[i]>4]]
+ // The big picture and the numbers, of the gun under the pointer or in the slot.
+ function paintGun(){
+  const own=picks[slot],i=peek??own,pic=$('pvpBigPic'),src=bigPhoto(i)
+  if(pic.dataset.gun!==String(i)){pic.dataset.gun=i;pic.replaceChildren();if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;pic.append(im)}}
+  setText('pvpBigName',gunCards[i].name);setText('pvpBigAbout',i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i));$('pvpBig').dataset.tier=gunTier[i]
+  const box=$('pvpStats'),was=figures(own),rows=figures(i)
+  if(box.childElementCount!==rows.length)box.replaceChildren(...rows.map(()=>{const r=make('div');r.append(make('span'),make('b'),make('em'),make('u'));return r}))
+  rows.forEach(([name,v,most,text,low],k)=>{
+   const [n,b2,d,u]=box.children[k].children,gap=v-was[k][1],same=abs(gap)<most*.004
+   n.textContent=name;b2.textContent=text;u.style.setProperty('--v',Math.round(100*clamp(v/most))+'%')
+   d.className=same?'':gap>0!==!!low?'up':'down';d.textContent=same?'':(gap>0?'+':'−')+(most<5?abs(gap).toFixed(most<3?2:1):Math.round(abs(gap)))
+  })
+ }
  function paintRoom(){
   if(!b)return
   paintScore()
   if($('pvpRoom').hidden)return
-  const own=mine(),two=b.size===2,over=b.phase==='over',focus=document.activeElement?.dataset?.pvp
-  setText('pvpTitle',over?(b.won===own?.team?'You win':'You lose'):'Pick your guns')
-  setText('pvpSub',over?b.score[own?.team||0]+' : '+b.score[1-(own?.team||0)]+'   ·   Press Ready for a rematch':'You start every life with these three. More guns are lying in the houses.')
+  picks??=loadPicks()
+  const own=mine(),over=b.phase==='over',duel=b.mode==='duel',focus=document.activeElement?.dataset?.pvp
+  setText('pvpTitle',duel?'Duel':'Your guns')
+  setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Choose a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.code||'········')
-  for(const [id,n] of [['pvpOne',1],['pvpTwo',2]]){$(id).setAttribute('aria-pressed',String(b.size===n));$(id).disabled=!b.isHost||n===1&&b.players.size>2}
+  for(const [id,on,off] of [['pvpOne',b.size===1,b.players.size>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice']]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
-   const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]))
+   const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
    const list=[...b.players.values()].filter(p=>p.team===t)
    for(let k=0;k<b.size;k++){
-    const p=list[k],row=make('div','pvpPlayer'+(p?'':' open'));row.append(make('b','',p?p.name+(p.id===me?' (you)':''):'Waiting for a player'))
-    if(p)row.append(make('span',p.ready?'ok':'',p.ready?'Ready':over?p.kills+' / '+p.deaths:'Choosing'));box.append(row)
+    const p=list[k],row=make('div','pvpPlayer'+(p?p.ready?' set':'':' open'));row.append(make('b','',p?p.name+(p.id===me?' (you)':''):'Waiting for a player'))
+    if(p)row.append(make('span',p.ready?'ok':'',p.ready?'Ready':'Choosing'));box.append(row)
    }
    teams.append(box)
   }
-  $('pvpSwap').hidden=!two
+  $('pvpSwap').hidden=b.size!==2
+  $('pvpRoom').classList.toggle('duel',duel)
   const slots=$('pvpSlots');slots.replaceChildren()
   for(let k=0;k<3;k++){
-   const i=picks[k],card=make('button','pvpSlot'+(i===undefined?' empty':''));card.type='button';card.dataset.pvp='slot'+k;card.append(make('kbd','',keyName('Digit'+(k+2))))
-   if(i===undefined)card.append(make('p','','Empty. Pick a gun below.'))
-   else{
-    card.append(photo(i),make('b','',gunCards[i].name));const bars=make('div','pvpBars')
-    for(const [n,v] of Arsenal.bars(i)){const r=make('i','',n),u=make('u');u.style.setProperty('--v',Math.round(v*100)+'%');r.append(u);bars.append(r)}
-    card.append(bars);card.setAttribute('aria-label','Remove '+gunCards[i].name);card.onclick=()=>pick(i)
-   }
-   card.disabled=!!own?.ready||i===undefined;slots.append(card)
+   const i=picks[k],card=make('button','pvpSlot');card.type='button';card.dataset.pvp='slot'+k;card.setAttribute('aria-pressed',String(k===slot))
+   card.append(make('kbd','',keyName('Digit'+(k+2))),photo(i),make('b','',gunCards[i].name));card.setAttribute('aria-label','Slot '+(k+1)+', '+gunCards[i].name)
+   card.disabled=!!own?.ready||duel;card.onclick=()=>{slot=k;peek=null;tone(520,520,.04,.06);paintRoom()};slots.append(card)
   }
-  const grid=$('pvpGuns');grid.replaceChildren()
-  let tier=-1
-  const order=gunCards.map((c,i)=>[c,i]).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
+  const kinds=$('pvpKinds');if(!kinds.childElementCount)for(const [k,name] of families){const x=make('button','',name);x.type='button';x.dataset.kind=k;x.onclick=()=>{kind=k;paintRoom();$('pvpGuns').scrollTop=0};kinds.append(x)}
+  for(const x of kinds.children)x.setAttribute('aria-pressed',String(x.dataset.kind===kind))
+  const grid=$('pvpGuns'),down=grid.scrollTop;grid.replaceChildren()
+  let tier=-1;const want=families.find(f=>f[0]===kind)[2]
+  const order=gunCards.map((c,i)=>[c,i]).filter(([,i])=>want(GunFeel.kinds[i],i)).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
   order.forEach(([c,i])=>{
    if(gunTier[i]!==tier){tier=gunTier[i];grid.append(make('h3','pvpTier t'+tier,tierNames[tier]))}
-   const card=make('button','pvpGun'+(i===GOLD?' gold':gunTier[i]===6?' mythic':gunTier[i]===5?' legendary':''));card.type='button';card.dataset.pvp='gun'+i;card.title=about(i)
-   card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':about(i)))
-   const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+1)))
-   card.disabled=!!own?.ready||barred(i);card.onclick=()=>pick(i);grid.append(card)
+   const card=make('button','pvpGun'+(i===GOLD?' gold':gunTier[i]===6?' mythic':gunTier[i]===5?' legendary':''));card.type='button';card.dataset.pvp='gun'+i
+   card.append(photo(i),make('b','',c.name));card.setAttribute('aria-label',c.name+(i===GOLD?', found in the arena':''))
+   const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+2)))
+   card.disabled=!!own?.ready||barred(i)||duel;card.onclick=()=>pick(i)
+   const look=on=>()=>{peek=on?i:null;paintGun()};card.onpointerenter=look(true);card.onpointerleave=look(false);card.onfocus=()=>{if(card.matches(':focus-visible'))look(true)()};card.onblur=look(false)
+   grid.append(card)
   })
+  grid.scrollTop=down;paintGun()
   const n=b.players.size,waiting=[...b.players.values()].filter(p=>!p.ready&&p.id!==me).map(p=>p.name)
-  setText('pvpReady',own?.ready?(b.isHost&&canStart()?'Start match':'Change guns'):'Ready')
-  setText('pvpStatus',n<2?'Send your friend the room code':!canStart()?(own?.ready?(waiting.length?'Waiting for '+waiting.join(' and '):'Both sides need a player'):'Press Ready when your guns are set'):b.isHost?'Everyone is ready':'Waiting for the host to start')
+  setText('pvpReady',own?.ready?(b.isHost&&canStart()?'Start match':'Not ready'):'Ready')
+  setText('pvpStatus',n<2?'Send your friend the room code':!canStart()?(own?.ready?(waiting.length?'Waiting for '+waiting.join(' and '):'Both sides need a player'):waiting.length?'':'Everyone else is ready'):b.isHost?'Everyone is ready':'Waiting for the host to start')
   if(focus)document.querySelector('#pvpRoom [data-pvp="'+focus+'"]')?.focus({preventScroll:true})
  }
  function change(o){
@@ -643,10 +772,16 @@ const Arena=(()=>{
   if(n===1){const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
   pushRoom()
  }
+ for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice']])$(id).onclick=()=>{
+  if(!b?.isHost||b.phase==='play'||b[key]===v)return
+  b[key]=v;for(const p of b.players.values())p.ready=false
+  pushRoom()
+ }
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+ return {C,R,on,live,die,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+  again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],
   get items(){return items},get room(){return b},get me(){return me},get life(){return life},get spots(){return findSpots()},force}
 })()
 

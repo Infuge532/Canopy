@@ -3,6 +3,25 @@ const clamp=(a,l=0,h=1)=>max(l,min(h,a)), mix=(a,b,t)=>a+(b-a)*t,smooth=t=>clamp
 let outpostReady=false
 // Mission 2 reshapes a stretch of far jungle while it is being played (ridge.js).
 let ridgeLand=null
+// The duel map Sluice stands far out in the jungle on ground of its own. Its
+// floor is one height for every spot: gatehouses 0, bank up to 2.2, basin -1.
+const SLUICE={x:420,z:-60,y:null}
+function sluiceFloor(u,w){
+ const a=abs(w)
+ if(a>=15)return 0
+ if(u<-5)return 2.2*clamp((15-a)/4.5)
+ if(u<=5)return -clamp((15-a)/3)
+ if(u<7&&abs(a-8)<1)return (u-5)/2-1
+ return 0
+}
+function sluiceNear(x,z,pad=0){return abs(x-SLUICE.x)<=13+pad&&abs(z-SLUICE.z)<=20+pad}
+function sluiceGround(x,z,level){
+ const out=hypot(max(0,abs(x-SLUICE.x)-13.4),max(0,abs(z-SLUICE.z)-20.4))
+ if(out>16)return level
+ if(SLUICE.y===null){SLUICE.y=0;SLUICE.y=ground(SLUICE.x,SLUICE.z);}
+ // Under the floors the soil stays out of sight; outside it rises to a bank.
+ return out?mix(SLUICE.y+.35+1.5*smooth(out/5),level,smooth((out-5)/11)):SLUICE.y-1.9
+}
 let seed=25237
 function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 const rand=(a,b)=>mix(a,b,rnd()),choose=a=>a[Math.floor(rnd()*a.length)]
@@ -87,6 +106,7 @@ if(x< -52&&typeof TheatreWorld!=='undefined'&&TheatreWorld.active){
  level=mix(DATA.region.airfield.y,level,smooth(TheatreWorld.field(x,z)/3))
 }
 if(ridgeLand)level=ridgeLand.height(x,z,level)
+if(abs(x-SLUICE.x)<30&&abs(z-SLUICE.z)<37&&SLUICE.y!==0)level=sluiceGround(x,z,level)
 return level
 }
 const sun=new T.DirectionalLight(0xffeac9,5.21),hemi=new T.HemisphereLight(0xe0f2ff,0xab9671,1.13)

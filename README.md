@@ -1,10 +1,18 @@
-# CANOPY 2.20.0
+# CANOPY 2.22.0
 
 This save of the Canopy overhaul includes both the original modes and a seven-chapter Pacific rescue mission. The playable mission is **Story Mode Japan → Operation Bamboo Cage → Single player**. For cooperative play use Create room or Join room on two or more devices with the same version. The host owns checkpoints. The game also offers Free Roam and Survival in the original Canopy menu.
 
 ## PvP arena
 
-Choose **Canopy → PvP arena** from the lobby, then create a private room or join one with its code. The host picks 1v1 or 2v2. Matches are players only, inside a round force field over the middle of the map. Each player picks three guns on the loadout screen; Midas lies in the middle of the arena, and Legendary and Mythic guns are not allowed. More guns and bandages lie in the houses. First team to 10 kills wins. See [2.18](FEATURES-2.18.md).
+Choose **Canopy → PvP arena** from the lobby, then create a private room or join one with its code. The host picks 1v1 or 2v2. Matches are players only, inside a round force field over the middle of the map. Each player picks three guns on the loadout screen; Midas lies in the middle of the Village map. First team to 10 kills wins, or play Duel: one life a round, shared guns, first to 6. The host also picks the map, Village or Sluice. See [2.22](FEATURES-2.22.md).
+
+## New in 2.22.0
+
+[PvP overhaul and a new weapon bar](FEATURES-2.22.md): takedowns, new gun feel, faster climbing, first-person death, better looking guns and buildings, the Sluice map, Duel mode, a win sequence and a clean white weapon bar.
+
+## New in 2.21.0
+
+[Powers in PvP and 20 more guns](FEATURES-2.21.md).
 
 ## New in 2.20.0
 

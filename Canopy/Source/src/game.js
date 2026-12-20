@@ -21,7 +21,7 @@ const forward=()=>camera.getWorldDirection(new V()),dist=(a,b)=>a.root.position.
 function setText(id,s){if($(id).textContent!=s)$(id).textContent=s}
 function toast(text){setText('toast',text);toastTime=2.15;$('toast').animate([{opacity:0,translate:'0 -8px'},{opacity:1,translate:'0 0'}],{duration:180})}
 function equip(n){if(compactActive&&n===2){chooseVariant(0);return}if(compactActive&&n!==2&&!carrying&&!meleeFX?.held){propStock[propIndex]=ammo;propIndex=0;ammo=propStock[0];compactActive=false;$('fieldKeys').dataset.active=''}if(carrying||n>2&&!belt[n-3]||n==weapon||meleeFX?.held)return;cancelChopping();cancelExchange();unarmed=n===0;$('fieldKeys').dataset.active=unarmed?'unarmed':'';meleeFX=null;inspection=inspectWeight=0;weapon=n;reload=0;swap=.34;shoot=false;aim=false;clack();swing=0}
-function sanitize(){if(heldToken&&!heldToken.released)holsterToken();cancelExchange();keys.clear();aim=shoot=false}
+function sanitize(){if(heldToken&&!heldToken.released)holsterToken();cancelExchange();keys.clear();aim=shoot=false;GunFeel.forget()}
 function showMenu(kind){
 if(typeof VoiceDesk!=="undefined")VoiceDesk.stop()
 closeBreachMenu(false)
@@ -78,17 +78,18 @@ $('keys').onclick=()=>$('help').hidden=false
 $('close').onclick=()=>$('help').hidden=true
 $('mute').onclick=toggleSound
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{setText('msg','Fullscreen unavailable in this window.')}}
-addEventListener('blur',()=>{sanitize();if(state==='play')showMenu('paused')})
+addEventListener('blur',()=>{sanitize();if(state==='play'&&!(basin?.pvp&&Match.showing))showMenu('paused')})
 document.oncontextmenu=e=>e.preventDefault()
 addEventListener('mousemove',e=>{
-if(state!='play'||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy()||Crates.busy)return
+if(state!='play'||DuelKills.held||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy()||Crates.busy)return
 if(pullMotion(e.movementY))return
 let f=.0000225*Number($('sens').value)*(1-zoom*(compactActive&&gunScoped.has(propIndex)?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
 swayX=clamp(swayX+e.movementX*f,-.114,.114);swayY=clamp(swayY+e.movementY*f,-.103,.103)
 weaponSpring.mouse(e.movementX*f,e.movementY*f)})
-function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(Crates.busy&&state==='play'){if(!repeat&&Crates.BEAT)keys.add(a);return}if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();else if(!repeat&&/^Digit[2-6]$/.test(a)&&!$('inventory').hidden)packKey(+a.at(-1)-2);return}if(restInput(a,repeat))return
+function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(basin?.pvp&&down){if(Match.showing){Match.skip();return}if(state==='play'&&(a==='Space'||a==='KeyC')&&Match.rooted())return}if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(Crates.busy&&state==='play'){if(!repeat&&Crates.BEAT)keys.add(a);return}if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();else if(!repeat&&/^Digit[2-6]$/.test(a)&&!$('inventory').hidden)packKey(+a.at(-1)-2);return}if(restInput(a,repeat))return
 if(rolling&&!['KeyM','KeyH','KeyV','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(a))return
-if(traversal&&['Mouse0','Mouse2','KeyR','KeyI','KeyQ','KeyX','KeyF','KeyB','Space'].includes(a)||traversal&&a.startsWith('Digit'))return;if(heldToken&&a==='KeyI')holsterToken();if(a==='KeyI'&&!repeat&&!placement&&$('help').hidden){openInventory();return}if(state!=='play'||collapse)return
+if(traversal&&!traversal.ladder&&weapon===2&&(a==='Mouse0'||a==='Mouse2')){if(a==='Mouse2')aim=true;else if(!repeat){shoot=true;GunFeel.press()}return}
+if(traversal&&['Mouse0','Mouse2','KeyR','KeyI','KeyQ','KeyX','KeyF','KeyB','Space'].includes(a)||traversal&&a.startsWith('Digit'))return;if(heldToken&&a==='KeyI')holsterToken();if(a==='KeyI'&&!repeat&&!placement&&$('help').hidden){openInventory();return}if(collapse&&state==='play'&&!repeat&&DeathView.skip(a))return;if(state!=='play'||collapse||DuelKills.held)return
 if(stride.swim&&['Mouse0','Mouse2','KeyC','KeyR','KeyF','Digit9','KeyT'].includes(a))return
 if(!placement&&fieldTokenInput(a,repeat))return
 if(typeof placementInput==='function'&&placementInput(a,repeat))return
@@ -103,7 +104,7 @@ if(unarmed&&(a==='KeyR'||a==='KeyF'))return
 if(['KeyP','Digit7','Digit8'].includes(a)&&!repeat){let i=a==='KeyP'?1:a==='Digit7'?2:3;chooseVariant(propIndex===i?0:i);return}
 if(/^Digit[2-6]$/.test(a)){if(!repeat&&!handsFull())holdSlot(+a.at(-1)-2);return}
 if(a==='KeyC'){if(!repeat)startRoll();return}
-if(a==='Mouse0'){if(!repeat){inspection=0;shoot=true;attack()}return}if(a==='Mouse2'&&!carrying&&(weapon<=2||craftHeld()==='spyglass')){inspection=0;aim=true;return}if(repeat)return;if(a==='Digit1')equip(1);if(a==='KeyE'&&!traversal&&!tryRevive()&&!useRoom())fieldAction();if(a==='KeyX')fieldDrop();if(a==='KeyB'&&carrying?.type==='body')requestField('bury',carrying);if(a==='KeyQ'&&!takedown&&!beginTakedown()&&!traversal&&!carrying&&!useFX)useStored('aid');if(a==='KeyV')$('nav').hidden=!$('nav').hidden;if(a==='KeyH'){hideHUD=!hideHUD;$('hud').hidden=hideHUD}if(!basin&&a==='KeyN')resetRound();if(a==='KeyF'&&!meleeFX&&!reload)inspection=inspection?0:2.8;if(a==='KeyR')refill();if(a==='Space'&&!traversal&&jump<=0&&!stride.waiting&&!tryTravel())stride.waiting=.085}
+if(a==='Mouse0'){if(!repeat){inspection=0;shoot=true;GunFeel.press();attack()}return}if(a==='Mouse2'&&!carrying&&(weapon<=2||craftHeld()==='spyglass')){inspection=0;aim=true;return}if(repeat)return;if(a==='Digit1')equip(1);if(a==='KeyE'&&!traversal&&!tryRevive()&&!useRoom())fieldAction();if(a==='KeyX')fieldDrop();if(a==='KeyB'&&carrying?.type==='body')requestField('bury',carrying);if(a==='KeyQ'&&!takedown&&!(basin?.pvp&&DuelKills.ambush())&&!beginTakedown()&&!traversal&&!carrying&&!useFX)useStored('aid');if(a==='KeyV')$('nav').hidden=!$('nav').hidden;if(a==='KeyH'){hideHUD=!hideHUD;$('hud').hidden=hideHUD}if(!basin&&a==='KeyN')resetRound();if(a==='KeyF'&&!meleeFX&&!reload)inspection=inspection?0:2.8;if(a==='KeyR')refill();if(a==='Space'&&!traversal&&!stride.waiting&&!tryTravel()&&jump<=0)stride.waiting=.085}
 addEventListener('mousedown',e=>{if(bindingCapture){e.preventDefault();e.stopImmediatePropagation();captureBinding('Mouse'+e.button);return}if(state==='play'&&!e.target.closest('button'))inputAction('Mouse'+e.button,true)},true)
 addEventListener('mouseup',e=>inputAction('Mouse'+e.button,false))
 addEventListener('wheel',e=>{if(state==='play'&&!bearGrip&&!breachBusy()&&!placement&&!collapse&&!restingAt&&!traversal&&!rolling){holsterToken();if(!handsFull())stepSlot(e.deltaY>0?1:-1)}})
@@ -123,7 +124,7 @@ a.root.rotation.set(0,0,0,'YXZ');a.root.scale.setScalar(1)
 Object.assign(a,{hp:100,flare:0,cool:rand(1.2,2.1),think:0,target:null,strafe:rand(-1,1),wander:rand(0,6.28),roam:0,dead:0})
 a.vel.set(0,0,0);CharacterCore.attach(a,a.player?"player":a.partner?"partner":"rival",a.root);animateActor(a,.1,0)}
 function resetRound(){
-clearStride()
+clearStride();GunFeel.reset()
 if(typeof Skydive!=='undefined')Skydive.reset()
 if(typeof Dropzone!=='undefined')Dropzone.reset()
 if(typeof Economy!=='undefined')Economy.reset()
@@ -205,7 +206,7 @@ for(let j=0;j<steps;j++){
    let scale=(rr+.00001)/sqrt(d)
    X=o.x+dx*scale;Z=o.z+dz*scale
   }
-  ;[X,Z]=wallSlide(X,p.y,Z,radius,height)
+  ;[X,Z]=wallSlide(X,p.y,Z,radius,height,a.player&&!jump?bootStep:0)
   if(abs(X-fromX)+abs(Z-fromZ)<.00001)break
   stuck=true
  }
@@ -219,7 +220,7 @@ if(a.player&&jump>0){
  if(room>-.1&&jump>room){jump=max(0,room);up=min(0,up)}
 }
 let base=stairY(X,Z,p.y)
-if(a.player)base=onStep(X,Z,base,jump?p.y-jump:p.y,nearby)
+if(a.player){base=onStep(X,Z,base,jump?p.y-jump:p.y,nearby);base=Mantle.settle(X,Z,base,p.y)}
 if(a.player&&jump>0&&bridgeZone(X,Z,.245)&&base<trenchRim(Z)-.39){
  let clearance=max(0,trenchRim(Z)-.08-1.72*stance-base)
  if(jump>clearance){jump=clearance;up=min(0,up)}
@@ -229,8 +230,9 @@ p.set(X,base+(a.player?jump:0),Z);return stuck||X!==x||Z!==z}
 function updatePlayer(dt){
 if(basin?.pvp&&player.hp<=0){player.vel.set(0,0,0);return}
 weaponSpring.step(dt)
-const k=s=>+keys.has(s),dx=k('KeyD')-k('KeyA'),dz=k('KeyS')-k('KeyW'),c=crouching(),sprinting=strideUpdate(dt,dx,dz)
-updatePulse(dt)
+// Held still during a duel's count: the keys may be down already.
+const rooted=basin?.pvp&&Match.rooted(),k=s=>+(keys.has(s)&&!(rooted&&s.startsWith('Key'))),dx=k('KeyD')-k('KeyA'),dz=k('KeyS')-k('KeyW'),c=crouching(),sprinting=strideUpdate(dt,dx,dz)
+updatePulse()
 const turn=dt*2.15*(1-zoom*.64)
 if(!meleeFX?.held){
 yaw+=turn*(k('ArrowLeft')-k('ArrowRight'))
@@ -271,7 +273,7 @@ if(lean<0)toward.negate()
 lean=Math.sign(lean)*max(0,wallRay(camera.position,toward,abs(lean)+.079)-.079)
 camera.position.x-=sin(yaw)*lean;camera.position.z-=cos(yaw)*lean
 swayX*=Math.exp(-dt*10);swayY*=Math.exp(-dt*10)
-runWeight=mix(runWeight,sprinting&&vel>3&&!jump&&!shoot?1:0,1-Math.exp(-dt*8))
+{const run=sprinting&&vel>3&&!jump&&!shoot;runWeight=mix(runWeight,run?1:0,1-Math.exp(-dt*GunFeel.runRate(run)))}
 tilt=mix(tilt,(.008*sin(walk)*min(1,vel/3)-.022*dx-.22*swayX)*(1-.72*zoom),1-Math.exp(-dt*9))
 let framing=pitch,pan=yaw
 if(contactWeight&&fx.center){
@@ -281,15 +283,15 @@ let angle=Math.atan2(-v.x,-v.z)-yaw
 pan+=clamp(Math.atan2(sin(angle),cos(angle)),-.4,.4)*contactWeight*.79
 framing+=clamp(vertical-pitch+.05,-.49,.49)*contactWeight*.85
 framing+=.022*release-.012*effort*contactWeight-.1*kickView(fx)}
-camera.rotation.set(framing+kick*.009+stride.springX+shake*(rnd()-.5)+(prefs.headBob===false?0:.0032)*cos(walk*2)*min(1,vel/3),pan+stride.springY,tilt-.014*contactWeight+.018*release+(prefs.headBob===false?0:player.motionSample ? .007 : .036)*sin(walk)*runWeight+stagger*lateral*.085,'YXZ')
+camera.rotation.set(framing+stride.springX+shake*(rnd()-.5)+(prefs.headBob===false?0:.0032)*cos(walk*2)*min(1,vel/3),pan+stride.springY,tilt-.014*contactWeight+.018*release+(prefs.headBob===false?0:player.motionSample ? .007 : .036)*sin(walk)*runWeight+stagger*lateral*.085,'YXZ')
 if(prefs.headBob!==false&&!jump&&!stride.swim&&!traversal)CapturedStride.eye(player,camera,(prefs.motion??1)*(1-.84*zoom),yaw)
 const zooming=aim&&!unarmed&&!carrying&&weapon===2&&!reload&&!rolling&&!traversal&&!restingAt&&!useFX&&pickupTime<=0&&swap<.15
-zoom=mix(zoom,zooming?1:0,1-Math.exp(-dt*(zooming&&propIndex===3?12:19)))
+zoom=GunFeel.aimStep(zooming,dt)
 camera.fov=80-contactWeight*4-zoom*41+runWeight*5.7+landing*2.2;if(typeof bodyCamera==='function')bodyCamera(dt,p,vel,framing,pan,contactWeight);weaponSpring.body(dt,p);if(typeof lensMount==="function")lensMount(dt,p,vel,framing,pan);if(restingAt)restCamera();if(rolling)rollCamera()
 if(compactActive&&weapon===2&&!unarmed)camera.fov+=glassFovShift(propIndex,zoom)
 craftLens(dt);protectEye(p);updateLamp();camera.updateProjectionMatrix()
 if(riverNoise)riverNoise.gain.setTargetAtTime(.018+.12/(1+max(bank(p.x,p.z),0)*.5)+.14/(1+hypot(p.x,p.z+14)*.3),audio.currentTime,.19)
-if((!basin||hunger>20)&&elapsed-lastDamage>(boost?2:6))player.hp=min(100,player.hp+dt*(boost?9:4))
+if(!(basin?.pvp&&Match.duel())&&(!basin||hunger>20)&&elapsed-lastDamage>(boost?2:6))player.hp=min(100,player.hp+dt*(boost?9:4))
 }
 function hands(dt){
 restoreTrailHands()
@@ -297,8 +299,8 @@ if(reload||aim||shoot||meleeFX)inspection=0
 inspection=max(0,inspection-dt);inspectWeight=mix(inspectWeight,inspection>0?1:0,1-Math.exp(-dt*9))
 let movement=(jump?.14:1)*min(1,player.vel.length()/4)*(1-zoom),bob=movement*sin(walk)*.014,breath=.004*sin(2*now)*(1-zoom),r=sin(PI*clamp(reload/1.56)),d=sin(PI*clamp(swap/.34)),lower=clamp((-pitch-.74)*1.2)
 rig.visible=!carrying&&weapon==2;blade.visible=freeHand.visible=!carrying&&weapon===1;
-rig.position.set(mix(.165,0,zoom)+bob+r*.045,mix(-.227,-.124,zoom)+breath+movement*.009*cos(walk*2)-.156*r-.21*d-lower*.16*(1-zoom),mix(-.421,-.369,zoom)+kick*.046)
-rig.rotation.set(.085*(1-zoom)+kick*.049-.36*r-.16*d,.169*(1-zoom)-r*.24,-.086*(1-zoom)+r*.94+bob*1.7)
+rig.position.set(mix(.165,0,zoom)+bob+r*.045,mix(-.227,-.124,zoom)+breath+movement*.009*cos(walk*2)-.156*r-.21*d-lower*.16*(1-zoom),mix(-.421,-.369,zoom)+kick*.046*GunFeel.back())
+rig.rotation.set(.085*(1-zoom)+kick*.049*GunFeel.tip()-.36*r-.16*d,.169*(1-zoom)-r*.24,-.086*(1-zoom)+r*.94+bob*1.7)
 blade.position.set(.243+bob*.63,-.188+breath-.22*d-lower*.1,-.429)
 blade.rotation.set(.386,.911,-.295)
 if(blade.visible)gesture(dt)
@@ -320,7 +322,7 @@ if(blade.visible){
 lockContact()
 tether(foreSleeve,blade.localToWorld(rightCuff.clone()),new V(.44,-.45,-.041))
 tether(leftSleeve,freeHand.position,new V(-.42,-.441,-.033))}
-weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();flash.visible=rig.visible&&kick>.47;flash.scale.setScalar(.24+kick*.13);applyFingerDynamics(dt);trailHands();centerScreenArtwork()
+weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();GunFeel.frame();applyFingerDynamics(dt);trailHands();centerScreenArtwork()
 if(spy>.3)for(let g of overlay.children)if(!g.isLight&&g.visible){trailHidden.push(g);g.visible=false}
 }
 function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;clack();aim=false}}
@@ -362,7 +364,7 @@ if(basin?.duo){
   if(a===basinPeer){if(basin.host)sendBasin({t:'hurt',i:actors.indexOf(source),n:amt});return}
   if(basin.guest&&source===player){
     tagBasin({t:'tag',i:actors.indexOf(a),gen:a.generation,n:amt,w:surface?.gun||0,u:surface?.u||undefined,anchor:surface?.anchor,at:basin.clock})
-    hit=.11;$('mark').style.color='#fff';return
+    GunFeel.mark(amt===105?'head':'body');return
   }
 }
 if(source?.player&&surface&&!a.player)amt=CharacterCore.power(a,amt,dist(a,source),surface)
@@ -383,20 +385,20 @@ hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
 }else if(source){
 if(point&&takedown?.a!==a)particles(point,true,source.player?12:5)
 syncImpact(a,amt,point)
-if(source.player){hit=.19;$('mark').style.color=a.hp?'#fff':'#ff642b';if(!a.closeContact)tone(a.hp?550:860,210,.13,.135)}
+if(source.player){GunFeel.mark(!a.hp?'kill':amt===105?'head':'body')}
 noteCondition(a,source,surface)
 a.target=a.condition?.yielded?null:source;a.think=.64}
 if(source&&!a.player&&surface?.gun)LegendPowers.struck(a,surface.gun,source)
 if(a.hp===0){
 if(typeof fieldDisplay!=='undefined')fieldDisplay.elimination?.(a,source)
-if(a.player){if(carrying)requestField('drop',carrying);firstPersonFall();return}
+if(a.player){if(carrying)requestField('drop',carrying);firstPersonFall(player,source);return}
 if(source?.player){kills++;if(!Campaign.active)toast('Rival eliminated') }
 if(basin){basin.team++;a.readyAfter=basin.clock+5}
 LegendKills.mark(a,surface?.gun,source)
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
-if(basin?.pvp&&Arena.locked()){shoot=false;return}
+if(basin?.pvp&&(Arena.locked()||DuelKills.held||DuelKills.ambush())){shoot=false;return}
 if(traversal?.ladder)return
 // Sliding or in the air: checked before the sprint lock, since both start from a run.
 if(weapon===1&&!unarmed&&!carrying&&!meleeFX&&!takedown&&!basin?.paused){
@@ -404,18 +406,18 @@ if(stride.slide>0){if(beginScene(slideReady())){shoot=false;return}wantLunge()}
 else if(jump>0&&!stride.swim){if(beginScene(dropReady())){shoot=false;return}if(lungeAhead()){wantLunge();shoot=false;return}}
 }
 if(stride.block>0||stride.slide>.31||stride.swim)return
-if(state!='play'||restingAt||rolling||traversal||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
+if(state!='play'||restingAt||rolling||traversal&&!Mantle.mayFire()||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
 if(unarmed&&!carrying){beginPunch();shoot=false;return}
 if(carrying||weapon>2){fieldUse();shoot=false;return}
 let melee=weapon==1
 if(!melee&&!ammo){refill();return}
-fireWait=melee?.52:gunWait[propIndex]
+fireWait=melee?.52:GunFeel.cycle(propIndex)
 if(melee){
 if(beginScene(dropReady()||wallReady()))return
 const take=nextKnifeTake()
 if(take.scene&&beginScene(take.scene))return
 meleeFX={age:0,held:false,contact:false,...take};noise(840,.19,.17,.044,.16);return}
-else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;LegendPowers.fired();const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();kick=1;shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
+else{if(Campaign.active)Campaign.current.stats.shots++;ammo--;LegendPowers.fired();const hush=typeof Gunsmith!=='undefined'&&Gunsmith.quiet();if(!hush)craftState.shotAt=elapsed;pulseView();GunFeel.shot(propIndex);shake=.012;if(hush)Gunsmith.shotSound();else{fxShot(false);Dropzone.heard(player.root.position)}if(!gunAuto.has(propIndex))shoot=false;report()
 flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReachOf(propIndex),gun=propIndex){
@@ -572,11 +574,11 @@ cue.textContent=gait
 cue.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:190,easing:'ease-out'})}
 $('pace').style.transform='scaleX('+clamp(player.vel.length()/6.4)+')'
 setText('hp',prefs.immortal&&!basin?.pvp?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'#ff5529':'#fffce8'
-setText('ammo',weapon==2?String(ammo).padStart(2,'0'):'');setText('ammoLabel',weapon==2?('/ '+propCapacity[propIndex]):'')
+setText('ammo',weapon==2?String(ammo).padStart(2,'0'):'');setText('ammoLabel',weapon==2?String(propCapacity[propIndex]):'')
 setText('weaponLabel',weapon==2?(gunCards[propIndex].label):'FIELD KNIFE')
 if(Crates.busy)$('pick').hidden=true
 setText('alive',actors.slice(1).filter(a=>a.hp>0).length);setText('kills',kills)
-$('mark').style.opacity=hit>0&&!meleeFX?.contact?1:0;$('dmg').style.opacity=hurt;$('ping').style.opacity=hurt
+GunFeel.drawMark();$('mark').style.opacity=hit>0&&!meleeFX?.contact?1:0;$('dmg').style.opacity=hurt;$('ping').style.opacity=hurt
 $('toast').hidden=toastTime<=0
 let status=reload?'Reloading':!ammo&&weapon==2?keyName('KeyR')+'   /   Reload':''
 $('reloadBar').style.transform='scaleX('+(reload?1-reload/1.56:0)+')'
@@ -584,6 +586,7 @@ $('health').classList.toggle('critical',player.hp<30)
 if(!status&&!traversal&&!restingAt&&!rolling){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
 if(!status&&slideReady())status=keyName('Mouse0')+'   /   Slide kill'
 if(!status&&dropReady())status=keyName('Mouse0')+'   /   Drop kill'
+if(!status&&basin?.pvp&&DuelKills.target())status=keyName('Mouse0')+'   /   Takedown'
 if(!status&&takedownTarget())status=keyName('KeyQ')+'   /   Slit throat'
 $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
@@ -593,23 +596,37 @@ if(unarmed&&!carrying&&!useFX){
  setText('ammo','');setText('ammoLabel',clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
 }
 if(basin)basinHud()
-trailHud();craftDrawMarks();bleedHud()
+trailHud();craftDrawMarks();bleedHud();GunBar.paint()
+}
+// Drops of blood and bullet streaks in the air.
+function stepBits(dt){
+for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){
+let a=list[i];a.life-=dt
+if(a.vel){
+a.vel.y-=dt*10;a.obj.position.addScaledVector(a.vel,dt)
+let p=a.obj.position
+if(a.water)a.obj.quaternion.setFromUnitVectors(upAxis,a.vel.clone().normalize())
+if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
+
+a.life=-1}}
+if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
 }
 function tick(dt){
 if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
 fieldHealth.enforce()
-if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp)Arena.step(dt);if(basin.ended)return}
+if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp&&Arena.step(dt)){elapsed+=dt;stepBits(dt);updateSteam(dt);return}if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
 updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);if(typeof CustomCast!=='undefined')CustomCast.step(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
-fireWait=max(0,fireWait-dt);swap=max(0,swap-dt);kick*=Math.exp(-dt*17);swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
+fireWait=GunFeel.cool(fireWait,dt);GunFeel.recoil(dt);swap=max(0,swap-dt);kick=GunFeel.kickNow();swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
-if(reload>0){reload=max(0,reload-dt*gunReload[propIndex]);if(!reload){ammo=propCapacity[propIndex];clack();$('ammo').animate([{opacity:.1},{opacity:1}],{duration:245})}}
-if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin&&!basin.pvp){collapse.time=min(collapse.time,1.7);setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
+GunFeel.reloadStep(dt)
+if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin&&!basin.pvp){setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
 else if(bearGrip){pinView(dt)}
+else if(DuelKills.held){}
 else if(takedown)stepTakedown(dt)
 else if(Crates.busy)Crates.play(dt)
-else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepLunge();stepExchange(dt);if(shoot&&weapon===2)attack()}
+else if(!breachPlay){updatePlayer(dt);advanceMelee(dt);stepLunge();stepExchange(dt);if((shoot||GunFeel.wanted())&&weapon===2)attack()}
 if(!TheatreWorld.active&&typeof stepFrontierPatrols==='function')stepFrontierPatrols(dt)
 for(let a of actors){
 if(state!='play')break
@@ -621,16 +638,7 @@ continue}
 if(!a.player&&a.hp>0){if(a===meleeFX?.held||a===clinch?.a){a.reaction=max(0,a.reaction-dt);animateActor(a,dt,0);if(a===clinch?.a)heldReaction(a,clasp)}else if(Campaign.guest())animateActor(a,dt,a.vel.length());else if(basin?.guest)applyReplica(a,dt);else if(basin&&a.partnerHeld)animateActor(a,dt,0);else outerPatrol(a,dt);updatePatrolArt(a);followCloth(a)}
 }
 partnerTakedown(dt);partnerScene(dt)
-for(let list of [blood,traces])for(let i=list.length-1;i>=0;i--){
-let a=list[i];a.life-=dt
-if(a.vel){
-a.vel.y-=dt*10;a.obj.position.addScaledVector(a.vel,dt)
-let p=a.obj.position
-if(a.water)a.obj.quaternion.setFromUnitVectors(upAxis,a.vel.clone().normalize())
-if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
-
-a.life=-1}}
-if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
+stepBits(dt)
 
 LegendKills.step(dt);LegendPowers.step(dt)
 if(!basin&&!cleared&&!Dropzone.armed&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
@@ -650,6 +658,7 @@ let interval=state==='menu'?100:1000/(prefs.cap||1000)
 due=changed||refreshWorld||ms-due>interval?ms+interval:due+interval
 let dt=changed?.001:min(.094,max(0,seconds-last))
 last=seconds;previousState=state;refreshWorld=false
+if(basin?.pvp)dt*=Match.pace()
 now+=dt
 if(typeof TheatreWorld!=="undefined"&&TheatreWorld.active)TheatreWorld.frame(dt)
 if(state=='play'){
@@ -657,6 +666,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
+DeathView.watch()
 if(basin?.pvp)Arena.frame()
 if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
 openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()

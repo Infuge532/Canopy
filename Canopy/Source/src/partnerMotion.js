@@ -30,7 +30,7 @@ function localGesture(){
  return [pitch,stance,jump,carrying?1:0,item?visibleItems.indexOf(item.kind):-1,
   item?clamp(item.age/max(.01,item.duration)):0,weapon,traversal?.phase??-1,pickupTime/.52,
   rolling?.phase??-1,rolling?.heading.x??0,rolling?.heading.z??0,
-  weapon===2&&!reload?clamp(zoom):0,knifeOut()]
+  weapon===2&&!reload?clamp(zoom):0,knifeOut(),stride.slide>0&&!jump?1:0,Mantle.ledge()]
 }
 function readGesture(a,g){
  if(!Array.isArray(g)||g.length<7||!g.every(Number.isFinite))return
@@ -44,10 +44,56 @@ function readGesture(a,g){
  a.picking=clamp(g[8]||0)
  a.remoteVault=g[7]>=0?clamp(g[7]):null
  a.remoteRoll=null
- a.aimPose=clamp(g[12]||0);a.knifePose=clamp(g[13]||0,0,2)
+ a.aimPose=clamp(g[12]||0);a.knifePose=clamp(g[13]||0,0,2);a.sliding=g[14]===1;a.vaultLedge=a.remoteVault===null||a.remoteVault===undefined?null:g.length>15?clamp(g[15],-1,2.4):null
  if(g.length>=12&&g[9]>=0&&g[9]<=1&&hypot(g[10],g[11])>.1){
   a.remoteRoll={phase:g[9],heading:new V(g[10],0,g[11]).normalize()}
  }
+}
+// ---- The gun in another player's hands -------------------------------------
+const gunReloads=['mag','mag','mag','bolt','wheel','shells','break','mag','belt','mag','mag','mag','mag','bolt','mag','mag',
+ 'mag','mag','mag','mag','mag','mag','mag','mag','mag','shells','shells','shells','mag','bolt','mag','mag','mag','mag','mag','break']
+const span=(t,a,b)=>smooth((t-a)/(b-a))
+// [down, muzzle up, roll, how far the left hand has left the gun, hand on the
+// gun (x y z), hand at the pouch 0..1] for progress t of a reload.
+function reloadShape(kind,t){
+ const w=span(t,0,.12)*(1-span(t,.86,1))
+ if(kind==='shells'){const n=(t*4)%1,load=t>.06&&t<.88?1:0;return [.05*w,.2*w,.75*w,load,[0,-.09,-.02],load*(1-span(n,.1,.45)+span(n,.62,.95))]}
+ if(kind==='break')return [.1*w,-.75*span(t,.08,.22)*(1-span(t,.72,.82)),.2*w,w,[0,.04,.02],span(t,.2,.36)*(1-span(t,.46,.62))]
+ if(kind==='wheel'){const tip=span(t,.1,.22)*(1-span(t,.3,.42));return [.06*w,.75*tip-.35*w*(1-tip),.5*w,w,[-.05,-.01,-.02],span(t,.26,.42)*(1-span(t,.54,.68))]}
+ if(kind==='belt')return [.14*w,.1*w,.28*w,w,[0,mix(-.14,.09,span(t,.62,.74)),-.04],span(t,.2,.36)*(1-span(t,.5,.62))]
+ const bolt=kind==='bolt'?span(t,.7,.78)*(1-span(t,.86,.95)):0
+ return [.05*w,.26*w,(kind==='bolt'?.32:.5)*w,w,[-.02,mix(-.17,.03,bolt),-.04+.1*bolt],span(t,.24,.4)*(1-span(t,.5,.64))]
+}
+// Runs before the arms are fitted, so both hands stay with the gun.
+function partnerGun(a,dt){
+ const goal=a.reloadPose||0,was=a.reloadShown||0
+ // Between two messages the reload runs on by itself.
+ a.reloadShown=goal?abs(goal-was)>.25?goal:mix(was,goal,1-Math.exp(-dt*18)):0
+ a.swapTime=max(0,(a.swapTime||0)-dt)
+ const m=a.prop,q=sin(PI*clamp(a.swapTime/.44)),low=max(a.lowPose||0,a.prone||0)
+ a.sprintPose=mix(a.sprintPose||0,smooth(((a.strideSpeed||0)-5.2)/.7)*(1-(a.aimPose||0))*(1-low)*(goal?0:1),1-Math.exp(-dt*10))
+ const s=a.sprintPose
+ m.position.y-=.3*q+.03*s;m.position.z+=.07*q;m.rotation.x-=.95*q+.42*s;m.rotation.y+=.95*s;m.rotation.z+=.2*s
+ a.leftAway=0
+ if(!a.reloadShown||a.stowed)return
+ const [down,up,roll,away,hand,pouch]=reloadShape(gunReloads[a.shownGun??a.viewIndex??0]||'mag',a.reloadShown)
+ m.position.y-=down;m.rotation.x+=up;m.rotation.z+=roll
+ a.leftAway=away;a.leftHand=hand;a.leftPouch=pouch
+}
+// Where the left hand is while it works the reload, in world space.
+function reloadHand(a,ch){
+ const at=a.prop.localToWorld(new V(...a.leftHand))
+ return at.lerp(a.root.localToWorld(new V(ch.x-.2,ch.y-.36,ch.z-.2)),a.leftPouch)
+}
+// Down on one hip, leaning back, the leading leg out straight.
+function slideBody(a,dt){
+ const q=a.slidePose=mix(a.slidePose||0,a.sliding?1:0,1-Math.exp(-dt*17))
+ if(q<.01||a.fall)return
+ a.hips.position.y=mix(a.hips.position.y,.3,q);a.root.updateMatrixWorld(true)
+ const right=new V(1,0,0).applyQuaternion(a.root.quaternion),at=(x,y,z)=>a.root.localToWorld(new V(x,y,z))
+ bendBone(a.hips,right,.5*q);bendBone(a.spine,right,-.1*q);bendBone(a.neck,right,-.22*q);a.root.updateMatrixWorld(true)
+ poseLeg(a,1,at(.13,.13,-.98),upAxis.clone().addScaledVector(right,.2),q)
+ poseLeg(a,0,at(-.16,.12,-.3),right.clone().multiplyScalar(-1).addScaledVector(upAxis,.8),q)
 }
 function hideKnife(a){if(a.killKnife)a.killKnife.visible=false;a.knifePose=a.stab=0}
 // The knife in the right fist, and the thrust the other player is making.
@@ -98,7 +144,9 @@ function partnerReach(a,dt){
   else if(a.remoteVault!=null){
    let q=a.remoteVault-(s>0?.04:0)
    let plant=smooth((q-.04)/.19)*(1-smooth((q-.52)/.26))
-   end.lerp(new V(s*.253,.22+.405*(1-smooth(q/.35)),.7*smooth((q-.19)/.5)-.44),plant)
+   // Hands go to the edge itself: overhead for a pull-up, then past the hips.
+   const y=a.vaultLedge==null?.22+.405*(1-smooth(q/.35)):clamp(a.vaultLedge+.04,.12,2.05)
+   end.lerp(new V(s*.253,y,.7*smooth((q-.19)/.5)-.44),plant)
   }else if(pick>0&&s<0)end.lerp(new V(-.105,ch.y-.33,-.59),reach)
   else if(a.lifting)end.set(ch.x+s*.25,ch.y-.17,ch.z-.34)
   else if(a.using){

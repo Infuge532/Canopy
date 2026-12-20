@@ -54,13 +54,12 @@ let pan=rand(-1,1)
 for(let j=0;j<5;j++)tone(4930,4720,.007,.05,j*.068,pan)},1150)}
 function fxShot(bot,pan=0,vol=1,kind){
 if(!audio)return
-const gun=bot?gunTone[kind]??1:gunTone[propIndex]
-let v=(bot?.25:.76*gunLoud[propIndex])*vol
-noise(1150*gun,v,.21,0,pan);tone(162*gun,42*gun,v,.28,0,pan,'triangle');noise(380,v*.75,.47,.014,pan);noise(820,v*.25,.5,.134,-pan)
-let echo=rand(.15,.22),variation=rand(.91,1.12)
-noise(2250*variation,.42*v,.087,0,pan)
-noise(385*variation,.23*v,.61,echo,-pan*.75);noise(680*variation,.128*v,.59,echo*1.8,pan*.6)
-if(!bot){noise(4600*gun,.22,.094,.046);tone(103*variation,39,.41,.25,.013,pan)}}
+const inside=fieldHearing.inside
+if(!bot){GunSound.play({gun:kind??propIndex,pan,level:.62*gunLoud[kind??propIndex]*vol,inside});return}
+// Callers give a volume that already falls with distance: read the distance back
+// from it, and let the shared mix do the fading.
+const far=vol<1?(1/max(.05,vol)-1)/.09:0
+GunSound.play({gun:kind??7,pan,level:.34*max(1,vol),dist:far,inside,works:false})}
 function clack(){noise(2250,.29,.093);tone(390,178,.13,.087,0,0,'triangle');noise(1860,.27,.095,.125)}
 function foot(wet){noise(wet?1550:470,.22,.19);noise(wet?3620:2800,wet?.2:.067,.23,.018);tone(rand(82,115),42,.13,.14);if(!wet)noise(rand(3210,4810),.062,.17,.075,rand(-.31,.31))}
 
@@ -183,5 +182,5 @@ const fieldHearing=(()=>{
   noise(2050,v,.096,.028,pan)
   if(length>1.6&&Math.random()<.3)tone(2030,735,v*.54,.147,.038,pan)
  }
- return {update,flyby,impact,paths}
+ return {update,flyby,impact,paths,get inside(){return inside}}
 })()

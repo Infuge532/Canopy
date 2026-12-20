@@ -1,0 +1,112 @@
+// Sluice: an abandoned water station in the jungle, made only for duels. 40 by
+// 26 metres, the same from either end. Three lanes: a raised bank on the west,
+// a drained basin in the middle and a covered culvert on the east. An old water
+// wheel stands on the centre line and blocks the view from end to end.
+// u runs across (west to east), w along (end to end), both from the middle.
+// SLUICE and the floor heights live in world.js, because the ground needs them.
+const Sluice=(()=>{
+ const {x:X,z:Z}=SLUICE,HALF=[13,20],EDGE=[12.74,19.74]
+ const inside=(x,z,pad=0)=>abs(x-X)<=HALF[0]+pad&&abs(z-Z)<=HALF[1]+pad
+ const bound=(x,z)=>[X+clamp(x-X,-EDGE[0],EDGE[0]),Z+clamp(z-Z,-EDGE[1],EDGE[1])]
+ // Beside the wheel, in the open half of the basin.
+ const zone={u:3.1,w:0,r:2.3}
+ const held=p=>hypot(p.x-X-zone.u,p.z-Z-zone.w)<=zone.r&&p.y<SLUICE.y+.4
+ // Two places in each pocket. `end` is 1 for the +w end.
+ const spawns=end=>[[-3.4,17.6],[3.4,17.6],[-6,17.4],[6,17.4]].map(([u,w])=>({x:X+u,z:Z+w*end,yaw:Math.atan2(u,(w-14)*end)}))
+ let built=false,wheel=null,ring=null,water=null
+ const cover=[]
+ function build(){
+  if(built)return
+  built=true;ground(X,Z) // sets the level everything stands on
+  const Y=SLUICE.y,keep=seed;seed=41877
+  // Six blocks, small enough for each to carry its own baked shadow.
+  const blocks=new Map(),block=(u,w)=>{const i=u<0?0:1,j=w<-6.67?0:w<6.67?1:2,k=i+j*2;if(!blocks.has(k))blocks.set(k,group(scene,X+(i?6.5:-6.5),Y,Z+(j-1)*13.33));return blocks.get(k)}
+  const rust=surface('rusty_corrugated_iron',0xc06a38,.6),pale=surface('cracked_concrete_wall',0xd2cdbb),slab=surface('concrete_wall_007',0xb3ad9b),paint=surface('rusty_corrugated_iron',0x6f8f8a,.6)
+  const strip=flat(0xfff0c8),hazard=std(0xc79a2c,{roughness:.6}),pipe=std(0x5d6f68,{metalness:.55,roughness:.5})
+  for(const m of [rust,pale,slab,paint])stainable(m,true)
+  // Size and middle in u, height above the floor datum, w.
+  function P(mat,u,y,w,wu,h,d,solid=true,angle=0,roll=0){const g=block(u,w),o=part(g,mat,X+u-g.position.x,y,Z+w-g.position.z,wu,h,d,angle,solid,roll);return o}
+  // The same piece at both ends.
+  const both=(mat,u,y,w,...r)=>[1,-1].map(s=>P(mat,u,y,w*s,...r))
+  const sloped=(mat,u0,u1,w0,y0,w1,y1,t=.3)=>{for(const s of [1,-1]){const len=hypot(w1-w0,y1-y0),o=P(mat,(u0+u1)/2,(y0+y1)/2-t/2,s*(w0+w1)/2,u1-u0,t,len+.06,false);o.rotation.set(-s*Math.atan2(y1-y0,w1-w0),0,0,'YXZ')}}
+  const pipeRun=(mat,r,...pts)=>{for(let i=1;i<pts.length;i++){const [a,b]=[pts[i-1],pts[i]],g=block(a[0],a[2]),at=p=>new V(X+p[0]-g.position.x,p[1],Z+p[2]-g.position.z);tube(g,mat,at(a),at(b),r);ell(g,mat,...at(b).toArray(),r*1.12,r*1.12,r*1.12)}}
+
+  // ---- floors, in two metre slabs so the joints show
+  for(let w=-19;w<20;w+=2)for(let u=-12;u<13;u+=2){
+   const a=abs(w),lift=.008*sin(u*7+w*3)
+   if(a===15&&u<7)P(slab,u,-.15+lift,w+Math.sign(w)*.5,1.985,.3,.985,false) // stops at the doorway
+   else if(a>15)P(slab,u,-.15+lift,w,1.985,.3,1.985,false)
+   else if(u>=7)P(slab,u,-.15+lift,w,1.985,.3,1.985,false)
+   else if(abs(u)<5&&a<12)P(pale,u,-1.15+lift,w,1.985,.3,1.985,false)
+   else if(u<-5&&a<10.4)P(slab,u<-11.9?-12:u,2.05+lift,w,1.985,.3,1.985,false)
+  }
+  P(pale,-5.5,2.05,0,1,.3,21,false);P(pale,4.5,-1.15,0,1,.3,24,false);P(pale,-4.5,-1.15,0,1,.3,24,false)
+  sloped(slab,-13,-5,15,0,10.5,2.2);sloped(pale,-5,5,15,0,12,-1)
+  for(const s of [1,-1])for(let i=0;i<7;i++)P(iron,-9,.3+i*.31,s*(14.4-i*.62),3,.05,.06,false)
+
+  // ---- the two ends: roofed gatehouses with a way out to each lane
+  for(const [u0,u1] of [[-13,-11.2],[-8.8,-1.2],[1.2,8.8],[11.2,13]])both(pale,(u0+u1)/2,1.7,15.2,u1-u0,3.4,.5)
+  for(const u of [-10,0,10]){both(slab,u,2.86,15.2,2.4,1.1,.56);for(const k of [-1,1])both(hazard,u+k*1.24,1.15,14.93,.07,2.3,.05,false)}
+  both(pale,0,1.7,19.95,26,3.4,.4)
+  for(const s of [1,-1])for(const k of [-1,1])P(pale,12.95*k,2.1,s*17.5,.3,4.2,5)
+  for(const s of [1,-1])for(const u of [-8.4,8.4])P(slab,u,3.5,s*17.5,9.4,.24,5.3,false)
+  for(const u of [-12,-3.6,3.6,12])both(splitWood,u,3.3,17.5,.2,.22,5,false)
+  for(const s of [1,-1]){for(const u of [-7,7])P(strip,u,3.3,s*17.5,1.5,.05,.12,false);placard(block(0,s*16),X-block(0,s*16).position.x-5,2.35,Z+s*15.5-block(0,s*16).position.z,'SLUICE 4',s>0?'SOUTH GATE':'NORTH GATE',2.3,.62,s>0?0:PI)}
+
+  // ---- the outer walls
+  for(let j=0;j<5;j++){const w=-12+j*6;P(pale,-13.05,2.1,w,.3,4.4,6);P(pale,13.05,2.1,w,.3,4.4,6);for(const u of [-12.86,12.86])P(slab,u,2.15,w+3,.3,4.5,.34,false)}
+  // ---- west: the bank, its face, its rail, and one climb in the middle
+  P(slab,-5.15,.6,0,.3,3.2,30)
+  P(slab,-4.4,-.225,0,1.2,1.55,2.4);cover.push({u:-4.4,w:0,tall:false})
+  for(const s of [1,-1]){for(let i=0;i<7;i++)P(blackMetal,-5.15,2.72,s*(1.5+i*1.5),.06,1.04,.06,false);for(const y of [2.72,3.2])P(blackMetal,-5.15,y,s*6,.05,.05,9.1,false);barrier({position:new V(X,Y,Z)},-5.15,2.72,s*6,.1,1.04,9.1,0,'metal')}
+  // Wind screens: from up here nobody sees through the gatehouse doors, nor,
+  // past the plates over the two ways through, into the culvert.
+  for(const s of [1,-1]){P(paint,-5.15,3.1,s*10.2,.08,1.9,5.6);for(let i=0;i<4;i++)P(blackMetal,-5.06,3.1,s*(7.5+i*1.8),.07,1.96,.07,false);P(paint,5,1.8,s*8,.08,1.2,2)}
+  // ---- east: the thick wall with two ways through, and the culvert's roof
+  for(const [w,d] of [[0,14],[12,6],[-12,6]])P(slab,6,1.05,w,2,4.1,d)
+  for(const s of [1,-1]){P(slab,6,2.75,s*8,2.02,.7,2);const o=P(pale,6,-.63,s*8,hypot(2,1)+.06,.24,2,false);o.rotation.set(0,0,Math.atan2(1,2),'YXZ');for(const k of [-1,1])P(hazard,4.97,.1,s*8+k*1.03,.05,2.2,.07,false)}
+  for(let i=0;i<10;i++){const w=-13.5+i*3;P(i%3===1?paint:iron,10,2.74,w,6.1,.14,2.96,false);P(blackMetal,10,2.6,w+1.5,6,.16,.12,false)}
+  for(const s of [1,-1])for(const w of [2.4,9.4])P(strip,12.7,2.2,s*w,.06,.09,1.7,false)
+
+  // ---- cover: matched pairs, and one piece on the centre line of each side lane
+  const low=(u,w,n)=>{for(const s of [1,-1])one(u,w*s,false,n)},tall=(u,w,n)=>{for(const s of w?[1,-1]:[1])one(u,w*s,true,n)}
+  function one(u,w,high,n){
+   const y=sluiceFloor(u,w),h=high?2:1.1;cover.push({u,w,tall:high})
+   if(n==='block'){P(pale,u,y+h/2,w,1.7,h,.8);P(hazard,u,y+h-.06,w+(w<0?-.41:.41),1.7,.1,.012,false);P(slab,u,y+.06,w,1.8,.12,.95,false)}
+   else if(n==='crates'){for(const [a,b,c,d] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])P(splitWood,u+a,y+b+.275,w,c,.55,.82,true,d);for(const k of [-.7,.7])P(blackMetal,u+k,y+.28,w,.03,.56,.86,false)}
+   else if(n==='pump'){P(slab,u,y+.15,w,1.6,.3,1.5);P(paint,u,y+1.1,w,1.4,1.8,1.3);for(let i=0;i<5;i++)P(blackMetal,u,y+.6+i*.24,w+(w<0?.66:-.66),1,.07,.03,false);pipeRun(pipe,.11,[u+.5,y+1.6,w],[u+.5,y+2.2,w],[u+.5,y+2.2,w+(w<0?-1.3:1.3)]);}
+   else if(n==='wall'){P(slab,u,y+1,w,2.6,2,.9);for(const k of [-.9,0,.9])P(splitWood,u+k,y+1.1,w+.47,.18,1.9,.06,false,0,.04*k);P(paint,u-.5,y+1.5,w-.48,.8,.6,.06,false)}
+   else if(n==='tank'){const g=block(u,w),c=mesh(g,new T.CylinderGeometry(.72,.72,2,26),rust,X+u-g.position.x,y+1,Z+w-g.position.z);for(const k of [.3,1,1.7])mesh(g,new T.TorusGeometry(.73,.03,8,30).rotateX(PI/2),blackMetal,c.position.x,y+k,c.position.z);barrier(g,c.position.x,y+1,c.position.z,1.36,2,1.36)}
+  }
+  low(-3.1,4.9,'block');low(3.2,7.1,'crates');tall(-2.4,9.7,'pump');low(-7.6,3.7,'crates');low(-11.5,7.4,'block');tall(-10,0,'wall');low(8.4,4.1,'crates');tall(11.8,7.9,'tank');tall(10,0,'wall')
+
+  // ---- the wheel
+  {const g=block(.1,0),cx=X-g.position.x,cz=Z-g.position.z,o=wheel=group(scene,X,Y+1.15,Z),iron2=rust
+   P(slab,-2.15,.45,0,.5,2.9,1.3);P(slab,2.15,.45,0,.5,2.9,1.3);part(g,iron2,cx,.55,cz,3.9,3.1,.16,0,false)
+   barrier(g,cx,1,cz,4.8,4,.9,0,'metal')
+   for(const q of [-.28,.28]){mesh(o,new T.TorusGeometry(2.02,.085,10,48),rust,0,0,q);mesh(o,new T.TorusGeometry(1.5,.05,8,40),rust,0,0,q);for(let i=0;i<8;i++){const a=i*TAU/8;tube(o,rust,new V(0,0,q),new V(2*cos(a),2*sin(a),q),.05)}}
+   for(let i=0;i<16;i++){const a=i*TAU/16,b=part(o,iron,1.86*cos(a),1.86*sin(a),0,.5,.04,.5,0,false);b.rotation.z=a+.35}
+   const hub=mesh(o,new T.CylinderGeometry(.24,.24,1.2,20),blackMetal,0,0,0);hub.rotation.x=PI/2
+   o.userData.dynamic=true;consolidate(o);o.rotation.z=.2;o.updateMatrix()}
+
+  // ---- pipes, cables, drips and what the last shift left behind
+  pipeRun(pipe,.17,[-12.5,3.1,-14],[-12.5,3.1,14]);pipeRun(pipe,.1,[-12.55,2.75,-14],[-12.55,2.75,14])
+  for(const s of [1,-1]){pipeRun(rust,.2,[4.8,1.6,s*13.6],[4.8,1.6,s*10.2],[4.8,-.7,s*10.2]);for(let i=0;i<4;i++)P(blackMetal,-12.7,2.9,s*(2+i*3.4),.3,.6,.06,false)
+   const g=block(-8,s*18),at=(u,w)=>[X+u-g.position.x,Z+s*w-g.position.z]
+   {const [x,z]=at(-7.5,19.2);P(splitWood,-7.5,.78,s*19.2,2,.08,.8);for(const k of [-.85,.85])P(splitWood,-7.5+k,.37,s*19.2,.1,.74,.7,false);Clutter.sets.radio(g,x-.5,.82,z,s>0?PI:0);Clutter.sets.meal(g,x+.5,.82,z,.6)}
+   {const [x,z]=at(-3,19);Clutter.sets.litter(g,x,0,z,7,1.5,.8)}
+   {const e=block(8,s*18),x=X+9.6-e.position.x,z=Z+s*19-e.position.z;Clutter.sets.bucket(e,x,0,z);Clutter.sets.cooking(e,x-2.6,0,z-s*.3,1);Clutter.sets.hooks(e,X+4.6-e.position.x,1.9,Z+s*19.72-e.position.z,s>0?PI:0)}
+   Clutter.sets.wires(block(-3,s*16),[[[0,3.3,0],[1.5,3.1,s*.8],[3.3,3.3,s*2.2]].map(p=>[p[0],p[1],p[2]+Z+s*16-block(-3,s*16).position.z])])
+  }
+  for(const g of blocks.values())consolidate(g)
+  // Water still standing in the low middle of the basin.
+  water=mesh(scene,new T.PlaneGeometry(9.2,6.4,1,1).rotateX(-PI/2),std(0x1d2a22,{roughness:.06,metalness:.1,transparent:true,opacity:.62,depthWrite:false,envMapIntensity:1.6}),X,Y-.975,Z);water.renderOrder=1;water.receiveShadow=true
+  ring=mesh(scene,new T.RingGeometry(zone.r-.12,zone.r,64).rotateX(-PI/2),flat(0xffffff,{transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),X+zone.u,Y-.955,Z+zone.w);ring.visible=false;ring.renderOrder=3
+  for(const s of [1,-1]){lamps.push(new V(X+10,Y+2.1,Z+s*5.4));lamps.push(new V(X,Y+2.6,Z+s*17.5))}
+  seed=keep
+ }
+ // The capture ring: its colour says who is standing in it.
+ function showZone(on,ink,part=0){if(!ring)return;ring.visible=on;if(on){ring.material.color.set(ink);ring.scale.setScalar(1+.02*sin(now*5));ring.material.opacity=.55+.4*part}}
+ const step=dt=>{if(wheel&&camera.position.distanceToSquared(wheel.position)<3600){wheel.rotation.z+=dt*.05;wheel.updateMatrix()}}
+ return {X,Z,HALF,EDGE,inside,bound,zone,held,spawns,build,showZone,step,cover,get built(){return built}}
+})()

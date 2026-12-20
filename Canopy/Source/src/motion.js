@@ -52,43 +52,27 @@ if(f.time>.42&&!f.landed&&(f.snapped||hips.y-solidY(hips.x,hips.z)<.27)){
  if(!a.player&&!a.partner)wetSurface(hips.clone().lerp(f.nodes.Neck.p,.65),a.broken?.54:.405)
 }
 }
-function firstPersonFall(){
- // Keep network coordinates available to a reviving teammate. Simulate
- // the downed player's camera on a separate set of the same joint samples.
- const proxy={root:player.root,vel:player.vel,skin:player.skin,shadow:{},contactMotion:player.contactMotion}
- freeRagdoll(player.partial?.sim);player.partial=null;player.contactMotion=null
- startFall(proxy,null)
- player.recovery=proxy.fall
+function firstPersonFall(body=player,source=null){
+ freeRagdoll(player.partial?.sim);player.partial=null;player.contactMotion=null;player.recovery=null
 $('pullCue').hidden=true;meleeFX=null;sanitize();player.root.visible=false;player.shadow.visible=false
 collapse={time:0,from:camera.position.clone(),look:pitch,roll:choose([-1,1]),heading:yaw}
 setText('downText','DOWN');$('down').hidden=false
-$('hud').hidden=true;overlay.visible=false;noise(212,.29,.5)}
+$('hud').hidden=true;overlay.visible=false
+DeathView.begin(body,source)}
 function updateFall(dt){
-let a=collapse;a.time+=dt;let t=a.time
-if(player.recovery&&player.recovery.time<3.9)stepSuitSim(player,player.recovery,dt)
-let p=a.from,k=smooth((t-.07)/.98)
-let x=p.x+cos(a.heading)*a.roll*.49*k,z=p.z-sin(a.heading)*a.roll*.49*k
-let floor=max(.18,stairY(x,z,player.root.position.y)+.36)
-camera.position.set(x,mix(p.y,floor,k)+.063*sin(t*22)*max(0,1-abs(t-1.19)*4),z)
-if(player.recovery){
- let eye=player.recovery.nodes.Neck.p
- camera.position.lerp(new V(eye.x,eye.y+.118,eye.z),smooth(t/.18))
+ const a=collapse;a.time+=dt
+ if(basin?.pvp&&Match.watch(dt))return
+ // A checkpoint saved while down opens on its menu, with the eyes open.
+ if(!DeathView.view){
+  const x=a.from.x,z=a.from.z
+  camera.position.copy(cameraSweep(a.from,new V(x,max(.18,stairY(x,z,player.root.position.y)+.36),z)));camera.rotation.set(.149,a.heading+.24,a.roll*1.22,'YXZ');camera.updateProjectionMatrix()
+  return
+ }
+ DeathView.step(dt)
+ $('downBar').style.transform='scaleX('+clamp(1-DeathView.t/DeathView.length())+')'
+ // PvP respawns and survival runs end on their own clocks.
+ if(DeathView.over()&&!basin){$('down').hidden=true;DeathView.toMenu();showMenu('lost')}
 }
-camera.position.copy(cameraSweep(p,camera.position))
-let up=mix(a.look,.149,k)-.41*sin(k*PI),face=a.heading+.24*k,lean=a.roll*k*1.22
-if(a.killer?.root.visible){
- // Knifed by another player: go down looking at them.
- const q=a.killer.chest.getWorldPosition(new V()).sub(camera.position),turn=Math.atan2(-q.x,-q.z)-face,w=smooth(t/.4)
- face+=Math.atan2(sin(turn),cos(turn))*w;up=mix(up,clamp(Math.atan2(q.y,hypot(q.x,q.z)),-.6,1.1),w);lean*=1-.55*w
-}
-camera.rotation.set(up,face,lean,'YXZ')
-camera.fov=mix(camera.fov,82,dt*4);camera.updateProjectionMatrix()
-if(t>.95&&!a.landed){a.landed=true;noise(174,.62,.41);foot(floor<.23);impactPuff(new V(x,floor+.03,z),5)
-if(floor<.23)splash(x,z,1.52)}
-$('dmg').style.opacity=.45+.34*clamp(t/4)+.11*sin(t*7)
-$('downBar').style.transform='scaleX('+clamp(1-t/5)+')'
-$('blackout').style.opacity=.87*smooth((t-1.9)/3.1)
-if(t>=5){$('down').hidden=true;$('blackout').style.opacity=.33;showMenu('lost')}}
 function impactMotion(a,from,point,amount){
 let dir=from?from.root.position.clone().sub(a.root.position):new V(0,0,1)
 // With forty rifles firing, only a player's hits and final hits get the
@@ -114,5 +98,5 @@ function updateSteam(dt){
 flareLamp.intensity*=Math.exp(-dt*67)
 for(let i=steam.length-1;i>=0;i--){
 let b=steam[i];b.time+=dt;b.s.position.addScaledVector(b.v,dt)
-b.s.scale.setScalar(.17+b.time*.55);b.s.material.opacity=.12*max(0,1-b.time/.73)
+b.s.scale.setScalar(.17+b.time*.55);b.s.material.opacity=.12*(1-.65*zoom)*max(0,1-b.time/.73)
 if(b.time>.74){scene.remove(b.s);b.s.material.dispose();steam.splice(i,1)}}}

@@ -12,7 +12,7 @@ const SquadActors=(()=>{
    u:unarmed?[exchange?.side||0,round(exchange?.t||0),round(clasp||0),0]:null}
  }
  function valid(m){
-  return m&&poseOK(m.r)&&m.r[4]<=100&&(finite(m.g,14,20)||finite(m.g,12,20))&&Number.isInteger(m.v)&&m.v>=0&&m.v<=3&&
+  return m&&poseOK(m.r)&&m.r[4]<=100&&(finite(m.g,16,20)||finite(m.g,12,20))&&Number.isInteger(m.v)&&m.v>=0&&m.v<=3&&
    Number.isFinite(m.re)&&Number.isFinite(m.p)&&(!m.u||finite(m.u,4,5))
  }
  function point(id){
@@ -85,7 +85,7 @@ const SquadActors=(()=>{
   }
   a.root.visible=a.shadow.visible=!s.cinema
   a.combo=m.u;a.prone=clamp(m.p);a.flare=r[7]>.5?.06:0
-  readGesture(a,m.g)
+  readGesture(a,m.g);a.viewIndex=m.v;a.reloadPose=clamp(m.re)
   if(!r[4]&&a.hp>0){a.hp=0;startFall(a,player)}
   if(r[4]>0){queueMotion(a,r);a.replica=r;a.hp=r[4]}
   peer.pose=m
@@ -150,7 +150,7 @@ const SquadActors=(()=>{
    if(m.kind==='actor-hurt'&&Number.isFinite(m.value)&&m.value>0&&m.value<=100&&Number.isInteger(m.i)&&m.i>0&&actors[m.i])
     damage(player,m.value,actors[m.i])
    if(m.kind==='actor-hit'){
-    hit=.16;$('mark').style.color=m.eliminated?'#ff642b':'#fff'
+    GunFeel.mark(m.eliminated?'kill':'body')
     if(m.eliminated)kills++
    }
    return
@@ -181,7 +181,7 @@ const SquadActors=(()=>{
    if(a.fall)poseFall(a,dt)
    else if(a.hp>0){
     applyReplica(a,dt)
-    if(pose.v||a.models)remoteVariant(a,pose.v,clamp(pose.re))
+    if(pose.v||a.models)remoteVariant(a,pose.v)
     if(a.combo&&!a.remoteRoll){a.prop.visible=false;brawlGesture(a,a.combo[0],a.combo[1],a.combo[2])}
     if(a.prone&&typeof applyProneBody==='function')applyProneBody(a,a.prone)
    }

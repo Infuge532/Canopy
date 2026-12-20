@@ -1,23 +1,37 @@
 <section id="pvpRoom" hidden aria-label="PvP arena">
   <div class="pvpPanel">
     <aside>
-      <div class="pvpLabel">Room code</div>
-      <div class="pvpCodeRow"><output id="pvpCode"></output><button id="pvpCopy" type="button">Copy</button></div>
-      <div class="pvpMode" role="group" aria-label="Match size"><button id="pvpOne" type="button">1v1</button><button id="pvpTwo" type="button">2v2</button></div>
+      <div class="pvpCodeRow"><span>Room code</span><output id="pvpCode"></output><button id="pvpCopy" type="button">Copy</button></div>
       <div id="pvpTeams"></div>
       <button id="pvpSwap" type="button" hidden>Switch side</button>
+      <div class="pvpPick"><span>Players</span><div class="pvpMode" role="group" aria-label="Match size"><button id="pvpOne" type="button">1v1</button><button id="pvpTwo" type="button">2v2</button></div></div>
+      <div class="pvpPick"><span>Match</span><div class="pvpMode" role="group" aria-label="Match type"><button id="pvpTen" type="button">First to 10</button><button id="pvpDuel" type="button">Duel</button></div></div>
+      <div class="pvpPick"><span>Map</span><div class="pvpMode" role="group" aria-label="Map"><button id="pvpRing" type="button">Village</button><button id="pvpSluice" type="button">Sluice</button></div></div>
       <button id="pvpLeave" type="button">Leave</button>
     </aside>
     <main>
-      <h1 id="pvpTitle"></h1>
-      <p id="pvpSub"></p>
-      <div id="pvpSlots"></div>
+      <header><h1 id="pvpTitle"></h1><p id="pvpSub"></p></header>
+      <div class="pvpStage">
+        <div id="pvpSlots" role="group" aria-label="Your guns"></div>
+        <figure id="pvpBig"><div id="pvpBigPic" class="pvpPic"></div><figcaption><b id="pvpBigName"></b><span id="pvpBigAbout"></span></figcaption></figure>
+        <div id="pvpStats"></div>
+      </div>
+      <div id="pvpKinds" role="group" aria-label="Show"></div>
       <div id="pvpGuns"></div>
       <footer><span id="pvpStatus" aria-live="polite"></span><button id="pvpReady" type="button">Ready</button></footer>
     </main>
   </div>
 </section>
 <div id="pvpHud" hidden>
-  <div class="pvpBoard"><span id="pvpUs"></span><b id="pvpScore">0 : 0</b><span id="pvpThem"></span></div>
+  <div class="pvpBoard"><span id="pvpUs"></span><b id="pvpScore">0 : 0</b><span id="pvpThem"></span><div id="pvpPipsUs" class="pips"></div><output id="matchClock" hidden></output><div id="pvpPipsThem" class="pips"></div></div>
   <div id="pvpFeed"></div><div id="pvpCount" hidden></div><div id="pvpMate" hidden></div>
+</div>
+<div id="matchLayer" aria-live="polite">
+  <div id="matchKit" hidden></div><div id="matchNote" hidden></div><div id="matchTag" hidden></div>
+  <section id="matchShow" hidden>
+    <h2 id="matchTitle"></h2><p id="matchWhy"></p><div id="matchScore"></div>
+    <div id="matchStats" hidden></div>
+    <div id="matchButtons" hidden><button id="matchAgain" type="button">Rematch</button><button id="matchGuns" type="button">Change guns</button><button id="matchQuit" type="button">Leave</button></div>
+  </section>
+  <button id="matchSkip" type="button" hidden>Skip</button>
 </div>

@@ -39,7 +39,7 @@ function applyReplica(a,dt){
   interpolateMotion(a,dt)
   a.flare=r[7]?.036:0
   animateActor(a,dt,clamp(r[6],0,7))
-  if(a===basinPeer)remoteVariant(a,a.viewIndex||0,a.reloadPose||0)
+  if(a===basinPeer)remoteVariant(a,a.viewIndex||0)
   if(a===basinPeer&&a.combo&&!a.lifting&&!a.remoteRoll&&!a.sitting&&!a.using&&!a.remoteVault){a.prop.visible=false;brawlGesture(a,...a.combo)}
   if(a.sitting){a.prop.visible=false;restPose(a,a.sitting[1],a.sitting[2])}
   if(a===basinPeer){partnerExpedition(a,dt);if(a.prone&&typeof applyProneBody==='function')applyProneBody(a,a.prone)}

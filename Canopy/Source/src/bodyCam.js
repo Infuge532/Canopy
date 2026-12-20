@@ -63,7 +63,7 @@ function bodyCamera(dt,p,vel,framing,pan,contactWeight){
   let heading=traversal.heading
   camera.position.addScaledVector(heading,.115*reach)
   lean=-.037*reach*sin(t*PI*1.4)
-  pitchFx-=.424*reach*(1-smooth((-framing-.51)/.69))
+  pitchFx-=(traversal.move?.05:.424)*reach*(1-smooth((-framing-.51)/.69))
  }
  camera.rotation.set(framing+pitchFx*k,pan+(camera.rotation.y-pan)*k,(roll+lean)*k,'YXZ')
  gaitCamera(dt,p,vel,k,contactWeight)

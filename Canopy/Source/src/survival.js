@@ -65,7 +65,7 @@ function startBasin(mode,code,nickname,checkpoint=null){
        if(ticket===roomTicket){b.code=id;lobbyStatus(checkpoint?'Give your teammate the original room code.':'Share this code with your teammate.',id)}
       },
       onOpen:()=>{
-       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:21,name:b.name,host,
+       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:22,name:b.name,host,
         ...(host&&checkpoint?{checkpoint:checkpoint.id,nonce:b.nonce}:{})})
       },
       onClose:msg=>{
@@ -167,7 +167,7 @@ function endBasin(win){
   clearInterval(basinTimer);$('inventory').hidden=true
   $('survival').hidden=$('down').hidden=$('teamWait').hidden=$('partnerLabel').hidden=true
   $('blackout').style.opacity='0';$('dmg').style.opacity='0'
-  showMenu('lost');setText('eyebrow',win?'Ten nights survived':'Expedition ended')
+  DeathView.reset();showMenu('lost');setText('eyebrow',win?'Ten nights survived':'Expedition ended')
   setText('title',win?'VICTORY':'FALLEN')
   setText('brief',(win?10:Math.floor(b.clock/basinCycle))+' of 10 nights   ·   '+b.team+' patrols defeated   ·   '+(b.duo?'Duo':'Solo'))
   if(!win&&fieldHealth.cause)setText('brief',fieldHealth.cause+'   ·   Day '+b.day)
@@ -185,7 +185,7 @@ function stepBasin(dt){
   if(b.pvp)return
   if(!b.guest){
     if(player.hp<=0&&(!b.duo||basinPeer.hp<=0)){
-      b.endDelay+=dt;if(b.endDelay>1.8)endBasin(false)
+      b.endDelay+=dt;if(b.endDelay>max(1.8,DeathView.length()))endBasin(false)
       return
     }
     b.endDelay=0

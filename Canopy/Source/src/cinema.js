@@ -45,6 +45,7 @@ const mirror=camera.clone(),reflectionVP=new T.Matrix4()
 const renderFrame=new T.Scene(),flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const pixel=new T.Vector2()
 const grade=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
+faint:{value:new T.Vector4()}, // eyelids 0 open to 1 shut, blur, lost colour
 wearCam:{value:new T.Vector4()},wearLens:{value:new T.Vector4()},toneMappingExposure:{value:1},damageLens:{value:0},contactTex:{value:null},angular:{value:new T.Vector2()},lensBlur:{value:0},daylightGain:{value:1},submerged:{value:0},
 heat:{value:new T.Vector4()},heatMotion:{value:0},sunDepth:{value:null},lightView:{value:new T.Matrix4()},lens:{value:new T.Vector2()},sunVector:{value:new V()},
 tex:{value:film.texture},depthMap:{value:film.depthTexture},pixel:{value:pixel},clock:leavesTime,aiming:{value:0},expose:{value:1.0},quality:{value:1}},
@@ -52,7 +53,7 @@ vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.
 fragmentShader:`
 varying vec2 v;
 uniform mat4 lightView;
-uniform vec4 wearCam,wearLens;
+uniform vec4 wearCam,wearLens,faint;
 uniform vec4 heat;uniform float heatMotion,damageLens,lensBlur,daylightGain,submerged;
 uniform vec2 angular;uniform sampler2D contactTex;
 uniform vec2 lens;
@@ -143,8 +144,14 @@ void main(){
      col+=vec3(1.,.82,.55)*glint*(flare+.018*dust+.016*exp(-length(q+star*.43)*6.));
    }
  }
+ if(faint.y>.002){
+   // Eyes that no longer focus: two rings, wider toward the edge.
+   vec2 wide=vec2(pixel.x/pixel.y,1.)*faint.y*(.0065+.0065*r);vec3 soft=col;
+   for(int i=0;i<12;i++){float a=float(i)*2.39996;soft+=texture2D(tex,clamp(u+vec2(cos(a),sin(a))*wide*sqrt((float(i)+1.)/12.),vec2(.002),vec2(.998))).rgb;}
+   col=soft/13.;
+ }
  float l=lum(col);
- col=mix(vec3(l),col,vec3(.92,.94,.88));
+ col=mix(vec3(l),col,vec3(.92,.94,.88)*(1.-faint.z));
  col*=vec3(1.02,1.,.994);
  col+=vec3(.001,.004,.0095)*max(0.,1.-l*4.);
  vec4 mapped;
@@ -155,6 +162,14 @@ void main(){
  col*=1.-smoothstep(1.51,1.925,r)*.39;
  col*=1.-.12*wearCam.x*smoothstep(.45,1.87,r);
  col+=(rng(gl_FragCoord.xy+fract(clock)*101.)-.5)*(.004+.009*lum(col)+wearCam.x*wearLens.z)*(1.-wearCam.z);
+ if(faint.x>.001){
+   // Two curved lids that meet a little below the middle, soft at the lashes,
+   // with the dark red of light through skin along the edge.
+   float o=1.-faint.x,arc=1.-.34*q.x*q.x,top=-.12+2.2*o*arc,low=-.12-1.8*o*arc,f=.17;
+   float seen=smoothstep(top,top-f,q.y)*smoothstep(low,low+f,q.y);
+   vec3 skin=vec3(.0035,.0012,.001)+vec3(.05,.007,.004)*seen*(1.-seen)*4.*o;
+   col=mix(skin,col,seen);
+ }
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`})

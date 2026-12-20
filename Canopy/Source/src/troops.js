@@ -93,6 +93,7 @@ a.prop.rotation.set(-.44*(1-t)+.016*t,-.09*(1-t),.022)
 if(a.target){let target=eye(a.target),d=target.clone().sub(eye(a))
 a.prop.rotation.x+=clamp(Math.atan2(d.y,hypot(d.x,d.z)),-.52,.52)*t}
 else if(a.partner)a.prop.rotation.x+=clamp(a.lookPitch||0,-.9,.9)*mix(.45,1,t)
+if(a.partner)partnerGun(a,dt)
 if(slack){
 // Let the carried prop drop away from the hands as the character recoils.
 let fall=clamp((contact.age-.224)/.49)
@@ -115,8 +116,10 @@ let hinge=fore.getWorldPosition(new V()),wrist=hand.getWorldPosition(new V())
 let pole=new V(1.58*s,-.53,-.11).applyQuaternion(a.root.quaternion)
 let forward=new V(0,0,-1).applyQuaternion(a.root.quaternion)
 const shoulderPlane=a.chest.getWorldPosition(new V())
-let gap=end.clone().sub(shoulderPlane).dot(forward)
-if(gap<.312)end.addScaledVector(forward,.312-gap)
+const free=s<0?a.leftAway||0:0
+if(free)end.lerp(reloadHand(a,ch),free)
+let gap=end.clone().sub(shoulderPlane).dot(forward),front=.312-.15*free
+if(gap<front)end.addScaledVector(forward,front-gap)
 // Retain elbow flexion when shoulders swing back. A fully extended
 // arm cuts through the jacket on the alternating support step.
 if(s<0){
@@ -126,7 +129,7 @@ if(s<0){
  // Re-project after soft reach limiting, so a twisting shoulder cannot
  // pull the wrist back through the front plane of the vest.
  const clearance=end.clone().sub(shoulderPlane).dot(forward)
- if(clearance<.315)end.addScaledVector(forward,.315-clearance)
+ if(clearance<front+.003)end.addScaledVector(forward,front+.003-clearance)
 }
 // A wounded soldier briefly presses the free hand on a torso wound.
 if(s<0)clutchTarget(a,end)

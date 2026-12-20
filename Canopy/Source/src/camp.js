@@ -65,6 +65,7 @@ function trenchRim(z){return 2.83+.085*sin(z*.47)}
 function trenchFloor(z){return trenchRim(z)-trenchDepth(z)}
 function reserved(x,z,r=0){
 if(ridgeLand?.clear(x,z,r))return true
+if(sluiceNear(x,z,2.4+r))return true
 if(outpostReady&&lotClear(x,z,r))return true
 if(abs(x)<9||abs(x)>40||abs(z)>31)return false
 for(let c of camps)if(abs(x-c.x)<4.51+r&&z-c.z> -3.68-r&&z-c.z<5.56+r)return true
@@ -97,6 +98,7 @@ function bridgeZone(x,z,pad=0){
  return abs(x)>20&&abs(x)<31&&onSpan(z,pad)&&abs(x-cutX(ditches[x>0?1:0],z))<=2.19+pad
 }
 function deckHeight(x,z,feet=-Infinity){
+if(sluiceNear(x,z)&&SLUICE.y)return SLUICE.y+sluiceFloor(x-SLUICE.x,z-SLUICE.z)
 if(ridgeLand){const y=ridgeLand.deck(x,z,feet);if(y!==undefined)return y}
 if(outpostReady){
  const y=LodgeLand.floor(x,z,feet);if(y!==undefined)return y
@@ -123,7 +125,7 @@ let root=new T.Group();root.add(s);campProps[n]=root}))
 let lumber,splitWood,iron,cement,plaster,burlap,blackMetal,canvasCloth
 function surface(name,tint,roughness=.83){
 let m=std(tint,{map:maps[name+'_diff_1k'],normalMap:maps[name+'_nor_gl_1k'],roughness,side:T.DoubleSide})
-m.normalScale.set(.72,.72);return m}
+m.normalScale.set(.72,.72);return BuildFinish.age(m,name)}
 // Permanent compound walls are binned with an extra half metre around their
 // oriented extents. A capsule in one cell can check its own list only.
 const wallBuckets=new Map()
@@ -146,7 +148,7 @@ for(let i=Math.floor((cx-ex)/4);i<=Math.floor((cx+ex)/4);i++)
  }
 return o}
 function localWall(o,x,z){let dx=x-o.x,dz=z-o.z;return [dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
-function wallSlide(x,y,z,r,height){
+function wallSlide(x,y,z,r,height,step=0){
 // Continuous inside face. Project onto the local tangent so a player
 // pressing against the curved wall glides past the timber joints.
 let channel=r>=.21&&abs(z)<13.5&&abs(x)>20&&abs(x)<31&&y<trenchRim(z)-.39
@@ -164,7 +166,7 @@ if(channel){
 }
 for(let o of wallsNear(x,z,r)){
 if(channel&&o.lining)continue
-if(o.high<y+.27||o.low>y+height||abs(x-o.x)>o.w+o.d+r||abs(z-o.z)>o.w+o.d+r)continue
+if(o.high<y+.27||step&&!o.lining&&o.high<=y+step&&Mantle.stands(o)||o.low>y+height||abs(x-o.x)>o.w+o.d+r||abs(z-o.z)>o.w+o.d+r)continue
 let [u,v]=localWall(o,x,z),a=o.w+r-abs(u),b=o.d+r-abs(v)
 if(a<=0||b<=0)continue
 let du=a<b?(u<0?-a:a):0,dv=a<b?0:v<0?-b:b
@@ -198,13 +200,17 @@ let back=g.matrixWorld.clone().invert()
 g.traverse(o=>{
 if(!o.isMesh)return
 let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
-geo.applyMatrix4(new T.Matrix4().multiplyMatrices(back,o.matrixWorld))
+const local=new T.Matrix4().multiplyMatrices(back,o.matrixWorld)
+geo.applyMatrix4(local)
 for(let n in geo.attributes)if(!['position','normal','uv'].includes(n))geo.deleteAttribute(n)
+geo.setAttribute('rim',new T.BufferAttribute(BuildFinish.rim(o.geometry,geo,local),4))
 if(!sets.has(o.material))sets.set(o.material,[])
 sets.get(o.material).push(geo)})
 g.clear()
-for(let [mat,parts] of sets){
-let combined=U.mergeGeometries(parts),m=mesh(g,combined,mat)
+const whole=[...sets].map(([mat,parts])=>({mat,geo:U.mergeGeometries(parts)}))
+BuildFinish.place(g,whole)
+for(let {mat,geo:combined} of whole){
+let m=mesh(g,combined,mat)
 m.castShadow=!mat.transparent;m.receiveShadow=true
 m.userData.kind=mat===cement||mat===plaster?'stone':mat===iron||mat===blackMetal?'metal':mat===burlap?'sand':'wood'
 structures.push(m)}
@@ -308,6 +314,7 @@ for(let mat of [splitWood,cement,canvasCloth,lumber,plaster])stainable(mat,true)
 for(let c of camps)c.kind==='station'?wayhouse(c):quarters(c)
 for(let t of ditches)dig(t)
 if(typeof buildOutposts==='function')buildOutposts()
+Sluice.build()
 for(let m of structures){
 if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
 if(!m.isInstancedMesh){m.updateWorldMatrix(true,false);m.userData.extent=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)}}
