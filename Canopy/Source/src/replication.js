@@ -56,6 +56,7 @@ function receiveAvatar(a,r){
   if(!r[4]){
     if(a.trailArt)for(let o of a.trailArt)o.visible=false
     if(a.heldKit)a.heldKit.visible=false
+    if(isMate)hideKnife(a)
     a.replica=a.sample=null
     if(a.hp>0){
       if(!isMate&&dist(a,player)>37&&r[5]===0){a.root.visible=a.shadow.visible=false}

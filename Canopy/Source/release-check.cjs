@@ -6,13 +6,13 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.1');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.2');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
 check('2.18: round PvP arena for 1v1 and 2v2',()=>has('const Arena=(()=>{','id="pvpOne"','id="pvpTwo"','const R2=room=>room.size*2'))
 check('2.18: three-gun loadout screen',()=>has('id="pvpGuns"','Arsenal.arm(picks);propReset()'))
-check('2.18: legendary and mythic guns stay out of PvP',()=>has('barred=i=>i===GOLD||gunTier[i]>=5',"'Not allowed in PvP'"))
+check('PvP allows legendary and mythic guns, Midas is only found',()=>has('barred=i=>i===GOLD,','95,50,13,150,40,90]'))
 check('2.18: duels use stock guns',()=>has("if(typeof Gunsmith!=='undefined')Gunsmith.reset()\n  Arsenal.arm(picks)"))
 check('2.18.1: co-op guest accepts camp leaders over 100 health',()=>has('function validRow(row,most=100)','!m.npc.every(r=>validRow(r,400))'))
 check('2.17.0: downed save opens the recovery screen',()=>has("'Checkpoint recovery'",'sanitize();clearStride();resetRoll();cancelExchange();clearPlacement()'))

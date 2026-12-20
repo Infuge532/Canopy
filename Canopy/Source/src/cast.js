@@ -102,7 +102,8 @@ let direction=abs(travel.x)+abs(travel.z)
 let strafe=direction>.05?abs(travel.x)/direction:0
 if(travel.z>0)run=0
 let groundWalk=walk*(1-low),idle=(1-walk)*(1-low)
-let desired={ready_idle:a.target?0:idle,aim_idle:a.target?idle:0,
+const aimed=a.target?1:a.aimPose||0
+let desired={ready_idle:idle*(1-aimed),aim_idle:idle*aimed,
  crouch_idle:(1-walk)*low,mocap_crouch_F:walk*low,
  [travel.x<0?'mocap_walk_L':'mocap_walk_R']:groundWalk*strafe,
  [travel.z>0?'mocap_walk_B':'mocap_walk_F']:groundWalk*(1-strafe)*(1-run),

@@ -4,12 +4,14 @@
 // relays, keeps the score and hands out pickups. Each player owns their own health.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=21,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
- // Midas lies in the middle of the ring. Legendary and Mythic guns stay out of
- // PvP: like Midas they drop a player in one or two hits.
- const GOLD=10,barred=i=>i===GOLD||gunTier[i]>=5,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=22,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ // Midas lies in the middle of the ring and cannot be picked. Every other gun
+ // can, Legendary and Mythic too. Their special powers stay off in PvP
+ // (legendPowers.js), so the cards here say what the gun does in a duel.
+ const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
- const bite=[34,30,21,100,62,15,13,37,26,80,95]
+ const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,90]
+ const duelCard={11:'Legendary. Two hits to the chest, full auto.',12:'Legendary. Full auto shotgun with a 12 shell drum.',13:'Legendary. One hit anywhere, long scope, slow.',14:'Mythic. Three hits, the fastest fire, almost no kick.',15:'Mythic. Fast scoped shots. Two hits, or one to the head.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
  let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null
  const on=()=>!!basin?.pvp
@@ -224,7 +226,7 @@ const Arena=(()=>{
   for(const c of Crates.all.values())c.g.visible=false
   if(typeof forestBears!=='undefined')for(const o of forestBears)o.root.visible=false
   force().visible=true
-  for(const p of others())if(p.avatar){p.avatar.replica=p.avatar.sample=null;p.avatar.hp=0;p.avatar.root.visible=p.avatar.shadow.visible=false}
+  for(const p of others())if(p.avatar){hideKnife(p.avatar);p.avatar.replica=p.avatar.sample=null;p.avatar.hp=0;p.avatar.root.visible=p.avatar.shadow.visible=false}
   if(b.phase==='play')spawn(true)
  }
  function free(x,z){
@@ -311,7 +313,7 @@ const Arena=(()=>{
  const pool=[]
  function stowAvatar(p){
   const a=p.avatar;if(!a)return
-  releaseRagdoll(a);a.fall=null;a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;p.avatar=null;pool.push(a)
+  releaseRagdoll(a);hideKnife(a);a.fall=null;a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;p.avatar=null;pool.push(a)
  }
  function readPose(p,m){
   const a=p.avatar,r=m.p
@@ -328,7 +330,7 @@ const Arena=(()=>{
  function fall(p,by){
   const a=p.avatar
   if(!a||a.hp<=0)return
-  a.hp=0;a.fallenLife=a.generation;a.replica=a.sample=null
+  a.hp=0;a.fallenLife=a.generation;a.replica=a.sample=null;hideKnife(a)
   startFall(a,by?.id===me?player:by?.avatar||player)
  }
  function moveAvatars(dt){
@@ -368,7 +370,6 @@ const Arena=(()=>{
  }
  function power(gun,amount,distance){
   const fade=gunPower(41,gun,distance,1000)/gunPower(41,gun,0,1000)
-  // Guns with no PvP number (Legendary and Mythic) deal nothing here.
   return (bite[gun]??0)*(amount===105?2:amount===28?.75:1)*fade
  }
  function strike(a,amount,point,surface,gun,melee){
@@ -391,7 +392,7 @@ const Arena=(()=>{
   fieldHealth.notice(source,null)
   if(player.hp>0)return
   killer=p&&p.id!==me?p.name:'';if(restingAt)restingAt=null
-  resetRoll();firstPersonFall();$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:'  ·  Knife'):''
+  resetRoll();firstPersonFall();if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:'  ·  Knife'):''
   say({t:'died',by:p?.id??me,w:m?.w??-2,head:!!m?.head})
  }
 
@@ -418,9 +419,12 @@ const Arena=(()=>{
   if(i.kind==='aid')supplyArt(g,'aid')
   else{
    const o=i.kind<4?viewModels[i.kind].clone():Arsenal.worldModel(i.kind);o.visible=true
-   o.rotation.z=PI/2;const lie=group(g);lie.add(o)
+   // Laid on its side by a parent: the older models carry a turn of their own.
+   const lie=group(g),side=group(lie);side.rotation.z=PI/2;side.add(o)
+   // The box below is in world space, and three.js does not refresh the parents for it.
+   g.updateWorldMatrix(true,true)
    const box=new T.Box3().setFromObject(o),mid=box.getCenter(new V()).sub(i.p)
-   o.position.sub(new V(mid.x,box.min.y-i.p.y-.01,mid.z));lie.rotation.y=.9+i.p.x
+   side.position.sub(new V(mid.x,box.min.y-i.p.y-.01,mid.z));lie.rotation.y=.9+i.p.x
   }
   const halo=new T.Sprite(new T.SpriteMaterial({map:glow,color:i.kind===GOLD?0xffc94d:i.kind==='aid'?0xff8f7a:0x9ff5dc,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.35}))
   halo.position.y=.12;halo.scale.setScalar(i.kind===GOLD?1.5:.9);g.add(halo);i.halo=halo;g.visible=i.up
@@ -594,8 +598,8 @@ const Arena=(()=>{
   }
   const grid=$('pvpGuns');grid.replaceChildren()
   gunCards.forEach((c,i)=>{
-   const card=make('button','pvpGun'+(i===GOLD?' gold':''));card.type='button';card.dataset.pvp='gun'+i;card.title=c.about
-   card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':barred(i)?'Not allowed in PvP':c.about))
+   const card=make('button','pvpGun'+(i===GOLD?' gold':gunTier[i]===6?' mythic':gunTier[i]===5?' legendary':''));card.type='button';card.dataset.pvp='gun'+i;card.title=about(i)
+   card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':about(i)))
    const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+1)))
    card.disabled=!!own?.ready||barred(i);card.onclick=()=>pick(i);grid.append(card)
   })

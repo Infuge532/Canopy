@@ -19,11 +19,18 @@ function interpolateMotion(a,dt){
  a.root.rotation.y=s.yaw+s.turn*u
 }
 const visibleItems=['fruit','can','water','meal','aid','armor','chart','ration',...craftKinds]
+// 0 with no knife in the hand, otherwise 1 plus how far the stab is extended.
+function knifeOut(){
+ if(weapon!==1||unarmed||carrying||restingAt||useFX||player.hp<=0)return 0
+ const fx=meleeFX
+ return 1+(fx?smooth((fx.age-.055)/.175)*(1-smooth(withdrawal(fx)/.32)):0)
+}
 function localGesture(){
  let item=typeof useFX!=='undefined'&&useFX
  return [pitch,stance,jump,carrying?1:0,item?visibleItems.indexOf(item.kind):-1,
   item?clamp(item.age/max(.01,item.duration)):0,weapon,traversal?.phase??-1,pickupTime/.52,
-  rolling?.phase??-1,rolling?.heading.x??0,rolling?.heading.z??0]
+  rolling?.phase??-1,rolling?.heading.x??0,rolling?.heading.z??0,
+  weapon===2&&!reload?clamp(zoom):0,knifeOut()]
 }
 function readGesture(a,g){
  if(!Array.isArray(g)||g.length<7||!g.every(Number.isFinite))return
@@ -37,11 +44,34 @@ function readGesture(a,g){
  a.picking=clamp(g[8]||0)
  a.remoteVault=g[7]>=0?clamp(g[7]):null
  a.remoteRoll=null
+ a.aimPose=clamp(g[12]||0);a.knifePose=clamp(g[13]||0,0,2)
  if(g.length>=12&&g[9]>=0&&g[9]<=1&&hypot(g[10],g[11])>.1){
   a.remoteRoll={phase:g[9],heading:new V(g[10],0,g[11]).normalize()}
  }
 }
+function hideKnife(a){if(a.killKnife)a.killKnife.visible=false;a.knifePose=a.stab=0}
+// The knife in the right fist, and the thrust the other player is making.
+function partnerKnife(a,dt){
+ const out=a.knifePose>=1&&!a.remoteRoll&&!a.lifting&&!a.carrySupports&&!a.using&&a.remoteVault==null&&!(a.picking>0)
+ if(!out){if(a.knifeSeen){a.knifeSeen=false;a.killKnife.visible=false}return}
+ const q=a.stab=mix(a.stab||0,a.knifePose-1,1-Math.exp(-dt*34))
+ const turn=a.root.quaternion,f=new V(0,0,-1).applyQuaternion(turn),r=new V(1,0,0).applyQuaternion(turn)
+ // The shoulder drives the arm: the chest twists and leans into the thrust.
+ bendBone(a.spine,r,-.1*q);bendBone(a.chest,upAxis,.1-.02*q+.36*q);bendBone(a.chest,r,-.16*q)
+ a.root.updateMatrixWorld(true)
+ const c=a.chest.getWorldPosition(new V()),at=(x,y,z)=>c.clone().addScaledVector(r,x).addScaledVector(upAxis,y).addScaledVector(f,z)
+ const aim=.55*(a.lookPitch||0)
+ poseArm(a,1,at(mix(.23,.07,q),mix(-.17,.03+aim*.5,q),mix(.31,.64,q)),r.clone().multiplyScalar(.8).addScaledVector(upAxis,-.7),1)
+ poseArm(a,0,at(mix(-.17,-.24,q),mix(-.1,-.2,q),mix(.33,.2,q)),r.clone().multiplyScalar(-.8).addScaledVector(upAxis,-.7),1)
+ followPads(a)
+ placeKnife(a,f.clone().addScaledVector(upAxis,mix(.5,aim,q)).addScaledVector(r,-.12),upAxis.clone())
+ a.knifeSeen=true
+}
 function applyPartnerPose(a,dt){
+ partnerReach(a,dt)
+ partnerKnife(a,dt)
+}
+function partnerReach(a,dt){
  if(a.remoteRoll&&!a.lifting&&!a.carrySupports){
   a.prop.visible=false
   if(a.heldKit)a.heldKit.visible=false

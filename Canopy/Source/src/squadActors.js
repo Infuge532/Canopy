@@ -12,7 +12,7 @@ const SquadActors=(()=>{
    u:unarmed?[exchange?.side||0,round(exchange?.t||0),round(clasp||0),0]:null}
  }
  function valid(m){
-  return m&&poseOK(m.r)&&m.r[4]<=100&&finite(m.g,12,20)&&Number.isInteger(m.v)&&m.v>=0&&m.v<=3&&
+  return m&&poseOK(m.r)&&m.r[4]<=100&&(finite(m.g,14,20)||finite(m.g,12,20))&&Number.isInteger(m.v)&&m.v>=0&&m.v<=3&&
    Number.isFinite(m.re)&&Number.isFinite(m.p)&&(!m.u||finite(m.u,4,5))
  }
  function point(id){

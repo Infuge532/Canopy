@@ -658,7 +658,7 @@ function readTakedown(peer,m){
 }
 function partnerTakedown(dt){
  const s=basinPeer?.kill
- if(!s){if(basinPeer?.killKnife?.visible){basinPeer.killKnife.visible=false;basinPeer.lowPose=0}return}
+ if(!s){if(basinPeer?.killKnife?.visible&&!basinPeer.knifeSeen){basinPeer.killKnife.visible=false;basinPeer.lowPose=0}return}
  if(!basin?.duo||basinPeer.hp<=0||s.a.hp<=0){if(s.cut&&s.a.hp<=0)bleedThroat(s.a);basinPeer.kill=null;return}
  s.t=min(cutTime.drop,s.t+dt)
  // The victim turns its back to the killer here too.

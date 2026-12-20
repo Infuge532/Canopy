@@ -75,7 +75,13 @@ if(player.recovery){
  camera.position.lerp(new V(eye.x,eye.y+.118,eye.z),smooth(t/.18))
 }
 camera.position.copy(cameraSweep(p,camera.position))
-camera.rotation.set(mix(a.look,.149,k)-.41*sin(k*PI),a.heading+.24*k,a.roll*k*1.22,'YXZ')
+let up=mix(a.look,.149,k)-.41*sin(k*PI),face=a.heading+.24*k,lean=a.roll*k*1.22
+if(a.killer?.root.visible){
+ // Knifed by another player: go down looking at them.
+ const q=a.killer.chest.getWorldPosition(new V()).sub(camera.position),turn=Math.atan2(-q.x,-q.z)-face,w=smooth(t/.4)
+ face+=Math.atan2(sin(turn),cos(turn))*w;up=mix(up,clamp(Math.atan2(q.y,hypot(q.x,q.z)),-.6,1.1),w);lean*=1-.55*w
+}
+camera.rotation.set(up,face,lean,'YXZ')
 camera.fov=mix(camera.fov,82,dt*4);camera.updateProjectionMatrix()
 if(t>.95&&!a.landed){a.landed=true;noise(174,.62,.41);foot(floor<.23);impactPuff(new V(x,floor+.03,z),5)
 if(floor<.23)splash(x,z,1.52)}

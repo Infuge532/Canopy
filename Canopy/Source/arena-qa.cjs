@@ -59,7 +59,7 @@ function fakePeer(){
    console.log('     room at '+w+'x'+t,top.map(Math.round).join());check('the whole room screen can be reached at '+w+'x'+t,()=>assert.ok(top[0]>=0&&top[1]<=top[2]));await h.shot('arena-room-'+w)
   }
   if(!four)await h.p.setViewportSize({width:1280,height:760})
-  const gold=await h.p.locator('[data-pvp=gun10]').isDisabled(),barred=(await Promise.all([11,12,13,14,15].map(i=>h.p.locator('[data-pvp=gun'+i+']').isDisabled()))).every(Boolean);check('Midas and the legendary guns cannot be picked',()=>assert.ok(gold&&barred))
+  const gold=await h.p.locator('[data-pvp=gun10]').isDisabled(),barred=(await Promise.all([11,12,13,14,15].map(i=>h.p.locator('[data-pvp=gun'+i+']').isDisabled()))).every(x=>!x);check('legendary and mythic guns can be picked, Midas cannot',()=>assert.ok(gold&&barred))
   for(const c of all)await c.p.locator('#pvpReady').click()
   await h.until("$('pvpReady').textContent==='Start match'")
   await h.p.locator('#pvpReady').click()

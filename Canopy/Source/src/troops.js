@@ -86,12 +86,13 @@ a.harness.position.y+=.003*breathing
 a.harness.rotation.y=.11+.043*sin(a.phase+now*2)
 a.helmet.rotation.y=(a.target?.045:.29)*sin(a.phase+now*1.25)
 a.helmet.rotation.x=-.043+.048*sin(now*1.76+a.phase)
-a.raised=mix(a.raised,a.target?1:0,1-Math.exp(-dt*7))
+a.raised=mix(a.raised,a.target?1:a.aimPose||0,1-Math.exp(-dt*(a.aimPose?13:7)))
 let t=a.raised
 a.prop.position.set(ch.x+.112,ch.y+.045+.106*t+.005*breathing,ch.z-.373)
 a.prop.rotation.set(-.44*(1-t)+.016*t,-.09*(1-t),.022)
 if(a.target){let target=eye(a.target),d=target.clone().sub(eye(a))
 a.prop.rotation.x+=clamp(Math.atan2(d.y,hypot(d.x,d.z)),-.52,.52)*t}
+else if(a.partner)a.prop.rotation.x+=clamp(a.lookPitch||0,-.9,.9)*mix(.45,1,t)
 if(slack){
 // Let the carried prop drop away from the hands as the character recoils.
 let fall=clamp((contact.age-.224)/.49)
