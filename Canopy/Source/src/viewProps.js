@@ -53,8 +53,15 @@ function drawCrosshair(){
  }
  el.style.left=x*100+'%';el.style.top=y*100+'%'
  el.style.opacity=((1-smooth(zoom/.3))*(reload||inspection>0||swap>.15?.35:1)).toFixed(2)
- el.style.setProperty('--gap',(5+kick*5).toFixed(1)+'px')
+ // Call of Duty style: at rest the four lines sit open; firing pulls them in
+ // tight on the dot, aiming collapses them onto it, and moving pushes them out.
+ const now=performance.now()/1000,dt=min(.1,now-(crossAt||now));crossAt=now
+ const firing=GunFeel.since<.32,moving=clamp(player.vel.length()/5),air=jump>.02?1:0
+ const goal=firing?3:(11+9*moving+6*runWeight+8*air)*(1-smooth(zoom/.3))+2*smooth(zoom/.3)
+ crossGap+=(goal-crossGap)*(1-Math.exp(-dt*(goal<crossGap?22:9)))
+ el.style.setProperty('--gap',(crossGap+kick*2).toFixed(1)+'px')
 }
+let crossGap=11,crossAt=0
 let compactActive=false,propIndex=0,compactFrame,fieldGlyph,defaultGlyph
 const viewRig=group(overlay),viewHands=[],viewModels=[null],viewAssets=Promise.all(propNames.slice(1,4).map(glb))
 viewRig.visible=false

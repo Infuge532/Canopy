@@ -109,7 +109,7 @@ const Crates=(()=>{
  function remove(c){if(!c)return;if(play?.c===c)finish();clearInside(c);scene.remove(c.g);c.live=false;all.delete(c.id)}
  function stock(c,locked=c.home?.locked??c.locked){
   if(play?.c===c)return
-  clearInside(c);c.got=null;c.open=0;c.locked=locked;c.state=locked?'locked':'shut';c.lock.visible=c.hasp.visible=locked;c.hasp.rotation.x=0;c.shine.visible=false;poseLid(c)
+  clearInside(c);c.got=null;c.open=0;c.locked=locked;c.state=locked?'locked':'shut';c.lock.visible=c.hasp.visible=locked;c.hasp.rotation.x=0;delete c.haspSwing;delete c.remote;c.shine.visible=false;poseLid(c)
  }
  function clearInside(c){while(c.inside.children.length)c.inside.remove(c.inside.children[0]);c.things=[]}
  function poseLid(c){
@@ -209,7 +209,9 @@ const Crates=(()=>{
   c.state='shut';c.lock.visible=false
   const p=c.lock.getWorldPosition(new V()),out=new V(0,0,1).applyAxisAngle(upAxis,c.a)
   const o=c.lock.clone();o.visible=true;o.position.copy(p);o.quaternion.copy(c.lock.getWorldQuaternion(new T.Quaternion()));scene.add(o)
-  loose.push({o,v:out.clone().multiplyScalar(rand(1.1,1.9)).add(new V(rand(-.9,.9),rand(1.6,2.5),rand(-.9,.9))),w:new V(rand(-14,14),rand(-9,9),rand(-14,14)),age:0,rest:false})
+  // It pops off the staple, tumbling, and drops at the foot of the crate.
+  loose.push({o,v:out.clone().multiplyScalar(rand(.7,1.1)).add(new V(rand(-.35,.35),rand(1.2,1.6),rand(-.35,.35))),w:new V(rand(-11,11),rand(-7,7),rand(-11,11)),age:0,rest:false})
+  c.haspSwing=0
   for(let i=0;i<16;i++){
    const s=mesh(scene,bloodGeo,impactLight);s.position.copy(p);const r=rand(.1,.32);s.scale.set(r*.5,r*.5,r*2.4)
    const v=out.clone().multiplyScalar(rand(.6,3.4)).add(new V(rand(-2.4,2.4),rand(.2,3.2),rand(-2.4,2.4)));s.lookAt(p.clone().add(v));blood.push({obj:s,vel:v,life:rand(.16,.42)})
@@ -257,7 +259,26 @@ const Crates=(()=>{
  }
 
  // ---------- opening it, in first person. Times are seconds on the 60 fps grid.
- const BEAT={kneel:.36,grab:.62,crack:.84,swing:1.42,settle:1.62,reach:1.98,lift:2.5,gun:3.5,rise:3.12}
+ // One beat each, short enough to open dozens of crates in a run:
+ //  0.00 step in and drop to a crouch, both hands rise from below the frame
+ //  0.27 palms land on the lip (knock), the lid strains against the seal
+ //  0.43 the seal cracks: pop, dust and straw out of the seam, the lid is thrown
+ //  0.71 it falls past upright onto its hinge stop, bounces twice and settles
+ //  0.85 a beat to see what is inside, then the hands go in
+ //  1.25 the gun is up in the hands / ~1.45 the last item is in the pack
+ const BEAT={kneel:.27,grab:.27,crack:.43,swing:.71,settle:.8,reach:.87,lift:1.25,gun:1.52,rise:1.5}
+ const easeOut=u=>1-(1-clamp(u))**3,easeIn=u=>clamp(u)**3
+ const OPEN=1.93
+ // The lid, by time since the opening began. It lifts a hair and chatters
+ // against the seal, is thrown fast, slows as it passes upright, falls onto
+ // the stop and bounces back off it, smaller each time.
+ function lidAt(t){
+  const B=BEAT
+  if(t<B.grab)return 0
+  if(t<B.crack){const v=(t-B.grab)/(B.crack-B.grab),k=smooth(v);return .04*k*k+.008*k*(1-v)*sin(t*58)}
+  if(t<B.swing){const u=(t-B.crack)/(B.swing-B.crack);return .04+(OPEN-.04)*(u+.42*sin(TAU*u)/TAU)}
+  const v=t-B.swing;return OPEN-.19*abs(sin(v*PI/.14))*Math.exp(-v*10)
+ }
  function begin(c){
   const p=player.root.position,q=local(c,p)
   // Stand on whichever long side is nearer and throw the lid away from it.
@@ -267,9 +288,13 @@ const Crates=(()=>{
   const half=c.state==='ajar'
   const aim=at(c,0,c.h*.75,-c.side*.05).sub(spot.clone().setY(spot.y+1.12))
   holsterToken();sanitize();reload=zoom=inspection=0;player.vel.set(0,0,0);jump=up=0;stride.slide=stride.waiting=0;stride.low=false
-  play={c,t:half?BEAT.swing:0,from:p.clone(),spot,yaw0:yaw,pitch0:pitch,yaw1:Math.atan2(-aim.x,-aim.z),pitch1:Math.atan2(aim.y,hypot(aim.x,aim.z)),eye:camera.position.y-p.y,done:new Set(),round,hp:player.hp}
+  play={c,ajar:half,t:half?BEAT.swing+.05:0,from:p.clone(),spot,yaw0:yaw,pitch0:pitch,yaw1:Math.atan2(-aim.x,-aim.z),pitch1:Math.atan2(aim.y,hypot(aim.x,aim.z)),eye:camera.position.y-p.y,done:new Set(),round,hp:player.hp,fov:camera.fov}
   play.turn=Math.atan2(sin(play.yaw1-yaw),cos(play.yaw1-yaw))
   roll(c);if(c.gunModel)c.gunModel.rotation.y=c.side*PI/2+.07 // muzzle to the left of whoever opens it
+  // Small things go into the pack one after another; the last one lands on the take.
+  const n=c.things.filter(o=>!o.gun).length
+  play.take=gunFind()?BEAT.lift:BEAT.reach+.05*max(0,min(n,7)-1)+.26
+  play.end=gunFind()?BEAT.gun:max(BEAT.rise,play.take+.14)
   player.root.visible=player.shadow.visible=false // the camera leans past your own chest
  }
  const once=(k,when,fn)=>{if(play.t>=when&&!play.done.has(k)){play.done.add(k);fn()}}
@@ -277,54 +302,67 @@ const Crates=(()=>{
  function step1(dt){
   const s=play,c=s.c,B=BEAT
   if(s.round!==round||player.hp<=0||!c.live){finish();return}
-  s.t+=dt;const t=s.t,end=gunFind()?B.gun:B.rise
+  s.t+=dt;const t=s.t,end=s.end
   // Someone in a hurry, or under fire, can break away once the lid is up.
   if(t>B.settle&&['KeyW','KeyA','KeyS','KeyD','Space','Mouse0'].some(k=>keys.has(k))){takeAll();finish();return}
-  const near=smooth(t/B.kneel),away=smooth((t-(end-.34))/.34),p=player.root.position
-  p.lerpVectors(s.from,s.spot,near);p.y=stairY(p.x,p.z,s.spot.y)
+  const near=smooth(t/B.kneel),away=smooth((t-(end-.3))/.3),p=player.root.position
+  p.lerpVectors(s.from,s.spot,easeOut(t/B.kneel));p.y=stairY(p.x,p.z,s.spot.y)
   player.vel.set(0,0,0)
-  const heave=smooth((t-B.grab)/(B.crack-B.grab))*(1-smooth((t-B.crack)/.2)),lean=smooth((t-B.settle)/(B.reach-B.settle))*(1-smooth((t-B.reach-.1)/.42))
-  yaw=s.yaw0+s.turn*near;pitch=mix(s.pitch0,s.pitch1-.07*lean+.1*smooth((t-B.crack)/.5)*(1-smooth((t-B.settle)/.3)),near)*(1-away)+away*-.08
+  // Camera: lean in as the hands reach, sit back against the strain, a kick
+  // up with the lid, a thump when it lands, then push in and look down at
+  // what is inside, and stand.
+  const reachIn=smooth((t-.05)/(B.grab-.05))*(1-smooth((t-B.grab)/.12))
+  const strain=smooth((t-B.grab)/(B.crack-B.grab))*(1-smooth((t-B.crack)/.07))
+  const dt0=t-B.crack,pop=dt0>0?(1-Math.exp(-dt0*34))*Math.exp(-dt0*7):0
+  const dt1=t-B.swing,slam=dt1>0?sin(min(PI,dt1*PI/.09))*Math.exp(-dt1*9):0
+  const look=smooth((t-B.swing+.1)/.32)*(1-smooth((t-B.lift-.02)/.36))
+  yaw=s.yaw0+s.turn*easeOut(t/B.kneel)
+  pitch=mix(s.pitch0,s.pitch1+.035*strain+.09*pop-.035*slam-.1*look,near)*(1-away)+away*-.08
   const eyes=mix(mix(s.eye,1.1,near),1.645,away),f=new V(-sin(yaw),0,-cos(yaw))
-  camera.position.copy(p).addScaledVector(f,(.06*heave+.15*lean)*(1-away));camera.position.y+=eyes-.05*heave-.07*lean
+  camera.position.copy(p).addScaledVector(f,(.05*reachIn-.035*strain+.13*look)*(1-away));camera.position.y+=eyes-.03*strain-.02*slam-.06*look
   player.root.rotation.y=yaw;stance=mix(1,.72,near*(1-away));animateActor(player,dt,0)
-  const tremor=heave*.0035
-  camera.rotation.set(pitch+tremor*sin(t*61)+shake*(rnd()-.5),yaw+tremor*cos(t*47),.035*lean-.02*heave,'YXZ')
-  camera.fov=mix(camera.fov,80-5*near*(1-away),1-Math.exp(-dt*9));camera.updateProjectionMatrix()
-  // The lid: it sticks, cracks, then swings past upright and settles.
+  const tremor=strain*.003
+  camera.rotation.set(pitch+tremor*sin(t*61)+shake*(rnd()-.5),yaw+tremor*cos(t*47),(-.018*strain+.012*pop+.03*look)*(1-away),'YXZ')
+  camera.fov=mix(camera.fov,s.fov-4*near*(1-away)-4*look,1-Math.exp(-dt*10));camera.updateProjectionMatrix()
   if(c.state!=='ajar'){
-   const stuck=.07*heave+.018*heave*sin(t*52),go=clamp((t-B.crack)/(B.swing-B.crack)),fall=go*go*(3-2*go)
-   c.open=t<B.crack?stuck:mix(.07,1.93,fall)+.09*sin(clamp((t-B.swing)/.26)*PI*2)*Math.exp(-max(0,t-B.swing)*9)*(t>B.swing?1:0)
-   poseLid(c)
-   if(c.hasp.visible)c.hasp.rotation.x=-1.5*smooth((t-.18)/.2)
+   c.open=lidAt(t);poseLid(c)
+   // The broken hasp is flipped up off the staple as the hands arrive.
+   if(c.hasp.visible){const k=clamp((t-.08)/.17);c.hasp.rotation.x=-1.5*(k<1?easeOut(k)*(1+.12*sin(k*PI)):1)}
   }
-  once('rustle',0,()=>{noise(740,.12,.2);noise(2100,.05,.12,.06)})
-  once('hands',B.grab-.1,()=>{noise(430,.2,.1);tone(128,70,.1,.1)})
-  once('creak',B.grab+.02,()=>{for(let i=0;i<5;i++){tone(210+i*23,150+i*31,.055,.09,i*.055,0,'sawtooth')}})
-  once('crack',B.crack,()=>{c.state=c.state==='ajar'?'ajar':'opening';send({id:c.id,op:'open'});noise(1250,.4,.12);noise(390,.35,.2,.01);tone(170,74,.22,.16);shake=.014;puff(c,9);for(let i=0;i<7;i++)tone(260+i*19,190+i*27,.04,.08,.07+i*.06,0,'sawtooth')})
-  once('bang',B.swing,()=>{noise(300,.42,.18);noise(1500,.15,.09,.01);tone(112,48,.3,.2);shake=.016;puff(c,6);if(c.glow>.4){tone(523,523,.045,.5,.1);tone(784,784,.045,.6,.19);tone(1046,1046,.04,.8,.28)}})
-  const open=smooth((t-B.crack)/.4);c.shine.visible=open>0&&!!c.got&&!c.got.taken;c.shine.material.opacity=c.glow*open*(.82+.18*sin(t*7))*(1-smooth((t-B.lift)/.5))
-  once('reach',B.reach-.12,()=>{noise(2600,.12,.16);noise(900,.1,.2,.05)})
-  // Small things hop into the pack; the gun comes up into the hands.
+  // Foley, on the contacts.
+  once('rustle',0,()=>{noise(740,.1,.18);noise(2100,.04,.1,.05)})
+  once('hands',B.grab-.015,()=>{tone(190,96,.09,.06);noise(820,.13,.05);noise(380,.08,.07,.03)})
+  once('creak',B.grab+.04,()=>{for(let i=0;i<4;i++)tone(205+i*17,168+i*21,.04,.07,i*.034,0,'sawtooth')})
+  once('crack',B.crack,()=>{c.state=c.state==='ajar'?'ajar':'opening';send({id:c.id,op:'open'});if(s.ajar)return;noise(2600,.32,.05);noise(560,.34,.14,.005);tone(150,70,.17,.12);noise(3400,.07,.32,.05);shake=.012;seam(c,10,10)})
+  once('hinge',B.crack+.08,()=>{if(s.ajar)return;tone(340,205,.035,.2,0,0,'sawtooth');tone(355,225,.02,.16,.03,0,'sawtooth')})
+  once('bang',B.swing,()=>{if(s.ajar)return;noise(260,.46,.2);noise(1300,.15,.07,.005);tone(98,44,.3,.22);shake=.018;puff(c,5,true)})
+  once('knock',B.swing+.14,()=>{if(s.ajar)return;tone(128,62,.11,.09);noise(720,.11,.05)})
+  once('tick',B.swing+.27,()=>{if(s.ajar)return;noise(900,.05,.03)})
+  once('sting',B.swing+.07,()=>{if(c.glow>.4){tone(523,523,.04,.5);tone(784,784,.04,.6,.09);tone(1046,1046,.035,.8,.18)}})
+  const open=smooth((t-B.crack)/.25),flare=1+.9*Math.exp(-max(0,t-B.swing)*5)*smooth((t-B.swing)/.05)
+  c.shine.visible=open>0&&!!c.got&&!c.got.taken;c.shine.material.opacity=min(1,c.glow*open*flare*(.85+.15*sin(t*7)))*(1-smooth((t-s.take+.1)/.4))
+  once('reach',B.reach-.1,()=>{noise(2600,.1,.14);noise(900,.08,.18,.04)})
+  // Small things hop into the pack, one after another; the gun comes up into the hands.
   const cam=camera.position,pack=cam.clone().addScaledVector(f,.22);pack.y-=.5
   let n=0
   for(const q of c.things){
    q.home??={p:q.o.position.clone(),s:q.o.scale.x}
    if(q.gun)continue
-   const u=clamp((t-B.reach-n*.085)/.36);n++
+   const u=clamp((t-B.reach-n*.05)/.26);n++
    if(u<=0)continue
-   const goal=c.inside.worldToLocal(pack.clone()),k=u*u*(3-2*u)
-   q.o.position.lerpVectors(q.home.p,goal,k);q.o.position.y+=.22*sin(PI*k);q.o.scale.setScalar(q.home.s*(1-.75*k));q.o.rotation.y+=dt*5;q.o.visible=u<1
-   if(!s.done.has('item'+n)&&u>.05){s.done.add('item'+n);tone(620+70*n,840+80*n,.06,.08);noise(1500,.06,.07)}
+   const goal=c.inside.worldToLocal(pack.clone()),k=easeIn(u)*.45+smooth(u)*.55
+   q.o.position.lerpVectors(q.home.p,goal,k);q.o.position.y+=.2*sin(PI*min(1,u*1.15));q.o.scale.setScalar(q.home.s*(1-.8*easeIn(u)));q.o.rotation.y+=dt*6;q.o.visible=u<1
+   if(!s.done.has('item'+n)&&u>.05){s.done.add('item'+n);tone(560+60*n,780+70*n,.045,.07);noise(1700,.06,.06)}
   }
   if(c.gunModel&&c.gunModel.parent){
-   const q=c.things.find(o=>o.gun),u=clamp((t-B.reach)/(B.lift-B.reach)),k=smooth(u)
+   const q=c.things.find(o=>o.gun),u=clamp((t-B.reach-.08)/(B.lift-B.reach-.08)),k=easeOut(u)*.6+smooth(u)*.4
    s.gunFrom??={p:q.o.getWorldPosition(new V()),q:q.o.getWorldQuaternion(new T.Quaternion())}
-   const goal=new V(.07,-.17,-.6).applyQuaternion(camera.quaternion).add(cam),turn=camera.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(.43,1.15,-.35-PI/2*0,'YXZ'))).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-PI/2)))
-   const w=s.gunFrom.p.clone().lerp(goal,k);w.y+=.1*sin(PI*k)
+   const goal=new V(.07,-.17,-.6).applyQuaternion(camera.quaternion).add(cam),turn=camera.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(.43,1.15,-.35,'YXZ'))).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,-PI/2)))
+   const w=s.gunFrom.p.clone().lerp(goal,k);w.y+=.09*sin(PI*k)
    q.o.position.copy(c.inside.worldToLocal(w));q.o.quaternion.copy(c.inside.getWorldQuaternion(new T.Quaternion()).invert()).multiply(s.gunFrom.q.clone().slerp(turn,k))
+   once('grip',B.reach+.08,()=>{noise(3600,.1,.04);tone(880,610,.04,.05)})
   }
-  once('take',gunFind()?B.lift:B.reach+.3,()=>takeAll())
+  once('take',s.take,()=>takeAll())
   if(t>=end)finish()
  }
  function takeAll(){
@@ -343,40 +381,76 @@ const Crates=(()=>{
  function finish(){
   if(!play)return
   const c=play.c
-  if(c.got?.taken){c.state='empty';c.open=1.93;poseLid(c);c.shine.visible=false}
-  else if(c.state==='opening'||play.t>BEAT.crack){c.state='ajar';c.open=1.93;poseLid(c)}
+  if(c.got?.taken){c.state='empty';c.open=OPEN;poseLid(c);c.shine.visible=false}
+  else if(c.state==='opening'||play.t>BEAT.crack){c.state='ajar';c.open=OPEN;poseLid(c)}
   if(player.hp>0){pitch=clamp(pitch,-.5,.3);stance=1;player.root.visible=player.shadow.visible=true}
+  camera.fov=play.fov;camera.updateProjectionMatrix()
   play=null
  }
- // Both hands under the lip of the lid, then one reaching in.
+ // Both hands come up from below the frame and land on the lip, strain, throw
+ // the lid and let go (the right hand a frame or two behind the left), then
+ // go in for the loot.
  function hands(dt){
   if(!play)return
-  const {c,t}=play,B=BEAT,end=gunFind()?B.gun:B.rise,shown=gunFind()&&t>=B.lift
-  stowHands(shown?0:smooth(t/.24)*(1-(gunFind()?0:smooth((t-(end-.26))/.26))))
+  const {c,t}=play,B=BEAT,gun=gunFind(),end=play.end,shown=gun&&t>=B.lift
+  stowHands(shown?0:smooth(t/.18)*(1-(gun?0:smooth((t-(end-.24))/.24))))
   if(shown)return
-  if(viewRig.visible){const w=smooth(t/.24);viewRig.position.y-=.5*w;viewRig.rotation.x-=.5*w;if(w>.99)viewRig.visible=false;for(const h of viewHands)if(w>.12)h.arm.visible=false}
+  if(viewRig.visible){const w=smooth(t/.18);viewRig.position.y-=.5*w;viewRig.rotation.x-=.5*w;if(w>.99)viewRig.visible=false;for(const h of viewHands)if(w>.12)h.arm.visible=false}
   camera.updateMatrixWorld(true);c.g.updateMatrixWorld(true)
-  const lens=Math.tan(handCam.fov*PI/360)/Math.tan(camera.fov*PI/360)
+  const lens=Math.tan(handCam.fov*PI/360)/Math.tan(camera.fov*PI/360),ajar=play.ajar
+  const strain=smooth((t-B.grab)/(B.crack-B.grab))*(1-smooth((t-B.crack)/.07))
   for(const {side,palm,arm} of braceHands){
-   const hold=smooth((t-.24)/.34)*(1-smooth((t-B.crack-.36)/.2)),dig=smooth((t-B.settle+(side>0?.06:-.06))/.3)*(1-smooth((t-B.lift+.04)/.3))
+   const u=t-(side>0?.035:0) // overlap: the right hand trails
+   const up=ajar?0:easeOut((u-.03)/(B.grab-.03)),release=smooth((u-B.crack-.05)/.11),hold=up*(1-release)
+   const digIn=smooth((u-B.reach+.12)/.16),digOut=smooth((u-(gun?B.lift-.04:play.take-.12))/.22),dig=digIn*(1-digOut)
    const w=max(hold,dig);if(w<.02)continue
    // braceHands are stored by side, right is positive on the screen.
    const grip=c.lid.localToWorld(new V(side*c.side*.24,.0,c.side*(c.D+.03)))
-   const inside=c.inside.localToWorld(new V(side*c.side*(gunFind()?.2:.15),.13-.06*dig,c.side*.06))
-   if(gunFind()&&t>B.reach)inside.lerp(c.gunModel.getWorldPosition(new V()).addScaledVector(new V(1,0,0).applyQuaternion(camera.quaternion),side*.14),smooth((t-B.reach)/.12))
-   const goal=(dig>hold?inside:grip).applyMatrix4(camera.matrixWorldInverse),raw=-goal.z
+   const inside=c.inside.localToWorld(new V(side*c.side*(gun?.2:.15),.13-.07*smooth((u-B.reach+.02)/.1),c.side*.06))
+   if(gun&&u>B.reach)inside.lerp(c.gunModel.getWorldPosition(new V()).addScaledVector(new V(1,0,0).applyQuaternion(camera.quaternion),side*.14),smooth((u-B.reach)/.1))
+   const a=grip.applyMatrix4(camera.matrixWorldInverse),b=inside.applyMatrix4(camera.matrixWorldInverse)
+   const goal=a.lerp(b,hold+dig>0?dig/(hold+dig):1),raw=-goal.z
    if(raw<.05)continue
    goal.multiplyScalar(clamp(raw,.25,.62)/raw);goal.x*=lens;goal.y*=lens
+   // Without a gun the hands pull back out with what they took.
+   if(!gun){const pull=smooth((u-B.reach-.04)/.24);goal.lerp(new V(side*.2,-.5,-.38),pull*.7)}
    const lift=hold>dig
-   palm.position.set(side*.26,-.56,-.36).lerp(goal,w);if(lift)palm.position.y-=.03
-   palm.rotation.set((lift?-.5:-1.5)+.25*smooth((t-B.crack)/.3)*(lift?1:0),side*(lift?.16:.34),-.2*side,'YXZ')
-   const m=palm.children[0].morphTargetInfluences,shut=lift?smooth((t-.5)/.12):smooth((t-B.reach+.05)/.12)
+   // From below the frame, on a slight arc, and back down there.
+   palm.position.set(side*.3,-.82,-.4).lerp(goal,w);palm.position.y+=.05*sin(PI*up)*(1-release)
+   if(lift){palm.position.y-=.03-.012*strain+.006*strain*sin(t*57+side);palm.position.z+=.015*strain}
+   palm.rotation.set((lift?-.5-.14*strain+.3*smooth((u-B.crack)/.12):-1.5)+.1*(1-w),side*(lift?.16:.34),-.2*side,'YXZ')
+   const m=palm.children[0].morphTargetInfluences,shut=lift?smooth((u-B.grab+.05)/.08)*(1-smooth((u-B.crack-.08)/.1)):smooth((u-B.reach+.02)/.08)
    m[0]=.55*(1-shut);m[1]=.1;m[2]=.3*(1-shut)
    palm.visible=arm.visible=true;tether(arm,palm.position,new V(side*.39,-.5,-.04))
   }
  }
- function puff(c,n){
-  for(let i=0;i<n;i++){const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xcdb98f,transparent:true,depthWrite:false,opacity:.16}));scene.add(s);s.position.copy(at(c,rand(-c.W/2,c.W/2),c.h+rand(0,.06),rand(-c.D/2,c.D/2)));steam.push({s,time:rand(0,.15),v:new V(rand(-.4,.4),rand(.15,.6),rand(-.4,.4))})}
+ // Dust off the lid. With `seal`, it blows out along the seam at your side.
+ function puff(c,n,seal=false){
+  for(let i=0;i<n;i++){const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xcdb98f,transparent:true,depthWrite:false,opacity:.16}));scene.add(s)
+   const x=rand(-c.W/2,c.W/2),z=seal?c.side*c.D/2:rand(-c.D/2,c.D/2),out=new V(0,0,seal?c.side*rand(.3,.8):0).applyAxisAngle(upAxis,c.a)
+   s.position.copy(at(c,x,c.h+rand(0,.06),z));steam.push({s,time:rand(0,.15),v:out.add(new V(rand(-.4,.4),rand(.15,.6),rand(-.4,.4)))})}
+ }
+ // The seal giving: a burst of dust and straw out of the front seam.
+ const chaff=[]
+ let strawGeo=null,strawMat=null
+ function seam(c,dust,straw){
+  puff(c,dust,true)
+  strawGeo??=new T.PlaneGeometry(.045,.0045);strawMat??=std(0x9a7a3e,{roughness:1,side:T.DoubleSide})
+  for(let i=0;i<straw;i++){
+   const o=new T.Mesh(strawGeo,strawMat),x=rand(-c.W*.45,c.W*.45);o.position.copy(at(c,x,c.h+.01,c.side*(c.D/2+.01)));o.rotation.set(rand(0,TAU),rand(0,TAU),rand(0,TAU));scene.add(o)
+   const v=new V(x*.6,rand(.7,1.5),c.side*rand(.3,.9)).applyAxisAngle(upAxis,c.a)
+   chaff.push({o,v,w:new V(rand(-16,16),rand(-16,16),rand(-16,16)),age:0,life:rand(.8,1.3)})
+  }
+ }
+ function stepChaff(dt){
+  for(let i=chaff.length-1;i>=0;i--){
+   const q=chaff[i];q.age+=dt
+   if(q.age>q.life){scene.remove(q.o);chaff.splice(i,1);continue}
+   q.v.multiplyScalar(Math.exp(-dt*2.6));q.v.y-=4.2*dt;q.o.position.addScaledVector(q.v,dt)
+   const y=solidY(q.o.position.x,q.o.position.z)+.005
+   if(q.o.position.y<y){q.o.position.y=y;q.v.set(0,0,0);q.w.set(0,0,0)}
+   q.o.rotateX(q.w.x*dt);q.o.rotateZ(q.w.z*dt);q.o.scale.setScalar(1-smooth((q.age-q.life+.25)/.25))
+  }
  }
 
  // ---------- per frame, play or not
@@ -387,8 +461,10 @@ const Crates=(()=>{
    c.g.visible=c.g.position.distanceToSquared(camera.position)<(c.kind==='drop'?150:62)**2&&!Arsenal.story()&&!c.gone
    if(!c.g.visible)continue
    if(c.jolt>0){c.jolt=max(0,c.jolt-dt);c.lock.rotation.z=c.hasp.rotation.z=.5*sin(c.jolt*70)*c.jolt;}
+   // With the lock gone the hasp is kicked off the staple and swings loose.
+   if(c.haspSwing!==undefined&&play?.c!==c){c.haspSwing+=dt;const k=c.haspSwing;c.hasp.rotation.x=-.8*sin(k*12.5)*Math.exp(-k*4.2);if(k>1.6){c.hasp.rotation.x=0;delete c.haspSwing}}
    // A partner opened it: the lid goes up here too, and the loot is still yours.
-   if(c.remote!==undefined){c.remote=min(1,c.remote+dt*1.8);c.open=1.93*smooth(c.remote);poseLid(c);c.shine.visible=true;c.shine.material.opacity=c.glow*smooth(c.remote);if(c.remote>=1)delete c.remote}
+   if(c.remote!==undefined){c.remote+=dt;const done=c.remote>=BEAT.swing-BEAT.crack+.45;c.open=done?OPEN:lidAt(BEAT.crack+c.remote);poseLid(c);c.shine.visible=true;c.shine.material.opacity=c.glow*smooth(c.remote/.4);if(done)delete c.remote}
    if(c.state==='ajar'&&!play&&c.got&&!c.got.taken){c.shine.visible=true;c.shine.material.opacity=c.glow*(.75+.25*sin(elapsed*3))}
    if(c.glint){const d=c.g.position.distanceTo(camera.position);c.glint.material.opacity=c.state==='empty'?0:(1-smooth((d-9)/6))*smooth((d-1.6)/1.2)*max(0,sin(elapsed*1.9+c.x))**14*.9}
   }
@@ -400,11 +476,18 @@ const Crates=(()=>{
   for(let i=loose.length-1;i>=0;i--){
    const q=loose[i];q.age+=dt
    if(q.age>26){scene.remove(q.o);loose.splice(i,1);continue}
-   if(q.rest)continue
+   // Come to rest: a short skid and it rolls over onto its back, no snap.
+   if(q.rest){if(q.settle<1){q.settle=min(1,q.settle+dt/.2);q.v.multiplyScalar(Math.exp(-dt*9));q.o.position.x+=q.v.x*dt;q.o.position.z+=q.v.z*dt;q.o.quaternion.slerpQuaternions(q.q0,q.q1,easeOut(q.settle))}continue}
    q.v.y-=9.8*dt;q.o.position.addScaledVector(q.v,dt);q.o.rotateX(q.w.x*dt);q.o.rotateY(q.w.y*dt);q.o.rotateZ(q.w.z*dt)
    const y=solidY(q.o.position.x,q.o.position.z)+.022
-   if(q.o.position.y<y){q.o.position.y=y;if(abs(q.v.y)<.7){q.rest=true;q.o.rotation.set(PI/2,0,q.o.rotation.z)}else{q.v.y*=-.36;q.v.x*=.5;q.v.z*=.5;q.w.multiplyScalar(.5);if(q.o.position.distanceTo(camera.position)<18){tone(2300,1500,.05,.09);noise(3300,.07,.04)}}}
+   if(q.o.position.y<y){
+    q.o.position.y=y;const hitV=abs(q.v.y),near=q.o.position.distanceTo(camera.position)<18
+    if(hitV<.8){q.rest=true;q.settle=0;q.v.y=0;q.q0=q.o.quaternion.clone();const e=new T.Euler().setFromQuaternion(q.q0,'YXZ');q.q1=new T.Quaternion().setFromEuler(new T.Euler(-PI/2,e.y+e.z,0,'YXZ'));if(near)noise(2600,.03,.06)}
+    else{q.v.y*=-.38;q.v.x*=.62;q.v.z*=.62;q.w.multiplyScalar(.55).add(new V(rand(-3,3),rand(-3,3),rand(-3,3)));q.hits=(q.hits||0)+1
+     // Brass on the ground: a bright clink, then a duller tick each time.
+     if(near){const k=min(1,hitV/3.2);tone(2300+300*k,1500,.02+.04*k,.08);tone(430,300,.02+.03*k,.04);noise(3300,.03+.05*k,.04)}}}
   }
+  stepChaff(dt)
  }
 
  // ---------- stashes: nine small chests hidden off the paths
@@ -560,6 +643,7 @@ const Crates=(()=>{
  function reset(){
   if(play){play=null;player.root.visible=player.shadow.visible=true}
   for(const q of loose)scene.remove(q.o);loose.length=0
+  for(const q of chaff)scene.remove(q.o);chaff.length=0
   for(const c of [...all.values()])if(c.camp!==undefined||c.kind==='stash')stock(c,c.camp!==undefined)
   if(stashes.length)deal()
  }

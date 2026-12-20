@@ -6,7 +6,7 @@ const StoryCast=(()=>{
  async function prepare(template){
   model=template
   if(typeof Portraits!=='undefined')await Portraits.prepare()
-  if(typeof WardrobeStory!=='undefined')await WardrobeStory.prepare()
+  if(typeof WardrobeStory!=='undefined'){await WardrobeStory.prepare();WardrobeStory.warm(actors.find(a=>a.webbing&&!a.player&&!a.pacific))}
  }
  function profile(role,i){
   const choices=DATA.story?.roles?.[role]

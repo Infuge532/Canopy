@@ -77,6 +77,7 @@ a.neck=bone('Neck');a.crown=bone('HeadTop_End');a.spine=bone('Spine');a.hips=bon
 a.legs=['Left','Right'].map(side=>({thigh:bone(side+'UpLeg'),shin:bone(side+'Leg'),foot:bone(side+'Foot'),lock:null}))
 a.phase=actors.length*2.31;a.raised=0;a.guards=[]
 a.joints=[-1,1].map(s=>{let prefix=s==1?'Right':'Left';return [bone(prefix+'Arm'),bone(prefix+'ForeArm'),bone(prefix+'Hand'),s]})
+fitLimbs(a)
 a.helmet=group(a.root);a.harness=group(a.root)
 let tint=[0x888f8a,0xb0ad98,0xb9be9a,0x939687,0x97a695,0xd0c6ad,0x9da69f][(actors.length-1)%7]
 a.skin.traverse(o=>{if(!o.isMesh)return
@@ -86,6 +87,25 @@ o.material=o.material.clone();o.material.color.multiply(color(tint)).multiplySca
 if(['Object_103','Object_105','Object_107','Object_113'].includes(o.name))fitClothFX(a,o.material)
 if(o.name==='Object_109'&&actors.length%2===0)o.visible=false}})
 if(!a.player){fitPatrolGear(a,actors.length-1);sewPatrol(a)}
+}
+// Proportions. The suit's skeleton has short arms for a 1.86 m frame: elbow
+// to wrist is 0.20 m against a typical 0.26-0.27 m, shoulder to elbow 0.31
+// against 0.34. Stretch each segment along its own bone and cancel the
+// stretch in the child, so hands, fingers and gloves keep their size. Clips
+// only drive rotations, so this survives every animation, IK and ragdoll.
+const limbStretch=[['Arm',1.05],['ForeArm',1.15]]
+function fitLimbs(a){
+ for(const side of ['Left','Right']){
+  let parentScale=1
+  for(const [name,s] of [...limbStretch,['Hand',1]]){
+   const b=a.skin.getObjectByName('mixamorig'+side+name)
+   if(!b)return
+   const child=b.children.find(c=>c.isBone),axis=child?child.position.clone().normalize():new V(0,1,0)
+   // Mixamo limbs run along local +Y. Leave anything unusual alone.
+   if(s!==1&&abs(axis.y)<.97)return
+   b.scale.y=s/parentScale;parentScale=s
+  }
+ }
 }
 function fieldMotion(a,dt,speed){
 // Restore the clean clip pose before advancing the mixer. Constant tracks
@@ -185,11 +205,40 @@ function fitFoot(a,leg,index,dt,air,lift,vault,speed){
   goal.y=ankle.y+leg.correction*(1-air)
   if(floor>ankle.y)goal.y=max(goal.y,ankle.y+(floor-ankle.y)*(1-air)*.9)
  }
- if(goal.distanceToSquared(ankle)<.00001)return
+ // A planted boot lies flat on the ground: heel and toe both down.
+ let axis=flatFoot(a,foot,vault!=null?0:max(plant,stand)*(1-air))
+ if(goal.distanceToSquared(ankle)<.00001){
+  foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(axis))
+  return
+ }
  let hip=new V().setFromMatrixPosition(thigh.matrixWorld),knee=new V().setFromMatrixPosition(shin.matrixWorld)
  hip.y+=a.floorOffset;knee.y+=a.floorOffset
  let pole=vault!=null||stand>.4?new V(index?.12:-.12,0,-1).applyQuaternion(a.root.quaternion):null
- solveBodyChain(a,leg,index,hip,knee,ankle,goal,pole,foot.getWorldQuaternion(new T.Quaternion()))
+ solveBodyChain(a,leg,index,hip,knee,ankle,goal,pole,axis)
+}
+// The bind pose stands flat-footed, so its foot orientation is the level
+// sole. Keep the clip's heading and turn out, take the pitch and roll from
+// the bind pose, in proportion to how firmly the foot is planted.
+const footRest=new WeakMap()
+function flatFoot(a,foot,weight){
+ let q=foot.getWorldQuaternion(new T.Quaternion())
+ if(weight<.01)return q
+ let rest=footRest.get(foot)
+ if(!rest){
+  let sk=a.webbing?.skeleton||a.skin.getObjectByProperty('isSkinnedMesh',true)?.skeleton,i=sk?sk.bones.indexOf(foot):-1
+  if(i<0)return q
+  let p=new V(),r=new T.Quaternion(),s=new V()
+  sk.boneInverses[i].clone().invert().decompose(p,r,s)
+  let toe=foot.children.find(c=>c.isBone)
+  let along=toe?toe.position.clone().normalize():new V(0,0,1)
+  footRest.set(foot,rest={q:r,along})
+ }
+ let skin=a.skin.getWorldQuaternion(new T.Quaternion()),bind=skin.multiply(rest.q)
+ let now=rest.along.clone().applyQuaternion(q),was=rest.along.clone().applyQuaternion(bind)
+ now.y=was.y=0
+ if(now.lengthSq()<1e-6||was.lengthSq()<1e-6)return q
+ let level=new T.Quaternion().setFromUnitVectors(was.normalize(),now.normalize()).multiply(bind)
+ return q.slerp(level,min(1,weight))
 }
 function solveBodyChain(a,{thigh,shin,foot},index,hip,knee,ankle,goal,pole,axis){
  let upper=hip.distanceTo(knee),lower=knee.distanceTo(ankle)

@@ -59,6 +59,7 @@ const gunCards=[
 // Where each new gun sits: hands, hip rest, iron sight line, and whether it is
 // held like a long gun.
 const gunHold={
+ 1:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.092},
  4:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.103},
  5:{long:true,r:[.036,-.07,.2],l:[-.042,-.066,-.17],sight:.071},
  6:{long:true,r:[.034,-.07,.165],l:[-.044,-.055,-.1],sight:.068},
@@ -124,10 +125,13 @@ const Arsenal=(()=>{
    for(let i=0;i<30000;i++){c.fillStyle=i%4?'#23272a30':'#ffffff70';c.fillRect(i*471.079%w,i*143.651%h,i%19?1:7,.9)}
    for(let i=0;i<260;i++){const x=i*155.763%w,y=i*317.363%h;c.strokeStyle=i%3?'#fffbe86a':'#2b262055';c.lineWidth=.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+5+14*cos(i*.3),y+5*sin(i*.7));c.stroke()}
   })
+  // Oiled walnut: a dark brown base, long wandering grain, open pores and a
+  // few darker streaks. Kept low in saturation so it reads as old gun wood.
   const walnut=canvasTex(512,512,(c,w,h)=>{
-   c.fillStyle='#7d553a';c.fillRect(0,0,w,h)
-   for(let i=0;i<190;i++){const y=i*h/190;c.strokeStyle=['#4a2412a0','#a9683b90','#c98a5266','#37190c8c'][i%4];c.lineWidth=.6+2.2*abs(sin(i*2.3));c.beginPath();for(let x=0;x<=w;x+=16)c.lineTo(x,y+5*sin(x*.013+i*.31)+3*sin(x*.041+i));c.stroke()}
-   for(let i=0;i<7000;i++){c.fillStyle=i%2?'#2a120735':'#e2a86a26';c.fillRect(i*71.31%w,i*37.77%h,5+i%9,.9)}
+   c.fillStyle='#5a3c29';c.fillRect(0,0,w,h)
+   for(let i=0;i<34;i++){const y=i*h/34+9*sin(i*1.7);c.fillStyle=i%3?'#4a301f40':'#6e4b3330';c.fillRect(0,y,w,6+8*abs(sin(i*2.1)))}
+   for(let i=0;i<260;i++){const y=i*h/260;c.strokeStyle=['#2e1a0e70','#6d4a3048','#7a573a30','#24130a66'][i%4];c.lineWidth=.5+1.4*abs(sin(i*2.3));c.beginPath();for(let x=0;x<=w;x+=12)c.lineTo(x,y+6*sin(x*.011+i*.29)+2.5*sin(x*.037+i));c.stroke()}
+   for(let i=0;i<9000;i++){c.fillStyle=i%3?'#1c0d0544':'#8a654322';c.fillRect(i*71.31%w,i*37.77%h,2+i%6,.8)}
   })
   const scales=canvasTex(256,256,(c,w,h)=>{
    c.fillStyle='#1d2b16';c.fillRect(0,0,w,h)
@@ -139,10 +143,17 @@ const Arsenal=(()=>{
   })
   for(const t of [grain,walnut,scales,engrave])t.wrapS=t.wrapT=T.RepeatWrapping
   const make=(c,metalness,roughness,o={})=>std(c,{map:grain,bumpMap:grain,bumpScale:.0006,roughnessMap:grain,metalness,roughness,envMapIntensity:1.2,...o})
-  M={blue:make(0x2b3136,.72,.5),steel:make(0x7b8287,.78,.42),black:make(0x1b1d1e,.2,.86),worn:make(0x4a4f50,.62,.55),
-   wood:std(0x92796a,{map:walnut,bumpMap:walnut,bumpScale:.0009,roughness:.46,metalness:0}),
-   dark:std(0x5a3f31,{map:walnut,bumpMap:walnut,bumpScale:.0012,roughness:.7}),
-   brass:make(0xc9973f,.8,.34),shell:make(0xa22a20,.05,.6),red:make(0x8e2018,.25,.62),tape:std(0x4d4a3b,{map:fabric,bumpMap:fabric,bumpScale:.001,roughness:1}),
+  // Real finishes: parkerized or nitrided steel is a dark, satin grey, not
+  // black; polymer is matte and barely reflects; bright steel only where parts
+  // rub (bolts, pins); walnut is oiled and fairly dark.
+  M={blue:make(0x1f2123,.58,.52),steel:make(0x8f9396,.9,.32),black:make(0x1d1e1f,.04,.74,{envMapIntensity:.8}),worn:make(0x323537,.56,.58),
+   wood:std(0xb3a396,{map:walnut,bumpMap:walnut,bumpScale:.0007,roughness:.5,metalness:0}),
+   dark:std(0x8f7f76,{map:walnut,bumpMap:walnut,bumpScale:.0009,roughness:.62}),
+   brass:make(0xb88d4c,.88,.36),shell:make(0x5c1d17,0,.48,{envMapIntensity:.9}),red:make(0x6e1e17,.05,.7),tape:std(0x4d4a3b,{map:fabric,bumpMap:fabric,bumpScale:.001,roughness:1}),
+   // Shotgun hulls are plastic, a deep worn red; the head is brass.
+   hull:std(0x4c1813,{roughness:.56,metalness:0,envMapIntensity:.9,bumpMap:grain,bumpScale:.0002}),hullGreen:std(0x2e3d2a,{roughness:.45,metalness:0,envMapIntensity:.9}),
+   rubber:std(0x151617,{roughness:.92,metalness:0,map:grain,bumpMap:grain,bumpScale:.0012}),
+   bore:std(0x050505,{roughness:.9,metalness:0}),
    scale:std(0xffffff,{map:scales,bumpMap:scales,bumpScale:.0016,roughness:.62}),
    gold:std(0xf2b544,{metalness:.95,roughness:.24,bumpMap:engrave,bumpScale:.0011,envMapIntensity:1.7,emissive:0x4a2a04,emissiveIntensity:.35}),
    ivory:std(0xeee2c8,{roughness:.42,bumpMap:grain,bumpScale:.0004}),
@@ -157,9 +168,9 @@ const Arsenal=(()=>{
    glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff),
    jacket:make(0xe0a516,.3,.34),tide:make(0x0d4a52,.45,.3),
    glowAmber:flat(0xffc23a),glowTide:flat(0x3ee0c8),glowMirage:flat(0xc7a6ff),glowThorn:flat(0x7dff4a),glowStar:flat(0xfff0b8)}
-  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory',wood:'wood dark',paint:'shell red scale enamel obsidian ceramic ice jacket tide',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
+  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory shell hull hullGreen rubber',wood:'wood dark',paint:'red scale enamel obsidian ceramic ice jacket tide',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
   // Under brass and gold there is only more of the same.
-  for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xf0cd86,.55)
+  for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xe2c48a,.55)
   return M
  }
 
@@ -169,6 +180,18 @@ const Arsenal=(()=>{
   const p=geo.attributes.position,n=geo.attributes.normal,at=new Map(),key=i=>Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4),src=n.array.slice()
   for(let i=0;i<p.count;i++){const k=key(i);let l=at.get(k);if(!l)at.set(k,l=[]);l.push(i)}
   for(const l of at.values())for(const i of l){let x=0,y=0,z=0;const a=src[i*3],b=src[i*3+1],c=src[i*3+2];for(const j of l){const d=a*src[j*3]+b*src[j*3+1]+c*src[j*3+2];if(d>limit){x+=src[j*3];y+=src[j*3+1];z+=src[j*3+2]}}const L=Math.hypot(x,y,z)||1;n.setXYZ(i,x/L,y/L,z/L)}
+ }
+ const marks=new Map()
+ function markMat(text,aspect){
+  if(marks.has(text))return marks.get(text)
+  const H=96,W=Math.round(H*aspect),t=canvasTex(W,H,(c,w,h)=>{
+   c.clearRect(0,0,w,h);c.fillStyle='#d8d6cf';c.font='600 '+Math.round(h*.33)+'px Consolas, monospace';c.textBaseline='middle'
+   const lines=text.split('\n');lines.forEach((l,i)=>c.fillText(l,4,h*(lines.length>1?.3+.42*i:.52)))
+   // Worn out of the deepest parts, as real stampings are.
+   c.globalCompositeOperation='destination-out';for(let i=0;i<w*h/22;i++){c.fillStyle='rgba(0,0,0,'+(.25+.6*((i*.618)%1))+')';c.fillRect(i*37.7%w,i*19.3%h,1+i%3,1)}
+  })
+  const m=std(0xffffff,{map:t,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.55,metalness:.4})
+  marks.set(text,m);return m
  }
  function bench(){
   const g=new T.Group(),m=materials()
@@ -195,11 +218,35 @@ const Arsenal=(()=>{
    tube(mat,r,z0,z1,y=0,x=0,r2=r,n=24){const geo=new T.CylinderGeometry(r2,r,abs(z1-z0),n);geo.rotateX(-PI/2);return on(geo,mat,x,y,(z0+z1)/2)},
    pin(mat,r,w,y,z,x=0,n=14){const geo=new T.CylinderGeometry(r,r,w,n);geo.rotateZ(PI/2);return on(geo,mat,x,y,z)},
    post(mat,r,y0,y1,z,x=0,n=12){return on(new T.CylinderGeometry(r,r,abs(y1-y0),n),mat,x,(y0+y1)/2,z)},
-   box(mat,x,y,z,w,h,d,r=.002){return on(new B.RoundedBoxGeometry(w,h,d,2,min(r,w*.45,h*.45,d*.45)),mat,x,y,z)},
+   // Tiny parts (cuts, teeth, dots) are plain boxes: their rounding would not show.
+   box(mat,x,y,z,w,h,d,r=.002){return on(r<=.0006?new T.BoxGeometry(w,h,d):new B.RoundedBoxGeometry(w,h,d,2,min(r,w*.45,h*.45,d*.45)),mat,x,y,z)},
    wire(mat,pts,r=.0028,n=22){return on(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new V(...p))),n,r,7,false),mat)},
    ring(mat,R,r,y,z,x=0){return on(new T.TorusGeometry(R,r,8,24),mat,x,y,z)},
    guard(mat,z0,z1,y,drop){return kit.wire(mat,[[0,y,z0],[0,y-drop*.8,z0+.004],[0,y-drop,(z0+z1)/2],[0,y-drop*.85,z1-.004],[0,y,z1]],.0032)},
-   trigger(z,y){return kit.wire('steel',[[0,y,z],[0,y-.013,z-.004],[0,y-.026,z+.001]],.0028,8)}}
+   trigger(z,y){return kit.wire('steel',[[0,y,z],[0,y-.013,z-.004],[0,y-.026,z+.001]],.0028,8)},
+   // A rail of the usual pattern: a dovetail base and square teeth about a
+   // centimetre apart, cut across. yTop is the top face.
+   rail(z0,z1,yTop,x=0,w=.021,mat='blue'){
+    const len=abs(z1-z0),mid=(z0+z1)/2
+    kit.box(mat,x,yTop-.0058,mid,w*.72,.0046,len,.0008);kit.box(mat,x,yTop-.0032,mid,w,.0022,len,.0006)
+    const n=Math.floor(len/.0105)
+    for(let i=0;i<n;i++)kit.box(mat,x,yTop-.0011,min(z0,z1)+.0053+i*len/n,w*.94,.0022,.0056,.0005)
+   },
+   // A shotgun shell standing up: brass head with its rim, the plastic hull and
+   // the folded crimp. Real size, 18.5 mm across.
+   shell(x,y,z,up=1,hull='hull'){
+    kit.post('brass',.0096,y,y+.0012*up,z,x,18);kit.post('brass',.0092,y+.0012*up,y+.012*up,z,x,18)
+    kit.post(hull,.0091,y+.012*up,y+.05*up,z,x,18);kit.post(hull,.0084,y+.05*up,y+.0516*up,z,x,18)
+    kit.post('bore',.0046,y+.0512*up,y+.0519*up,z,x,10)
+   },
+   // A slotted screw head on a side face (s is the side, +1 or -1).
+   screw(x,y,z,s=1,r=.0028){kit.pin('steel',r,.0012,y,z,x,12);kit.box('bore',x+s*.0005,y,z,.0006,.0006,r*1.6,.0002)},
+   // Roll marks stamped into the steel: light, worn lettering on a side face.
+   mark(text,x,y,z,w,h,s=-1){
+    const g=new T.PlaneGeometry(w,h);g.rotateY(s*PI/2);const o=new T.Mesh(g,markMat(text,w/h));o.position.set(x+s*.0003,y,z);o.renderOrder=1;host.add(o);return o
+   },
+   // A dark hole: bore, port or vent.
+   hole(r,z,y,x=0){return kit.tube('bore',r,z-.0006,z+.004,y,x)}}
   return kit
  }
  // Grip outline raked back, from its top front corner.
@@ -209,10 +256,15 @@ const Arsenal=(()=>{
   // .44 Magnum: six-inch barrel with a full lug, fluted cylinder, walnut grip.
   4(){
    const k=bench(),y=.062
-   k.side('steel',[[-.262,y+.017],[-.05,y+.018],[-.05,y-.03],[-.235,y-.026],[-.262,y-.012]],.026,0,.006)
-   k.tube('blue',.0082,-.2645,-.255,y);k.box('steel',0,y+.02,-.155,.011,.008,.205,.002)
-   for(let i=0;i<7;i++)k.box('blue',0,y+.0215,-.235+i*.026,.0125,.003,.013,.001)
-   k.side('steel',[[-.262,y+.022],[-.25,y+.042],[-.236,y+.042],[-.222,y+.022]],.005);k.box('glowRed',0,y+.0385,-.2515,.0052,.007,.003,.001)
+   // Round barrel on a full-length underlug, a ventilated rib on top.
+   k.tube('steel',.0112,-.262,-.05,y,0,.0112,32);k.hole(.0056,-.262,y);k.ring('steel',.0106,.0012,y,-.2612)
+   k.side('steel',[[-.249,y-.004],[-.05,y-.002],[-.05,y-.03],[-.232,y-.027],[-.249,y-.018]],.0185,0,.004)
+   k.tube('steel',.0028,-.2495,-.24,y-.017,0,.0028,12);k.hole(.0016,-.2495,y-.017)
+   k.box('steel',0,y+.0128,-.155,.0112,.0062,.208,.0012)
+   for(let i=0;i<8;i++)k.box('bore',0,y+.0158,-.24+i*.0255,.0084,.0012,.014,.0004)
+   for(const q of [-1,1])k.box('bore',q*.0057,y+.0105,-.155,.0006,.0008,.205,.0002)
+   k.mark('.44 MAGNUM\nCANOPY ARMS CO.',-.0093,y-.016,-.15,.07,.012)
+   k.side('steel',[[-.249,y+.0155],[-.243,y+.042],[-.231,y+.042],[-.223,y+.0155]],.0042);k.box('glowRed',0,y+.0385,-.2415,.0046,.006,.003,.001)
    // Frame with the window the cylinder sits in.
    k.side('steel',[[-.055,y+.034],[.05,y+.034],[.062,y+.02],[.07,y-.014],[.05,y-.036],[-.052,y-.04]],.02)
    k.side('steel',[[.034,y+.03],[.062,y+.026],[.086,y-.006],[.098,y-.042],[.064,y-.046],[.034,y-.036]],.0265)
@@ -221,7 +273,7 @@ const Arsenal=(()=>{
    const drum=k.part('drum',0,y-.003,-.008),shape=new T.Shape(),R=.0315
    for(let i=0;i<=120;i++){const a=i*TAU/120,f=max(0,cos(a*6))**3,r=R-.0052*f;shape[i?'lineTo':'moveTo'](r*cos(a),r*sin(a))}
    const body=new T.ExtrudeGeometry(shape,{depth:.068,bevelEnabled:true,bevelThickness:.003,bevelSize:.002,bevelOffset:-.002,bevelSegments:2});body.translate(0,0,-.036)
-   mesh(drum,body,materials().blue)
+   mesh(drum,body,materials().steel)
    k.into(drum);for(let i=0;i<6;i++){const a=(i+.5)*TAU/6;k.tube('brass',.0078,.034,.0385,.0205*sin(a),.0205*cos(a))}k.into()
    const hammer=k.part('hammer',0,y-.012,.07);k.into(hammer).side('blue',[[-.006,0],[.004,.034],[.024,.044],[.027,.036],[.013,.026],[.012,0]],.008).position.z=0;k.into()
    k.guard('steel',-.004,.062,y-.044,.042);k.trigger(.03,y-.046)
@@ -232,31 +284,40 @@ const Arsenal=(()=>{
   // Trench 12: pump shotgun with a vented heat shield and shells on the receiver.
   5(){
    const k=bench(),y=.038
-   k.tube('blue',.0132,-.66,.02,y);k.tube('black',.0095,-.6605,-.64,y);k.tube('worn',.0125,-.56,.0,y-.031)
+   k.tube('blue',.0132,-.66,.02,y,0,.0132,28);k.hole(.0098,-.66,y);k.ring('blue',.0128,.0012,y,-.6594);k.tube('blue',.0125,-.56,.0,y-.031,0,.0125,24)
    k.tube('worn',.0145,-.575,-.552,y-.031);k.box('blue',0,y-.016,-.545,.016,.036,.016,.004)
    // Heat shield.
    const shield=[];for(let i=0;i<=14;i++){const a=-.35+i*(PI+.7)/14;shield.push([.0195*cos(a),.0195*sin(a)])}
    k.run('blue',[...shield,...shield.slice().reverse().map(([x,q])=>[x*.87,q*.87])],-.47,-.11,y,.0008)
    for(let j=0;j<9;j++)for(const a of [.42,PI/2,PI-.42]){const o=k.box('black',.0197*cos(a),y+.0197*sin(a),-.445+j*.038,.0065,.0022,.023,.001);o.rotation.z=a-PI/2}
-   k.post('brass',.003,y+.018,y+.0265,-.645)
-   // Receiver and ejection port.
-   k.side('blue',[[-.025,y+.02],[.15,y+.021],[.186,y+.008],[.2,y-.018],[.186,y-.052],[.02,y-.056],[-.025,y-.046]],.037,0,.006)
-   k.box('steel',.0178,y-.002,.052,.004,.019,.062,.002);k.box('black',0,y-.056,.02,.022,.006,.07,.002)
-   for(let i=0;i<5;i++){const z=.0+i*.031;k.post('shell',.0092,y-.044,y+.004,z,-.0285);k.post('brass',.0096,y-.053,y-.041,z,-.0285)}
-   k.box('black',-.0225,y-.026,.062,.008,.018,.15,.003)
+   k.post('blue',.0016,y+.0132,y+.017,-.645,0,8);mesh(k.g,new T.SphereGeometry(.0026,12,8),materials().brass,0,y+.0186,-.645)
+   // Receiver: milled steel, a port on the right, the loading port and lifter
+   // underneath, trigger-group pins and the action release on the left.
+   k.side('blue',[[-.025,y+.02],[.15,y+.021],[.186,y+.008],[.2,y-.018],[.186,y-.052],[.02,y-.056],[-.025,y-.046]],.037,0,.003)
+   k.box('blue',0,y+.0215,.06,.012,.0026,.15,.0008);for(let i=0;i<14;i++)k.box('bore',0,y+.0229,-.004+i*.0095,.0096,.0004,.0018,.0001)
+   k.box('bore',.0186,y+.001,.052,.0012,.02,.066,.001);k.box('steel',.0189,y-.001,.056,.0008,.011,.05,.0006)
+   k.box('bore',0,y-.0562,.03,.022,.0014,.086,.001);k.box('steel',0,y-.0552,.04,.014,.001,.06,.0006)
+   for(const q of [-1,1]){k.box('bore',q*.0186,y-.03,.09,.0006,.0008,.2,.0002);for(const z of [.098,.16])k.screw(q*.0189,y-.042,z,q,.0028)}
+   k.box('steel',-.019,y-.046,.07,.0024,.004,.014,.0008);k.pin('black',.0034,.038,y-.05,.106,0,12)
+   k.mark('CANOPY ARMS CO.\nTRENCH 12  12 GA 2 3/4"',-.0186,y+.004,.143,.074,.012)
+   // Side saddle: four shells in a moulded carrier on the left.
+   k.box('black',-.0198,y-.012,.046,.0024,.052,.092,.0012);for(const z of [.008,.084])k.screw(-.021,y-.03,z,-1,.0022)
+   for(let i=0;i<4;i++)k.shell(-.0304,y-.042,.015+i*.0206)
+   k.box('black',-.0302,y-.021,.046,.0196,.011,.09,.0022)
    k.guard('blue',.085,.168,y-.054,.034);k.trigger(.126,y-.056)
    // The pump slides on its own.
    const pump=k.part('pump');k.into(pump)
    k.run('wood',[[-.021,-.021],[-.0245,0],[-.02,.02],[.02,.02],[.0245,0],[.021,-.021],[.01,-.027],[-.01,-.027]],-.3,-.125,y-.034,.004)
-   for(let i=0;i<10;i++)k.box('dark',0,y-.0365,-.287+i*.0165,.0505,.034,.0042,.002);k.into()
+   for(let i=0;i<10;i++)k.box('dark',0,y-.0362,-.287+i*.0165,.0496,.0335,.0034,.0015);k.into()
    k.side('wood',[[.17,y+.006],[.205,y-.004],[.245,y-.016],[.43,y-.004],[.436,y-.11],[.41,y-.122],[.275,y-.066],[.243,y-.078],[.224,y-.1],[.196,y-.094],[.192,y-.06],[.17,y-.05]],.035,0,.01)
-   k.side('black',[[.43,y-.002],[.446,y-.002],[.452,y-.112],[.436,y-.114]],.036,0,.004)
+   k.side('rubber',[[.43,y-.002],[.446,y-.002],[.452,y-.112],[.436,y-.114]],.036,0,.004);for(let i=0;i<8;i++)k.box('bore',0,y-.008-i*.0128,.444+i*.0006,.0362,.0012,.009,.0003)
+   {const o=k.ring('steel',.0062,.0012,y-.104,.39);o.rotation.y=PI/2}
    return k.g
   },
   // Sawed-off: two short barrels, outside hammers, a taped stub of a stock.
   6(){
    const k=bench(),y=.03,barrels=k.part('barrels',0,y-.018,.02);k.into(barrels)
-   for(const s of [-1,1]){k.tube('blue',.0168,-.35,.0,.018,s*.0172,.0178);k.tube('black',.0128,-.3508,-.33,.018,s*.0172);k.tube('worn',.0183,-.352,-.342,.018,s*.0172)}
+   for(const s of [-1,1]){k.tube('blue',.0168,-.35,.0,.018,s*.0172,.0178);k.tube('bore',.0128,-.3508,-.33,.018,s*.0172);k.tube('worn',.0183,-.352,-.342,.018,s*.0172)}
    k.box('blue',0,.033,-.17,.009,.007,.345,.002);k.post('brass',.0032,.036,.044,-.338)
    k.run('wood',[[-.031,.008],[-.027,-.018],[-.012,-.03],[.012,-.03],[.027,-.018],[.031,.008]],-.215,-.035,0,.004)
    for(let i=0;i<6;i++)for(const s of [-1,1])k.box('dark',s*.0292,-.009,-.2+i*.029,.0035,.013,.014,.001)
@@ -272,7 +333,7 @@ const Arsenal=(()=>{
   // Viper AK: stamped receiver, snakeskin wrap, long curved magazine.
   7(){
    const k=bench(),y=.036
-   k.tube('blue',.0082,-.585,-.02,y);k.tube('worn',.0125,-.62,-.57,y);for(const s of [-1,1])k.box('black',s*.0102,y,-.597,.006,.006,.026,.001)
+   k.tube('blue',.0082,-.585,-.02,y,0,.0082,24);k.tube('worn',.0125,-.62,-.57,y,0,.0125,24);k.hole(.0052,-.62,y);for(const s of [-1,1])k.box('bore',s*.0118,y+.002,-.597,.003,.0065,.024,.001)
    k.tube('blue',.0098,-.4,-.05,y+.029);k.side('blue',[[-.43,y-.012],[-.41,y+.041],[-.385,y+.041],[-.375,y-.012]],.02)
    // Front sight with ears.
    k.side('blue',[[-.548,y-.012],[-.541,y+.036],[-.521,y+.036],[-.51,y-.012]],.018);k.post('steel',.0022,y+.03,y+.0665,-.531)
@@ -286,6 +347,9 @@ const Arsenal=(()=>{
    k.side('blue',[[-.085,y+.018],[-.08,y+.046],[-.05,y+.05],[-.02,y+.03],[-.02,y+.018]],.026);k.box('blue',0,y+.057,-.057,.024,.013,.016,.002);k.box('black',0,y+.0635,-.057,.0045,.006,.018,.0005)
    const bolt=k.part('bolt');k.into(bolt).box('steel',.0195,y+.012,.075,.005,.011,.06,.002);k.pin('steel',.0042,.026,y+.014,.05,.031);k.into()
    k.box('worn',.0185,y-.004,.14,.0035,.007,.105,.001);for(const s of [-1,1]){k.box('worn',s*.0174,y-.02,.06,.003,.016,.1,.002);for(const z of [-.06,-.02,.135,.195])k.pin('steel',.0038,.003,y-.026,z,s*.0182,10)}
+   // Big selector lever on the right, mag release paddle, roll marks on the left.
+   {const o=k.box('blue',.0185,y+.004,.15,.0022,.0075,.085,.001);o.rotation.x=.06;k.box('blue',.019,y-.004,.192,.0024,.014,.012,.002)}
+   k.box('blue',0,y-.04,.056,.012,.006,.016,.0015);k.mark('VIPER CAMP\n7.62x39  NO 0413',-.017,y-.004,.15,.07,.012)
    // Banana magazine: swept arc with ribs.
    const arc=[],back=[];for(let i=0;i<=9;i++){const u=i/9,c=.25,a=u*.62;arc.push([-.018-c*(1-cos(a))-.0*u,y-.034-c*sin(a)*1.02]);back.push([.046-c*(1-cos(a))*1.12,y-.034-(c-.028)*sin(a)*1.02])}
    k.side('worn',[...arc,...back.reverse()],.0245,0,.005)
@@ -293,7 +357,7 @@ const Arsenal=(()=>{
    k.side('scale',[[-.048,y-.135],[.02,y-.122],[.012,y-.15],[-.06,y-.163]],.0265)
    k.guard('blue',.072,.162,y-.037,.036);k.trigger(.118,y-.038)
    k.side('wood',grip(.152,y-.034,.088,.034,.034),.03,0,.008)
-   k.side('wood',[[.215,y+.012],[.43,y-.006],[.436,y-.122],[.41,y-.126],[.215,y-.036]],.032,0,.009);k.side('worn',[[.43,y-.004],[.442,y-.004],[.448,y-.122],[.436,y-.124]],.033,0,.003)
+   k.side('wood',[[.215,y+.012],[.43,y-.006],[.436,y-.122],[.41,y-.126],[.215,y-.036]],.032,0,.009);k.side('worn',[[.43,y-.004],[.442,y-.004],[.448,y-.122],[.436,y-.124]],.033,0,.003);{const o=k.ring('steel',.0062,.0012,y-.108,.39);o.rotation.y=PI/2}
    // A strip of red cloth tied to the barrel.
    k.tube('red',.0108,-.47,-.449,y);const tail=k.side('red',[[-.47,y-.008],[-.449,y-.008],[-.44,y-.07],[-.452,y-.064],[-.466,y-.078]],.003,.008)
    return k.g
@@ -302,7 +366,7 @@ const Arsenal=(()=>{
   8(){
    const k=bench(),y=.042
    k.tube('blue',.0115,-.68,-.05,y);for(let i=0;i<19;i++)k.tube('worn',.0185,-.515+i*.0175,-.506+i*.0175,y)
-   k.tube('worn',.0165,-.715,-.655,y,0,.0205);for(let i=0;i<4;i++)k.box('black',0,y,-.703+i*.014,.044*.95,.005,.005,.001)
+   k.tube('worn',.0165,-.715,-.655,y,0,.0205);k.hole(.0068,-.715,y);for(let i=0;i<4;i++)k.box('black',0,y,-.703+i*.014,.044*.95,.005,.005,.001)
    k.tube('blue',.0085,-.5,-.08,y-.033)
    k.side('blue',[[-.585,y+.008],[-.58,y+.054],[-.571,y+.054],[-.562,y+.008]],.007)
    k.side('worn',[[-.16,y+.026],[.18,y+.03],[.215,y+.016],[.22,y-.05],[-.16,y-.052]],.05,0,.005)
@@ -328,7 +392,7 @@ const Arsenal=(()=>{
   9(){
    const k=bench(),y=.034
    k.tube('blue',.0098,-.64,-.1,y);for(let i=0;i<6;i++){const a=i*TAU/6+.3;k.tube('black',.0022,-.6,-.4,y+.0092*sin(a),.0092*cos(a),.0022,6)}
-   k.tube('black',.0158,-.755,-.615,y);for(let i=0;i<5;i++)k.tube('blue',.0164,-.74+i*.024,-.733+i*.024,y)
+   k.tube('black',.0158,-.755,-.615,y,0,.0158,24);k.hole(.0062,-.755,y);for(let i=0;i<5;i++)k.tube('blue',.0164,-.74+i*.024,-.733+i*.024,y)
    k.run('black',[[-.0215,.014],[-.0235,-.014],[-.013,-.028],[.013,-.028],[.0235,-.014],[.0215,.014],[.013,.022],[-.013,.022]],-.375,-.07,y,.003)
    for(let i=0;i<7;i++)for(const s of [-1,1])k.box('blue',s*.0228,y-.002,-.35+i*.039,.003,.011,.024,.001)
    for(let i=0;i<5;i++){const o=k.box('tape',0,y-.002,-.262+i*.0135,.0535,.0565,.0125,.005);o.rotation.x=.16}
@@ -484,10 +548,17 @@ const Arsenal=(()=>{
  // The rest of the long guns share one bench and differ by their parts list:
  // metal, furniture, accent, barrel length, fore-end, magazine, stock, sights.
  function longGun(s){
-  const k=bench(),y=.036,w=.036*(s.wide||1),b=.0088*(s.bore||1),tip=-s.len,h0=s.hand
-  k.tube(s.glow?s.m:'blue',b,tip,-.05,y);k.tube('black',b*.72,tip-.0006,tip+.02,y)
-  if(s.tip==='brake'){k.tube('black',b*1.55,tip-.05,tip+.004,y);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(s.glow?s.a:'steel',q*b*1.5,y,tip-.04+i*.014,.0022,.006,.007,.0005)}
-  if(s.tip==='fat'){k.tube(s.glow?s.f:'black',b*1.9,tip-.02,tip+.1,y);for(let i=0;i<4;i++)k.ring(s.glow?s.a:'worn',b*1.9,.0016,y,tip+i*.025)}
+  const k=bench(),y=s.y??.036,ml=s.magLen??.2,W=s.wide||1,w=.036*W,b=.0088*(s.bore||1),tip=-s.len,h0=s.hand,shotgun=(s.bore||1)>=1.4,modern=!['wood','dark','brass','tape'].includes(s.f)
+  const metal=s.glow?s.m:'blue'
+  k.tube(metal,b,tip,-.05,y,0,b,28);k.hole(b*(shotgun?.78:.5),tip,y)
+  // A plain barrel ends in a flash hider (rifles) or a turned crown (shotguns).
+  if(!s.tip&&!shotgun&&!s.lever){
+   k.tube('black',b*1.32,tip-.05,tip+.004,y,0,b*1.32,24);k.hole(b*.6,tip-.05,y);k.ring('black',b*1.32,.0012,y,tip+.004)
+   for(let i=0;i<5;i++){const a=i*TAU/5+PI/2+(i>2?.5:0);if(a>PI*1.3&&a<PI*1.7)continue;const o=k.box('bore',b*1.3*cos(a),y+b*1.3*sin(a),tip-.03,.0026,.0026,.03,.0008);o.rotation.z=a}
+  }
+  else if(!s.tip)k.ring(metal,b*.98,.0011,y,tip+.0008)
+  if(s.tip==='brake'){k.tube('black',b*1.55,tip-.05,tip+.004,y,0,b*1.55,24);k.hole(b*.6,tip-.05,y);for(let i=0;i<3;i++)for(const q of [-1,1]){k.box(s.glow?s.a:'bore',q*b*1.52,y,tip-.04+i*.014,.0022,.0075,.0072,.0005)}k.box('black',0,y+b*1.5,tip-.025,.006,.0016,.03,.0005)}
+  if(s.tip==='fat'){k.tube(s.glow?s.f:'black',b*1.9,tip-.02,tip+.1,y);k.hole(b*.7,tip-.02,y);for(let i=0;i<4;i++)k.ring(s.glow?s.a:'worn',b*1.9,.0016,y,tip+i*.025)}
   if(s.tip==='coil'){for(let i=0;i<7;i++)k.ring(i%2?s.f:s.a,.017+.001*i,.0022,y,tip+.004+i*.026);for(const q of [-1,1])k.side(s.m,[[tip-.05,y+.003],[tip+.12,y+.02],[tip+.12,y-.016],[tip-.02,y-.008]],.006,q*.021)}
   if(s.tip==='spear'){k.tube('steel',.004,tip-.09,tip+.06,y);k.tube('steel',.0125,tip-.17,tip-.09,y,0,.0006);for(const q of [-1,1]){const o=k.box('steel',q*.009,y,tip-.088,.0035,.004,.03,.001);o.rotation.y=-q*.5}k.ring('tape',.014,.004,y-.032,tip+.2);k.pin('worn',.018,.026,y-.032,tip+.2)}
   if(s.tip==='crown'){k.ring(s.f,b*2.3,.0026,y,tip+.02);for(let i=0;i<7;i++){const a=i*TAU/7+PI/2,o=k.box(i%2?s.a:s.f,b*2.3*cos(a),y+b*2.3*sin(a),tip-.004,.004,.004,.05,.001);o.rotation.z=a}}
@@ -496,61 +567,93 @@ const Arsenal=(()=>{
   if(s.tip==='thorn'){for(let i=0;i<9;i++){const a=i*2.4,o=k.box(s.a,b*1.6*cos(a),y+b*1.6*sin(a),tip+.03+i*.03,.003,.003,.016,.0005);o.rotation.x=.6;o.rotation.z=a}}
   if(s.tip==='lantern'){k.tube(s.a,.011,tip+.015,tip+.075,y);for(let i=0;i<4;i++){const a=i*TAU/4+PI/4;k.box(s.f,.017*cos(a),y+.017*sin(a),tip+.045,.003,.003,.075,.001)}k.ring(s.f,.018,.0025,y,tip+.01);k.ring(s.f,.018,.0025,y,tip+.08)}
   if(s.tip==='maw'){k.tube(s.m,.036,tip-.03,tip+.07,y,0,.025);k.ring(s.a,.033,.0032,y,tip-.03);k.ring(s.a,.027,.0022,y,tip+.045);for(let i=0;i<3;i++){const a=i*TAU/3+PI/2;k.box('ceramic',.036*cos(a),y+.036*sin(a),tip,.008,.008,.1,.003)}}
-  // Fore-end.
+  // Fore-end. Wood is carved round with a steel band; modern handguards are
+  // octagonal with slots cut through and a short rail on top.
   const soft=s.f==='wood'||s.f==='dark'
   const ring=soft?[[-.0225,.014],[-.0255,-.008],[-.018,-.028],[.018,-.028],[.0255,-.008],[.0225,.014]]:[[-.02,.022],[-.025,.006],[-.024,-.018],[-.014,-.028],[.014,-.028],[.024,-.018],[.025,.006],[.02,.022]]
-  k.run(s.f,ring.map(([x,q])=>[x*(s.wide||1),q*(s.wide||1)]),h0,-.07,y,.004)
+  k.run(s.f,ring.map(([x,q])=>[x*W,q*W]),h0,-.07,y,.004)
   const n=Math.round((-.09-h0)/.045)
-  if(!soft)for(let i=0;i<n;i++)for(const q of [-1,1])k.box(s.glow&&i%2?s.a:'black',q*.0248*(s.wide||1),y-.006,h0+.03+i*.045,.0022,.01,.028,.001)
-  else k.ring(s.a,.0235,.0024,y-.006,h0+.004)
-  if(s.mag==='tube'){k.tube('blue',b*1.05,tip+.07,-.05,y-.03);k.ring('steel',b*1.2,.0026,y-.03,tip+.07)}
-  // Receiver, port and bolt.
-  k.side(s.m,[[-.08,y+.024],[.21,y+.024],[.224,y+.006],[.22,y-.036],[-.08,y-.04]],w,0,.005)
-  k.box('black',w/2,y+.004,.06,.002,.016,.085,.001)
-  for(const z of [-.05,.12,.195])for(const q of [-1,1])k.pin('steel',.0036,.003,y-.024,z,q*w/2,10)
-  if(s.glow)for(const q of [-1,1]){k.box(s.a,q*(w/2+.0008),y-.014,.05,.0014,.0035,.22,.0005);k.box(s.a,q*.0262*(s.wide||1),y+.008,(h0-.07)/2,.0012,.003,-h0-.1,.0005)}
-  else k.box(s.a,0,y+.025,-.04,w*.5,.002,.05,.0008)
-  const bolt=k.part('bolt')
-  if(s.knob){k.into(bolt).pin('steel',.004,.034,y+.004,.1,w/2+.012);mesh(bolt,new T.SphereGeometry(.0085,12,10),materials().steel,w/2+.03,y+.004,.1)}
-  else{k.into(bolt).box(s.glow?s.m:'steel',w/2+.002,y+.006,.06,.005,.01,.05,.002);k.pin('steel',.0038,.02,y+.006,.045,w/2+.01)}
-  k.into()
-  // Magazine.
-  const mw=.025*(s.wide||1),mag=s.glow?s.m:'worn'
-  if(s.mag==='stick'){k.side(mag,[[.002,y-.036],[.044,y-.036],[.04,y-.2],[-.002,y-.2]],mw*.85,0,.003);k.box('black',0,y-.2,.019,mw,.008,.05,.002)}
-  if(s.mag==='box'||s.mag==='short'){const d=s.mag==='box'?.135:.075;k.side(mag,[[-.004,y-.036],[.066,y-.036],[.062,y-d],[-.01,y-d+.006]],mw,0,.004);for(let i=0;i<3;i++)k.box(s.glow?s.a:'black',mw/2,y-.055-i*(d-.05)/3,.029,.0016,.004,.05,.0005)}
-  if(s.mag==='curve'||s.mag==='bull'){
-   const z0=s.mag==='bull'?.255:0,arc=[],back=[];for(let i=0;i<=8;i++){const u=i/8,c=.24,a=u*.5;arc.push([z0-.012-c*(1-cos(a)),y-.034-c*sin(a)]);back.push([z0+.046-c*(1-cos(a))*1.1,y-.034-(c-.024)*sin(a)])}
-   k.side(mag,[...arc,...back.reverse()],mw,0,.004);for(let i=1;i<4;i++)k.box(s.glow?s.a:'black',mw/2,y-.034-i*.028,z0+.014-i*i*.0016,.0016,.004,.036,.0005)
+  if(!soft){
+   for(let i=0;i<n;i++)for(const q of [-1,1]){const z=h0+.03+i*.045;k.box(s.glow&&i%2?s.a:'bore',q*.0249*W,y-.006,z,.0016,.0072,.024,.0012)}
+   for(let i=0;i<n-1;i++)k.box('bore',0,y-.0281*W,h0+.05+i*.045,.007,.0016,.022,.001)
+   if(s.f!=='tape')k.rail(h0+.012,-.08,y+.022*W+.0062,0,.019,s.glow?s.m:'blue')
+   k.ring(metal,.0255*W,.0016,y-.003,-.071)
   }
-  if(s.mag==='drum'){k.box('black',0,y-.05,.026,.028,.03,.05,.004);k.pin('worn',.06,.05,y-.104,.026);for(const q of [-1,1]){k.pin('black',.052,.004,y-.104,.026,q*.026);k.pin(s.a,.014,.005,y-.104,.026,q*.029);for(let i=0;i<6;i++){const a=i*TAU/6;k.pin('steel',.004,.003,y-.104+.038*sin(a),.026+.038*cos(a),q*.0285,8)}}}
+  else{k.ring(s.a==='brass'?'brass':'blue',.0235,.0024,y-.006,h0+.004);k.ring('blue',.024,.0018,y-.006,-.074)}
+  if(s.mag==='tube'){k.tube(metal,b*1.05,tip+.07,-.05,y-.03,0,b*1.05,20);k.tube(metal,b*1.15,tip+.064,tip+.078,y-.03,0,b*1.15,20);k.hole(b*.4,tip+.064,y-.03)}
+  // Gas block or barrel band where the barrel leaves the fore-end.
+  if(!shotgun&&!s.lever){k.box(metal,0,y-.002,h0-.016,.019,.022,.024,.002);for(const q of [-1,1])k.screw(q*.0096,y-.006,h0-.016,q,.0018)}
+  // Receiver: upper and lower halves with a parting line, port, pins, controls.
+  k.side(s.m,[[-.08,y+.024],[.21,y+.024],[.224,y+.006],[.22,y-.036],[-.08,y-.04]],w,0,.003)
+  for(const q of [-1,1]){k.box('bore',q*(w/2+.0001),y-.006,.07,.0008,.0009,.295,.0002);for(const z of [-.05,.12,.195])k.screw(q*(w/2+.0005),y-.024,z,q,.0032)}
+  // Ejection port on the right, with the bolt face showing, and a hinged cover rod.
+  k.box('bore',w/2+.0002,y+.0065,.058,.0012,.016,.068,.0008);k.box('steel',w/2+.0004,y+.0055,.064,.0012,.0085,.05,.0006)
+  if(!s.knob&&!s.lever)k.tube('steel',.0011,.022,.094,y-.0035,w/2+.001,.0011,8)
+  // Left side, the side you see: selector and its detents, bolt catch, mag release.
+  {const x=-w/2-.001;k.pin(metal,.0055,.003,y-.01,.142,x-.0005,16);const sel=k.box(metal,x-.0022,y-.01,.136,.0018,.0042,.014,.0009);sel.rotation.x=-.35
+   for(const a of [-.35,.25])k.box('bore',x+.0002,y-.01+.011*sin(a+1.6),.142-.011*cos(a+1.6),.0008,.0016,.0016,.0003)
+   k.box(metal,x-.001,y-.02,.052,.002,.012,.016,.0009);k.box('steel',w/2+.0012,y-.032,.06,.0024,.009,.009,.001)}
+  if(!s.glow){const cal=s.cal||(shotgun?'12 GA':s.top==='scope'?'.308 WIN':(s.bore||1)>1.1?'7.62x39':'5.56 MM');k.mark('CANOPY ARMS CO.\n'+s.name.toUpperCase()+'  '+cal,-w/2,y+.0085,s.shells?.162:.1,s.shells?.07:.08,.012)}
+  if(s.glow)for(const q of [-1,1]){k.box(s.a,q*(w/2+.0008),y-.014,.05,.0014,.0035,.22,.0005);k.box(s.a,q*.0262*W,y+.008,(h0-.07)/2,.0012,.003,-h0-.1,.0005)}
+  else k.box(s.a,-w/2-.0004,y+.016,.0,.001,.0026,.07,.0006)
+  const bolt=k.part('bolt')
+  if(s.knob){k.into(bolt).pin('steel',.004,.034,y+.004,.1,w/2+.012);mesh(bolt,new T.SphereGeometry(.0085,16,12),materials().steel,w/2+.03,y+.004,.1)}
+  else{k.into(bolt).box(s.glow?s.m:'steel',w/2+.002,y+.006,.06,.005,.01,.05,.002);k.pin('steel',.0038,.02,y+.006,.045,w/2+.01);k.ring('steel',.0038,.0012,y+.006,.045,w/2+.02)}
+  k.into()
+  // Magazine: a flared well, the body with its pressed ribs, and a base plate.
+  const mw=.025*W,mag=s.glow?s.m:'worn',well=['stick','box','short','curve'].includes(s.mag)
+  if(well){const z=s.mag==='stick'?.021:s.mag==='curve'?.016:.029,l=s.mag==='stick'?.054:.08;k.box(metal,0,y-.042,z,mw+.0065,.016,l,.002);k.box('bore',0,y-.0505,z,mw+.002,.0012,l-.006,.0005)}
+  if(s.mag==='stick'){k.side(mag,[[.002,y-.036],[.044,y-.036],[.04,y-ml],[-.002,y-ml]],mw*.85,0,.002);k.box('black',0,y-ml,.019,mw,.008,.05,.002);for(const q of [-1,1])k.box(mag,q*mw*.43,y-.036-(ml-.036)*.5,.021,.0012,(ml-.036)*.72,.026,.0006)}
+  if(s.mag==='box'||s.mag==='short'){const d=s.mag==='box'?.135:.075;k.side(mag,[[-.004,y-.036],[.066,y-.036],[.062,y-d],[-.01,y-d+.006]],mw,0,.0025);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(s.glow?s.a:mag,q*mw/2,y-.058-i*(d-.05)/3,.029,.0014,.0045,.048,.0006);k.box('black',.0,y-d+.0005,.026,mw+.003,.006,.078,.0018)}
+  if(s.mag==='curve'||s.mag==='bull'){
+   const z0=s.mag==='bull'?.255:0,arc=[],back=[];for(let i=0;i<=12;i++){const u=i/12,c=.24,a=u*.5;arc.push([z0-.012-c*(1-cos(a)),y-.034-c*sin(a)]);back.push([z0+.046-c*(1-cos(a))*1.1,y-.034-(c-.024)*sin(a)])}
+   k.side(mag,[...arc,...back.reverse()],mw,0,.0025)
+   for(let i=1;i<5;i++)for(const q of [-1,1]){const a=i/5*.5,o=k.box(s.glow?s.a:mag,q*mw/2,y-.034-.22*sin(a)-.006,z0+.017-.24*(1-cos(a))*1.05,.0014,.004,.04,.0006);o.rotation.x=-a}
+   const a=.5,o=k.box('black',0,y-.034-.23*sin(a),z0+.014-.24*(1-cos(a))*1.05,mw+.003,.007,.064,.0018);o.rotation.x=-a
+  }
+  if(s.mag==='drum'){k.box('black',0,y-.05,.026,.028,.03,.05,.004);k.pin('worn',.06,.05,y-.104,.026,0,40);for(const q of [-1,1]){k.pin('black',.052,.004,y-.104,.026,q*.026,40);k.pin(s.a,.014,.005,y-.104,.026,q*.029,24);for(let i=0;i<6;i++){const a=i*TAU/6;k.pin('steel',.004,.003,y-.104+.038*sin(a),.026+.038*cos(a),q*.0285,8)}}}
   if(s.mag==='core'){for(const q of [-1,1])k.side(s.m,[[-.03,y-.03],[.07,y-.03],[.055,y-.11],[-.015,y-.11]],.007,q*.028,.002);mesh(k.g,new T.SphereGeometry(.028,20,14),materials()[s.a],0,y-.072,.02);k.ring('ceramic',.034,.003,y-.072,.02)}
-  if(s.shells)for(let i=0;i<5;i++){const z=.0+i*.028;k.post('shell',.0085,y-.03,y+.012,z,-w/2-.0085);k.post('brass',.0089,y-.038,y-.027,z,-w/2-.0085)}
-  if(s.bipod)for(const q of [-1,1]){k.wire('worn',[[q*.012,y-.03,h0-.02],[q*.02,y-.036,h0+.09],[q*.018,y-.034,h0+.2]],.0042,12);k.box('black',q*.018,y-.036,h0+.205,.01,.01,.02,.003)}
+  // Side saddle: a plate on the left of the receiver holding four shells.
+  if(s.shells){const x=-w/2-.0026;k.box('black',x+.0012,y-.008,.047,.0024,.05,.092,.0012);for(const z of [.008,.086])k.screw(x-.0002,y-.026,z,-1,.0022);for(let i=0;i<4;i++)k.shell(x-.0094,y-.035,.016+i*.0205,1,s.glow?'hullGreen':'hull');k.box('black',x-.0095,y-.016,.047,.019,.012,.088,.002)}
+  if(s.bipod)for(const q of [-1,1]){k.wire('worn',[[q*.012,y-.03,h0-.02],[q*.02,y-.036,h0+.09],[q*.018,y-.034,h0+.2]],.0042,12);k.box('rubber',q*.018,y-.036,h0+.205,.01,.01,.02,.003)}
   if(s.lever)k.wire('brass',[[0,y-.036,.05],[0,y-.07,.07],[0,y-.078,.12],[0,y-.1,.17],[0,y-.1,.215],[0,y-.07,.215],[0,y-.044,.18]],.0042,34)
   k.guard(s.glow?s.m:'blue',.08,.165,y-.038,.034);k.trigger(.12,y-.04)
-  // Stock.
-  if(s.stock==='wood')k.side(s.f,[[.2,y+.012],[.25,y-.002],[.3,y-.006],[.44,y-.002],[.446,y-.112],[.42,y-.118],[.3,y-.066],[.245,y-.085],[.222,y-.112],[.19,y-.106],[.184,y-.04]],.034,0,.009)
-  else k.side(s.glow?s.m:'black',grip(.155,y-.034,.09,.034,.03),.03,0,.008)
+  // Stock and grip. A moulded grip gets stippled panels; a wood stock a
+  // checkered wrist; every stock a ribbed rubber pad and a sling swivel.
+  if(s.stock==='wood'){k.side(s.f,[[.2,y+.012],[.25,y-.002],[.3,y-.006],[.44,y-.002],[.446,y-.112],[.42,y-.118],[.3,y-.066],[.245,y-.085],[.222,y-.112],[.19,y-.106],[.184,y-.04]],.034,0,.009)
+  }
+  else{k.side(s.glow?s.m:'black',grip(.155,y-.034,.09,.034,.03),.03,0,.008);for(const q of [-1,1])k.side('rubber',grip(.163,y-.05,.064,.022,.026),.0014,q*.0152,.0005)}
   if(s.stock==='solid')k.side(s.f,[[.215,y+.016],[.43,y+.004],[.436,y-.108],[.4,y-.112],[.3,y-.052],[.215,y-.038]],.032,0,.008)
   if(s.stock==='bull')k.side(s.f,[[.2,y+.022],[.42,y+.018],[.43,y-.09],[.32,y-.086],[.3,y-.036],[.2,y-.036]],.037,0,.007)
   if(s.stock==='skeleton'){k.side(s.f,[[.215,y+.016],[.43,y+.008],[.43,y-.012],[.215,y-.012]],.024,0,.004);k.side(s.f,[[.22,y-.02],[.3,y-.046],[.43,y-.096],[.43,y-.114],[.29,y-.064],[.22,y-.04]],.02,0,.004);if(s.glow)k.box(s.a,0,y-.002,.33,.0255,.003,.12,.001)}
   if(s.stock==='wire')for(const q of [-1,1])k.wire('steel',[[q*.013,y,.2],[q*.013,y,.3],[q*.013,y-.002,.4],[q*.012,y-.05,.415],[q*.01,y-.092,.412]],.0036,26)
-  const buttZ=s.stock==='wire'?.415:.436;k.side('black',[[buttZ,y+.006],[buttZ+.012,y+.006],[buttZ+.016,y-.114],[buttZ+.004,y-.116]],.033,0,.003)
-  // Sights.
-  if(s.top!=='scope'&&!s.lever)for(let i=0;i<10;i++)k.box('black',0,y+.0275,-.06+i*.026,.016,.005,.014,.001)
+  const buttZ=s.stock==='wire'?.415:.436;k.side('rubber',[[buttZ,y+.006],[buttZ+.012,y+.006],[buttZ+.016,y-.114],[buttZ+.004,y-.116]],.033,0,.003)
+  for(let i=0;i<9;i++)k.box('bore',0,y-.002-i*.0125,buttZ+.008+i*.0005,.0332,.0012,.009,.0003)
+  if(s.stock!=='wire'){const o=k.ring('steel',.0062,.0012,y-.1,.392);o.rotation.y=PI/2;k.box('steel',0,y-.093,.392,.004,.004,.012,.001)}
+  // Sights. Iron sights: a hooded front post and a rear aperture with ears.
+  if(s.top!=='scope'&&!s.lever)k.rail(-.078,.205,y+.0302,0,.021,metal)
+  if(s.top==='scope'&&!s.lever)k.rail(-.07,.19,y+.0302,0,.021,metal)
   if(s.top==='irons'){
-   k.side('black',[[tip+.05,y+.004],[tip+.058,y+.064],[tip+.066,y+.064],[tip+.078,y+.004]],.005);k.box(s.glow?s.a:'brass',0,y+.0625,tip+.0615,.0034,.004,.004,.0005)
-   for(const q of [-1,1])k.side('black',[[.15,y+.026],[.156,y+.063],[.172,y+.063],[.18,y+.026]],.005,q*.0085);k.box('black',0,y+.036,.164,.02,.02,.016,.001)
+   const z=tip+.064;k.tube(metal,b*1.55,z-.012,z+.012,y,0,b*1.55,20)
+   k.side(metal,[[z-.012,y+b],[z-.008,y+.05],[z+.008,y+.05],[z+.012,y+b]],.006)
+   for(const q of [-1,1])k.side(metal,[[z-.007,y+.044],[z-.006,y+.066],[z+.006,y+.066],[z+.007,y+.044]],.0022,q*.0068)
+   k.post(metal,.0012,y+.05,y+.0645,z,0,8);k.box(s.glow?s.a:'brass',0,y+.0635,z-.0008,.0018,.002,.0012,.0004)
+   for(const q of [-1,1])k.side(metal,[[.152,y+.03],[.155,y+.052],[.171,y+.052],[.176,y+.03]],.0024,q*.0092)
+   k.box(metal,0,y+.035,.164,.016,.01,.022,.0015);k.side(metal,[[.159,y+.038],[.16,y+.0505],[.168,y+.0505],[.17,y+.038]],.011)
+   k.ring('bore',.0019,.0008,y+.0455,.1588);k.hole(.0015,.1588,y+.0455)
   }
   if(s.top==='reflex'){
-   k.box('black',0,y+.031,0,.026,.007,.07,.002);for(const q of [-1,1])k.box('black',q*.0145,y+.051,-.01,.003,.036,.026,.001);k.box('black',0,y+.07,-.01,.032,.003,.026,.001)
+   k.box('black',0,y+.034,0,.026,.007,.07,.002);for(const q of [-1,1])k.box('black',q*.0145,y+.054,-.01,.003,.036,.026,.001);k.box('black',0,y+.073,-.01,.032,.003,.026,.001)
+   k.box('glass',0,y+.054,-.021,.026,.032,.0012,.0004);k.box(s.glow?s.a:'glowRed',0,y+.056,-.0205,.0018,.0018,.0006,.0003);k.pin('black',.005,.006,y+.06,.005,.0175,14)
    k.side('black',[[tip+.05,y+.004],[tip+.058,y+.056],[tip+.064,y+.056],[tip+.074,y+.004]],.004);k.box(s.glow?s.a:'glowRed',0,y+.0595,tip+.061,.0034,.0034,.003,.0005)
   }
   if(s.top==='scope'){
    const sy=y+.066
-   k.tube('black',.0155,-.1,.13,sy);k.tube('black',.0235,-.2,-.11,sy,0,.0245);k.tube('black',.0245,-.112,-.088,sy,0,.0155);k.tube('black',.021,.125,.19,sy)
-   k.tube('glass',.0212,-.2012,-.198,sy);k.tube('glass',.0178,.1895,.1915,sy);k.post('worn',.01,sy+.012,sy+.026,.012);k.pin('worn',.01,.03,sy,.012,.016)
-   for(const z of [-.05,.08]){k.ring('steel',.0165,.0038,sy,z);k.box('blue',0,y+.038,z,.016,.03,.016,.002)}
+   k.tube('black',.0155,-.1,.13,sy,0,.0155,32);k.tube('black',.0235,-.2,-.11,sy,0,.0245,36);k.tube('black',.0245,-.112,-.088,sy,0,.0155,36);k.tube('black',.021,.125,.19,sy,0,.0155,32);k.ring('rubber',.0196,.0034,sy,.192);k.tube('rubber',.0214,.17,.188,sy,0,.0212,32)
+   for(let i=0;i<3;i++)k.ring('blue',.0213+.0004*i,.0012,sy,.15-i*.008)
+   k.tube('glass',.0212,-.2012,-.198,sy,0,.0212,32);k.tube('glass',.0178,.1895,.1915,sy,0,.0178,32);k.post('worn',.01,sy+.012,sy+.026,.012,0,20);k.pin('worn',.01,.03,sy,.012,.016,20)
+   for(let i=0;i<10;i++){const a=i*TAU/10;k.box('bore',.01*cos(a),sy+.0262,.012+.01*sin(a),.0012,.0006,.0012,.0002)}
+   for(const z of [-.05,.08]){k.ring('steel',.0165,.0038,sy,z);k.box('blue',0,y+.04,z,.016,.03,.016,.002);for(const q of [-1,1])k.screw(q*.019,sy-.012,z,q,.0018)}
   }
   return k.g
  }
@@ -608,7 +711,7 @@ const Arsenal=(()=>{
   47:{m:'obsidian',f:'scale',a:'glowMythic',len:.5,hand:-.34,mag:'tube',stock:'solid',top:'irons',tip:'triple',bore:1.3,glow:1},
   48:{m:'obsidian',f:'gold',a:'glowStorm',len:.78,hand:-.46,mag:'box',stock:'skeleton',top:'scope',tip:'crown',bipod:1,knob:1,glow:1},
   49:{m:'obsidian',f:'ceramic',a:'glowStar',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'star',bore:1.8,wide:1.3,glow:1}}
- for(const [i,s] of Object.entries(longSpecs))build[i]=()=>longGun(s)
+ for(const [i,s] of Object.entries(longSpecs))build[i]=()=>longGun({...s,name:gunCards[i].name})
 
  // Merge each rigid group by material, keeping the parts that move apart.
  function bake(g){
@@ -625,8 +728,48 @@ const Arsenal=(()=>{
   for(const p of moving)p.userData.home={p:p.position.clone(),q:p.quaternion.clone()}
   return g
  }
+ // The issued pistol: a polymer-framed 9 mm with a steel slide. It replaces
+ // the older authored block, in the same place in the hand.
+ function pistol(){
+  const k=bench(),y=.062,hw=.01225
+  const slide=k.part('slide');k.into(slide)
+  k.run('blue',[[-hw,-.009],[-hw,.0115],[-.0088,.0182],[.0088,.0182],[hw,.0115],[hw,-.009]],-.097,.086,y,.0016)
+  k.tube('steel',.0067,-.0985,-.092,y+.0005,0,.0067,24);k.hole(.0046,-.0985,y+.0005)
+  for(const q of [-1,1]){
+   for(let i=0;i<9;i++)k.box('bore',q*(hw+.0001),y+.003,.047+i*.0042,.0008,.0165,.0016,.0002)
+   for(let i=0;i<5;i++)k.box('bore',q*(hw+.0001),y+.003,-.088+i*.0042,.0008,.0165,.0016,.0002)
+   k.box('bore',q*(hw+.0001),y-.0062,.0,.0007,.0008,.18,.0002)
+  }
+  // Port on the top right with the barrel hood in it, and the extractor.
+  k.box('bore',.0058,y+.0176,-.008,.0128,.0024,.044,.0006);k.box('bore',hw+.0002,y+.009,-.008,.0008,.0085,.044,.0004)
+  k.box('steel',.0004,y+.0172,-.006,.0102,.0024,.038,.0006);k.box('blue',hw+.0006,y+.0085,.019,.0014,.0042,.016,.0005)
+  // Sights: a notched rear and a post, each with white dots.
+  k.box('black',0,y+.0215,.079,.0205,.0072,.009,.0012);k.box('bore',0,y+.0238,.079,.0036,.0034,.0094,.0003)
+  for(const q of [-1,1])k.box('ivory',q*.0058,y+.0222,.0836,.0018,.0018,.0005,.0003)
+  k.box('black',0,y+.0216,-.083,.0034,.0072,.0045,.0008);k.box('ivory',0,y+.0236,-.0807,.0018,.0018,.0005,.0003)
+  k.mark('CANOPY ARMS  P-9\n9x19 MM',-hw,y+.004,-.038,.05,.0105)
+  k.into()
+  // Frame: dust cover with a short rail, a squared guard, the grip.
+  k.side('black',[[-.085,y-.009],[.086,y-.009],[.09,y-.016],[.084,y-.03],[-.018,y-.031],[-.03,y-.028],[-.085,y-.026]],.0212,0,.003)
+  for(let i=0;i<3;i++)k.box('bore',0,y-.0262,-.076+i*.013,.0216,.0016,.0042,.0004)
+  for(const q of [-1,1])k.box('bore',q*.0107,y-.0215,-.062,.0007,.0012,.044,.0002)
+  k.hole(.003,-.0856,y-.016)
+  k.wire('black',[[0,y-.03,-.026],[0,y-.046,-.031],[0,y-.0565,-.024],[0,y-.0575,.012],[0,y-.052,.03],[0,y-.042,.038]],.0034,26)
+  k.wire('black',[[0,y-.031,.003],[0,y-.04,.0],[0,y-.049,.006]],.0028,10);k.box('steel',0,y-.042,.0012,.0012,.009,.0028,.0004)
+  k.side('black',[[.028,y-.03],[.086,y-.03],[.094,y-.036],[.09,y-.052],[.101,y-.098],[.113,y-.128],[.106,y-.134],[.058,y-.134],[.051,y-.121],[.047,y-.104],[.04,y-.08],[.034,y-.059],[.03,y-.044]],.0295,0,.007)
+  for(const q of [-1,1]){k.side('rubber',[[.044,y-.058],[.086,y-.056],[.098,y-.1],[.106,y-.126],[.062,y-.127],[.054,y-.104],[.046,y-.078]],.0012,q*.0146,.0004)
+   k.box('black',q*.0108,y-.013,-.004,.0016,.004,.012,.0006)}
+  k.side('black',[[.055,y-.1335],[.108,y-.1335],[.112,y-.1405],[.053,y-.1412]],.0268,0,.002)
+  k.box('black',-.0112,y-.0085,.012,.0018,.0044,.026,.0007);k.box('black',-.0136,y-.034,.03,.0026,.006,.008,.0012)
+  return k.g
+ }
+ // The issued sniper rifle, built on the long-gun bench in the place the older
+ // model held: same hands and scope view.
+ const sniperSpec={m:'blue',f:'black',a:'steel',len:.575,hand:-.4,mag:'short',stock:'solid',top:'scope',tip:'brake',bipod:1,knob:1,name:'Sniper',cal:'.308 WIN'}
  function prepare(){
   for(let i=FIRST;i<gunCards.length;i++){const g=bake(build[i]());g.name=gunCards[i].name;g.visible=false;viewRig.add(g);viewModels[i]=g}
+  if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(longGun(sniperSpec));g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
+  if(viewModels[1]){viewModels[1].removeFromParent();const g=bake(pistol());g.name='Pistol';viewRig.add(g);viewModels[1]=g}
  }
  // A copy for the world: in a crate, or in a partner's hands. Its materials are
  // its own, because the first-person layer has different lights.

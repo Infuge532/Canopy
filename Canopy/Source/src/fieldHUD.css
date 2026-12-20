@@ -115,11 +115,11 @@ body[data-camera="2"] #hud #vitalsEdge{mix-blend-mode:soft-light}
 @media(prefers-reduced-motion:reduce){#recStamp b::before{animation:none}}
 
 /* Hip-fire crosshair. Hidden while aiming, where the sights take over. */
-#crosshair{--gap:5px;position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#crosshair{--gap:11px;position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 #crosshair[hidden]{display:none}
-#crosshair :is(i,b){position:absolute;background:#fff;box-shadow:0 0 0 1px #000a}
-#crosshair i{width:2px;height:9px;left:-1px;top:calc(-9px - var(--gap))}
+#crosshair :is(i,b){position:absolute;background:#fff;box-shadow:0 0 0 1px #0009,0 0 3px #0006;opacity:.92}
+#crosshair i{width:2px;height:11px;left:-1px;top:calc(-11px - var(--gap))}
 #crosshair i:nth-child(2){top:var(--gap)}
-#crosshair i:nth-child(3){width:9px;height:2px;top:-1px;left:calc(-9px - var(--gap))}
-#crosshair i:nth-child(4){width:9px;height:2px;top:-1px;left:var(--gap)}
-#crosshair b{width:2px;height:2px;left:-1px;top:-1px}
+#crosshair i:nth-child(3){width:11px;height:2px;top:-1px;left:calc(-11px - var(--gap))}
+#crosshair i:nth-child(4){width:11px;height:2px;top:-1px;left:var(--gap)}
+#crosshair b{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}

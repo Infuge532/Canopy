@@ -591,7 +591,7 @@ $('toast').hidden=toastTime<=0
 let status=reload?'Reloading':!ammo&&weapon==2?keyName('KeyR')+'   /   Reload':''
 $('reloadBar').style.transform='scaleX('+(reload?1-reload/1.56:0)+')'
 $('health').classList.toggle('critical',player.hp<30)
-if(!status&&!traversal&&!restingAt&&!rolling){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
+if(!status&&!traversal&&!restingAt&&!rolling&&!Crates.busy){let path=travelRoute();if(path)status=keyName('Space')+'  /  '+path.label}
 if(!status&&slideReady())status=keyName('Mouse0')+'   /   Slide kill'
 if(!status&&dropReady())status=keyName('Mouse0')+'   /   Drop kill'
 if(!status&&basin?.pvp&&DuelKills.target())status=keyName('Mouse0')+'   /   Takedown'

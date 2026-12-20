@@ -27,7 +27,7 @@ const GunFinish=(()=>{
   metal:{bare:0x9aa0a3,look:[1,.34,.55,.3],rub:[.95,.3]},
   steel:{bare:0xc3c8ca,look:[.5,.4,.55,.45],rub:[.95,.24]},
   polymer:{bare:0x50545a,look:[.5,.16,.75,0],rub:[.05,.5]},
-  wood:{bare:0xc79a66,look:[.6,.07,.6,0],rub:[0,.62]},
+  wood:{bare:0x7d5a3e,look:[.35,.07,.6,0],rub:[0,.5]},
   paint:{bare:0x8f9598,look:[1,.3,.45,0],rub:[.85,.34]},
   soft:{bare:0x8b8570,look:[.35,0,.6,0],rub:[0,.95]}}
  const done=new WeakMap
