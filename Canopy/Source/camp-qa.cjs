@@ -86,7 +86,7 @@ require('./camp-harness.cjs')('Checks/Camp.html',async({q,shot,start,errors})=>{
  const back=await j('[Arsenal.list(),Crates.inspect().filter(c=>c[2]==="empty").length,propIndex]')
  check('guns and opened crates survive a save',()=>{assert.deepEqual(back[0],saved[0].slice().sort((a,b)=>a-b));assert.equal(back[1],15)})
  const old=await j('(()=>{const s=JSON.parse(JSON.stringify(sv[0]));delete s.guns;s.propStock=s.propStock.slice(0,4);s.propIndex=2;restoreSurvivor(s);return [Arsenal.list(),propIndex,propStock.length]})()')
- check('a save from before this update keeps its four guns',()=>assert.deepEqual(old,[[0,1,2,3],2,16]))
+ check('a save from before this update keeps its four guns',()=>assert.deepEqual(old,[[0,1,2,3],2,36]))
 
  // ---- camps: manned, hostile, restocked
  const men=await j(`(()=>{patrols=true;resetRound();state='paused';let n=0;while(!Warcamps.live&&n++<400)kq.step(1);kq.step(5);return [Warcamps.inspect().sites.map(s=>s[5]),Warcamps.sites.map(c=>c.crew.map(a=>!!a.scarf?.visible))]})()`)

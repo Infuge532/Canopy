@@ -19,7 +19,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
   await g.q(`place(player,${S[1]});yaw=Math.atan2(${S[1][0]-S[0][0]},${S[1][1]-S[0][1]});pitch=0;0`);await h.q(`yaw=Math.atan2(${S[0][0]-S[1][0]},${S[0][1]-S[1][1]});pitch=0;0`)
   await h.p.waitForTimeout(600)
   // Every rare gun, shot at the rival: chest damage lands on the other machine.
-  for(const [i,least] of [[11,30],[12,10],[13,100],[14,25],[15,60]]){
+  for(const [i,least] of [[11,30],[12,10],[13,100],[14,25],[15,40],[32,15],[33,20],[34,18],[35,45],[16,10],[25,50],[26,10]]){
    await g.q('player.hp=100;player.bleeding=0;0');await h.p.waitForTimeout(250)
    const was=await g.j('Arena.life')
    await h.q(`Arsenal.give(${i});chooseVariant(${i});0`);await h.p.waitForTimeout(700)

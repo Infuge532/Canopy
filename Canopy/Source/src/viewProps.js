@@ -1,19 +1,21 @@
 // Camera-local prop art, with one authored glove rig shared across variants.
 // Names, magazines and handling for every gun. Models and finds are in arsenal.js.
-const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas','tempest','dragonbreath','eclipse','wraith','leviathan'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7,40,12,5,50,12],propStock=propCapacity.slice()
+const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas','tempest','dragonbreath','eclipse','wraith','leviathan',
+ 'kestrel','boar','cricket','hornet','bulldog','ranger','jackal','mantis','condor','drover','badger','gator','rhino','falcon','longbow','mule','frostbite','bloodmoon','stormcaller','singularity'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7,40,12,5,50,12,20,7,28,32,25,15,30,36,20,8,7,5,75,8,8,50,36,30,32,4],propStock=propCapacity.slice()
 // Per-gun handling, indexed like propNames: rifle, pistol, SMG, sniper.
 // The rifle hits harder and holds its damage at range. The SMG fires much
 // faster, kicks less and fades past close range. A sniper hit always drops a rival.
-// Guns 11 to 15 are the legendary and mythic finds (see gunCards in arsenal.js).
-const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32,.082,.3,1.15,.068,.2],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45,.55,1.35,1.3,.42,.8],gunReach=[68,68,68,150,68,40,26,68,68,120,68,95,44,220,120,200],scopeFov=9
+// Guns 11 to 15 and 32 to 35 are the legendary and mythic finds (see gunCards in arsenal.js).
+const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32,.082,.3,1.15,.068,.2,.075,.36,.055,.075,.105,.21,.092,.088,.15,.55,.42,.75,.1,.7,.5,.1,.07,.1,.1,.9],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45,.55,1.35,1.3,.42,.8,.5,1.35,.2,.34,.5,.62,.5,.4,.95,1,1.25,1.5,.7,.85,1.1,.55,.32,.5,.45,1.2],gunReach=[68,68,68,150,68,40,26,68,68,120,68,95,44,220,120,200,45,68,45,60,60,90,64,80,110,100,40,80,80,150,180,70,70,90,110,120],scopeFov=9
 // Reload speed, and the guns that keep firing while the trigger is down.
-const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95,1.05,.62,.7,1.2,1],gunAuto=new Set([0,2,7,8,11,12,14]),gunScoped=new Set([3,9,13,15])
-const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58,.9,.52,.6,1.2,.7],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4,1.05,1.4,1.5,.85,1.2]
+const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95,1.05,.62,.7,1.2,1,1.2,.9,1.3,1.1,1,1,1.1,.95,.85,.7,.7,.65,.5,.95,.8,.8,1.15,1.05,1.1,.8],gunAuto=new Set([0,2,7,8,11,12,14,16,18,19,20,22,23,24,28,31,32,33,34]),gunScoped=new Set([3,9,13,15,29,30])
+const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58,.9,.52,.6,1.2,.7,1.35,.6,1.6,1.35,1,.92,1.12,1.06,.78,.72,.6,.52,.74,.8,.66,.95,1.3,.86,.95,.45],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4,1.05,1.4,1.5,.85,1.2,.7,1.3,.55,.7,.85,1.05,.9,.95,1.15,1.15,1.3,1.4,1.1,1.05,1.2,.95,.75,1.05,1.05,1.4]
 // Share of the rifle's damage each bullet or pellet does.
-const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2,1.55,.55,9.5,2.3,6]
+const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2,1.55,.55,9.5,2.3,6,.62,2.4,.55,.8,1.25,1.7,.95,1.15,1.8,3.2,.36,4.5,1.35,4,5,1.1,1.15,1.4,1.9,4.5]
 // Where the SMG and the shotguns start to fade, over how many metres, and how
 // much they lose by the end: [start, span, loss]. Range tune-ups stretch it.
-const gunFade={2:[14,26,.45],5:[9,22,.8],6:[4,11,.8],12:[12,24,.7]}
+const gunFade={2:[14,26,.45],5:[9,22,.8],6:[4,11,.8],12:[12,24,.7],
+ 16:[10,20,.5],18:[10,20,.5],19:[16,24,.45],20:[14,24,.4],22:[24,30,.25],26:[8,20,.8],32:[22,30,.3]}
 // far stretches the distances where the SMG and shotguns start to fade (Range tune-up).
 function gunPower(amount,gun,distance,hp=100,count=1,far=1){
  distance/=far
@@ -78,7 +80,7 @@ function remoteVariant(a,index,progress){
   a.models={old:a.prop.children.slice(),clones:[null]}
  }
  if(index&&!a.models.clones[index]&&viewModels[index]){
-  const prop=index<4?viewModels[index].clone():Arsenal.worldModel(index),hand=index===1||index===4||index===10
+  const prop=index<4?viewModels[index].clone():Arsenal.worldModel(index),hand=index===1||!!gunHold[index]&&!gunHold[index].long
   prop.visible=true;a.prop.add(prop)
   prop.position.y-=hand?.02:0;prop.position.z-=hand?.038:0
   a.models.clones[index]=prop
@@ -260,7 +262,7 @@ function shadeFieldGlass(m){
 // Zoom and input are untouched. These are two presentations of the same
 // in-game artwork, with a single cached 2D surround for the circular view.
 // How far each found scope zooms in.
-const gunGlass={9:-22,13:-27,15:-20}
+const gunGlass={9:-22,13:-27,15:-20,29:-20,30:-23}
 function glassFovShift(index,v){
  return gunGlass[index]?gunGlass[index]*smooth(v):index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
 }

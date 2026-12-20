@@ -38,5 +38,6 @@
 #pvpMate{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap}
 @media(max-width:1000px){#pvpGuns{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:820px){.pvpPanel{grid-template-columns:1fr}#pvpGuns{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-height:800px){#pvpRoom .pvpSlot{min-height:150px}#pvpRoom .pvpPic{height:56px}#pvpRoom .pvpGun .pvpPic{height:42px}.pvpGun small{display:none}.pvpPanel main,.pvpPanel aside{padding-top:18px;padding-bottom:16px}}
+@media(max-height:800px){#pvpRoom .pvpSlot{min-height:150px}#pvpRoom .pvpPic{height:56px}#pvpRoom .pvpGun .pvpPic{height:42px}.pvpGun:not(.legendary,.mythic) small{display:none}.pvpPanel main,.pvpPanel aside{padding-top:18px;padding-bottom:16px}}
 @media(prefers-reduced-motion:reduce){#pvpRoom button{transition:none}}
+.pvpTier{grid-column:1/-1;margin:10px 0 0;font-size:15px;font-weight:700;color:#cfdcd2}.pvpTier.t6{color:#ff7aa0}.pvpTier.t5{color:#ffb04a}.pvpTier.t4{color:#ffd25a}

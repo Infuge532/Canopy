@@ -1,6 +1,7 @@
 // Keep the game's actual duoLink, validation, snapshots and room protocol.
 // Local SDP exchange replaces public signaling. Each endpoint owns its WebGL world.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+const local=require('path').join(require('os').homedir(),'Downloads/Google Chrome.app/Contents/MacOS/Google Chrome')
 async function signaling(){
  let rtc=window.pc=new RTCPeerConnection({iceServers:[]})
  const ch=rtc.createDataChannel('canopy-duo-v1',{negotiated:true,ordered:true,id:0})
@@ -24,7 +25,7 @@ async function signaling(){
  }
 }
 ;(async()=>{
- let b=await chromium.launch({channel:'chrome',headless:true,args:['--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+ let b=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
  let errors=[],log=[]
  try{
  const context=await b.newContext({viewport:{width:890,height:560}})

@@ -19,7 +19,28 @@ const gunCards=[
  {name:'Dragonbreath',label:'DRAGONBREATH   /   AUTO SHOTGUN',about:'Legendary drum shotgun. Full auto, and the last shell breathes fire.'},
  {name:'Eclipse',label:'ECLIPSE   /   HEAVY SCOPED',about:'Legendary heavy rifle. One hit, and the body goes pitch black with Eclipse loot on it.'},
  {name:'Wraith',label:'WRAITH   /   AUTO',about:'Mythic rifle. Almost no kick. A kill makes you nearly invisible for 3 seconds.'},
- {name:'Leviathan',label:'LEVIATHAN   /   SCOPED SEMI',about:'Mythic marksman rifle. Rounds stick in and blow up a second later.'}]
+ {name:'Leviathan',label:'LEVIATHAN   /   SCOPED SEMI',about:'Mythic marksman rifle. Rounds stick in and blow up a second later.'},
+ // Found everywhere else, common to rare.
+ {name:'Kestrel',label:'KESTREL   /   AUTO PISTOL',about:'Machine pistol. Empties itself in a second and a half.'},
+ {name:'Boar .50',label:'BOAR .50   /   HAND CANNON',about:'A pistol that hits like a rifle. Seven rounds.'},
+ {name:'Cricket',label:'CRICKET   /   AUTO',about:'Tiny and very fast. Best inside a room.'},
+ {name:'Hornet',label:'HORNET   /   AUTO',about:'Light SMG. Easy to hold on target.'},
+ {name:'Bulldog',label:'BULLDOG   /   AUTO',about:'Heavy SMG. Slower, but every round counts.'},
+ {name:'Ranger',label:'RANGER   /   SEMI',about:'Wooden rifle, one round per pull. Steady far out.'},
+ {name:'Jackal',label:'JACKAL   /   AUTO',about:'Short rifle. Quick to fire and quick to reload.'},
+ {name:'Mantis',label:'MANTIS   /   AUTO',about:'Magazine behind the grip. Fast and calm.'},
+ {name:'Condor',label:'CONDOR   /   AUTO',about:'Battle rifle. Heavy rounds, heavy kick.'},
+ {name:'Drover',label:'DROVER   /   LEVER',about:'Old lever rifle. Two hits from a long way off.'},
+ {name:'Badger',label:'BADGER   /   SEMI SHOTGUN',about:'Eight pellets as fast as you can pull.'},
+ {name:'Gator',label:'GATOR   /   SLUG',about:'One big slug instead of pellets. Reaches far.'},
+ {name:'Rhino',label:'RHINO   /   MACHINE GUN',about:'75 rounds in a drum. Slow to reload.'},
+ {name:'Falcon',label:'FALCON   /   LIGHT BOLT',about:'Light scoped rifle. Quicker than the Sniper.'},
+ {name:'Longbow',label:'LONGBOW   /   SCOPED SEMI',about:'Heavy scoped rifle. One hit to the chest.'},
+ {name:'Mule',label:'MULE   /   AUTO',about:'Carbine with a 50 round drum.'},
+ {name:'Frostbite',label:'FROSTBITE   /   AUTO',about:'Legendary SMG. Every hit freezes the target and slows it down.'},
+ {name:'Bloodmoon',label:'BLOODMOON   /   AUTO',about:'Legendary rifle. Every hit gives you health back.'},
+ {name:'Stormcaller',label:'STORMCALLER   /   AUTO',about:'Mythic rifle. Every fourth hit calls lightning down on the target.'},
+ {name:'Singularity',label:'SINGULARITY   /   HEAVY',about:'Mythic launcher. The round opens a black hole that drags rivals in, then collapses.'}]
 // Where each new gun sits: hands, hip rest, iron sight line, and whether it is
 // held like a long gun.
 const gunHold={
@@ -34,10 +55,30 @@ const gunHold={
  12:{long:true,r:[.037,-.084,.19],l:[-.045,-.07,-.2],sight:.073},
  13:{long:true,r:[.038,-.086,.2],l:[-.044,-.072,-.25],sight:.112},
  14:{long:true,r:[.037,-.08,.19],l:[-.043,-.062,-.19],sight:.1},
- 15:{long:true,r:[.037,-.08,.2],l:[-.043,-.064,-.22],sight:.1}}
+ 15:{long:true,r:[.037,-.08,.2],l:[-.043,-.064,-.22],sight:.1},
+ 16:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 17:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 18:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
+ 19:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.13],sight:.1},
+ 20:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.13],sight:.1},
+ 21:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
+ 22:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 23:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.13],sight:.1},
+ 24:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 25:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
+ 26:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
+ 27:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
+ 28:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 29:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 30:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 31:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1},
+ 32:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.14],sight:.1},
+ 33:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.19],sight:.1},
+ 34:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.1},
+ 35:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.16],sight:.1}}
 // Rarity of every gun, the item guide's order: Standard, Uncommon, Rare, Camp
 // special, One of a kind, Legendary, Mythic. Colors are in loadout.css.
-const gunTier=[0,0,1,2,2,1,1,3,3,3,4,5,5,5,6,6],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind','Legendary','Mythic']
+const gunTier=[0,0,1,2,2,1,1,3,3,3,4,5,5,5,6,6,1,2,1,1,2,1,1,2,2,1,2,2,2,1,2,2,5,5,6,6],tierNames=['Standard','Uncommon','Rare','Camp special','One of a kind','Legendary','Mythic']
 const Arsenal=(()=>{
  const FIRST=4,owned=new Set([0])
  let M=null,card=null
@@ -82,7 +123,9 @@ const Arsenal=(()=>{
    carbon:make(0x26282a,.25,.7),enamel:make(0x7c1812,.35,.36),
    obsidian:std(0x0c0d11,{metalness:.65,roughness:.17,envMapIntensity:1.7,bumpMap:grain,bumpScale:.0003}),
    ceramic:std(0xe8e5de,{metalness:.05,roughness:.3,bumpMap:grain,bumpScale:.0003,envMapIntensity:1.3}),
-   glowOrange:flat(0xff8a2a),glowMythic:flat(0xff3d6e)}
+   glowOrange:flat(0xff8a2a),glowMythic:flat(0xff3d6e),
+   ice:std(0x9fd6ec,{metalness:.15,roughness:.16,envMapIntensity:1.5,bumpMap:grain,bumpScale:.0006}),
+   glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff)}
   return M
  }
 
@@ -396,6 +439,115 @@ const Arsenal=(()=>{
   }
  }
 
+ // The rest of the long guns share one bench and differ by their parts list:
+ // metal, furniture, accent, barrel length, fore-end, magazine, stock, sights.
+ function longGun(s){
+  const k=bench(),y=.036,w=.036*(s.wide||1),b=.0088*(s.bore||1),tip=-s.len,h0=s.hand
+  k.tube(s.glow?s.m:'blue',b,tip,-.05,y);k.tube('black',b*.72,tip-.0006,tip+.02,y)
+  if(s.tip==='brake'){k.tube('black',b*1.55,tip-.05,tip+.004,y);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(s.glow?s.a:'steel',q*b*1.5,y,tip-.04+i*.014,.0022,.006,.007,.0005)}
+  if(s.tip==='fat'){k.tube(s.glow?s.f:'black',b*1.9,tip-.02,tip+.1,y);for(let i=0;i<4;i++)k.ring(s.glow?s.a:'worn',b*1.9,.0016,y,tip+i*.025)}
+  if(s.tip==='coil'){for(let i=0;i<7;i++)k.ring(i%2?s.f:s.a,.017+.001*i,.0022,y,tip+.004+i*.026);for(const q of [-1,1])k.side(s.m,[[tip-.05,y+.003],[tip+.12,y+.02],[tip+.12,y-.016],[tip-.02,y-.008]],.006,q*.021)}
+  if(s.tip==='maw'){k.tube(s.m,.036,tip-.03,tip+.07,y,0,.025);k.ring(s.a,.033,.0032,y,tip-.03);k.ring(s.a,.027,.0022,y,tip+.045);for(let i=0;i<3;i++){const a=i*TAU/3+PI/2;k.box('ceramic',.036*cos(a),y+.036*sin(a),tip,.008,.008,.1,.003)}}
+  // Fore-end.
+  const soft=s.f==='wood'||s.f==='dark'
+  const ring=soft?[[-.0225,.014],[-.0255,-.008],[-.018,-.028],[.018,-.028],[.0255,-.008],[.0225,.014]]:[[-.02,.022],[-.025,.006],[-.024,-.018],[-.014,-.028],[.014,-.028],[.024,-.018],[.025,.006],[.02,.022]]
+  k.run(s.f,ring.map(([x,q])=>[x*(s.wide||1),q*(s.wide||1)]),h0,-.07,y,.004)
+  const n=Math.round((-.09-h0)/.045)
+  if(!soft)for(let i=0;i<n;i++)for(const q of [-1,1])k.box(s.glow&&i%2?s.a:'black',q*.0248*(s.wide||1),y-.006,h0+.03+i*.045,.0022,.01,.028,.001)
+  else k.ring(s.a,.0235,.0024,y-.006,h0+.004)
+  if(s.mag==='tube'){k.tube('blue',b*1.05,tip+.07,-.05,y-.03);k.ring('steel',b*1.2,.0026,y-.03,tip+.07)}
+  // Receiver, port and bolt.
+  k.side(s.m,[[-.08,y+.024],[.21,y+.024],[.224,y+.006],[.22,y-.036],[-.08,y-.04]],w,0,.005)
+  k.box('black',w/2,y+.004,.06,.002,.016,.085,.001)
+  for(const z of [-.05,.12,.195])for(const q of [-1,1])k.pin('steel',.0036,.003,y-.024,z,q*w/2,10)
+  if(s.glow)for(const q of [-1,1]){k.box(s.a,q*(w/2+.0008),y-.014,.05,.0014,.0035,.22,.0005);k.box(s.a,q*.0262*(s.wide||1),y+.008,(h0-.07)/2,.0012,.003,-h0-.1,.0005)}
+  else k.box(s.a,0,y+.025,-.04,w*.5,.002,.05,.0008)
+  const bolt=k.part('bolt')
+  if(s.knob){k.into(bolt).pin('steel',.004,.034,y+.004,.1,w/2+.012);mesh(bolt,new T.SphereGeometry(.0085,12,10),materials().steel,w/2+.03,y+.004,.1)}
+  else{k.into(bolt).box(s.glow?s.m:'steel',w/2+.002,y+.006,.06,.005,.01,.05,.002);k.pin('steel',.0038,.02,y+.006,.045,w/2+.01)}
+  k.into()
+  // Magazine.
+  const mw=.025*(s.wide||1),mag=s.glow?s.m:'worn'
+  if(s.mag==='stick'){k.side(mag,[[.002,y-.036],[.044,y-.036],[.04,y-.2],[-.002,y-.2]],mw*.85,0,.003);k.box('black',0,y-.2,.019,mw,.008,.05,.002)}
+  if(s.mag==='box'||s.mag==='short'){const d=s.mag==='box'?.135:.075;k.side(mag,[[-.004,y-.036],[.066,y-.036],[.062,y-d],[-.01,y-d+.006]],mw,0,.004);for(let i=0;i<3;i++)k.box(s.glow?s.a:'black',mw/2,y-.055-i*(d-.05)/3,.029,.0016,.004,.05,.0005)}
+  if(s.mag==='curve'||s.mag==='bull'){
+   const z0=s.mag==='bull'?.255:0,arc=[],back=[];for(let i=0;i<=8;i++){const u=i/8,c=.24,a=u*.5;arc.push([z0-.012-c*(1-cos(a)),y-.034-c*sin(a)]);back.push([z0+.046-c*(1-cos(a))*1.1,y-.034-(c-.024)*sin(a)])}
+   k.side(mag,[...arc,...back.reverse()],mw,0,.004);for(let i=1;i<4;i++)k.box(s.glow?s.a:'black',mw/2,y-.034-i*.028,z0+.014-i*i*.0016,.0016,.004,.036,.0005)
+  }
+  if(s.mag==='drum'){k.box('black',0,y-.05,.026,.028,.03,.05,.004);k.pin('worn',.06,.05,y-.104,.026);for(const q of [-1,1]){k.pin('black',.052,.004,y-.104,.026,q*.026);k.pin(s.a,.014,.005,y-.104,.026,q*.029);for(let i=0;i<6;i++){const a=i*TAU/6;k.pin('steel',.004,.003,y-.104+.038*sin(a),.026+.038*cos(a),q*.0285,8)}}}
+  if(s.mag==='core'){for(const q of [-1,1])k.side(s.m,[[-.03,y-.03],[.07,y-.03],[.055,y-.11],[-.015,y-.11]],.007,q*.028,.002);mesh(k.g,new T.SphereGeometry(.028,20,14),materials()[s.a],0,y-.072,.02);k.ring('ceramic',.034,.003,y-.072,.02)}
+  if(s.shells)for(let i=0;i<5;i++){const z=.0+i*.028;k.post('shell',.0085,y-.03,y+.012,z,-w/2-.0085);k.post('brass',.0089,y-.038,y-.027,z,-w/2-.0085)}
+  if(s.bipod)for(const q of [-1,1]){k.wire('worn',[[q*.012,y-.03,h0-.02],[q*.02,y-.036,h0+.09],[q*.018,y-.034,h0+.2]],.0042,12);k.box('black',q*.018,y-.036,h0+.205,.01,.01,.02,.003)}
+  if(s.lever)k.wire('brass',[[0,y-.036,.05],[0,y-.07,.07],[0,y-.078,.12],[0,y-.1,.17],[0,y-.1,.215],[0,y-.07,.215],[0,y-.044,.18]],.0042,34)
+  k.guard(s.glow?s.m:'blue',.08,.165,y-.038,.034);k.trigger(.12,y-.04)
+  // Stock.
+  if(s.stock==='wood')k.side(s.f,[[.2,y+.012],[.25,y-.002],[.3,y-.006],[.44,y-.002],[.446,y-.112],[.42,y-.118],[.3,y-.066],[.245,y-.085],[.222,y-.112],[.19,y-.106],[.184,y-.04]],.034,0,.009)
+  else k.side(s.glow?s.m:'black',grip(.155,y-.034,.09,.034,.03),.03,0,.008)
+  if(s.stock==='solid')k.side(s.f,[[.215,y+.016],[.43,y+.004],[.436,y-.108],[.4,y-.112],[.3,y-.052],[.215,y-.038]],.032,0,.008)
+  if(s.stock==='bull')k.side(s.f,[[.2,y+.022],[.42,y+.018],[.43,y-.09],[.32,y-.086],[.3,y-.036],[.2,y-.036]],.037,0,.007)
+  if(s.stock==='skeleton'){k.side(s.f,[[.215,y+.016],[.43,y+.008],[.43,y-.012],[.215,y-.012]],.024,0,.004);k.side(s.f,[[.22,y-.02],[.3,y-.046],[.43,y-.096],[.43,y-.114],[.29,y-.064],[.22,y-.04]],.02,0,.004);if(s.glow)k.box(s.a,0,y-.002,.33,.0255,.003,.12,.001)}
+  if(s.stock==='wire')for(const q of [-1,1])k.wire('steel',[[q*.013,y,.2],[q*.013,y,.3],[q*.013,y-.002,.4],[q*.012,y-.05,.415],[q*.01,y-.092,.412]],.0036,26)
+  const buttZ=s.stock==='wire'?.415:.436;k.side('black',[[buttZ,y+.006],[buttZ+.012,y+.006],[buttZ+.016,y-.114],[buttZ+.004,y-.116]],.033,0,.003)
+  // Sights.
+  if(s.top!=='scope'&&!s.lever)for(let i=0;i<10;i++)k.box('black',0,y+.0275,-.06+i*.026,.016,.005,.014,.001)
+  if(s.top==='irons'){
+   k.side('black',[[tip+.05,y+.004],[tip+.058,y+.064],[tip+.066,y+.064],[tip+.078,y+.004]],.005);k.box(s.glow?s.a:'brass',0,y+.0625,tip+.0615,.0034,.004,.004,.0005)
+   for(const q of [-1,1])k.side('black',[[.15,y+.026],[.156,y+.063],[.172,y+.063],[.18,y+.026]],.005,q*.0085);k.box('black',0,y+.036,.164,.02,.02,.016,.001)
+  }
+  if(s.top==='reflex'){
+   k.box('black',0,y+.031,0,.026,.007,.07,.002);for(const q of [-1,1])k.box('black',q*.0145,y+.051,-.01,.003,.036,.026,.001);k.box('black',0,y+.07,-.01,.032,.003,.026,.001)
+   k.side('black',[[tip+.05,y+.004],[tip+.058,y+.056],[tip+.064,y+.056],[tip+.074,y+.004]],.004);k.box(s.glow?s.a:'glowRed',0,y+.0595,tip+.061,.0034,.0034,.003,.0005)
+  }
+  if(s.top==='scope'){
+   const sy=y+.066
+   k.tube('black',.0155,-.1,.13,sy);k.tube('black',.0235,-.2,-.11,sy,0,.0245);k.tube('black',.0245,-.112,-.088,sy,0,.0155);k.tube('black',.021,.125,.19,sy)
+   k.tube('glass',.0212,-.2012,-.198,sy);k.tube('glass',.0178,.1895,.1915,sy);k.post('worn',.01,sy+.012,sy+.026,.012);k.pin('worn',.01,.03,sy,.012,.016)
+   for(const z of [-.05,.08]){k.ring('steel',.0165,.0038,sy,z);k.box('blue',0,y+.038,z,.016,.03,.016,.002)}
+  }
+  return k.g
+ }
+ // Two more automatics on the Midas frame: a long-magazine machine pistol and
+ // a slab-sided .50.
+ function sidearm(s){
+  const k=bench(),y=.062,w=s.w
+  k.side(s.m,[[-.2,y-.01],[.095,y-.01],[.1,y-.03],[.07,y-.04],[-.03,y-.044],[-.185,y-.034]],w*.92,0,.004)
+  const slide=k.part('slide');k.into(slide)
+  k.run(s.top,[[-w*.5,-.012],[-w*.52,.012],[-w*.34,.024],[w*.34,.024],[w*.52,.012],[w*.5,-.012]],-s.len,.104,y,.0025)
+  for(let i=0;i<8;i++)for(const q of [-1,1])k.box('black',q*w*.515,y+.001,.046+i*.0066,.0016,.022,.0026,.0004)
+  k.box('steel',w*.5,y+.01,-.02,.002,.013,.05,.001)
+  k.box('black',0,y+.03,.086,.02,.011,.012,.002);for(const q of [-1,1])k.box(s.a,q*.0062,y+.034,.0925,.003,.003,.001,.0004)
+  k.side('black',[[-s.len+.012,y+.022],[-s.len+.016,y+.038],[-s.len+.026,y+.038],[-s.len+.034,y+.022]],.005);k.box(s.a,0,y+.035,-s.len+.0265,.003,.003,.001,.0004);k.into()
+  k.tube('black',s.r,-s.len-s.out,-s.len+.03,y+.004);k.tube('steel',s.r*.7,-s.len-s.out-.0005,-s.len-s.out+.02,y+.004)
+  if(s.out>.02)for(let i=0;i<3;i++)k.ring('steel',s.r,.0018,y+.004,-s.len-s.out+.008+i*.011)
+  k.guard(s.m,-.012,.062,y-.04,.04);k.trigger(.03,y-.042)
+  k.side(s.grip,[[.056,y-.034],[.098,y-.03],[.108,y-.06],[.124,y-.142],[.079,y-.15],[.066,y-.09]],w*.95,0,.006)
+  for(let i=0;i<6;i++)k.box('black',0,y-.066-i*.012,.0875+i*.0028,w*1,.0035,.03,.001)
+  k.side('black',[[.084,y-.146],[.12,y-.14],[.12+s.mag*.2,y-.146-s.mag],[.086+s.mag*.2,y-.152-s.mag]],w*.72,0,.003)
+  return k.g
+ }
+ build[16]=()=>sidearm({m:'black',top:'blue',a:'glowGreen',grip:'black',w:.028,len:.2,r:.0095,out:.045,mag:.07})
+ build[17]=()=>sidearm({m:'worn',top:'steel',a:'glowRed',grip:'wood',w:.034,len:.27,r:.0115,out:.006,mag:.006})
+ const longSpecs={
+  18:{m:'black',f:'black',a:'steel',len:.3,hand:-.2,mag:'stick',stock:'wire',top:'irons'},
+  19:{m:'blue',f:'black',a:'brass',len:.4,hand:-.26,mag:'curve',stock:'wire',top:'irons',tip:'brake'},
+  20:{m:'worn',f:'black',a:'red',len:.4,hand:-.27,mag:'stick',stock:'solid',top:'irons',tip:'fat',wide:1.15},
+  21:{m:'blue',f:'wood',a:'brass',len:.64,hand:-.4,mag:'short',stock:'wood',top:'irons'},
+  22:{m:'black',f:'carbon',a:'steel',len:.44,hand:-.3,mag:'curve',stock:'skeleton',top:'reflex',tip:'brake'},
+  23:{m:'worn',f:'black',a:'glowGreen',len:.5,hand:-.28,mag:'bull',stock:'bull',top:'reflex',tip:'brake'},
+  24:{m:'blue',f:'dark',a:'steel',len:.68,hand:-.44,mag:'box',stock:'wood',top:'irons',tip:'brake',wide:1.1},
+  25:{m:'brass',f:'wood',a:'blue',len:.66,hand:-.4,mag:'tube',stock:'wood',top:'irons',lever:1},
+  26:{m:'black',f:'black',a:'brass',len:.56,hand:-.34,mag:'tube',stock:'solid',top:'irons',bore:1.45,shells:1},
+  27:{m:'worn',f:'dark',a:'red',len:.62,hand:-.36,mag:'tube',stock:'wood',top:'irons',bore:1.6},
+  28:{m:'blue',f:'worn',a:'red',len:.66,hand:-.4,mag:'drum',stock:'solid',top:'irons',tip:'fat',bore:1.2,wide:1.2,bipod:1},
+  29:{m:'blue',f:'wood',a:'brass',len:.66,hand:-.36,mag:'short',stock:'wood',top:'scope',knob:1},
+  30:{m:'worn',f:'black',a:'steel',len:.78,hand:-.46,mag:'box',stock:'skeleton',top:'scope',tip:'brake',bipod:1},
+  31:{m:'black',f:'wood',a:'steel',len:.46,hand:-.32,mag:'drum',stock:'skeleton',top:'irons',tip:'brake'},
+  32:{m:'ceramic',f:'ice',a:'glowIce',len:.46,hand:-.3,mag:'curve',stock:'skeleton',top:'reflex',tip:'fat',glow:1},
+  33:{m:'obsidian',f:'enamel',a:'glowBlood',len:.62,hand:-.42,mag:'curve',stock:'solid',top:'irons',tip:'brake',glow:1},
+  34:{m:'obsidian',f:'ceramic',a:'glowStorm',len:.66,hand:-.44,mag:'box',stock:'skeleton',top:'reflex',tip:'coil',glow:1},
+  35:{m:'obsidian',f:'obsidian',a:'glowVoid',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'maw',bore:2.1,wide:1.35,glow:1}}
+ for(const [i,s] of Object.entries(longSpecs))build[i]=()=>longGun(s)
+
  // Merge each rigid group by material, keeping the parts that move apart.
  function bake(g){
   const moving=new Set(Object.values(g.userData).filter(o=>o?.isGroup)),undo=new Map()
@@ -538,7 +690,7 @@ const Arsenal=(()=>{
 
 // One pull of a shotgun is several rays. The wounds land one by one here; for
 // a guest they are added up per target, so the host gets one message each.
-const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05]}
+const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05],26:[8,.04]}
 let pelletTags=null
 function tagBasin(m){
  if(!pelletTags){sendBasin(m);return}

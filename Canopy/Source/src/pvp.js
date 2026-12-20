@@ -4,14 +4,16 @@
 // relays, keeps the score and hands out pickups. Each player owns their own health.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=22,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=23,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
- // can, Legendary and Mythic too. Their special powers stay off in PvP
- // (legendPowers.js), so the cards here say what the gun does in a duel.
+ // can, Legendary and Mythic too. Their special powers work here
+ // too (legendPowers.js), with the milder numbers in DUEL.
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
- const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,90]
- const duelCard={11:'Legendary. Two hits to the chest, full auto.',12:'Legendary. Full auto shotgun with a 12 shell drum.',13:'Legendary. One hit anywhere, long scope, slow.',14:'Mythic. Three hits, the fastest fire, almost no kick.',15:'Mythic. Fast scoped shots. Two hits, or one to the head.'},about=i=>duelCard[i]||gunCards[i].about
+ const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,17,54,14,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65]
+ const duelCard={11:'Two hits to the chest. The body crackles with lightning.',12:'Full auto shotgun. The last shell breathes fire.',13:'One hit anywhere. The body turns pitch black.',
+  14:'Three hits. A kill makes you nearly invisible for 3 seconds.',15:'The round sticks in and blows up a second later.',32:'Every hit freezes a rival and slows them down.',33:'Every hit gives you health back.',
+  34:'Every fourth hit calls down lightning.',35:'Opens a black hole that drags rivals in, then collapses.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
  let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null
  const on=()=>!!basin?.pvp
@@ -142,7 +144,7 @@ const Arena=(()=>{
   if(!p)return
   if(m.t==='set'&&b.phase!=='play'){if(typeof m.ready==='boolean')p.ready=m.ready;if(m.swap)swapTeam(p);pushRoom();return}
   if(m.t==='take'){grant(m.i,id);return}
-  if(['pose','shot','hit','died','door'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
+  if(['pose','shot','hit','died','door','power'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
  }
  function guestGets(m){
   if(m.t==='no'){toBasinMenu(String(m.why||'Could not join that room.').slice(0,90));return}
@@ -172,10 +174,13 @@ const Arena=(()=>{
   if(m.t==='pose'){if(!own)readPose(p,m);return}
   if(m.t==='shot'){if(!own)hearShot(p,m);return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
+  if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
+  if(m.t==='hit'&&!own&&m.to!==me&&m.w===LegendPowers.FROST){const a=b.players.get(m.to)?.avatar;if(a?.hp>0)LegendPowers.chill(a)}
   if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);return}
   if(m.t==='died'){
    const by=b.players.get(m.by)
-   if(!own&&p.avatar)fall(p,by)
+   if(!own&&p.avatar){LegendPowers.forget(p.avatar);fall(p,by);LegendKills.duel(p.avatar,m.w)}
+   if(m.by===me&&by!==p&&m.w===LegendPowers.WRAITH)LegendPowers.ghostOn()
    feed(by,p,m.w,m.head)
    if(m.by===me&&by!==p){kills++;hit=.3;$('mark').style.color='#ff642b';toast('You got '+p.name);tone(860,210,.13,.16)}
    if(b.isHost&&b.phase==='play'){
@@ -313,6 +318,7 @@ const Arena=(()=>{
  const pool=[]
  function stowAvatar(p){
   const a=p.avatar;if(!a)return
+  LegendPowers.forget(a);LegendKills.clear(a)
   releaseRagdoll(a);hideKnife(a);a.fall=null;a.hp=0;a.root.visible=a.shadow.visible=false;a.replica=a.sample=null;p.avatar=null;pool.push(a)
  }
  function readPose(p,m){
@@ -378,15 +384,27 @@ const Arena=(()=>{
   let n
   if(melee){const f=a.root.rotation.y,to=a.root.position.clone().sub(player.root.position).setY(0).normalize();n=to.dot(new V(-sin(f),0,-cos(f)))>.45?120:55}
   else n=power(gun,amount,point.distanceTo(camera.position))
+  if(!melee)LegendPowers.duelHit(a,gun)
   const s=sendShot(),old=s.hits.get(p.id)||{t:'hit',to:p.id,life:a.generation,n:0,w:melee?-1:gun,head:false}
   old.n=+(old.n+n).toFixed(1);old.head||=amount===105&&!melee;s.hits.set(p.id,old)
   hit=.19;$('mark').style.color=amount===105?'#ffce4a':'#fff';tone(amount===105?760:550,210,.1,.1)
   impactMotion(a,player,point,n);bloodHit(a,n,player,point,surface)
  }
+ // Damage from a power: a blast, fire, lightning or a black hole.
+ function harm(a,n,gun){
+  const p=a?.who
+  if(!live()||!p||a.hp<=0||!(n>=1)||p.team===mine()?.team)return
+  say({t:'hit',to:p.id,life:a.generation,n:+n.toFixed(1),w:gun,head:false})
+  hit=.19;$('mark').style.color='#fff'
+  impactMotion(a,player,null,n)
+ }
+ const sendPower=m=>{if(live()){shotAt=elapsed;say({t:'power',...m})}}
+ const teamOf=id=>b?.players.get(id)?.team
  // Only ever called for this player, so health cannot drift between machines.
  function wound(n,p,m){
   if(!live()||player.hp<=0||elapsed-bornAt<SAFE&&shotAt<bornAt||elapsed-startAt<COUNT)return
   const source=p?.avatar||null
+  if(m?.w===LegendPowers.FROST)LegendPowers.chill(player)
   player.hp=max(0,player.hp-n);lastDamage=elapsed;flashRed(.76)
   if(source)impactMotion(player,source,null,n)
   fieldHealth.notice(source,null)
@@ -597,7 +615,10 @@ const Arena=(()=>{
    card.disabled=!!own?.ready||i===undefined;slots.append(card)
   }
   const grid=$('pvpGuns');grid.replaceChildren()
-  gunCards.forEach((c,i)=>{
+  let tier=-1
+  const order=gunCards.map((c,i)=>[c,i]).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
+  order.forEach(([c,i])=>{
+   if(gunTier[i]!==tier){tier=gunTier[i];grid.append(make('h3','pvpTier t'+tier,tierNames[tier]))}
    const card=make('button','pvpGun'+(i===GOLD?' gold':gunTier[i]===6?' mythic':gunTier[i]===5?' legendary':''));card.type='button';card.dataset.pvp='gun'+i;card.title=about(i)
    card.append(photo(i),make('b','',c.name),make('small','',i===GOLD?'Find it in the arena':about(i)))
    const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+1)))
@@ -625,7 +646,7 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,bound,foes,others,open,close,reset,step,frame,fired,strike,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+ return {C,R,on,live,bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   get items(){return items},get room(){return b},get me(){return me},get life(){return life},get spots(){return findSpots()},force}
 })()
 

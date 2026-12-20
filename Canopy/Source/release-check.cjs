@@ -6,13 +6,13 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.20.2');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.21.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
 check('2.18: round PvP arena for 1v1 and 2v2',()=>has('const Arena=(()=>{','id="pvpOne"','id="pvpTwo"','const R2=room=>room.size*2'))
 check('2.18: three-gun loadout screen',()=>has('id="pvpGuns"','Arsenal.arm(picks);propReset()'))
-check('PvP allows legendary and mythic guns, Midas is only found',()=>has('barred=i=>i===GOLD,','95,50,13,150,40,90]'))
+check('PvP allows legendary and mythic guns, Midas is only found',()=>has('barred=i=>i===GOLD,','95,50,13,150,40,50,'))
 check('2.18: duels use stock guns',()=>has("if(typeof Gunsmith!=='undefined')Gunsmith.reset()\n  Arsenal.arm(picks)"))
 check('2.18.1: co-op guest accepts camp leaders over 100 health',()=>has('function validRow(row,most=100)','!m.npc.every(r=>validRow(r,400))'))
 check('2.17.0: downed save opens the recovery screen',()=>has("'Checkpoint recovery'",'sanitize();clearStride();resetRoll();cancelExchange();clearPlacement()'))
@@ -30,11 +30,13 @@ check('five new guns',()=>has("{name:'Tempest'","{name:'Dragonbreath'","{name:'E
 check('exact stats panel',()=>has('function stats(i)','function details(i)'))
 check('random loot by rarity',()=>has('function rollGun(where=','GUN_CHANCE.box'))
 check('camp guns on the wall',()=>has('mount,mounts,rollGun'))
-check('older saves with 4, 11 or 16 guns load',()=>has('[4,11,propCapacity.length].includes(d.propStock.length)'))
+check('older saves with 4, 11, 16 or 36 guns load',()=>has('[4,11,16,propCapacity.length].includes(d.propStock.length)'))
 // Powers of the legendary and mythic guns
 check('2.20: Eclipse and Tempest bodies',()=>has('const LegendKills=(()=>{','LegendKills.mark(a,surface?.gun,source)','LegendKills.mark(r,surface?.gun,a)'))
 check('2.20: Eclipse loot can be found and sold',()=>has("const ECLIPSE=[['shard',1,1]",'umbra:420,crown:1000'))
 check('2.20: Fire Breath, Ghost Walk and Depth Charge',()=>has('const LegendPowers=(()=>{','LegendPowers.breath(o.clone(),d.clone())','LegendPowers.veilOf(b)','LegendPowers.stick(point'))
+check('2.21: 20 more guns',()=>has("{name:'Kestrel'","{name:'Mule'","{name:'Singularity'",'const longSpecs={'))
+check('2.21: powers work in PvP',()=>has('LegendPowers.arena(p,m)','LegendKills.duel(p.avatar,m.w)','LegendPowers.duelHit(a,gun)','const DUEL={'))
 // Drop-in characters
 check('MetaHuman and .glb character loader',()=>has('const CustomCast=',"if(typeof CustomCast!=='undefined')CustomCast.step(dt);","if(typeof CustomCast!=='undefined')await CustomCast.prepare()"))
 check('character data is in the build',()=>{const m=html.match(/"customCast":(\[.*?\]|\{)/);assert.ok(m,'no customCast data')})

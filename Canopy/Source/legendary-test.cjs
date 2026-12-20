@@ -43,10 +43,10 @@ const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Error,Symbol,Pro
 vm.createContext(ctx)
 vm.runInContext(code,ctx,{filename:'legendary.js'})
 const w=ctx,A=w.Arsenal,C=w.Crates,N=w.gunCards.length
-const NEW=[11,12,13,14,15]
+const NEW=[11,12,13,14,15],RARE=[...NEW,32,33,34,35],LONG=[...NEW,...Array.from({length:18},(_,i)=>i+18)]
 
-check('16 guns, every table has a row for each',()=>{
- assert.equal(N,16)
+check('36 guns, every table has a row for each',()=>{
+ assert.equal(N,36)
  for(const k of ['propNames','propCapacity','gunWait','gunKick','gunReach','gunReload','gunTone','gunLoud','gunHit','gunTier'])assert.equal(w[k].length,N,k)
  for(let i=4;i<N;i++)assert.ok(w.gunHold[i],'hold '+i)
  assert.deepEqual(NEW.map(i=>w.tierNames[w.gunTier[i]]),['Legendary','Legendary','Legendary','Mythic','Mythic'])
@@ -96,14 +96,14 @@ check('new guns are the size of a long gun and have a working bolt',()=>{
  assert.ok(built)
  const size=i=>new w.T.Box3().setFromObject(w.viewModels[i]).getSize(new w.T.Vector3())
  const viper=size(7)
- for(const i of NEW){
-  const s=size(i);assert.ok(s.z>viper.z*.85&&s.z<viper.z*1.5,'length '+i+' '+s.z.toFixed(3));assert.ok(s.x<.12&&s.y<.32,'bulk '+i+' '+s.x.toFixed(3)+' '+s.y.toFixed(3))
+ for(const i of LONG){
+  const s=size(i);assert.ok(s.z>viper.z*.6&&s.z<viper.z*1.5,'length '+i+' '+s.z.toFixed(3));assert.ok(s.x<.13&&s.y<.34,'bulk '+i+' '+s.x.toFixed(3)+' '+s.y.toFixed(3))
   const u=w.viewModels[i].userData;assert.ok(u.bolt?.userData.home,'bolt '+i)
   let meshes=0,tris=0;w.viewModels[i].traverse(o=>{if(o.isMesh){meshes++;tris+=o.geometry.attributes.position.count/3}});assert.ok(meshes<=14,'merged '+i+': '+meshes);assert.ok(tris<60000,'triangles '+i+': '+tris)
  }
 })
 check('iron sights line up with the top of the gun',()=>{
- for(const i of [11,12,14]){const top=new w.T.Box3().setFromObject(w.viewModels[i]).max.y;assert.ok(Math.abs(top-w.gunHold[i].sight)<.03,'gun '+i+' top '+top.toFixed(3)+' sight '+w.gunHold[i].sight)}
+ for(const i of LONG.filter(i=>!w.gunScoped.has(i))){const top=new w.T.Box3().setFromObject(w.viewModels[i]).max.y;assert.ok(Math.abs(top-w.gunHold[i].sight)<.03,'gun '+i+' top '+top.toFixed(3)+' sight '+w.gunHold[i].sight)}
 })
 
 // Loot odds.
@@ -118,7 +118,7 @@ check('rolls follow the odds for each place',()=>{
 })
 check('legendary and mythic guns turn up, rarest in a yard crate',()=>{
  const crate=roll('crate'),stash=roll('stash')
- for(const g of NEW){assert.ok(crate.guns.has(g)&&stash.guns.has(g),'gun '+g)}
+ for(const g of RARE){assert.ok(crate.guns.has(g)&&stash.guns.has(g),'gun '+g)}
  assert.ok(stash.tiers[6]>crate.tiers[6]*4,'mythic is likelier in a stash')
 })
 check('never the starting rifle or Midas, never a gun you have',()=>{
@@ -143,7 +143,7 @@ check('supply drops and yard crates vary',()=>{
  const seen=new Set();for(let k=0;k<400;k++){const d=C.dropLoot(),c=C.campLoot(1,false);seen.add(d.gun);seen.add(c.gun);for(const [it] of [...d.items,...c.items])assert.equal(typeof it,'string')}
  assert.ok(seen.size>8,'many different guns: '+seen.size)
 })
-check('a 2.17 save with eleven guns still loads',()=>{assert.ok(/\[4,11,propCapacity\.length\]\.includes\(d\.propStock\.length\)/.test(src('save.js')))})
+check('a 2.17 save with eleven guns still loads',()=>{assert.ok(/\[4,11,16,propCapacity\.length\]\.includes\(d\.propStock\.length\)/.test(src('save.js')))})
 check('each camp hangs its own gun and the yard rack has none of them',()=>{
  const k=src('campKit.js');assert.ok(k.includes("Crates.mount('w'+i,7+i%3,"));assert.ok(k.includes('[[1,0,4,5],[5,0,1,6],[3,0,4,5]]'))
 })

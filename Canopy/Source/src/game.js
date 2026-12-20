@@ -162,6 +162,7 @@ if(typeof resetFrontierPatrols==='function')resetFrontierPatrols()
 if(typeof resetVillagers==='function')resetVillagers()
 updatePlayer(0);hud()}
 function moveActor(a,dt){
+dt*=LegendPowers.slowOf(a)
 let p=a.root.position,x=p.x+dt*a.vel.x,z=p.z+dt*a.vel.z
 if(!a.player&&!a.post&&!basin&&!TheatreWorld.active){
 z=max(z,-14.4)
@@ -385,6 +386,7 @@ syncImpact(a,amt,point)
 if(source.player){hit=.19;$('mark').style.color=a.hp?'#fff':'#ff642b';if(!a.closeContact)tone(a.hp?550:860,210,.13,.135)}
 noteCondition(a,source,surface)
 a.target=a.condition?.yielded?null:source;a.think=.64}
+if(source&&!a.player&&surface?.gun)LegendPowers.struck(a,surface.gun,source)
 if(a.hp===0){
 if(typeof fieldDisplay!=='undefined')fieldDisplay.elimination?.(a,source)
 if(a.player){if(carrying)requestField('drop',carrying);firstPersonFall();return}
@@ -485,7 +487,8 @@ else if(victim?.rival)Arena.strike(victim,amount,point,fabric&&{...fabric,gun},g
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun,u})}
 else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
-if(!melee&&gun===LegendPowers.DEPTH&&best<limit)LegendPowers.stick(point,victim?.rival?null:victim||resident?.r||down)
+if(!melee&&best<limit)LegendPowers.stick(point,victim||resident?.r||down,gun)
+if(!melee&&victim&&!victim.ally)LegendPowers.landed(gun)
 if(!melee&&basin?.pvp)Arena.fired(point,gun)
 if(!melee&&(gunPellets[gun]||ammo%3==0))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
 return best<limit

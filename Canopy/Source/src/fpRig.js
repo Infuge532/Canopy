@@ -165,7 +165,7 @@ function strideHands(dt){
  }
  if(rig.visible)offset(rig,1)
  if(viewRig.visible){
-  offset(viewRig,[1,4,10].includes(propIndex)?.51:.81)
+  offset(viewRig,(propIndex===1||gunHold[propIndex]&&!gunHold[propIndex].long)?.51:.81)
   for(let {side,palm,arm} of viewHands)tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
  if(blade.visible){

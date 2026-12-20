@@ -3,13 +3,13 @@
 // through with electricity. The look belongs to the body: it follows the fall,
 // the kept body, loose pieces, saves and the partner's screen.
 const LegendKills=(()=>{
- const BLACK=1,STORM=2,GHOST=3,byGun={13:BLACK,11:STORM}
+ const BLACK=1,STORM=2,GHOST=3,FROST=4,byGun={13:BLACK,11:STORM,34:STORM,32:FROST}
  // Effects never draw from the world's own random numbers.
  const rnd=Math.random,rand=(a,b)=>a+(b-a)*rnd()
  const time={value:0},surge={value:1}
  // A twin of a material with its final color replaced. The twin keeps every
  // shader change of the original, so cuts, cloth and skinning still work.
- const twins=[null,new WeakMap(),new WeakMap(),new WeakMap()],made=new WeakSet()
+ const twins=[null,new WeakMap(),new WeakMap(),new WeakMap(),new WeakMap()],made=new WeakSet()
  const stormHead=`uniform float stormTime,stormSurge;varying vec3 vStorm;
 float stormHash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -37,6 +37,7 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    mat.onBeforeCompile(s,r)
    if(look===BLACK)s.fragmentShader=s.fragmentShader.replace(END,END+'\n gl_FragColor.rgb=vec3(0.);')
    else if(look===GHOST)s.fragmentShader=s.fragmentShader.replace(END,END+'\n gl_FragColor=vec4(mix(gl_FragColor.rgb,vec3(.9,.16,.36),.35),gl_FragColor.a*.22);')
+   else if(look===FROST)s.fragmentShader=s.fragmentShader.replace(END,END+'\n float iceL=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(.5,.8,1.),vec3(.2,.5,.72)+iceL*vec3(.7,.9,1.),.72);')
    else{
     s.uniforms.stormTime=time;s.uniforms.stormSurge=surge
     s.vertexShader='varying vec3 vStorm;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vStorm=(modelMatrix*vec4(transformed,1.)).xyz;')
@@ -78,14 +79,23 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   if(!look||a.player||a.partner)return
   a.legend=look;a.legendAt=elapsed
   if(basin?.host)sendBasin({t:'legend',i:bodyIndex(a),gen:a.generation||0,k:look})
+  sting(a,look)
+ }
+ function sting(a,look){
   if(look===STORM){a.legendJolt=0;zap(a,1)}
+  else if(look===FROST){noise(5200,.16,.18);tone(1900,700,.07,.3)}
   else{tone(150,31,.22,.9);noise(170,.14,.8)}
+ }
+ // A duel: everyone hears who fell to which gun, so no message of its own.
+ function duel(a,gun){
+  const look=byGun[gun]
+  if(look){a.legend=look;a.legendAt=elapsed;sting(a,look)}
  }
  function message(m){
   if(m.t!=='legend')return false
-  if(!basin?.guest||!Number.isInteger(m.i)||m.i<=0||m.k!==BLACK&&m.k!==STORM)return true
+  if(!basin?.guest||!Number.isInteger(m.i)||m.i<=0||![BLACK,STORM,FROST].includes(m.k))return true
   const a=bodyActor(m.i)
-  if(a&&!a.player&&!a.partner&&(a.generation||0)===m.gen){a.legend=m.k;a.legendAt=elapsed}
+  if(a&&!a.player&&!a.partner&&(a.generation||0)===m.gen){LegendPowers.forget(a);a.legend=m.k;a.legendAt=elapsed}
   return true
  }
  const lookOf=o=>o?.legend||0
@@ -170,7 +180,7 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    paint(o.root,o.legend,o.legendWorn??=new Map())
    if(near&&o.legend===STORM&&d<34**2)live.push([d,o])
   }
-  for(const a of everybody())if(a.legend&&a.hp<=0&&!a.player){dress(a,true);if(a.legend===STORM)jolt(a)}
+  for(const a of [...everybody(),...Arena.others().map(p=>p.avatar).filter(Boolean)])if(a.legend&&a.hp<=0&&!a.player){dress(a,true);if(a.legend===STORM)jolt(a)}
   for(const o of fieldObjects.values()){
    if(o.type==='limb'&&o.legend===undefined)o.legend=lookOf(pieceOwner(o))
    if(o.legend)dress(o,o.type==='body')
@@ -190,5 +200,5 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   crackle-=dt
   if(crackle<=0){crackle=rand(.35,1.5);const v=.055/(1+live[0][0]*.05);noise(rand(2600,5400),v,.07);noise(rand(3000,6000),v*.7,.05,.09)}
  }
- return {BLACK,STORM,GHOST,paint,mark,message,clear,step,eclipsed,inspect:()=>({bolts:bolts.count,lamp:lamp.intensity})}
+ return {BLACK,STORM,GHOST,FROST,paint,mark,duel,message,clear,step,eclipsed,inspect:()=>({bolts:bolts.count,lamp:lamp.intensity})}
 })()
