@@ -39,7 +39,7 @@ const weaponSpring=(()=>{
   return new V(0,0,-1).applyEuler(new T.Euler(active()?y:0,active()?x:0,0,'YXZ')).applyQuaternion(camera.quaternion).normalize()
  }
  function shoot(){
-  const o=camera.position.clone(),d=direction()
+  const o=camera.position.clone(),d=LegendPowers.aim(propIndex,camera.position,direction())
   if(gunPellets[propIndex]){firePellets(o,d);return}
   if(propIndex!==3){resolveAttack(false,o,d);return}
   shots.push({o,v:d.multiplyScalar(k.roundVelocity),remaining:gunReach[3],gun:3})

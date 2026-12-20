@@ -4,16 +4,20 @@
 // relays, keeps the score and hands out pickups. Each player owns their own health.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=23,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=24,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
- const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,17,54,14,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65]
+ const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,17,54,14,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65,40,30,13,60,19,42,24,30,11,17,27,11,120,30]
  const duelCard={11:'Two hits to the chest. The body crackles with lightning.',12:'Full auto shotgun. The last shell breathes fire.',13:'One hit anywhere. The body turns pitch black.',
   14:'Three hits. A kill makes you nearly invisible for 3 seconds.',15:'The round sticks in and blows up a second later.',32:'Every hit freezes a rival and slows them down.',33:'Every hit gives you health back.',
-  34:'Every fourth hit calls down lightning.',35:'Opens a black hole that drags rivals in, then collapses.'},about=i=>duelCard[i]||gunCards[i].about
+  34:'Every fourth hit calls down lightning.',35:'Opens a black hole that drags rivals in, then collapses.',
+  36:'A hit holds a rival in place for half a second.',37:'Sets a rival on fire and lights up the area.',38:'Goes through thin walls and planks.',39:'A hit drags a rival toward you.',
+  40:'Rounds bend toward the nearest rival.',41:'Rounds bounce off walls up to three times.',42:'Fires faster the longer you hold the trigger.',43:'Reloading leaves a copy of you behind.',
+  44:'Each shot sends a wave that knocks rivals back.',45:'Rivals you hit glow through walls for your team.',46:'Missed rounds grow thorns that hurt rivals.',
+  47:'Every pellet that hits splits into three more.',48:'Lightning strikes where the round lands and jumps to rivals nearby.',49:'Hold to charge, let go to drop a meteor.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
  let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null
  const on=()=>!!basin?.pvp
@@ -405,6 +409,7 @@ const Arena=(()=>{
   if(!live()||player.hp<=0||elapsed-bornAt<SAFE&&shotAt<bornAt||elapsed-startAt<COUNT)return
   const source=p?.avatar||null
   if(m?.w===LegendPowers.FROST)LegendPowers.chill(player)
+  LegendPowers.wounded(m?.w,source)
   player.hp=max(0,player.hp-n);lastDamage=elapsed;flashRed(.76)
   if(source)impactMotion(player,source,null,n)
   fieldHealth.notice(source,null)

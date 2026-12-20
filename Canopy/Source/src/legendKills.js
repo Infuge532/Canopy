@@ -3,13 +3,13 @@
 // through with electricity. The look belongs to the body: it follows the fall,
 // the kept body, loose pieces, saves and the partner's screen.
 const LegendKills=(()=>{
- const BLACK=1,STORM=2,GHOST=3,FROST=4,byGun={13:BLACK,11:STORM,34:STORM,32:FROST}
+ const BLACK=1,STORM=2,GHOST=3,FROST=4,MIRAGE=5,byGun={13:BLACK,11:STORM,34:STORM,32:FROST,48:STORM}
  // Effects never draw from the world's own random numbers.
  const rnd=Math.random,rand=(a,b)=>a+(b-a)*rnd()
  const time={value:0},surge={value:1}
  // A twin of a material with its final color replaced. The twin keeps every
  // shader change of the original, so cuts, cloth and skinning still work.
- const twins=[null,new WeakMap(),new WeakMap(),new WeakMap(),new WeakMap()],made=new WeakSet()
+ const twins=[null,new WeakMap(),new WeakMap(),new WeakMap(),new WeakMap(),new WeakMap()],made=new WeakSet()
  const stormHead=`uniform float stormTime,stormSurge;varying vec3 vStorm;
 float stormHash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -30,13 +30,15 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   let t=twins[look].get(mat)
   if(t)return t
   t=mat.clone();made.add(t);twins[look].set(mat,t)
-  if(look===GHOST)t.transparent=true
+  if(look===GHOST||look===MIRAGE)t.transparent=true
   const END='#include <dithering_fragment>'
   t.customProgramCacheKey=()=>'legend'+look+'|'+mat.customProgramCacheKey()
   t.onBeforeCompile=(s,r)=>{
    mat.onBeforeCompile(s,r)
    if(look===BLACK)s.fragmentShader=s.fragmentShader.replace(END,END+'\n gl_FragColor.rgb=vec3(0.);')
    else if(look===GHOST)s.fragmentShader=s.fragmentShader.replace(END,END+'\n gl_FragColor=vec4(mix(gl_FragColor.rgb,vec3(.9,.16,.36),.35),gl_FragColor.a*.22);')
+   // Mirage decoys: a heat-haze shimmer over the soldier, still easy to mistake for one.
+   else if(look===MIRAGE){s.uniforms.stormTime=time;s.fragmentShader='uniform float stormTime;\n'+s.fragmentShader.replace(END,END+'\n float haze=.5+.5*sin(gl_FragCoord.y*.09+stormTime*7.)*sin(gl_FragCoord.x*.05-stormTime*3.);gl_FragColor=vec4(mix(gl_FragColor.rgb,vec3(.78,.65,1.),.18+.14*haze),gl_FragColor.a*(.78+.15*haze));')}
    else if(look===FROST)s.fragmentShader=s.fragmentShader.replace(END,END+'\n float iceL=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(.5,.8,1.),vec3(.2,.5,.72)+iceL*vec3(.7,.9,1.),.72);')
    else{
     s.uniforms.stormTime=time;s.uniforms.stormSurge=surge
@@ -200,5 +202,5 @@ float stormNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   crackle-=dt
   if(crackle<=0){crackle=rand(.35,1.5);const v=.055/(1+live[0][0]*.05);noise(rand(2600,5400),v,.07);noise(rand(3000,6000),v*.7,.05,.09)}
  }
- return {BLACK,STORM,GHOST,FROST,paint,mark,duel,message,clear,step,eclipsed,inspect:()=>({bolts:bolts.count,lamp:lamp.intensity})}
+ return {BLACK,STORM,GHOST,FROST,MIRAGE,paint,mark,duel,message,clear,step,eclipsed,inspect:()=>({bolts:bolts.count,lamp:lamp.intensity})}
 })()

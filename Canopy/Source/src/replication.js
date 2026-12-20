@@ -166,7 +166,7 @@ function receiveBasin(m){
        const test=contact.clone()
        if(historic&&historic.p.distanceToSquared(a.root.position)<1)test.add(historic.p).sub(a.root.position)
        const origin=eye(basinPeer),delta=test.sub(origin),range=delta.length()
-       if(range>gunReach[m.w||0]*gunFarOf(m.u)+1||obstacle(origin,delta.normalize(),range)<range-.38)return
+       if(range>gunReach[m.w||0]*gunFarOf(m.u)+1||!LegendPowers.through(m.w)&&obstacle(origin,delta.normalize(),range)<range-.38)return
       }
       const amount=anchor?(anchor.part===3?105:abs(anchor.part)===1?28:41):m.n
       damage(a,anchor?CharacterCore.power(a,amount,dist(a,basinPeer),anchor):amount===110?max(110,a.hp):amount,basinPeer,contact,anchor||m.w&&m.n!==110?{part:anchor?anchor.part:m.n===105?3:0,anchor:m.anchor,gun:m.w,count:m.c,u:gunUpCode(m.u)}:null)
