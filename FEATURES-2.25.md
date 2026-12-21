@@ -15,3 +15,18 @@ No network change: everything is worked out from the poses players already send.
 
 QA: `node build.cjs --out=Checks/Hear.html --qa && node hearing-qa.cjs` (practice match vs a bot). `arena-qa.cjs` still passes.
 Not yet checked by ear in a real match, or on Windows.
+
+## Real reloads (all 50 guns)
+
+- Each gun reloads its own way: magazine, pistol, bolt, tube, lever, revolver, break-action, belt and single-shot styles (`src/reloadWorks.js`).
+- Dropped magazines fall to the ground with the rounds still left in them.
+- The rounds you can see always match the ammo left (big mags show as many as fit); smoked see-through mags.
+- The SMG is rebuilt with GunWorks, and casings eject on every shot.
+- QA: `node reload-qa.cjs` (all 50 guns).
+
+## Final-kill replay uses the real shot
+
+- The 1v1 final-kill side replay now flies from where the shot really started and lands where it really hit, instead of from the middle into the chest.
+- Bullet holes stay on rivals' clothes.
+- Fixed: the scope ring stuck over the side view, and the replay camera being blocked by crates you can walk through.
+- QA: `npm run test:finalshot`.
