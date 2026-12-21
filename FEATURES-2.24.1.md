@@ -16,6 +16,13 @@ Built on 2.24.0.
 ## 1v1 final kill replay
 - At the end of a 1v1 match the replay follows the killing bullet from behind in slow motion, then the camera pulls back and up while the loser falls at 0.3 speed, before the win screen. 2v2 keeps the old replay. Reduced motion turns it off.
 
+## PvP maps (Outpost, Container Yard, Temple Ruins)
+- Original layouts and art in a realistic military style. Cover, spawns and the zone are unchanged, so the tests and balance hold.
+- Outpost: earth-filled bastions two high round the outside with wire on top, a dirt yard, a concrete pad under the bunker, a sandbag parapet on the bunker roof, steel door frames, tin awnings, a radio mast with guy wires, camouflage nets, light towers, drums, sack pallets, tyres, ammo cans, rubble and ferns.
+- Container Yard: asphalt, precast blast walls with lifting loops and stains, light towers, wrapped pallets, drum clusters, tyres, cable reels, oil stains, lane markings, a hook block under the crane.
+- Temple Ruins: scanned rock on every wall, block and column, fluted columns, an arched gate at each end, rubble, moss patches and ferns.
+- New solid pieces come in mirrored pairs, so both ends still match.
+
 ## Checks
 - `npm run test:release` passes. The AR-07 test now checks that the optic and aim height match.
 - Not checked in a browser here: browser downloads are disabled in this environment.
