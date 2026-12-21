@@ -223,14 +223,64 @@ const ReloadWorks=(()=>{
   const b=g.u.barrels;g.chambers=[new V(-.0172,.018,-g.cal.L/2+.0012),new V(.0172,.018,-g.cal.L/2+.0012)]
   g.brl=cartridges(b,g.cal,2);g.brlSpent=cartridges(b,g.cal,2);g.brlSpent.a.material=mats().spent
  }
+ // The belt is a live thing: it hangs from the feed tray down into the ammo
+ // box along one curve, and every shot pulls it up one link. The top round
+ // is stripped into the gun, each round climbs a step, a fresh one rises out
+ // of the box, the empty link is thrown clear and the hanging belt swings.
+ const BELT=13,BELT_N=15
  function setupBelt(g){
-  const b=g.u.belt,y=g.boreY
+  const b=g.u.belt
   b.traverse(o=>{if(o.isMesh)o.visible=false})
-  g.link=cartridges(b,{type:'rifle',r:.0054,L:.078},13)
-  const links=new T.InstancedMesh(new T.BoxGeometry(.0118,.0028,.011),Arsenal.materials().black,13);links.frustumCulled=false;b.add(links);g.links=links
-  for(let i=0;i<13;i++){const u=i/12,a=u*1.5,x=-.026-.04*sin(a),q=y+.014-.095*(1-cos(a))*1.25-.02*u
-   g.link.set(i,new T.Matrix4().makeTranslation(x,q,-.009));links.setMatrixAt(i,new T.Matrix4().makeTranslation(x,q,.004))}
-  links.instanceMatrix.needsUpdate=true
+  g.link=cartridges(b,{type:'rifle',r:.0054,L:.078},BELT_N)
+  const links=new T.InstancedMesh(new T.BoxGeometry(.0118,.0028,.011),Arsenal.materials().black,BELT_N);links.frustumCulled=false;b.add(links);g.links=links
+  g.feed=0;g.slap=0;g.swing=0
+  beltPose(g,BELT)
+ }
+ // Where along the belt (0 = in the feed tray, 1 = at the lip of the box).
+ // Below 0 the round is being stripped sideways into the receiver.
+ function beltAt(g,u,out){
+  const y=g.boreY
+  if(u<0)return out.set(-.026-u*.27,y+.014+u*.03,0)
+  const a=u*1.5,sw=g.slap*sin(g.swing)*.0042*u*u
+  return out.set(-.026-.04*sin(a)+sw,y+.014-.095*(1-cos(a))*1.25-.02*u,sw*.6)
+ }
+ const beltP=new V()
+ function beltPose(g,count){
+  // Round k (0 = next to fire) sits at (k+feed)/12; the one just fired at k=-1.
+  const n=Math.min(count,BELT_N),f=g.feed||0
+  let m=0
+  for(let k=-1;k<n;k++){
+   const u=(k+Math.min(f,1))/(BELT-1)
+   if(u>1.001||u<-1/(BELT-1)+.004)continue
+   if(m>=BELT_N)break
+   beltAt(g,u,beltP)
+   g.link.set(m,tmpM.makeTranslation(beltP.x,beltP.y,beltP.z-.009))
+   g.links.setMatrixAt(m,tmpM.makeTranslation(beltP.x,beltP.y,beltP.z+.004))
+   m++
+  }
+  g.link.show(m);g.links.count=m;g.links.instanceMatrix.needsUpdate=true
+ }
+ // Each shot: the belt has one more link to climb, and it gets a kick.
+ function beltShot(g,shots){
+  g.feed=Math.min(1.6,(g.feed||0)+shots)
+  g.slap=Math.min(1,g.slap+.55);g.swing=g.swing||0
+  // The empty link drops out of the right side of the feed tray.
+  if(g.model.visible!==false){
+   g.model.updateWorldMatrix(true,false)
+   const o=g.model.localToWorld(new V(.03,g.boreY+.004,.004)),q=g.model.getWorldQuaternion(tmpQ)
+   const right=new V(1,0,0).applyQuaternion(q)
+   throwCase(g,o,right.multiplyScalar(.7+Math.random()*.4).add(new V(0,-.2,.1)),false,'link')
+  }
+ }
+ function beltTick(g,dt){
+  // The belt pulls up quickly then settles; firing faster than it settles
+  // keeps it crawling up the whole time.
+  if(g.feed>0){
+   const rate=1/Math.max(.045,Math.min(.075,(gunWait[g.i]||.09)*.7))
+   g.feed=Math.max(0,g.feed-dt*rate*(g.feed>1?1.6:1))
+  }
+  g.swing+=dt*26;g.slap*=Math.exp(-dt*4.5)
+  if(g.slap<.002)g.slap=0
  }
  function prepare(){
   for(let i=1;i<viewModels.length;i++)if(viewModels[i]?.userData&&viewModels[i].isGroup&&viewModels[i].name)try{setup(i,viewModels[i])}catch(e){console.warn('reload setup',i,e)}
@@ -470,7 +520,7 @@ const ReloadWorks=(()=>{
    // Right barrel fires first: live rounds fill from the left.
    orderBarrels(g,n)
   }
-  if(g.link){const n=Math.min(13,shown(g));g.link.show(n);g.links.count=n}
+  if(g.link)beltPose(g,shown(g))
   // Gunsmith's extended magazine moves with the magazine.
   if(g.mag&&!g.gsDone){const gs=(g.i===0?rig:g.model).children.find(o=>o.name==='gs:mag');if(gs){g.mag.attach(gs);g.gsDone=true}}
  }
@@ -549,10 +599,12 @@ const ReloadWorks=(()=>{
    }else g.hand.show(0)
   }
   if(g.link){
-   let n=Math.min(13,shown(g))
+   // The old belt end is pulled out with the box; the new belt is laid in
+   // from the tray down, link by link.
+   let n=Math.min(BELT,shown(g))
    if(t>=.13&&t<.62)n=0
-   else if(t>=.62&&t<.7)n=Math.min(n,Math.floor(13*S((t-.62)/.08)))
-   g.link.show(n);g.links.count=n
+   else if(t>=.62&&t<.7)n=Math.min(n,Math.floor(BELT*S((t-.62)/.08)))
+   g.feed=0;beltPose(g,n)
   }
  }
  // Events that happen once at a point in the reload.
@@ -612,12 +664,14 @@ const ReloadWorks=(()=>{
 
  // ---------------------------------------------------------------- spent cases (in view)
  const flying=[]
- function throwCase(g,at,vel,world){
+ let linkGeo=null
+ function throwCase(g,at,vel,world,kind){
   let f=flying.find(o=>!o.m.visible)
   if(!f&&flying.length<24){const m=new T.Mesh(g.hand.geo.case,mats().spent);m.frustumCulled=false;m.renderOrder=3;overlay.add(m);f={m,v:new V(),w:new V()};flying.push(f)}
   f??=flying.reduce((a,b)=>a.age>b.age?a:b)
-  f.m.geometry=g.cal.type==='shell'?g.hand.geo.tip:g.hand.geo.case
-  f.m.material=g.cal.type==='shell'?Arsenal.materials().hull:mats().brass
+  if(kind==='link'){linkGeo??=new T.BoxGeometry(.0118,.0028,.011);f.m.geometry=linkGeo;f.m.material=Arsenal.materials().black}
+  else{f.m.geometry=g.cal.type==='shell'?g.hand.geo.tip:g.hand.geo.case
+  f.m.material=g.cal.type==='shell'?Arsenal.materials().hull:mats().brass}
   f.m.position.copy(at);f.m.quaternion.copy(g.model.getWorldQuaternion(tmpQ));f.m.visible=true
   f.v.copy(vel);f.w.set(8+Math.random()*10,4*Math.random(),12*Math.random());f.age=0
  }
@@ -626,12 +680,14 @@ const ReloadWorks=(()=>{
   const live=weapon===2&&g.i===propIndex&&!unarmed
   if(live&&lastGun===g.i&&lastWeapon===2&&ammo<lastAmmo&&!(reload>0)&&!['revolver','break','single'].includes(g.style)){
    const n=Math.min(3,lastAmmo-ammo)
+   if(g.link)beltShot(g,lastAmmo-ammo)
    for(let k=0;k<n;k++){
     const delay=g.style==='tube'||g.style==='lever'?gunWait[g.i]*.45:g.style==='bolt'?gunWait[g.i]*.5:0
     pending.push({g,at:delay+k*.012})
    }
   }
   if(live){lastAmmo=ammo;lastGun=g.i;lastWeapon=weapon}
+  if(g.link)beltTick(g,dt)
   for(let k=pending.length-1;k>=0;k--){const p=pending[k];p.at-=dt;if(p.at<=0){pending.splice(k,1);if(p.g.model.visible!==false){p.g.model.updateWorldMatrix(true,false);const o=p.g.model.localToWorld(p.g.port.clone());const right=new V(1,0,0).applyQuaternion(p.g.model.getWorldQuaternion(tmpQ));throwCase(p.g,o,right.multiplyScalar(1.6+Math.random()*.6).add(new V(0,1.2+Math.random()*.5,.25)),false)}}}
   for(const f of flying){
    if(!f.m.visible)continue
