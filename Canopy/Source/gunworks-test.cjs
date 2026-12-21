@@ -66,7 +66,8 @@ check('AR-07 keeps its muzzle, grip, support hand and sight line',()=>{
  const body=g.children.find(o=>o.userData.modern),b=new T.Box3().setFromObject(body)
  assert.ok(Math.abs(b.min.z+.612)<.02,'muzzle at '+b.min.z.toFixed(3));assert.ok(b.max.z>.26&&b.max.z<.32,'butt at '+b.max.z.toFixed(3))
  assert.ok(b.min.y>-.24&&b.min.y<-.15,'magazine foot '+b.min.y.toFixed(3))
- const optic=g.children.find(o=>o.isGroup&&Math.abs(o.position.y-.124)<.001);assert.ok(optic,'optic group')
+ const optic=g.children.find(o=>o.userData.optic);assert.ok(optic,'optic group');assert.ok(Math.abs(optic.position.y-g.userData.sightY)<1e-6,'aim height follows the optic')
+ assert.ok(g.userData.sightY>.08&&g.userData.sightY<.11,'sight over the rail, not on stilts '+g.userData.sightY)
  assert.ok(optic.children.some(o=>o.renderOrder===4),'reticle');const ob=new T.Box3().setFromObject(optic)
  assert.ok(ob.min.y<.042&&ob.min.y>.03,'optic stands on the rail '+ob.min.y.toFixed(3));assert.ok(ob.max.x-ob.min.x<.07,'optic width '+(ob.max.x-ob.min.x).toFixed(3))
  // The right glove holds the grip at (.006,-.085,.074): grip material must be near.

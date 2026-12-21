@@ -30,6 +30,51 @@ const Crates=(()=>{
    for(let i=0;i<620;i++){const x=i*149.7%w,y=i*83.3%h,r=9+i%15;c.fillStyle=['#4d5f2d','#39491f','#67703a','#5b4c2b','#2d3b1b'][i%5];c.beginPath();c.ellipse(x,y,r,r*.42,i*1.3,0,TAU);c.fill()}
   })
   const straw=canvasTex(256,256,(c,w,h)=>{c.fillStyle='#7d6330';c.fillRect(0,0,w,h);for(let i=0;i<2300;i++){const x=i*91.7%w,y=i*57.3%h,a=i*2.1;c.strokeStyle=['#d8b866','#a98743','#efd58b','#5f4a22'][i%4];c.lineWidth=1+i%2;c.beginPath();c.moveTo(x,y);c.lineTo(x+15*cos(a),y+15*sin(a));c.stroke()}})
+  // 2.24.1: real board texture. Value noise warps long fibres, darker late
+  // wood draws the grain lines, a knot or two bends them, and a grey
+  // weathering wash and grime gather over the top. Painted panels get flat
+  // paint with chips down to bare wood and drag scuffs.
+  const PERM=new Uint8Array(512),RNDV=new Float32Array(256);{let q=7;for(let i=0;i<256;i++){q=(q*16807)%2147483647;RNDV[i]=q/2147483647;PERM[i]=i}for(let i=255;i>0;i--){q=(q*16807)%2147483647;const j=q%(i+1),t=PERM[i];PERM[i]=PERM[j];PERM[j]=t}for(let i=0;i<256;i++)PERM[i+256]=PERM[i]}
+  const hash=(x,y,s)=>RNDV[PERM[PERM[PERM[s&255]+(x&255)]+(y&255)]]
+  const vnoise=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b),h=(p,q)=>hash(p,q,s);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v}
+  const fbm=(x,y,s,o=4)=>{let t=0,a=.5,f=1;for(let k=0;k<o;k++){t+=a*vnoise(x*f,y*f,s+k*17);a*=.5;f*=2.03}return t}
+  const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]
+  // Worked out small, then scaled up and laid over with fine fibre strokes,
+  // so the whole set costs a few tens of milliseconds.
+  function boards(base,dark,seed,grey=.25){
+   return canvasTex(512,128,(c,w,h)=>{
+    const sw=256,sh=64,small=document.createElement('canvas');small.width=sw;small.height=sh
+    const sc=small.getContext('2d'),img=sc.createImageData(sw,sh),d=img.data,B=hex(base),D=hex(dark),knots=[[sw*(.2+.6*hash(seed,1,9)),sh*hash(seed,2,9)],[sw*hash(seed,3,9),sh*hash(seed,4,9)]]
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+     let v=y*2+9*fbm(x*.008,y*.04,seed,2)
+     for(const [kx,ky] of knots){const dx=(x-kx)*.35,dy=(y-ky)*2,r=Math.hypot(dx,dy);if(r<20)v+=(20-r)*.6*Math.sign(dy||1)}
+     const ring=Math.abs(Math.sin(v*.84+vnoise(x*.04,y*.2,seed+5)*4))
+     let t=.15+.72*Math.pow(1-ring,5)
+     for(const [kx,ky] of knots){const r=Math.hypot((x-kx)*.6,(y-ky)*2);if(r<4)t=Math.max(t,.95-r*.1)}
+     const weather=vnoise(x*.016,y*.08,seed+31),grime=vnoise(x*.06,y*.24,seed+41),i=(y*sw+x)*4
+     for(let k=0;k<3;k++){let col=B[k]+(D[k]-B[k])*t;col=col+(150-col)*grey*Math.max(0,weather-.38)*1.8;col*=.84+.28*grime;d[i+k]=Math.max(0,Math.min(255,col))}
+     d[i+3]=255
+    }
+    sc.putImageData(img,0,0);c.imageSmoothingEnabled=true;c.drawImage(small,0,0,w,h)
+    // Fibres along the board, saw marks across it, a few dents.
+    for(let i=0;i<160;i++){const y0=hash(i,seed,11)*h,a=.04+.1*hash(seed,i,12);c.strokeStyle=i%3?'rgba(30,18,8,'+a+')':'rgba(255,235,200,'+a*.6+')';c.lineWidth=.5+hash(i,i,13);c.beginPath();c.moveTo(0,y0);for(let x=0;x<=w;x+=32)c.lineTo(x,y0+1.5*Math.sin(x*.01+i));c.stroke()}
+    for(let i=0;i<14;i++){c.fillStyle='rgba(0,0,0,.06)';c.fillRect(i*37.3%w,0,1.5,h)}
+    for(let i=0;i<30;i++){c.fillStyle='rgba(20,12,4,.22)';c.beginPath();c.ellipse(hash(i,seed,3)*w,hash(seed,i,4)*h,2+3*hash(i,i,5),.5+hash(i,2,6)*.5,0,0,TAU);c.fill()}
+   })
+  }
+  function painted(paintC,under,seed){
+   return canvasTex(256,256,(c,w,h)=>{
+    const img=c.createImageData(w,h),d=img.data,P=hex(paintC),U=hex(under)
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const n=vnoise(x*.024,y*.024,seed)*.65+vnoise(x*.06,y*.06,seed+1)*.35,chip=(vnoise(x*.35,y*.35,seed+3)*.6+vnoise(x*.8,y*.8,seed+4)*.4)*(.55+.9*vnoise(x*.03,y*.03,seed+8)),edge=Math.min(x,y,w-1-x,h-1-y)/w
+     const bare=chip>.86-.2*Math.max(0,.08-edge)/.08?1:0,mottle=.88+.18*n,i=(y*w+x)*4
+     for(let k=0;k<3;k++)d[i+k]=Math.max(0,Math.min(255,bare?U[k]*(.8+.3*n):P[k]*mottle));d[i+3]=255
+    }
+    c.putImageData(img,0,0)
+    for(let i=0;i<60;i++){c.strokeStyle=i%2?'rgba(255,255,255,.07)':'rgba(0,0,0,.1)';c.lineWidth=1;c.beginPath();const x=hash(i,seed,7)*w,y=hash(seed,i,8)*h,a=hash(i,i,9)*TAU,l=20+90*hash(i,3,1);c.moveTo(x,y);c.lineTo(x+l*Math.cos(a),y+l*Math.sin(a));c.stroke()}
+   })
+  }
+  const boardMat=(base,dark,seed,grey)=>{const t=boards(base,dark,seed,grey);return std(0xffffff,{map:t,bumpMap:t,bumpScale:.8,roughness:.88})}
   M={
    arms:wood('#454c31','#8c8560',['SMALL ARMS','LOT 14']),armsPlain:wood('#454c31','#8c8560'),
    loot:wood('#70502f','#c19a66',['CANOPY']),lootPlain:wood('#70502f','#c19a66'),
@@ -43,6 +88,8 @@ const Crates=(()=>{
    green:std(0x6f9d60,{map:fabric,roughness:.9}),band:std(0xe9dfc4,{roughness:.9}),
    gold:std(0xf4bf4a,{metalness:.92,roughness:.22,emissive:0x5a3606,emissiveIntensity:.5}),jade:std(0x3fae7c,{metalness:.1,roughness:.2,emissive:0x0c3a26,emissiveIntensity:.5}),pearl:std(0xf3ece0,{metalness:.1,roughness:.18}),
    strap:std(0x2c3128,{map:fabric,roughness:.9}),
+   board0:boardMat('#74563a','#33231a',11),board1:boardMat('#66492f','#2c1f16',23,.35),board2:boardMat('#7d5d3c','#3a2819',37,.2),post:boardMat('#5a4129','#271b12',51,.4),
+   dropPanel:std(0xffffff,{map:painted('#454f31','#5d5a4e',7),roughness:.72}),
    case:std(0x4a5236,{map:fabric,roughness:.62,metalness:.05}),caseDark:std(0x363c29,{map:fabric,roughness:.7,metalness:.05}),
    alu:std(0x9aa1a4,{map:fabric,metalness:.7,roughness:.42}),hivis:std(0xe5682a,{roughness:.6}),strobe:std(0xff5a3a,{emissive:0xff2a10,emissiveIntensity:1.2,roughness:.3})}
   return M
@@ -80,7 +127,7 @@ const Crates=(()=>{
   }
   // Draw latches either side of the hasp: a keeper on the lid, a lever on the body.
   for(const x of [-W*.33,W*.33]){mesh(body,RB(.07,.065,.02,.006),dark,x,h-.04,D/2+.012);mesh(body,RB(.05,.05,.012,.004),metal,x,h-.035,D/2+.026);mesh(body,new T.CylinderGeometry(.006,.006,.052,10).rotateZ(PI/2),metal,x,h-.012,D/2+.03)}
-  decal(body,['SMALL ARMS','LOT 14   CNP-7'],-W*.0,h*.47,D/2+.003,W*.42,h*.34)
+  decal(body,['SMALL ARMS  LOT 14','CNP-7   2 EA'],0,h*.3,D/2+.003,W*.4,h*.24)
   decal(body,['SMALL ARMS'],0,h*.47,-D/2-.003,W*.42,h*.2,PI)
   // Lid: a rounded slab with a lip that closes over the walls and a raised panel.
   mesh(shell,RB(W+.02,L*.62,D+.02,.018),shellM,0,L*.31,0)
@@ -95,14 +142,14 @@ const Crates=(()=>{
   const t=.026,n=4,gap=.006,ph=(h-gap*(n-1))/n,wood=m.lootPlain,nail=m.rust,inner=m.inside
   const board=(p,mat,x,y,z,w,hh,d,tilt=0)=>{const o=mesh(p,RB(w,hh,d,.004),mat,x,y,z);o.rotation.z=tilt;return o}
   for(let i=0;i<n;i++){const y=ph/2+i*(ph+gap),jit=(i*.37)%1
-   for(const e of [-1,1])board(body,wood,(jit-.5)*.006,y,e*(D/2-t/2),W,ph,t,(jit-.5)*.006)
-   for(const s of [-1,1])board(body,wood,s*(W/2-t/2),y,0,t,ph,D-2*t)}
+   for(const e of [-1,1])board(body,m['board'+((i+(e>0?1:0))%3)],(jit-.5)*.006,y,e*(D/2-t/2),W,ph,t,(jit-.5)*.006)
+   for(const s of [-1,1])board(body,m['board'+((i+2)%3)],s*(W/2-t/2),y,0,t,ph,D-2*t)}
   mesh(body,new T.BoxGeometry(W-.03,.03,D-.03),inner,0,.015,0)
   for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*t,h-.02,.004),inner,0,h/2,e*(D/2-t-.002));for(const s of [-1,1])mesh(body,new T.BoxGeometry(.004,h-.02,D-2*t),inner,s*(W/2-t-.002),h/2,0)}
   // Corner posts and the X braces on the ends.
-  for(const s of [-1,1])for(const e of [-1,1])board(body,wood,s*(W/2-.03),h/2,e*(D/2+.012),.06,h,.022)
-  for(const s of [-1,1]){const len=Math.hypot(D-.1,h-.06),a=Math.atan2(h-.06,D-.1);for(const k of [-1,1]){const o=board(body,wood,s*(W/2+.012),h/2,0,.02,.05,len);o.rotation.x=k*a}
-   board(body,wood,s*(W/2+.012),.03,0,.022,.05,D);board(body,wood,s*(W/2+.012),h-.03,0,.022,.05,D)}
+  for(const s of [-1,1])for(const e of [-1,1])board(body,m.post,s*(W/2-.03),h/2,e*(D/2+.012),.06,h,.022)
+  for(const s of [-1,1]){const len=Math.hypot(D-.1,h-.06),a=Math.atan2(h-.06,D-.1);for(const k of [-1,1]){const o=board(body,m.post,s*(W/2+.012),h/2,0,.02,.05,len);o.rotation.x=k*a}
+   board(body,m.board1,s*(W/2+.012),.03,0,.022,.05,D);board(body,m.board1,s*(W/2+.012),h-.03,0,.022,.05,D)}
   // Iron straps over the corners, nailed.
   for(const s of [-1,1])for(const e of [-1,1])for(const y of [.05,h-.05]){mesh(body,RB(.11,.03,.008,.002),m.steel,s*(W/2-.05),y,e*(D/2+.026));for(const k of [0,1])mesh(body,new T.SphereGeometry(.0065,6,4),nail,s*(W/2-.02-k*.06),y,e*(D/2+.031))}
   for(const e of [-1,1])for(let i=0;i<n;i++)for(const x of [-W*.31,W*.31])mesh(body,new T.SphereGeometry(.005,6,4),nail,x,ph/2+i*(ph+gap),e*(D/2+.0005))
@@ -111,17 +158,17 @@ const Crates=(()=>{
    const rope=new T.CatmullRomCurve3([[s*(W/2+.02),h*.74,-D*.2],[s*(W/2+.06),h*.6,-D*.13],[s*(W/2+.068),h*.53,0],[s*(W/2+.06),h*.6,D*.13],[s*(W/2+.02),h*.74,D*.2]].map(a=>new V(...a)))
    mesh(body,new T.TubeGeometry(rope,18,.0145,8,false),m.rope)
   }
-  decal(body,['CANOPY'],0,h*.55,D/2+.0005,W*.44,h*.26)
+  decal(body,['CANOPY  SUPPLY'],0,h*.3,D/2+.0005,W*.5,h*.2)
   // Lid boards and battens.
-  for(let i=0;i<3;i++)board(shell,wood,0,L*.55,(i-1)*(D+.03)/3,W+.03,t,(D+.03)/3-.006)
-  for(const s of [-1,1]){board(shell,wood,s*W*.34,L*.55-t,0,.07,.024,D-.02);for(let i=0;i<3;i++)mesh(shell,new T.SphereGeometry(.0065,6,4),nail,s*W*.34,L*.55+t/2,(i-1)*(D+.03)/3)}
-  for(const e of [-1,1])board(shell,wood,0,L*.55-t*.9,e*(D/2-.004),W-.02,L*.5,.02)
+  for(let i=0;i<3;i++)board(shell,m['board'+i],0,L*.55,(i-1)*(D+.03)/3,W+.03,t,(D+.03)/3-.006)
+  for(const s of [-1,1]){board(shell,m.post,s*W*.34,L*.55-t,0,.07,.024,D-.02);for(let i=0;i<3;i++)mesh(shell,new T.SphereGeometry(.0065,6,4),nail,s*W*.34,L*.55+t/2,(i-1)*(D+.03)/3)}
+  for(const e of [-1,1])board(shell,m.board2,0,L*.55-t*.9,e*(D/2-.004),W-.02,L*.5,.02)
   mesh(shell,new T.BoxGeometry(W-.04,.006,D-.04),inner,0,L*.55-t*.6,0)
  }
  // Supply drop: an aluminium frame on every edge, olive panels, a hi-vis band,
  // two cargo straps with buckles and a strobe on the lid.
  function dropCrate(m,body,shell,W,h,D,L){
-  const f=.04,al=m.alu,panel=m.dropPlain
+  const f=.04,al=m.alu,panel=m.dropPanel
   for(const s of [-1,1])for(const e of [-1,1])mesh(body,RB(f,h,f,.006),al,s*(W/2-f/2),h/2,e*(D/2-f/2))
   for(const y of [f/2,h-f/2])for(const e of [-1,1]){mesh(body,RB(W,f,f,.006),al,0,y,e*(D/2-f/2));mesh(body,RB(f,f,D,.006),al,e*(W/2-f/2),y,0)}
   for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*f,h-2*f,.02),panel,0,h/2,e*(D/2-.02));mesh(body,new T.BoxGeometry(.02,h-2*f,D-2*f),panel,e*(W/2-.02),h/2,0)}
@@ -132,7 +179,7 @@ const Crates=(()=>{
   for(const e of [-1,1])for(let i=0;i<9;i++)mesh(body,new T.SphereGeometry(.005,6,4),m.steel,-W/2+f+i*(W-2*f)/8,f/2,e*(D/2+.0005))
   // Cargo straps with cam buckles, over the lid and down the long faces.
   for(const x of [-W*.28,W*.28]){for(const e of [-1,1])mesh(body,new T.BoxGeometry(.06,h-.01,.006),m.strap,x,h/2,e*(D/2+.004));mesh(body,RB(.075,.05,.014,.004),m.steel,x,h*.38,D/2+.01)}
-  decal(body,['SUPPLY DROP','HANDLE WITH CARE'],0,h*.52,D/2+.022,W*.36,h*.4)
+  decal(body,['SUPPLY DROP','HANDLE WITH CARE'],0,h*.36,D/2+.022,W*.32,h*.3)
   // Lid: a frame, a panel and the straps carried over it, with a strobe.
   mesh(shell,RB(W+.02,f,D+.02,.006),al,0,L*.5,0);mesh(shell,new T.BoxGeometry(W-.06,.02,D-.06),panel,0,L*.5+.012,0)
   for(const x of [-W*.28,W*.28])mesh(shell,new T.BoxGeometry(.06,.006,D+.03),m.strap,x,L*.5+f/2+.003,0)

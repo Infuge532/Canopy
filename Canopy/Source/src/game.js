@@ -299,7 +299,7 @@ if(reload||aim||shoot||meleeFX)inspection=0
 inspection=max(0,inspection-dt);inspectWeight=mix(inspectWeight,inspection>0?1:0,1-Math.exp(-dt*9))
 let movement=(jump?.14:1)*min(1,player.vel.length()/4)*(1-zoom),bob=movement*sin(walk)*.014,breath=.004*sin(2*now)*(1-zoom),r=sin(PI*clamp(reload/1.56)),d=sin(PI*clamp(swap/.34)),lower=clamp((-pitch-.74)*1.2)
 rig.visible=!carrying&&weapon==2;blade.visible=freeHand.visible=!carrying&&weapon===1;
-rig.position.set(mix(.165,0,zoom)+bob+r*.045,mix(-.227,-.124,zoom)+breath+movement*.009*cos(walk*2)-.156*r-.21*d-lower*.16*(1-zoom),mix(-.421,-.369,zoom)+kick*.046*GunFeel.back())
+rig.position.set(mix(.165,0,zoom)+bob+r*.045,mix(-.227,-(rig.userData.sightY??.124),zoom)+breath+movement*.009*cos(walk*2)-.156*r-.21*d-lower*.16*(1-zoom),mix(-.421,-.369,zoom)+kick*.046*GunFeel.back())
 rig.rotation.set(.085*(1-zoom)+kick*.049*GunFeel.tip()-.36*r-.16*d,.169*(1-zoom)-r*.24,-.086*(1-zoom)+r*.94+bob*1.7)
 blade.position.set(.243+bob*.63,-.188+breath-.22*d-lower*.1,-.429)
 blade.rotation.set(.386,.911,-.295)

@@ -41,7 +41,7 @@ let point=mesh(optic,new T.PlaneGeometry(.019,.019),flat(0xffffff,{transparent:t
 point.material.color.setRGB(3.15,1.03,1);point.renderOrder=4}
 function kitRifle(g){
 // 2.24: a modern rifle from GunWorks, same hands, muzzle and sight line.
-if(typeof GunWorks!=='undefined'){g.userData.modern=true;GunWorks.ar07(g);const optic=group(g,0,.124,.012);GunWorks.holoRig(optic);kitReticle(optic);return}
+if(typeof GunWorks!=='undefined'){g.userData.modern=true;g.userData.sightY=GunWorks.SIGHT_Y;GunWorks.ar07(g);const optic=group(g,0,GunWorks.SIGHT_Y,.012);optic.userData.optic=true;GunWorks.holoRig(optic);kitReticle(optic);return}
 const upper=group(g)
 box(g,graphite,0,-.052,-.069,.067,.078,.113,.009).rotation.x=.095
 box(g,black,0,-.139,-.091,.052,.154,.084,.008).rotation.x=.194
