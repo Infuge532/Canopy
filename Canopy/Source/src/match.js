@@ -61,6 +61,7 @@ const Match=(()=>{
  }
  function zoneSpot(){
   if(room()?.map==='sluice'){const z=Sluice.zone;return {x:Sluice.X+z.u,z:Sluice.Z+z.w,y:SLUICE.y-1,r:z.r}}
+  if(DuelMaps.has(room()?.map)){const m=DuelMaps.get(room().map),z=m.zone;return {x:m.X+z.u,z:m.Z+z.w,y:m.floorAt(z.u,z.w),r:z.r}}
   return {x:Arena.C.x,z:Arena.C.z,y:stairY(Arena.C.x,Arena.C.z),r:3}
  }
 
@@ -103,9 +104,9 @@ const Match=(()=>{
   $m('Clock').hidden=!on;$m('Kit').hidden=!on||since()>=FREEZE+400;$m('Note').hidden=!(on&&(elapsed-noteAt<2.4||r.phase==='zone'))
   if(on){
    const s=left()/1000;setText('matchClock',r.phase==='done'?'':s>=10?String(Math.ceil(s)):s.toFixed(1));$m('Clock').classList.toggle('hot',s<10)
-   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
-   const ink=r.who<0||r.who===2?0xffffff:Arena.ink(r.who);if(b.map==='sluice')Sluice.showZone(r.phase==='zone',ink,r.part)
-  }else if(Sluice.built)Sluice.showZone(false)
+   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':b.map==='outpost'?'bunker':b.map==='ruins'?'altar':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
+   const ink=r.who<0||r.who===2?0xffffff:Arena.ink(r.who);if(b.map==='sluice')Sluice.showZone(r.phase==='zone',ink,r.part);else if(DuelMaps.has(b.map))DuelMaps.get(b.map).showZone(r.phase==='zone',ink,r.part)
+  }else{if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
   $m('Layer').classList.toggle('on',showing())
   if(showing()&&!$m('Buttons').hidden){const empty=![0,1].every(t=>teamHas(t,()=>true)),own=b.players.get(Arena.me)?.ready,want=empty?'They left':own?'Waiting for the others':'Rematch';setText('matchAgain',want);$('matchAgain').disabled=empty||own}
   if(show?.kind==='round'){
@@ -189,6 +190,7 @@ const Match=(()=>{
  }
  function stagePlace(){
   const b=room();if(b.map==='sluice')return {x:Sluice.X+3.1,z:Sluice.Z+1.9,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}
+  if(DuelMaps.has(b.map))return DuelMaps.get(b.map).stage()
   return stage||=findStage()
  }
  // In the Village: cleared ground by a house, where no plant stands between the
@@ -260,7 +262,7 @@ const Match=(()=>{
   }
  }
  // The score counts, the room or the next match: every way out passes here.
- function clear(){document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false)}
+ function clear(){document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
  $('matchAgain').onclick=()=>{Arena.again()}
  $('matchGuns').onclick=()=>Arena.leavePlay()
  $('matchQuit').onclick=()=>toBasinMenu()

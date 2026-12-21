@@ -71,3 +71,6 @@
 #matchSkip{position:absolute;right:28px;bottom:24px}
 @media(max-height:620px){#matchShow.match{bottom:5vh}#matchShow.match h2{font-size:64px}#matchStats{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){#pvpRoom button,#matchLayer button,#pvpStats u:before{transition:none}#matchShow.match h2{animation:none}}
+
+/* 2.24: five maps; the three new ones say which match size they suit. */
+.pvpMaps{grid-template-columns:1fr 1fr}.pvpMaps button small{display:block;font-size:11px;letter-spacing:.08em;opacity:.7}.pvpMaps button:last-child{grid-column:1/-1}

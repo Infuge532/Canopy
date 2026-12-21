@@ -62,6 +62,8 @@ for(let i=0;i<10;i++)box(g,steel,0,.023,-.096-i*.0047,.007,.002,.002,.0007)
 function atelier(g){
 for(let mat of [graphite,edge,black,ceramic])detailMetal(mat)
 graphite.color.set(0x494e51);black.color.set(0x25272a);edge.color.set(0x838680)
+// The 2.24 rifle carries its own detail; these pieces belong to the old body.
+if(g.userData.modern)return
 let optic=g.children.find(o=>o.isGroup&&abs(o.position.y-.124)<.001)
 for(let s of [-1,1]){
 let x=.054*s

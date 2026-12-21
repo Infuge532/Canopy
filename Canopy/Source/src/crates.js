@@ -42,15 +42,116 @@ const Crates=(()=>{
    cloth:std(0x9c2f22,{map:fabric,side:T.DoubleSide,roughness:1}),tarp:std(0x4c5a38,{map:fabric,side:T.DoubleSide,roughness:.95}),
    green:std(0x6f9d60,{map:fabric,roughness:.9}),band:std(0xe9dfc4,{roughness:.9}),
    gold:std(0xf4bf4a,{metalness:.92,roughness:.22,emissive:0x5a3606,emissiveIntensity:.5}),jade:std(0x3fae7c,{metalness:.1,roughness:.2,emissive:0x0c3a26,emissiveIntensity:.5}),pearl:std(0xf3ece0,{metalness:.1,roughness:.18}),
-   strap:std(0x2c3128,{map:fabric,roughness:.9})}
+   strap:std(0x2c3128,{map:fabric,roughness:.9}),
+   case:std(0x4a5236,{map:fabric,roughness:.62,metalness:.05}),caseDark:std(0x363c29,{map:fabric,roughness:.7,metalness:.05}),
+   alu:std(0x9aa1a4,{map:fabric,metalness:.7,roughness:.42}),hivis:std(0xe5682a,{roughness:.6}),strobe:std(0xff5a3a,{emissive:0xff2a10,emissiveIntensity:1.2,roughness:.3})}
   return M
  }
  function merged(g){const keep=g.position.clone(),q=g.quaternion.clone();g.position.set(0,0,0);g.quaternion.identity();stitch(g);g.position.copy(keep);g.quaternion.copy(q);for(const o of g.children){o.castShadow=true;o.receiveShadow=true}return g}
+ // ---------- 2.24 crate builds. Body walls stand on the floor of the body
+ // group; the lid's shell is centred on the lid group (poseLid hinges it).
+ const RB=(w,h,d,r)=>new B.RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-.001,h/2-.001,d/2-.001))
+ function stencilMat(lines,w,h){
+  const key=lines.join('|')+w+'x'+h;stencils[key]??=std(0xffffff,{map:canvasTex(512,Math.round(512*h/w),(c,W,H)=>{
+   c.clearRect(0,0,W,H);c.fillStyle='#e9e2c4';c.textAlign='center';c.textBaseline='middle';const size=Math.min(H/lines.length*.62,W/Math.max(...lines.map(l=>l.length))*1.25)
+   c.font='bold '+Math.round(size)+'px "Courier New",monospace';lines.forEach((l,i)=>c.fillText(l,W/2,H*(i+.5)/lines.length))
+   c.globalCompositeOperation='destination-out';for(let i=0;i<W*H/40;i++){c.fillStyle='rgba(0,0,0,'+(.3+.7*((i*.618)%1))+')';c.fillRect(i*37.7%W,i*19.3%H,1+i%3,1+i%2)}}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.9})
+  return stencils[key]
+ }
+ const stencils={}
+ function decal(p,lines,x,y,z,w,h,a=0){const o=mesh(p,new T.PlaneGeometry(w,h),stencilMat(lines,w,h),x,y,z);o.rotation.y=a;return o}
+ // Moulded case: thick rounded walls, two ribs right round it, a raised panel
+ // on the lid, draw latches each side of the hasp and folding end handles.
+ function armsCase(m,body,shell,W,h,D,L){
+  const t=.04,shellM=m.case,dark=m.caseDark,metal=m.steel
+  mesh(body,RB(W,h,t,.016),shellM,0,h/2,D/2-t/2);mesh(body,RB(W,h,t,.016),shellM,0,h/2,-D/2+t/2)
+  for(const s of [-1,1])mesh(body,RB(t,h,D-.01,.016),shellM,s*(W/2-t/2),h/2,0)
+  mesh(body,new T.BoxGeometry(W-.03,.03,D-.03),m.inside,0,.015,0)
+  for(const s of [-1,1]){mesh(body,new T.BoxGeometry(W-2*t,h-.02,.006),m.inside,0,h/2,s*(D/2-t-.003));mesh(body,new T.BoxGeometry(.006,h-.02,D-2*t),m.inside,s*(W/2-t-.003),h/2,0)}
+  // Ribs: two raised bands round the walls, and stacking feet under the corners.
+  for(const y of [.06,h-.07]){mesh(body,RB(W+.016,.024,D+.016,.01),dark,0,y,0)}
+  for(const s of [-1,1])for(const e of [-1,1])mesh(body,RB(.1,.03,.09,.01),dark,s*(W/2-.08),.012,e*(D/2-.07))
+  // Moulded grooves between the ribs on the long faces.
+  for(const e of [-1,1])for(let i=0;i<5;i++)mesh(body,new T.BoxGeometry(.012,h*.42,.004),dark,(i-2)*W*.17+(i===2?W*.085:0),h*.47,e*(D/2+.0005))
+  // Folding bail handles on the ends.
+  for(const s of [-1,1]){
+   mesh(body,RB(.02,.05,.2,.006),dark,s*(W/2+.008),h*.62,-.1);mesh(body,RB(.02,.05,.2,.006),dark,s*(W/2+.008),h*.62,.1)
+   const bail=new T.TorusGeometry(.1,.011,8,20,PI);bail.rotateY(PI/2);bail.rotateX(PI);const o=mesh(body,bail,metal,s*(W/2+.022),h*.62,0);o.rotation.z=s*.25
+  }
+  // Draw latches either side of the hasp: a keeper on the lid, a lever on the body.
+  for(const x of [-W*.33,W*.33]){mesh(body,RB(.07,.065,.02,.006),dark,x,h-.04,D/2+.012);mesh(body,RB(.05,.05,.012,.004),metal,x,h-.035,D/2+.026);mesh(body,new T.CylinderGeometry(.006,.006,.052,10).rotateZ(PI/2),metal,x,h-.012,D/2+.03)}
+  decal(body,['SMALL ARMS','LOT 14   CNP-7'],-W*.0,h*.47,D/2+.003,W*.42,h*.34)
+  decal(body,['SMALL ARMS'],0,h*.47,-D/2-.003,W*.42,h*.2,PI)
+  // Lid: a rounded slab with a lip that closes over the walls and a raised panel.
+  mesh(shell,RB(W+.02,L*.62,D+.02,.018),shellM,0,L*.31,0)
+  mesh(shell,RB(W-.14,L*.26,D-.14,.02),dark,0,L*.68,0)
+  mesh(shell,RB(W+.03,.02,D+.03,.008),dark,0,.012,0)
+  for(const x of [-W*.33,W*.33])mesh(shell,RB(.05,.03,.02,.004),metal,x,.02,D/2+.02)
+  mesh(shell,new T.BoxGeometry(W-.04,.008,D-.04),m.inside,0,-.004,0)
+ }
+ // Bandit crate: rough planks with gaps, an X brace on each end, nail heads,
+ // iron corner straps; the lid is three boards on two battens.
+ function plankCrate(m,body,shell,W,h,D,L){
+  const t=.026,n=4,gap=.006,ph=(h-gap*(n-1))/n,wood=m.lootPlain,nail=m.rust,inner=m.inside
+  const board=(p,mat,x,y,z,w,hh,d,tilt=0)=>{const o=mesh(p,RB(w,hh,d,.004),mat,x,y,z);o.rotation.z=tilt;return o}
+  for(let i=0;i<n;i++){const y=ph/2+i*(ph+gap),jit=(i*.37)%1
+   for(const e of [-1,1])board(body,wood,(jit-.5)*.006,y,e*(D/2-t/2),W,ph,t,(jit-.5)*.006)
+   for(const s of [-1,1])board(body,wood,s*(W/2-t/2),y,0,t,ph,D-2*t)}
+  mesh(body,new T.BoxGeometry(W-.03,.03,D-.03),inner,0,.015,0)
+  for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*t,h-.02,.004),inner,0,h/2,e*(D/2-t-.002));for(const s of [-1,1])mesh(body,new T.BoxGeometry(.004,h-.02,D-2*t),inner,s*(W/2-t-.002),h/2,0)}
+  // Corner posts and the X braces on the ends.
+  for(const s of [-1,1])for(const e of [-1,1])board(body,wood,s*(W/2-.03),h/2,e*(D/2+.012),.06,h,.022)
+  for(const s of [-1,1]){const len=Math.hypot(D-.1,h-.06),a=Math.atan2(h-.06,D-.1);for(const k of [-1,1]){const o=board(body,wood,s*(W/2+.012),h/2,0,.02,.05,len);o.rotation.x=k*a}
+   board(body,wood,s*(W/2+.012),.03,0,.022,.05,D);board(body,wood,s*(W/2+.012),h-.03,0,.022,.05,D)}
+  // Iron straps over the corners, nailed.
+  for(const s of [-1,1])for(const e of [-1,1])for(const y of [.05,h-.05]){mesh(body,RB(.11,.03,.008,.002),m.steel,s*(W/2-.05),y,e*(D/2+.026));for(const k of [0,1])mesh(body,new T.SphereGeometry(.0065,6,4),nail,s*(W/2-.02-k*.06),y,e*(D/2+.031))}
+  for(const e of [-1,1])for(let i=0;i<n;i++)for(const x of [-W*.31,W*.31])mesh(body,new T.SphereGeometry(.005,6,4),nail,x,ph/2+i*(ph+gap),e*(D/2+.0005))
+  // Rope handles stay.
+  for(const s of [-1,1]){
+   const rope=new T.CatmullRomCurve3([[s*(W/2+.02),h*.74,-D*.2],[s*(W/2+.06),h*.6,-D*.13],[s*(W/2+.068),h*.53,0],[s*(W/2+.06),h*.6,D*.13],[s*(W/2+.02),h*.74,D*.2]].map(a=>new V(...a)))
+   mesh(body,new T.TubeGeometry(rope,18,.0145,8,false),m.rope)
+  }
+  decal(body,['CANOPY'],0,h*.55,D/2+.0005,W*.44,h*.26)
+  // Lid boards and battens.
+  for(let i=0;i<3;i++)board(shell,wood,0,L*.55,(i-1)*(D+.03)/3,W+.03,t,(D+.03)/3-.006)
+  for(const s of [-1,1]){board(shell,wood,s*W*.34,L*.55-t,0,.07,.024,D-.02);for(let i=0;i<3;i++)mesh(shell,new T.SphereGeometry(.0065,6,4),nail,s*W*.34,L*.55+t/2,(i-1)*(D+.03)/3)}
+  for(const e of [-1,1])board(shell,wood,0,L*.55-t*.9,e*(D/2-.004),W-.02,L*.5,.02)
+  mesh(shell,new T.BoxGeometry(W-.04,.006,D-.04),inner,0,L*.55-t*.6,0)
+ }
+ // Supply drop: an aluminium frame on every edge, olive panels, a hi-vis band,
+ // two cargo straps with buckles and a strobe on the lid.
+ function dropCrate(m,body,shell,W,h,D,L){
+  const f=.04,al=m.alu,panel=m.dropPlain
+  for(const s of [-1,1])for(const e of [-1,1])mesh(body,RB(f,h,f,.006),al,s*(W/2-f/2),h/2,e*(D/2-f/2))
+  for(const y of [f/2,h-f/2])for(const e of [-1,1]){mesh(body,RB(W,f,f,.006),al,0,y,e*(D/2-f/2));mesh(body,RB(f,f,D,.006),al,e*(W/2-f/2),y,0)}
+  for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*f,h-2*f,.02),panel,0,h/2,e*(D/2-.02));mesh(body,new T.BoxGeometry(.02,h-2*f,D-2*f),panel,e*(W/2-.02),h/2,0)}
+  mesh(body,new T.BoxGeometry(W-.03,.03,D-.03),m.inside,0,.015,0)
+  for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*f-.02,h-2*f-.02,.004),m.inside,0,h/2,e*(D/2-.032));mesh(body,new T.BoxGeometry(.004,h-2*f-.02,D-2*f-.02),m.inside,e*(W/2-.032),h/2,0)}
+  // Hi-vis band round the top of the walls, rivets along the frame.
+  for(const e of [-1,1]){mesh(body,new T.BoxGeometry(W-2*f,.05,.004),m.hivis,0,h-f-.04,e*(D/2-.008));mesh(body,new T.BoxGeometry(.004,.05,D-2*f),m.hivis,e*(W/2-.008),h-f-.04,0)}
+  for(const e of [-1,1])for(let i=0;i<9;i++)mesh(body,new T.SphereGeometry(.005,6,4),m.steel,-W/2+f+i*(W-2*f)/8,f/2,e*(D/2+.0005))
+  // Cargo straps with cam buckles, over the lid and down the long faces.
+  for(const x of [-W*.28,W*.28]){for(const e of [-1,1])mesh(body,new T.BoxGeometry(.06,h-.01,.006),m.strap,x,h/2,e*(D/2+.004));mesh(body,RB(.075,.05,.014,.004),m.steel,x,h*.38,D/2+.01)}
+  decal(body,['SUPPLY DROP','HANDLE WITH CARE'],0,h*.52,D/2+.022,W*.36,h*.4)
+  // Lid: a frame, a panel and the straps carried over it, with a strobe.
+  mesh(shell,RB(W+.02,f,D+.02,.006),al,0,L*.5,0);mesh(shell,new T.BoxGeometry(W-.06,.02,D-.06),panel,0,L*.5+.012,0)
+  for(const x of [-W*.28,W*.28])mesh(shell,new T.BoxGeometry(.06,.006,D+.03),m.strap,x,L*.5+f/2+.003,0)
+  mesh(shell,new T.CylinderGeometry(.022,.026,.03,14),m.steel,W*.38,L*.5+f/2+.015,-D*.3);mesh(shell,new T.SphereGeometry(.018,12,8,0,TAU,0,PI/2),m.strobe,W*.38,L*.5+f/2+.03,-D*.3)
+  for(const e of [-1,1])mesh(shell,new T.BoxGeometry(W,L*.45,.02),panel,0,L*.25,e*(D/2+.004))
+  mesh(shell,new T.BoxGeometry(W-.06,.006,D-.06),m.inside,0,L*.3,0)
+ }
  function model(kind){
   const m=materials(),[W,H,D]=SIZE[kind],g=new T.Group(),face=m[kind],plain=m[kind+'Plain'],t=.035,metal=kind==='stash'||kind==='cache'?m.rust:m.steel
   const body=group(g),lid=group(g,0,H*.8,0),shell=group(lid),h=H*.8
   // Only the long faces carry the stencil.
   const plank=(p,x,y,z,w,q,d,mat=plain)=>{const o=mesh(p,new T.BoxGeometry(w,q,d),mat,x,y,z);return o}
+  const L=H*.2
+  // 2.24: the arms crate is a moulded military case, the bandit crate is
+  // built plank by plank, the supply drop has an aluminium frame and straps.
+  if(kind==='arms')armsCase(m,body,shell,W,h,D,L)
+  else if(kind==='loot')plankCrate(m,body,shell,W,h,D,L)
+  else if(kind==='drop')dropCrate(m,body,shell,W,h,D,L)
+  else{
   plank(body,0,h/2,D/2-t/2,W,h,t,face);plank(body,0,h/2,-D/2+t/2,W,h,t,face)
   for(const s of [-1,1])plank(body,s*(W/2-t/2),h/2,0,t,h,D-2*t)
   plank(body,0,.02,0,W-.02,.04,D-.02,m.inside)
@@ -71,7 +172,6 @@ const Crates=(()=>{
    for(const z of [-1,1])mesh(body,new T.SphereGeometry(.026,8,6),m.rope,s*(W/2+.008),h*.74,z*D*.2)
   }
   // Lid: a shallow box, open underneath.
-  const L=H*.2
   plank(shell,0,L-t/2,0,W+.03,t,D+.03)
   for(const s of [-1,1]){plank(shell,0,L/2,s*(D/2+.004),W+.03,L,.026,face===m.drop?m.dropPlain:plain);plank(shell,s*(W/2+.004),L/2,0,.026,L,D+.02)}
   plank(shell,0,L-t-.006,0,W-.04,.008,D-.04,m.inside)
@@ -85,6 +185,7 @@ const Crates=(()=>{
    const c=new T.PlaneGeometry(W+.9,D+.85,16,14).rotateX(-PI/2),q=c.attributes.position
    for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),over=max(0,abs(x)-W/2)+max(0,abs(z)-D/2);q.setY(i,L+.05-min(.34,over*.95)+.03*sin(x*9+z*13)*cos(z*7))}
    c.computeVertexNormals();mesh(shell,c,m.net)
+  }
   }
   // Hasp and padlock, on the front.
   const hasp=group(g,0,h,D/2+.03)

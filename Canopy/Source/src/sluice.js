@@ -108,5 +108,5 @@ const Sluice=(()=>{
  // The capture ring: its colour says who is standing in it.
  function showZone(on,ink,part=0){if(!ring)return;ring.visible=on;if(on){ring.material.color.set(ink);ring.scale.setScalar(1+.02*sin(now*5));ring.material.opacity=.55+.4*part}}
  const step=dt=>{if(wheel&&camera.position.distanceToSquared(wheel.position)<3600){wheel.rotation.z+=dt*.05;wheel.updateMatrix()}}
- return {X,Z,HALF,EDGE,inside,bound,zone,held,spawns,build,showZone,step,cover,get built(){return built}}
+ return {X,Z,HALF,EDGE,END:17.5,inside,bound,zone,held,spawns,build,showZone,step,cover,get built(){return built}}
 })()

@@ -167,8 +167,10 @@ const Arsenal=(()=>{
    ice:std(0x9fd6ec,{metalness:.15,roughness:.16,envMapIntensity:1.5,bumpMap:grain,bumpScale:.0006}),
    glowIce:flat(0x8fe9ff),glowBlood:flat(0xff1f2e),glowStorm:flat(0x5aa8ff),glowVoid:flat(0x9a4dff),
    jacket:make(0xe0a516,.3,.34),tide:make(0x0d4a52,.45,.3),
-   glowAmber:flat(0xffc23a),glowTide:flat(0x3ee0c8),glowMirage:flat(0xc7a6ff),glowThorn:flat(0x7dff4a),glowStar:flat(0xfff0b8)}
-  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory shell hull hullGreen rubber',wood:'wood dark',paint:'red scale enamel obsidian ceramic ice jacket tide',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
+   glowAmber:flat(0xffc23a),glowTide:flat(0x3ee0c8),glowMirage:flat(0xc7a6ff),glowThorn:flat(0x7dff4a),glowStar:flat(0xfff0b8),
+   // 2.24 furniture: flat dark earth and olive drab polymer, cerakote grey.
+   fde:make(0x8b7656,.04,.72,{envMapIntensity:.8}),od:make(0x454c38,.04,.74,{envMapIntensity:.8}),grey:make(0x56595b,.3,.52)}
+  for(const [kind,names] of Object.entries({metal:'blue worn',steel:'steel brass gold',polymer:'black carbon ivory shell hull hullGreen rubber fde od',wood:'wood dark',paint:'red scale enamel obsidian ceramic ice jacket tide grey',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
   // Under brass and gold there is only more of the same.
   for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xe2c48a,.55)
   return M
@@ -659,6 +661,7 @@ const Arsenal=(()=>{
  }
  // Two more automatics on the Midas frame: a long-magazine machine pistol and
  // a slab-sided .50.
+ const old={}
  function sidearm(s){
   const k=bench(),y=.062,w=s.w
   k.side(s.m,[[-.2,y-.01],[.095,y-.01],[.1,y-.03],[.07,y-.04],[-.03,y-.044],[-.185,y-.034]],w*.92,0,.004)
@@ -676,11 +679,18 @@ const Arsenal=(()=>{
   k.side('black',[[.084,y-.146],[.12,y-.14],[.12+s.mag*.2,y-.146-s.mag],[.086+s.mag*.2,y-.152-s.mag]],w*.72,0,.003)
   return k.g
  }
- build[16]=()=>sidearm({m:'black',top:'blue',a:'glowGreen',grip:'black',w:.028,len:.2,r:.0095,out:.045,mag:.07})
- build[17]=()=>sidearm({m:'worn',top:'steel',a:'glowRed',grip:'wood',w:.034,len:.27,r:.0115,out:.006,mag:.006})
- build[36]=()=>sidearm({m:'worn',top:'brass',a:'glowRed',grip:'black',w:.036,len:.24,r:.012,out:.03,mag:.05})
- build[37]=()=>sidearm({m:'shell',top:'shell',a:'glowOrange',grip:'black',w:.034,len:.2,r:.019,out:.07,mag:.004})
- build[41]=()=>sidearm({m:'obsidian',top:'ceramic',a:'glowOrange',grip:'carbon',w:.03,len:.24,r:.01,out:.03,mag:.03})
+ old[16]=()=>sidearm({m:'black',top:'blue',a:'glowGreen',grip:'black',w:.028,len:.2,r:.0095,out:.045,mag:.07})
+ old[17]=()=>sidearm({m:'worn',top:'steel',a:'glowRed',grip:'wood',w:.034,len:.27,r:.0115,out:.006,mag:.006})
+ old[36]=()=>sidearm({m:'worn',top:'brass',a:'glowRed',grip:'black',w:.036,len:.24,r:.012,out:.03,mag:.05})
+ old[37]=()=>sidearm({m:'shell',top:'shell',a:'glowOrange',grip:'black',w:.034,len:.2,r:.019,out:.07,mag:.004})
+ old[41]=()=>sidearm({m:'obsidian',top:'ceramic',a:'glowOrange',grip:'carbon',w:.03,len:.24,r:.01,out:.03,mag:.03})
+ // 2.24: the same five on GunWorks' modern pistol, if it is in the build.
+ const modernSide={16:{m:'black',top:'blue',a:'glowGreen',grip:'rubber',w:.027,len:.2,r:.0095,comp:.026,mag:.07,dot:1,label:'K-18',cuts:1},
+  17:{m:'worn',top:'steel',a:'glowRed',grip:'wood',w:.034,len:.25,r:.0125,out:.006,mag:.012,label:'BOAR 50',cal:'.50 AE'},
+  36:{m:'od',top:'brass',a:'glowRed',grip:'black',w:.032,len:.24,r:.012,out:.034,mag:.05,label:'RV-36',cal:'NAIL 40'},
+  37:{m:'shell',top:'shell',a:'glowOrange',grip:'black',w:.032,len:.2,r:.019,out:.06,mag:0,label:'SIGNAL',cal:'26.5 MM'},
+  41:{m:'obsidian',top:'ceramic',a:'glowOrange',grip:'carbon',w:.03,len:.23,r:.01,comp:.022,mag:.03,dot:1,cuts:1,glow:1}}
+ for(const i of [16,17,36,37,41])build[i]=()=>typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),modernSide[i]):old[i]()
  const longSpecs={
   18:{m:'black',f:'black',a:'steel',len:.3,hand:-.2,mag:'stick',stock:'wire',top:'irons'},
   19:{m:'blue',f:'black',a:'brass',len:.4,hand:-.26,mag:'curve',stock:'wire',top:'irons',tip:'brake'},
@@ -711,7 +721,9 @@ const Arsenal=(()=>{
   47:{m:'obsidian',f:'scale',a:'glowMythic',len:.5,hand:-.34,mag:'tube',stock:'solid',top:'irons',tip:'triple',bore:1.3,glow:1},
   48:{m:'obsidian',f:'gold',a:'glowStorm',len:.78,hand:-.46,mag:'box',stock:'skeleton',top:'scope',tip:'crown',bipod:1,knob:1,glow:1},
   49:{m:'obsidian',f:'ceramic',a:'glowStar',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'star',bore:1.8,wide:1.3,glow:1}}
- for(const [i,s] of Object.entries(longSpecs))build[i]=()=>longGun({...s,name:gunCards[i].name})
+ // 2.24: built as modern firearms by GunWorks (gunWorks.js); the old bench stays
+ // for anything GunWorks has no spec for.
+ for(const [i,s] of Object.entries(longSpecs))build[i]=()=>typeof GunWorks!=='undefined'&&GunWorks.specs[i]?GunWorks.build(bench(),{...s,...GunWorks.specs[i],name:gunCards[i].name,holdZ:gunHold[i]?.l?.[2]}):longGun({...s,name:gunCards[i].name})
 
  // Merge each rigid group by material, keeping the parts that move apart.
  function bake(g){
@@ -768,7 +780,7 @@ const Arsenal=(()=>{
  const sniperSpec={m:'blue',f:'black',a:'steel',len:.575,hand:-.4,mag:'short',stock:'solid',top:'scope',tip:'brake',bipod:1,knob:1,name:'Sniper',cal:'.308 WIN'}
  function prepare(){
   for(let i=FIRST;i<gunCards.length;i++){const g=bake(build[i]());g.name=gunCards[i].name;g.visible=false;viewRig.add(g);viewModels[i]=g}
-  if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(longGun(sniperSpec));g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
+  if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(typeof GunWorks!=='undefined'?GunWorks.build(bench(),{...sniperSpec,...GunWorks.specs[3]}):longGun(sniperSpec));g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
   if(viewModels[1]){viewModels[1].removeFromParent();const g=bake(pistol());g.name='Pistol';viewRig.add(g);viewModels[1]=g}
  }
  // A copy for the world: in a crate, or in a partner's hands. Its materials are
@@ -890,7 +902,7 @@ const Arsenal=(()=>{
  }
  // The card's title for a gun just found.
  const foundTitle=i=>i===10?'One of a kind':gunTier[i]===6?'Mythic gun':gunTier[i]===5?'Legendary gun':'New gun'
- return {has,list,give,arm,missing,bars,stats,details,foundTitle,prepare,worldModel,frame,showCard,step,reset,save,load,story,
+ return {has,list,give,arm,missing,bars,stats,details,foundTitle,prepare,worldModel,frame,showCard,step,reset,save,load,story,bench,materials,bake,
   get owned(){return [...owned]}}
 })()
 

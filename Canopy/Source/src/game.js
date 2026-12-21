@@ -659,7 +659,9 @@ if(state!=='play'){hideGlass();$('crosshair').hidden=true}
 if(typeof pollMenuPad==='function')pollMenuPad(ms)
 if(state==='survey'){last=ms*.001;previousState=state;survey();return}
 if($('mapSheet').open)closeSurvey(false)
-let seconds=ms*.001,changed=state!==previousState,resting=['lost','paused','pack'].includes(state)
+// 2.24: talking to a villager is 'pack' too, but the world goes on around you.
+let talk=state==='pack'&&typeof TownLife!=='undefined'&&TownLife.talking()
+let seconds=ms*.001,changed=state!==previousState,resting=['lost','paused','pack'].includes(state)&&!talk
 if(document.hidden||resting&&!refreshWorld){last=seconds;previousState=state;return}
 if(!changed&&!refreshWorld&&ms+.8<due)return
 let interval=state==='menu'?100:1000/(prefs.cap||1000)
@@ -674,6 +676,7 @@ for(let left=dt;left>0&&state=='play';left-=.023)tick(min(.023,left))
 if(!collapse&&state==='play'&&!Campaign.cinematic&&!Skydive.cinema)hud()
 if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame(dt)
 }
+else if(talk)TownLife.talkFrame(dt)
 DeathView.watch()
 if(basin?.pvp)Arena.frame()
 if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}

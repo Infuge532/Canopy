@@ -32,7 +32,16 @@ collar(head,rubber,0,0,.0021,r*.57,.0007,.0001,6)
 }
 function cable(g,m,points,r=.002){
 mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),28,r,7,false),m)}
+// The AR-07's reticle: a red ring and dot, drawn over everything in the optic.
+function kitReticle(optic){
+const ret=canvasTex(256,256,g=>{g.strokeStyle='#ff4020';g.lineWidth=8;g.beginPath();g.arc(128,128,82,0,TAU);g.stroke()
+g.fillStyle='#ff2400';g.beginPath();g.arc(128,128,14,0,TAU);g.fill()
+for(let i=0;i<4;i++){g.translate(128,128);g.rotate(PI/2);g.fillRect(-4,64,8,55);g.translate(-128,-128)}})
+let point=mesh(optic,new T.PlaneGeometry(.019,.019),flat(0xffffff,{transparent:true,map:ret,depthWrite:false}),0,0,.028)
+point.material.color.setRGB(3.15,1.03,1);point.renderOrder=4}
 function kitRifle(g){
+// 2.24: a modern rifle from GunWorks, same hands, muzzle and sight line.
+if(typeof GunWorks!=='undefined'){g.userData.modern=true;GunWorks.ar07(g);const optic=group(g,0,.124,.012);GunWorks.holoRig(optic);kitReticle(optic);return}
 const upper=group(g)
 box(g,graphite,0,-.052,-.069,.067,.078,.113,.009).rotation.x=.095
 box(g,black,0,-.139,-.091,.052,.154,.084,.008).rotation.x=.194
@@ -79,11 +88,7 @@ screw(g,.028*j,.069,.079,.0055)
 screw(g,.04*j,.062,.044,.0065,PI/2*j)}
 const optic=group(g,0,.124,.012)
 hood(optic)
-const ret=canvasTex(256,256,g=>{g.strokeStyle='#ff4020';g.lineWidth=8;g.beginPath();g.arc(128,128,82,0,TAU);g.stroke()
-g.fillStyle='#ff2400';g.beginPath();g.arc(128,128,14,0,TAU);g.fill()
-for(let i=0;i<4;i++){g.translate(128,128);g.rotate(PI/2);g.fillRect(-4,64,8,55);g.translate(-128,-128)}})
-let point=mesh(optic,new T.PlaneGeometry(.019,.019),flat(0xffffff,{transparent:true,map:ret,depthWrite:false}),0,0,.028)
-point.material.color.setRGB(3.15,1.03,1);point.renderOrder=4
+kitReticle(optic)
 
 cable(g,black,[[-.035,.002,.123],[-.054,.009,.08],[-.046,.03,-.01],[-.041,.022,-.168],[-.035,.003,-.215]],.0035)
 panel(g,-.043,.006,.109,.079,.022,marking('CNP / 07','FIELD DIVISION'),-PI/2)

@@ -597,6 +597,7 @@ function poseResident(r,look,dt=0){
  const eyes=r.eyes
  if(eyes&&s.sampleEye)for(let i=0;i<s.sampleEye.length;i++)eyes.morphTargetInfluences[i]=s.sampleEye[i]
  for(const lid of s.lids)if(lid.last!==null)lid.o.morphTargetInfluences[lid.k]=lid.last
+ if(s.talkKeep?.length)TownLife.talkClean(r)
  s.mixer.update(0)
  if(s.blink&&s.blinkIndex!==undefined){
   const travelBlink=(weights.Walk+.72*weights.Flight)*s.blink.evaluate((r.time*s.speechRate+.713*r.id)%s.lidSpan)[s.blinkIndex]
@@ -609,6 +610,8 @@ function poseResident(r,look,dt=0){
  s.cleanH=r.bones.Pelvis.node.position.y
  let head=r.bones.Head
  if(look)head.node.quaternion.premultiply(r.tmp.setFromAxisAngle(head.y,look*.68))
+ // 2.24: a resident you are talking to talks back with face, head and hands.
+ if(r.talk&&typeof TownLife!=='undefined')TownLife.talkPose(r,dt)
  if(eyes?.morphTargetDictionary?.LookEast!==undefined){
   const values=eyes.morphTargetInfluences,dict=eyes.morphTargetDictionary
   s.sampleEye??=new Float32Array(values.length)
@@ -670,7 +673,7 @@ function stepVillagers(dt){
    r.pause=1.15+((r.id+r.next)%4)*.68
   }
   let turn=faceAlong(dx,dz),toward=faceAlong(rx,rz)
-  if(near<2.78&&near>.2&&!r.cool&&!welcomeUntil&&!collapse&&!carrying&&player.hp>0){
+  if(near<2.78&&near>.2&&!r.cool&&!welcomeUntil&&!collapse&&!carrying&&player.hp>0&&!r.talk){
    let target=p.clone();target.y+=1.42*r.size
    let delta=target.sub(camera.position),range=delta.length()
    if(delta.normalize().dot(forward())>.66&&wallRay(camera.position,delta,range)>range-.11){
@@ -678,9 +681,9 @@ function stepVillagers(dt){
     if(toastTime<=0)toast(r.name+'  /  '+residentLines[r.id])
    }
   }
-  if(r.greeting||near<1.05)turn=toward
+  if(r.greeting||r.talk||near<1.05)turn=toward
   let error=fieldRig.turn(r,turn,dt,6.3,5.9)
-  let pace=(r.greeting||r.pause||near<.9||abs(error)>1.26)?0:r.speed*residentStride(r)
+  let pace=(r.greeting||r.talk||r.pause||near<.9||abs(error)>1.26)?0:r.speed*residentStride(r)
   r.pace=fieldRig.pace(r,pace,dt)
   let x=p.x+dx/max(.001,d)*r.pace*dt,z=p.z+dz/max(.001,d)*r.pace*dt
   // Separation applies only to the resident, never to the player's input.
@@ -697,7 +700,7 @@ function stepVillagers(dt){
   p.set(X,solidY(X,Z),Z)
   r.gait+=dt*r.pace*4.99/r.size
   r.wave=mix(r.wave,smooth(r.greeting/.53),1-Math.exp(-dt*6.8))
-  r.watch=mix(r.watch,near<3.7?1:0,1-Math.exp(-dt*4.5))
+  r.watch=mix(r.watch,near<3.7||r.talk?1:0,1-Math.exp(-dt*4.5))
   let glance=toward-root.rotation.y
   poseResident(r,r.watch*clamp(Math.atan2(sin(glance),cos(glance)),-.91,.91),dt)
  }

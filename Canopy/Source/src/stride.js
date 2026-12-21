@@ -100,7 +100,7 @@ function strideStance(c,p,dt){
 }
 function footCue(p,speed){
  const deck=deckHeight(p.x,p.z),wet=p.y<.025
- const surface=sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
+ const surface=duelLotAt(p.x,p.z)?(DuelMaps.surface(p.x,p.z)):sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
  stride.surface=surface
  const volume=clamp(speed/4,.22,1.56),side=sin(walk)>0?.12:-.12
  const bands={water:[1260,3620],wood:[244,760],dirt:[454,2560],stone:[702,2050],leaves:[620,4110]}[surface]

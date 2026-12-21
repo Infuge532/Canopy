@@ -139,7 +139,7 @@ const Gunsmith=(()=>{
   if(!f)return null
   // The rifle shares its group with the hands, so its points are known values.
   if(g===0){f.top=.036;f.bottom=-.19;f.scale=host.getWorldScale(new V()).x}
-  const s=1/f.scale,black=std(0x16181a,{roughness:.45,metalness:.6}),glass=std(0x0b1a22,{roughness:.1,metalness:.3,emissive:0x0a2733,emissiveIntensity:.4})
+  const s=1/f.scale,black=std(0x16181a,{roughness:.45,metalness:.6}),steelBand=std(0x6a6f72,{roughness:.35,metalness:.8}),rubberBand=std(0x151617,{roughness:.9}),bore=std(0x050505,{roughness:.9}),glass=std(0x0b1a22,{roughness:.1,metalness:.3,emissive:0x0a2733,emissiveIntensity:.4})
   const q=new T.Quaternion().setFromUnitVectors(new V(0,1,0),f.dir)
   const tube=(r,l,m,at)=>{const o=new T.Mesh(new T.CylinderGeometry(r*s,r*s,l*s,16),m);o.quaternion.copy(q);o.position.copy(at);o.userData.gunsmith=true;o.frustumCulled=false;return o}
   const out={}
@@ -149,6 +149,11 @@ const Gunsmith=(()=>{
    const can=new T.Group()
    can.add(tube(r,len,black,f.front.clone().addScaledVector(f.dir,len*s/2)))
    can.add(tube(r*1.08,len*.08,black,f.front.clone().addScaledVector(f.dir,len*s*.06)))
+   // 2.24: knurled bands at both ends and a stepped front cap.
+   const qz=new T.Quaternion().setFromUnitVectors(new V(0,0,1),f.dir)
+   for(const a of [.13,.16,.19,.82,.85,.88]){const o=new T.Mesh(new T.TorusGeometry(r*s*1.005,.0008*s,6,20),steelBand);o.quaternion.copy(qz);o.position.copy(f.front).addScaledVector(f.dir,len*s*a);o.userData.gunsmith=true;o.frustumCulled=false;can.add(o)}
+   can.add(tube(r*.88,len*.05,black,f.front.clone().addScaledVector(f.dir,len*s*1.02)))
+   can.add(tube(r*.4,.002,bore,f.front.clone().addScaledVector(f.dir,len*s*1.046)))
    out.silencer=can
   }
   // Scope: a tube on two rings over the middle of the gun.
@@ -164,11 +169,17 @@ const Gunsmith=(()=>{
     const ring=new T.Mesh(new T.BoxGeometry(.012*s,.022*s,.012*s),black);ring.userData.gunsmith=true;ring.frustumCulled=false
     ring.position.copy(c.clone().addScaledVector(f.dir,len*s*k));ring.position.y-=r*s*1.2;sc.add(ring)
    }
+   // 2.24: elevation and windage turrets, an eyepiece ring.
+   const up=new T.Mesh(new T.CylinderGeometry(r*s*.62,r*s*.62,r*s*1.1,18),black);up.position.copy(c).addScaledVector(f.dir,len*s*.04);up.position.y+=r*s*1.35;up.userData.gunsmith=true;up.frustumCulled=false;sc.add(up)
+   const side=new T.Mesh(new T.CylinderGeometry(r*s*.55,r*s*.55,r*s*1.1,18),black);side.position.copy(up.position);side.position.y-=r*s*1.35;const across=new V(-f.dir.z,0,f.dir.x);side.position.addScaledVector(across,r*s*1.3);side.quaternion.setFromUnitVectors(new V(0,1,0),across);side.userData.gunsmith=true;side.frustumCulled=false;sc.add(side)
+   const eye=new T.Mesh(new T.TorusGeometry(r*s*1.2,r*s*.14,6,24),rubberBand);eye.quaternion.setFromUnitVectors(new V(0,0,1),f.dir);eye.position.copy(c).addScaledVector(f.dir,-len*s*.5);eye.userData.gunsmith=true;eye.frustumCulled=false;sc.add(eye)
    out.scope=sc
   }
   // Extended magazine: a long box hanging under the middle of the gun. The
   // found guns keep their own magazine shape and only hold more rounds.
-  if(g<4){
+  // The issued rifle gets a real 40-round magazine over its own.
+  if(g===0&&rig.userData.modern&&typeof GunWorks!=='undefined'){const m=GunWorks.longMag();m.position.set(0,-.028,-.124);m.traverse(o=>{o.userData.gunsmith=true;o.frustumCulled=false});out.mag=m}
+  else if(g<4){
    const w=[.05,.024,.028,.032][g],h=[.17,.1,.15,.1][g],d=[.1,.03,.045,.05][g]
    const c=g===0?new V(0,-.2,-.09):f.at(f.mid+(g===1?-.25:.05)*f.len);if(g)c.y=f.bottom-h*s*.3
    const m=new T.Mesh(new T.BoxGeometry(w*s,h*s,d*s),black);m.position.copy(c);m.userData.gunsmith=true;m.frustumCulled=false

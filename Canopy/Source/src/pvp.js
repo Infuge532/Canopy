@@ -4,7 +4,7 @@
 // relays, keeps the score and hands out pickups. Each player owns their own health.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=26,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=27,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -25,10 +25,12 @@ const Arena=(()=>{
  const mine=()=>b?.players.get(me)
  const foes=()=>live()?[...b.players.values()].filter(p=>p.id!==me&&p.team!==mine()?.team&&p.avatar?.hp>0).map(p=>p.avatar):[]
  const others=()=>b?[...b.players.values()].filter(p=>p.id!==me):[]
- const inside=(x,z,r=EDGE)=>sluice()?abs(x-Sluice.X)<=Sluice.EDGE[0]+.01&&abs(z-Sluice.Z)<=Sluice.EDGE[1]+.01:hypot(x-C.x,z-C.z)<=r
- const sluice=()=>b?.map==='sluice'
+ // A walled map (Sluice, or one of DuelMaps) has square edges and ends to spawn at.
+ const walled=()=>b?.map==='sluice'?Sluice:DuelMaps.has(b?.map)?DuelMaps.get(b.map):null
+ const inside=(x,z,r=EDGE)=>{const w=walled();return w?abs(x-w.X)<=w.EDGE[0]+.01&&abs(z-w.Z)<=w.EDGE[1]+.01:hypot(x-C.x,z-C.z)<=r}
+ const sluice=()=>!!walled()
  function bound(x,z){
-  if(sluice())return Sluice.bound(x,z)
+  if(walled())return walled().bound(x,z)
   const d=hypot(x-C.x,z-C.z)
   if(d<=EDGE)return [x,z]
   return [C.x+(x-C.x)*EDGE/d,C.z+(z-C.z)*EDGE/d]
@@ -166,7 +168,7 @@ const Arena=(()=>{
     seen.add(r.id);const p=b.players.get(r.id)||{};b.players.set(r.id,Object.assign(p,{id:r.id,name:r.name,team:r.team,ready:!!r.ready,kills:r.kills|0,deaths:r.deaths|0}))
    }
    for(const [id,p] of b.players)if(!seen.has(id)){DuelKills.down(id,null);stowAvatar(p);b.players.delete(id)}
-   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'?'sluice':'ring';b.mode=m.mode==='duel'?'duel':'ten';b.score=[m.score?.[0]|0,m.score?.[1]|0]
+   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'||DuelMaps.has(m.map)?m.map:'ring';b.mode=m.mode==='duel'?'duel':'ten';b.score=[m.score?.[0]|0,m.score?.[1]|0]
    if(m.phase!=='play')b.phase=m.phase==='over'?'over':'lobby'
    if(was==='play'&&m.phase==='lobby'){leavePlay();toast('The other side left')}
    else if($('pvpRoom').hidden&&b.phase!=='play'&&!Match.showing)showRoom();else paintRoom()
@@ -239,6 +241,8 @@ const Arena=(()=>{
   if(!mine())return
   Match.clear();b.phase='play';b.score=[0,0];$('pvpRoom').hidden=true;$('menu').hidden=true
   lobbyHide();state='menu';entrance=0;picks=loadPicks()
+  // The 2.24 maps are built the first time a match is played on one.
+  if(DuelMaps.has(b.map))DuelMaps.build(b.map)
   // Own figure too: the replay and the winner shot need to show this player.
   for(const p of b.players.values())dress(p)
   requestPlay(true)
@@ -280,8 +284,9 @@ const Arena=(()=>{
   if(sluice()){
    // Each side has its own end; in a duel they change ends every second round.
    let end=side*(Match.swap?-1:1)
-   if(!first){const foe=foes().map(a=>a.root.position),near=e=>foe.length?Math.min(...foe.map(p=>abs(p.z-Sluice.Z-17.5*e))):20;end=near(1)>near(-1)?1:-1}
-   const s=Sluice.spawns(end)[first?index:Math.floor(Math.random()*4)];spot=[s.x,s.z]
+   const W=walled()
+   if(!first){const foe=foes().map(a=>a.root.position),near=e=>foe.length?Math.min(...foe.map(p=>abs(p.z-W.Z-W.END*e))):20;end=near(1)>near(-1)?1:-1}
+   const s=W.spawns(end)[first?index:Math.floor(Math.random()*4)];spot=[s.x,s.z]
   }
   else if(first)spot=[...list].sort((p,q)=>side*(Match.swap?-1:1)*(q[0]-p[0])+(abs(p[1]-C.z)-abs(q[1]-C.z))*.5)[index]
   else{
@@ -294,7 +299,7 @@ const Arena=(()=>{
   place(player,x,z);player.hp=100;life++;bornAt=elapsed;hunger=100;bleedOff()
   fieldHealth.reset(true);lastDamage=-10;window.setTimeout(()=>{if(on())$('startGrace').hidden=true})
   sanitize();jump=up=0;stance=1;landing=stagger=lateral=0;crouchLatch=false
-  yaw=sluice()?Sluice.spawns(z>Sluice.Z?1:-1).find(s=>s.x===x)?.yaw??(z>Sluice.Z?0:PI):Math.atan2(x-C.x,z-C.z);pitch=0
+  const W=walled();yaw=W?W.spawns(z>W.Z?1:-1).find(s=>s.x===x)?.yaw??(z>W.Z?0:PI):Math.atan2(x-C.x,z-C.z);pitch=0
   overlay.visible=player.root.visible=player.shadow.visible=true
   $('down').hidden=true;$('blackout').style.opacity=$('dmg').style.opacity='0';flashRed(0)
   if(state==='play')$('hud').hidden=hideHUD
@@ -724,7 +729,7 @@ const Arena=(()=>{
   setText('pvpTitle',duel?'Duel':'Your guns')
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Choose a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.code||'········')
-  for(const [id,on,off] of [['pvpOne',b.size===1,b.players.size>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice']]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
+  for(const [id,on,off] of [['pvpOne',b.size===1,b.players.size>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins']]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
    const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
@@ -777,7 +782,7 @@ const Arena=(()=>{
   if(n===1){const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
   pushRoom()
  }
- for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice']])$(id).onclick=()=>{
+ for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpOutpost','map','outpost'],['pvpYard','map','yard'],['pvpRuins','map','ruins']])$(id).onclick=()=>{
   if(!b?.isHost||b.phase==='play'||b[key]===v)return
   b[key]=v;for(const p of b.players.values())p.ready=false
   pushRoom()
@@ -785,7 +790,7 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,die,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+ return {C,R,on,live,die,walled,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],
   get items(){return items},get room(){return b},get me(){return me},get life(){return life},get spots(){return findSpots()},force}
 })()

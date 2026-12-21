@@ -15,6 +15,22 @@ function sluiceFloor(u,w){
  return 0
 }
 function sluiceNear(x,z,pad=0){return abs(x-SLUICE.x)<=13+pad&&abs(z-SLUICE.z)<=20+pad}
+// 2.24: more PvP-only maps out past Sluice (duelMaps.js), each on a flat lot of
+// its own. Their floor heights come from duelMaps.js; the lot is levelled here
+// so the ground under them never shows. Nothing is built until a match is
+// played on one, and the solo game never goes there.
+const DUEL_LOTS=[{id:'outpost',x:540,z:-60,hw:11,hd:15,y:null},{id:'yard',x:420,z:70,hw:16,hd:22,y:null},{id:'ruins',x:540,z:70,hw:14,hd:14,y:null}]
+function duelLotAt(x,z,pad=0){if(x<380)return null;for(const m of DUEL_LOTS)if(abs(x-m.x)<=m.hw+pad&&abs(z-m.z)<=m.hd+pad)return m;return null}
+function duelGround(x,z,level){
+ for(const m of DUEL_LOTS){
+  if(m.y===0)continue
+  const out=hypot(max(0,abs(x-m.x)-m.hw-.4),max(0,abs(z-m.z)-m.hd-.4))
+  if(out>16)continue
+  if(m.y===null){m.y=0;m.y=ground(m.x,m.z)}
+  return out?mix(m.y+.35+1.5*smooth(out/5),level,smooth((out-5)/11)):m.y-1.9
+ }
+ return level
+}
 function sluiceGround(x,z,level){
  const out=hypot(max(0,abs(x-SLUICE.x)-13.4),max(0,abs(z-SLUICE.z)-20.4))
  if(out>16)return level
@@ -107,6 +123,7 @@ if(x< -52&&typeof TheatreWorld!=='undefined'&&TheatreWorld.active){
 }
 if(ridgeLand)level=ridgeLand.height(x,z,level)
 if(abs(x-SLUICE.x)<30&&abs(z-SLUICE.z)<37&&SLUICE.y!==0)level=sluiceGround(x,z,level)
+if(x>370)level=duelGround(x,z,level)
 return level
 }
 const sun=new T.DirectionalLight(0xffeac9,5.21),hemi=new T.HemisphereLight(0xe0f2ff,0xab9671,1.13)

@@ -66,6 +66,7 @@ function trenchFloor(z){return trenchRim(z)-trenchDepth(z)}
 function reserved(x,z,r=0){
 if(ridgeLand?.clear(x,z,r))return true
 if(sluiceNear(x,z,2.4+r))return true
+if(duelLotAt(x,z,2.4+r))return true
 if(outpostReady&&lotClear(x,z,r))return true
 if(abs(x)<9||abs(x)>40||abs(z)>31)return false
 for(let c of camps)if(abs(x-c.x)<4.51+r&&z-c.z> -3.68-r&&z-c.z<5.56+r)return true
@@ -99,6 +100,7 @@ function bridgeZone(x,z,pad=0){
 }
 function deckHeight(x,z,feet=-Infinity){
 if(sluiceNear(x,z)&&SLUICE.y)return SLUICE.y+sluiceFloor(x-SLUICE.x,z-SLUICE.z)
+{const m=duelLotAt(x,z);if(m&&m.y)return m.y+(m.floor?m.floor(x-m.x,z-m.z,feet-m.y):0)}
 if(ridgeLand){const y=ridgeLand.deck(x,z,feet);if(y!==undefined)return y}
 if(outpostReady){
  const y=LodgeLand.floor(x,z,feet);if(y!==undefined)return y
