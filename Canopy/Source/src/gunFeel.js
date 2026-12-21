@@ -228,6 +228,7 @@ const GunSound=(()=>{
  }
  function play({gun,pan=0,level=1,dist=0,inside=false,blocked=false,works=true,after=0}){
   if(!audio||audio.state==='closed')return
+  if(typeof Hearing!=='undefined')Hearing.loud(level,dist) // HDR: shots near you duck steps for a moment
   const m=levels(dist,inside,blocked),t=audio.currentTime+m.delay+after,out=audio.createBiquadFilter(),side=audio.createStereoPanner()
   out.type='lowpass';out.frequency.value=m.cutoff;out.Q.value=.3;side.pan.value=clamp(pan,-1,1);out.connect(side).connect(master)
   const tune=mix(1,gunTone[gun]??1,.55)*(.975+Math.random()*.05),f=families[gun]

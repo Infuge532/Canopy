@@ -21,11 +21,11 @@ const CharacterCore=(()=>{
   s.dist=player?.root?p.distanceTo(player.root.position):Infinity
   s.near=s.dist<stat.near+(s.near?1.5:0)
   let phase=s.phase+(velocity?d:0)*6.283185/stat.stride
-  if(!a.player&&s.near&&stat.foot&&velocity>.22&&audio&&s.root.visible&&Math.floor(phase/Math.PI)!==Math.floor(s.phase/Math.PI)&&p.y>=-.08){
-   const pan=clamp(((p.x-camera.position.x)*cos(yaw)-(p.z-camera.position.z)*sin(yaw))/Math.max(s.dist,1),-1,1)
-   const vol=cfg.stepVolume*stat.foot/(1+s.dist*.32)
-   noise(128,vol,.066,0,pan);noise(1550,vol*.5,.13,.024,pan)
-  }
+  // 2.25.0: steps, landings, reloads and swaps go through the shared Hearing
+  // path (src/hearing.js): surface sounds, 3D placement, walls muffle, range
+  // by gait. It replaced the near-only generic step noise.
+  const stepped=velocity>.22&&Math.floor(phase/Math.PI)!==Math.floor(s.phase/Math.PI)
+  if(stat.foot&&audio&&typeof Hearing!=='undefined')Hearing.track(a,s,stepped,dt)
   s.phase=phase%6.283185
   if(s.profile.ai==='patrol'&&basin?.host){
    s.time-=dt
