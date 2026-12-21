@@ -163,60 +163,116 @@ const Match=(()=>{
   s.clock=s.kill-2700;s.done=new Set(s.events.filter(e=>e.at<s.clock))
   for(const p of room().players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);a.fall=null;a.hp=0;a.generation=-1;a.fallenLife=null;a.root.visible=a.shadow.visible=false;p.poses=null}
   s.lists=new Map();for(const p of room().players.values())s.lists.set(p.id,{list:s.tape.filter(e=>e.id===p.id&&e.at>s.clock-400).map(e=>({at:e.at,m:e.m})),lag:0,rough:0})
-  // 2.24.1, 1v1 only: the killing shot is followed in slow motion from just
-  // behind the bullet to the hit, then the camera pulls back as they fall.
+  // 2.24.4, 1v1 only: the kill plays first as it happened, through the
+  // winner's eyes. Then it cuts back to the moment of the shot, seen from the
+  // side a couple of metres off the line of fire, and the round leaves the
+  // muzzle in very slow motion, crosses, and hits. The fall follows, slowed.
   const shot=room().size===1&&!s.calm?s.events.filter(e=>e.kind==='shot'&&e.id===s.by&&e.at<=s.kill+40).pop():null
-  if(shot&&s.kill-shot.at<900){s.bullet={at:shot.at,phase:'wait'};s.clock=Math.max(s.clock,shot.at-1500);s.done=new Set(s.events.filter(e=>e.at<s.clock));s.cut={...CUT,black:CUT.black+6,win:CUT.win+6,score:CUT.score+6}}
+  if(shot&&s.kill-shot.at<900){const died=s.events.find(e=>e.kind==='died'&&e.id===s.victim);s.bullet={at:shot.at,phase:'first',head:!!died?.m?.head};s.cut={...CUT,black:CUT.black+14,win:CUT.win+14,score:CUT.score+14}}
  }
- // The bullet: a copper-jacketed round with a hot streak behind it.
+ // The round: a copper jacket with a lead tip, drawn a little larger than life
+ // so it reads from two metres, a hot streak, a pressure ring and a vapour trail
+ // back to the muzzle. Muzzle flash and the hit burst are separate pieces.
  let slug=null
+ const glowMat=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false})
  function bulletArt(){
   if(slug)return slug
-  slug=new T.Group()
-  const round=new T.Mesh(new T.CylinderGeometry(.0028,.0029,.019,14),new T.MeshStandardMaterial({color:0xb87333,metalness:.9,roughness:.28}));round.rotation.x=PI/2;slug.add(round)
-  const tip=new T.Mesh(new T.ConeGeometry(.0028,.011,14),round.material);tip.rotation.x=-PI/2;tip.position.z=-.015;slug.add(tip)
-  const streak=new T.Mesh(new T.CylinderGeometry(.0001,.0035,1.4,10,1,true),new T.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}));streak.rotation.x=PI/2;streak.position.z=.71;slug.add(streak)
-  const ring=new T.Mesh(new T.TorusGeometry(.012,.0012,6,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,depthWrite:false}));ring.position.z=.05;slug.add(ring);slug.userData.ring=ring
-  slug.visible=false;scene.add(slug);return slug
+  slug=new T.Group();const art={}
+  const body=new T.Group();slug.add(body);art.body=body
+  const jacket=new T.MeshStandardMaterial({color:0xc07a3a,metalness:.92,roughness:.24}),lead=new T.MeshStandardMaterial({color:0x6d6f73,metalness:.6,roughness:.4})
+  const case_=new T.Mesh(new T.LatheGeometry([[0,.0105],[.0029,.0105],[.003,.002],[.0029,-.006],[.0021,-.0115],[.0009,-.0148],[0,-.015]].map(([r,z])=>new T.Vector2(r,z)),18),jacket)
+  case_.rotation.x=-PI/2;body.add(case_)
+  const nose=new T.Mesh(new T.SphereGeometry(.0009,10,8),lead);nose.position.z=-.0148;body.add(nose)
+  body.scale.setScalar(2.4)
+  const glow=new T.Mesh(new T.SphereGeometry(.016,12,10),glowMat(0xffb060,.22));body.add(glow);art.glow=glow
+  const streak=new T.Mesh(new T.CylinderGeometry(.0002,.0055,1.1,12,1,true),glowMat(0xffd9a0,.34));streak.rotation.x=PI/2;streak.position.z=.57;slug.add(streak);art.streak=streak
+  const ring=new T.Mesh(new T.TorusGeometry(.016,.0016,6,28),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false}));ring.position.z=.06;slug.add(ring);art.ring=ring
+  const trail=new T.Mesh(new T.CylinderGeometry(.006,.006,1,10,1,true),glowMat(0xd9e6ff,.1));trail.rotation.x=PI/2;scene.add(trail);art.trail=trail
+  const flash=new T.Group(),core=new T.Mesh(new T.SphereGeometry(.05,12,10),glowMat(0xffe0a0,.9));flash.add(core)
+  for(let i=0;i<5;i++){const petal=new T.Mesh(new T.ConeGeometry(.035,.22,8,1,true),glowMat(0xff9a40,.5));petal.rotation.x=-PI/2;petal.position.z=-.1;petal.rotation.z=i*PI*2/5;petal.rotation.y=(i%2?.35:-.35);flash.add(petal)}
+  scene.add(flash);art.flash=flash
+  const burst=new T.Group();for(let i=0;i<14;i++){const d=new T.Mesh(new T.SphereGeometry(.012+.01*rnd(),8,6),new T.MeshBasicMaterial({color:0x6e0a08,transparent:true,opacity:.95}));d.userData.v=new V(rnd()-.5,rnd()*.6-.1,rnd()*.9+.3);burst.add(d)}
+  scene.add(burst);art.burst=burst
+  slug.userData=art;for(const o of [slug,trail,flash,burst])o.visible=false
+  scene.add(slug);return slug
  }
+ function hideBullet(){if($('blackout'))$('blackout').style.background='';if(!slug)return;const u=slug.userData;for(const o of [slug,u.trail,u.flash,u.burst])o.visible=false}
  const chest=a=>a.root.position.clone().add(new V(0,1.32*(1-.35*(a.lowPose||0))-.9*(a.prone||0),0))
+ const muzzle=a=>a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):a.root.position.clone().add(new V(0,1.45*(1-.35*(a.lowPose||0)),0)).add(new V(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y)).multiplyScalar(.6))
+ function look(pos,at,fov,roll=0){camera.position.copy(pos);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(pos,at,upAxis));if(roll)camera.rotateZ(roll);camera.fov=fov;camera.updateProjectionMatrix()}
+ function avatars(){const s=show,b=room();return {eye:s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar,vic:s.victim===Arena.me?Arena.double():b.players.get(s.victim)?.avatar}}
+ // Back to just before the kill: everybody standing again, the tape re-read.
+ function rewind(){
+  const s=show,b=room()
+  for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);a.fall=null;a.hp=0;a.generation=-1;a.fallenLife=null;p.poses=null}
+  s.clock=s.kill-20;s.done=new Set(s.events.filter(e=>e.at<s.clock))
+  s.lists=new Map();for(const p of b.players.values())s.lists.set(p.id,{list:s.tape.filter(e=>e.id===p.id&&e.at>s.clock-900).map(e=>({at:e.at,m:e.m})),lag:0,rough:0})
+  for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;Arena.follow({...p,avatar:a,poses:s.lists.get(p.id)},0,s.clock);if(a.hp>0&&a.replica){animateActor(a,0,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0)}}
+ }
  function bulletCam(dt){
-  const s=show,B=s.bullet,b=room(),eye=s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar,vic=s.victim===Arena.me?Arena.double():b.players.get(s.victim)?.avatar
-  if(!eye||!vic){B.phase='done';return false}
-  if(B.phase==='wait'){
-   const from=camera.position.clone(),f=new V(0,0,-1).applyQuaternion(camera.quaternion);from.addScaledVector(f,.7).y-=.06
-   // Network delay can put the death a little after the shot: the bullet
-   // lands where the victim stood when they went down.
-   s.clock=Math.max(s.clock,s.kill-20);for(const e of s.events)if(e.at<s.clock&&e.kind!=='died')s.done.add(e)
-   const vp=b.players.get(s.victim);if(vp)Arena.follow({...vp,avatar:vic,poses:s.lists.get(s.victim)},0,s.clock-110)
-   const to=chest(vic),d=to.clone().sub(from),len=d.length()
-   Object.assign(B,{phase:'fly',from,to,dir:d.normalize(),len,u:0,time:clamp(len/22,.9,1.7),side:new V(-d.z,0,d.x).normalize()})
-   bulletArt().visible=true;tone(1400,300,.05,1.2,0,0,'sine');tone(90,50,.12,1.1)
+  const s=show,B=s.bullet,{eye,vic}=avatars()
+  if(!eye||!vic){B.phase='done';hideBullet();return false}
+  if(B.phase==='cut'){
+   // A hard cut back in time, with a short white-out and a low whoosh.
+   rewind();eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false;scene.updateMatrixWorld(true)
+   const from=muzzle(eye),to=B.head&&vic.head?vic.head.getWorldPosition(new V()).add(new V(0,.07,0)):chest(vic),d=to.clone().sub(from),len=d.length(),dir=d.clone().normalize()
+   let side=new V(-dir.z,0,dir.x).normalize();const mid=from.clone().lerp(to,.5)
+   if(wallRay(mid,side,2.8)<wallRay(mid,side.clone().negate(),2.8))side.negate()
+   Object.assign(B,{phase:'lead',t:0,from,to,dir,len,side,u:0,time:clamp(len/7,1.7,3.4)})
+   bulletArt();tone(180,40,.12,.6,0,0,'sine');$('blackout').style.background='#fff'
+  }
+  const A=slug.userData,up=new V(0,1,0)
+  eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false
+  if(B.phase==='lead'){
+   // Time stands still on the shooter, side on, gun up. Then it fires.
+   B.t+=dt;const u=smooth(B.t/.9)
+   $('blackout').style.opacity=String(max(0,1-B.t/.25))
+   const pos=B.from.clone().addScaledVector(B.side,mix(2.6,2.2,u)).addScaledVector(B.dir,mix(-1.1,-.7,u)).add(new V(0,mix(.05,.12,u),0))
+   look(cameraSweep(B.from,pos),B.from.clone().addScaledVector(B.dir,mix(.4,1.1,u)),44)
+   if(B.t>=.9){
+    B.phase='fly';B.t=0;$('blackout').style.opacity='0';$('blackout').style.background=''
+    A.flash.position.copy(B.from);A.flash.lookAt(B.from.clone().add(B.dir));A.flash.visible=true;A.flash.scale.setScalar(.2)
+    slug.visible=A.trail.visible=true;tone(1500,260,.06,1.8,0,0,'sine');tone(110,38,.16,1.6);tone(60,30,.2,.9)
+   }
+   return true
   }
   if(B.phase==='fly'){
-   B.u=min(1,B.u+dt/B.time);const k=1-(1-B.u)**1.6,at=B.from.clone().lerp(B.to,k)
-   slug.position.copy(at);slug.lookAt(at.clone().add(B.dir));slug.rotateY(PI);slug.children[0].rotation.y+=dt*40;slug.userData.ring.scale.setScalar(1+B.u*2)
-   eye.root.visible=eye.shadow.visible=true;overlay.visible=false
-   const cam=at.clone().addScaledVector(B.dir,-.32).addScaledVector(B.side,.07).add(new V(0,.045,0))
-   camera.position.copy(cam);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(cam,at.clone().addScaledVector(B.dir,1.5),upAxis));camera.rotateZ(.06*sin(B.u*PI));camera.fov=48;camera.updateProjectionMatrix()
-   if(B.u>=1){B.phase='fall';B.t=0;B.hit=at.clone();slug.visible=false;s.cut={...CUT,black:s.t+2.8,win:s.t+3.1,score:s.t+4.3};tone(70,40,.35,.5)}
+   B.t+=dt;B.u=min(1,B.t/B.time)
+   // Leaves the muzzle slowly, then crosses at an even, very slow pace.
+   const k=(B.u<.12?B.u*B.u/.24:B.u-.06)/.94,dist=clamp(k,0,1)*B.len,at=B.from.clone().addScaledVector(B.dir,dist)
+   slug.position.copy(at);slug.lookAt(at.clone().add(B.dir));slug.rotateY(PI);A.body.rotation.z+=dt*9;A.ring.scale.setScalar(1+B.u*3);A.ring.material.opacity=.2*(1-B.u*.6)
+   A.trail.position.copy(B.from.clone().lerp(at,.5));A.trail.scale.set(1,max(.001,dist),1);A.trail.lookAt(at);A.trail.rotateX(PI/2);A.trail.material.opacity=.1
+   const f=min(1,B.t/.35);A.flash.scale.setScalar(mix(.2,1.6,smooth(f/.4)));A.flash.children.forEach(c=>c.material.opacity=(c===A.flash.children[0]?.9:.5)*(1-f));A.flash.visible=f<1
+   // The camera rides alongside a couple of metres off, and stops short of
+   // the target so the round goes in on its own.
+   const ride=min(dist,max(0,B.len-1.1)),c=B.from.clone().addScaledVector(B.dir,ride)
+   const pos=c.clone().addScaledVector(B.side,2.1).addScaledVector(B.dir,-.55).add(new V(0,.14,0))
+   look(cameraSweep(c,pos),c.clone().addScaledVector(B.dir,.85),40,.02*sin(B.u*PI))
+   if(B.u>=1){
+    B.phase='fall';B.t=0;slug.visible=false;A.trail.visible=false
+    A.burst.position.copy(B.to);A.burst.lookAt(B.to.clone().add(B.dir));A.burst.visible=true;A.burst.children.forEach(d=>d.position.set(0,0,0))
+    try{bloodHit(vic,60,eye,B.to.clone(),null);impactMotion(vic,eye,B.to.clone(),60)}catch{}
+    s.cut={...CUT,black:s.t+3.3,win:s.t+3.6,score:s.t+4.8};tone(70,40,.35,.5);tone(900,120,.05,.25)
+   }
    return true
   }
   if(B.phase==='fall'){
-   B.t+=dt;const u=smooth(B.t/2.4),c=vic.fall?.nodes?.Hips?.p?.clone()||chest(vic);c.y+=.25*(1-u)
-   const out=B.dir.clone().negate().applyAxisAngle(upAxis,.9*u),want=c.clone().addScaledVector(out,mix(.5,4.2,u)).add(new V(0,mix(.05,1.7,u),0))
-   const pos=cameraSweep(c,want);camera.position.copy(pos);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(pos,c,upAxis));camera.fov=mix(48,58,u);camera.updateProjectionMatrix()
-   eye.root.visible=eye.shadow.visible=true;overlay.visible=false
+   B.t+=dt;const u=smooth(B.t/3)
+   A.burst.children.forEach(d=>{d.position.addScaledVector(d.userData.v,dt*.35);d.userData.v.y-=dt*.9;d.material.opacity=max(0,.95-B.t*.5)});A.burst.visible=B.t<2
+   const c=vic.fall?.nodes?.Hips?.p?.clone()||chest(vic);c.y+=.2*(1-u)
+   const want=B.to.clone().addScaledVector(B.side,mix(2.1,3.8,u)).addScaledVector(B.dir,mix(-.2,.9,u)).add(new V(0,mix(.1,1.3,u),0))
+   look(cameraSweep(c,want),c,mix(40,52,u))
    return true
   }
   return false
  }
  function replay(dt){
-  const s=show,b=room(),near=s.clock>s.kill-260,B=s.bullet,fly=B?.phase==='fly',slow=B&&B.phase==='fall'?.3:1
+  const s=show,b=room(),near=s.clock>s.kill-260,B=s.bullet,slow=B&&B.phase==='fall'?.3:1
   GunFeel.recoil(dt);kick=GunFeel.kickNow()
-  if(fly){bulletCam(dt);return}
-  if(B&&B.phase==='wait'&&s.clock>s.kill+250){B.phase='done';s.cut=null}
-  s.clock+=dt*1000*(B&&B.phase!=='done'?(B.phase==='wait'?1:slow):near?.42:1)
+  // After the kill has been seen as it was, cut to the side view.
+  if(B&&B.phase==='first'&&s.clock>s.kill+1000)B.phase='cut'
+  if(B&&(B.phase==='cut'||B.phase==='lead'||B.phase==='fly')){bulletCam(dt);return}
+  s.clock+=dt*1000*(B&&B.phase==='fall'?slow:near?.42:1)
   for(const p of b.players.values()){
    const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue
    Arena.follow({...p,avatar:a,poses:s.lists.get(p.id)},dt,s.clock-(p.id===s.by?0:110))
@@ -227,7 +283,6 @@ const Match=(()=>{
   for(const e of s.events)if(!s.done.has(e)&&e.at<=s.clock){
    s.done.add(e);const p=b.players.get(e.id),a=e.id===Arena.me?Arena.double():p?.avatar;if(!a)continue
    if(e.kind==='shot'){if(e.id===s.by){GunFeel.shot(e.m.w,()=>.5);fxShot(false,0,.9,e.m.w);report()}else Arena.heard({...p,avatar:a},e.m)}
-   if(B&&B.phase==='wait'&&e===s.events.find(x=>x.at===B.at&&x.kind==='shot'&&x.id===s.by)){B.ready=true}
    if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
   }
   if(B&&B.phase==='fall'){bulletCam(dt);return}
@@ -239,7 +294,6 @@ const Match=(()=>{
   weapon=knife?1:2;if(propIndex!==(eye.viewIndex||0)){propIndex=eye.viewIndex||0;compactActive=propIndex!==0;ammo=propCapacity[propIndex]}
   swap=0;meleeFX=useFX=null;unarmed=false;yaw=eye.root.rotation.y;pitch=eye.lookPitch||0;zoom=knife?0:ads;reload=eye.reloadPose?1.56*(1-eye.reloadPose):0;overlay.visible=true;player.hp=100;player.vel.copy(eye.vel)
   camera.fov=mix(prefs.fov??80,typeof Gunsmith!=='undefined'?Gunsmith.aimFov():39,zoom)+(compactActive&&!knife?glassFovShift(propIndex,zoom):0);camera.updateProjectionMatrix()
-  if(B&&B.ready&&B.phase==='wait'){camera.updateMatrixWorld();bulletCam(0)}
  }
  function stagePlace(){
   const b=room();if(b.map==='sluice')return {x:Sluice.X+3.1,z:Sluice.Z+1.9,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}
@@ -298,10 +352,11 @@ const Match=(()=>{
     if(s.stage==='slow'&&s.t>=CUT.replay){if(s.by!==null&&s.t<CUT.black)begin2();else s.stage='cut'}
     const C=cut()
     if(s.stage==='replay'&&s.t<C.black)replay(dt)
-    if(s.t>=C.win&&s.stage!=='win'){if(slug)slug.visible=false;begin3()}
+    if(s.t>=C.win&&s.stage!=='win'){hideBullet();begin3()}
     if(s.stage==='win')winner(dt)
     const dark=s.t<C.win?smooth((s.t-C.black+.12)/.14):1-smooth((s.t-C.win)/.4)
     $('blackout').style.opacity=s.t>C.black-.2?dark:0
+    if(s.bullet?.phase==='lead')$('blackout').style.opacity=String(max(0,1-s.bullet.t/.25))
     $m('Tag').hidden=s.stage!=='replay';if(s.stage==='replay')setText('matchTag','Final kill  ·  '+(room().players.get(s.by)?.name||''))
     $m('Skip').hidden=s.t<CUT.skip||s.t>=C.win
     if(s.stage==='win'&&was<C.score&&s.t>=C.score){
@@ -316,7 +371,7 @@ const Match=(()=>{
   }
  }
  // The score counts, the room or the next match: every way out passes here.
- function clear(){if(slug)slug.visible=false;document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
+ function clear(){hideBullet();$('blackout').style.background='';document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
  $('matchAgain').onclick=()=>{Arena.again()}
  $('matchGuns').onclick=()=>Arena.leavePlay()
  $('matchQuit').onclick=()=>toBasinMenu()
