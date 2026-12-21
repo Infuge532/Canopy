@@ -334,7 +334,7 @@ const Bots=(()=>{
  function partOf(bot,e){return bot.part==='head'?headOf(e):chestOf(e)}
  // The point the hand is trying to put the crosshair on.
  function goal(bot,ctx){
-  const t=bot.target&&agentOf(ctx,bot.target)
+  const t=bot.target!=null&&agentOf(ctx,bot.target)
   if(t&&t.alive&&bot.visible.includes(t)&&ctx.now>=bot.reactAt){
    return partOf(bot,t)
   }
@@ -352,14 +352,14 @@ const Bots=(()=>{
    const fighting=bot.visible.length>0,w=fighting?L.omega:L.omega*.55,z=L.zeta,top=fighting?L.turn:L.turn*.45
    // A practised hand moves with a strafing target instead of chasing it.
    let follow=0
-   const t=fighting&&bot.target&&agentOf(ctx,bot.target)
+   const t=fighting&&bot.target!=null&&agentOf(ctx,bot.target)
    if(t&&ctx.now>=bot.reactAt){const dx=t.x-bot.x,dz=t.z-bot.z,d2=max(1,dx*dx+dz*dz),vx=(t.vx||0)-bot.vx,vz=(t.vz||0)-bot.vz;follow=(dz*vx-dx*vz)/d2*L.pre}
    bot.vy+=(w*w*dy+2*z*w*(follow-bot.vy))*dt;bot.vp+=(w*w*dp-2*z*w*bot.vp)*dt
    bot.vy=clamp(bot.vy,-top,top);bot.vp=clamp(bot.vp,-top,top)
   }else{bot.vy*=Math.exp(-dt*8);bot.vp*=Math.exp(-dt*8)}
   bot.yaw=wrap(bot.yaw+bot.vy*dt);bot.pitch=clamp(bot.pitch+bot.vp*dt,-1.2,1.2)
   // Tremor, larger when moving, hip firing or far off. In radians.
-  const t=bot.target&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):20
+  const t=bot.target!=null&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):20
   const shake=L.jitter*(1+d/25)*(1+.45*hypot(bot.vx,bot.vz)/4.8)*(1.35-.4*bot.ads)*(1-.15*bot.low)
   for(const a of ['y','p']){bot.noise[a]+=-bot.noise[a]/.35*dt+shake*sqrt(2*dt/.35)*gauss()}
   // Recoil climbs, then comes back down as the hand pulls it.
@@ -390,7 +390,7 @@ const Bots=(()=>{
 
  // ---------- the trigger
  function trigger(bot,ctx,dt){
-  const L=bot.L,now=ctx.now,t=bot.target&&agentOf(ctx,bot.target)
+  const L=bot.L,now=ctx.now,t=bot.target!=null&&agentOf(ctx,bot.target)
   if(!t||!t.alive||!bot.visible.includes(t)){bot.burst=0;return}
   if(ctx.noFire||bot.reload>0||bot.swap>0||now<bot.reactAt)return
   if(bot.mag[bot.slot]<=0){out(bot,ctx);return}
@@ -411,7 +411,7 @@ const Bots=(()=>{
  // Out of rounds: another loaded gun is quicker than a reload up close.
  function out(bot,ctx){
   if(bot.reload>0||bot.swap>0)return
-  const t=bot.target&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):30
+  const t=bot.target!=null&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):30
   const other=bot.kit.findIndex((g,i)=>i!==bot.slot&&bot.mag[i]>0&&worth(g,d)>0)
   if(other>=0&&bot.visible.length&&reloadTime(bot.gun)>.9)choose(bot,other)
   else startReload(bot)
@@ -583,9 +583,9 @@ const Bots=(()=>{
     if(s>score){score=s;best=e}
    }
    engage(bot,best,ctx)
-  }else if(bot.target){bot.lostAt=now;bot.target=null}
+  }else if(bot.target!=null){bot.lostAt=now;bot.target=null}
   // Best gun for the distance, if it is worth the change.
-  const t=bot.target&&agentOf(ctx,bot.target),near=known.length?min(...known.map(m=>hypot(m.x-bot.x,m.z-bot.z))):25
+  const t=bot.target!=null&&agentOf(ctx,bot.target),near=known.length?min(...known.map(m=>hypot(m.x-bot.x,m.z-bot.z))):25
   const d=t?hypot(t.x-bot.x,t.z-bot.z):near
   if(bot.reload<=0&&bot.swap<=0){
    let pick=bot.slot,best=worth(bot.gun,d)*(bot.mag[bot.slot]>0?1:.2)
@@ -752,9 +752,11 @@ const Bots=(()=>{
   ctx.pals=palsOf(bot,ctx)
   perceive(bot,ctx,dt)
   // Somebody new in sight changes the plan at once.
-  if(bot.visible.length&&!bot.target)bot.think=0
+  if(bot.visible.length&&bot.target==null)bot.think=0
   if((bot.think-=dt)<=0){bot.think=R(...bot.L.think);think(bot,ctx)}
-  hand(bot,ctx,dt)
+  // 2.24.6: the hand in short steps, so the aim spring stays steady when the
+  // network beat that runs the bots is slow.
+  for(let k=Math.ceil(dt/.008),i=0;i<k;i++)hand(bot,ctx,dt/k)
   legs(bot,ctx,dt)
   trigger(bot,ctx,dt)
   // Health comes back between fights, except in a duel.
