@@ -297,7 +297,7 @@ function hands(dt){
 restoreTrailHands()
 if(reload||aim||shoot||meleeFX)inspection=0
 inspection=max(0,inspection-dt);inspectWeight=mix(inspectWeight,inspection>0?1:0,1-Math.exp(-dt*9))
-let movement=(jump?.14:1)*min(1,player.vel.length()/4)*(1-zoom),bob=movement*sin(walk)*.014,breath=.004*sin(2*now)*(1-zoom),r=sin(PI*clamp(reload/1.56)),d=sin(PI*clamp(swap/.34)),lower=clamp((-pitch-.74)*1.2)
+let movement=(jump?.14:1)*min(1,player.vel.length()/4)*(1-zoom),bob=movement*sin(walk)*.014,breath=.004*sin(2*now)*(1-zoom),r=typeof ReloadWorks!=='undefined'?0:sin(PI*clamp(reload/1.56)),d=sin(PI*clamp(swap/.34)),lower=clamp((-pitch-.74)*1.2)
 rig.visible=!carrying&&weapon==2;blade.visible=freeHand.visible=!carrying&&weapon===1;
 rig.position.set(mix(.165,0,zoom)+bob+r*.045,mix(-.227,-(rig.userData.sightY??.124),zoom)+breath+movement*.009*cos(walk*2)-.156*r-.21*d-lower*.16*(1-zoom),mix(-.421,-.369,zoom)+kick*.046*GunFeel.back())
 rig.rotation.set(.085*(1-zoom)+kick*.049*GunFeel.tip()-.36*r-.16*d,.169*(1-zoom)-r*.24,-.086*(1-zoom)+r*.94+bob*1.7)
@@ -325,7 +325,7 @@ tether(leftSleeve,freeHand.position,new V(-.42,-.441,-.033))}
 weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();GunFeel.frame();applyFingerDynamics(dt);trailHands();centerScreenArtwork()
 if(spy>.3)for(let g of overlay.children)if(!g.isLight&&g.visible){trailHidden.push(g);g.visible=false}
 }
-function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;clack();aim=false;LegendPowers.reloaded()}}
+function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;if(typeof ReloadWorks!=='undefined')ReloadWorks.begin();else clack();aim=false;LegendPowers.reloaded()}}
 function obstacle(origin,dir,limit){
 let nearest=wallRay(origin,dir,limit),den=dir.x*dir.x+dir.z*dir.z
 if(den>.001&&!LodgeLand.hollow(origin.x,origin.y,origin.z))for(let o of solids){
@@ -407,6 +407,7 @@ if(stride.slide>0){if(beginScene(slideReady())){shoot=false;return}wantLunge()}
 else if(jump>0&&!stride.swim){if(beginScene(dropReady())){shoot=false;return}if(lungeAhead()){wantLunge();shoot=false;return}}
 }
 if(stride.block>0||stride.slide>.31||stride.swim)return
+if(reload>0&&shoot&&typeof ReloadWorks!=='undefined'&&ReloadWorks.cancelForFire())reload=0
 if(state!='play'||restingAt||rolling||traversal&&!Mantle.mayFire()||useFX||basin?.paused||meleeFX||fireWait>0||swap>0||reload>0||player.hp<=0)return
 if(unarmed&&!carrying){beginPunch();shoot=false;return}
 if(carrying||weapon>2){fieldUse();shoot=false;return}
