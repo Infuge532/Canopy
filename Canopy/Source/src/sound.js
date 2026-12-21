@@ -83,7 +83,7 @@ function menuMusic(){
 // 2.24.7: each PvP map has a sound bed of its own in place of the jungle:
 // Outpost wind, a flag and a far radio; the Yard's harbour hum, creaking
 // steel and a ship's horn; insects, dripping water and wind in the Ruins;
-// rushing water, pipes and a pump at Sluice. After dusk the bed drops and
+// a deep echoing concrete channel at Sluice. After dusk the bed drops and
 // crickets come in. Village keeps the jungle. All fade; the toggle mutes all.
 const AMB_LOOP=32
 function mapAmbience(){
