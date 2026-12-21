@@ -69,6 +69,11 @@
 #pvpRoom #pvpBigPic{position:absolute;inset:7% 7% 9%;transform-style:preserve-3d;animation:pvpDrift 9s ease-in-out infinite alternate}
 #pvpRoom #pvpBigPic img{filter:drop-shadow(0 22px 16px #0008);transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1);animation:pvpIn .42s cubic-bezier(.16,1,.3,1)}
 .pvpSweep{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 38%,#ffffff3d 50%,transparent 62%) 0 0/260% 100% no-repeat;animation:pvpSweep 7s linear infinite}
+/* 2.24.9: the live model sits under the big name, never over it */
+#pvpRoom #pvpBigPic.live{inset:calc(clamp(52px,7.4vw,124px)*.9 + 18px) 2% 3%;animation:none}
+.pvpBay{display:block;width:100%;height:100%;filter:drop-shadow(0 22px 16px #0009)}
+.pvpBay.in{animation:pvpIn .42s cubic-bezier(.16,1,.3,1)}
+#pvpBig:has(#pvpBigPic.live){cursor:grab}#pvpBig:has(#pvpBigPic.live):active{cursor:grabbing}
 @keyframes pvpDrift{from{transform:translate3d(-1.4%,.8%,0) rotate(-.7deg) scale(1)}to{transform:translate3d(1.4%,-1%,0) rotate(.6deg) scale(1.04)}}
 @keyframes pvpIn{from{opacity:0;translate:5% 0;scale:.96}to{opacity:1;translate:0 0;scale:1}}
 @keyframes pvpSweep{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
@@ -111,10 +116,11 @@
  .pvpInfo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}.pvpInfo .pvpTags{grid-column:1}#pvpBigName{grid-column:1;font-size:24px}#pvpBigAbout{display:none}#pvpRoom #pvpEquip{grid-column:2;grid-row:1/3;margin:0;padding:9px 14px;font-size:17px}
  #pvpStats{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;gap:4px 14px;padding:8px 10px}
  .pvpGhost{font-size:56px}
+ #pvpRoom #pvpBigPic.live{inset:64px 2% 2%}
 }
 @media(max-height:620px) and (max-width:1100px){.pvpTags{display:none}}
 @media(max-width:820px){.pvpPanel{grid-template-columns:1fr;height:auto}.pvpStage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 200px auto auto;grid-template-areas:"rack" "pic" "info" "stats"}#pvpGuns{max-height:46vh}}
-@media(prefers-reduced-motion:reduce){#pvpRoom #pvpBigPic,#pvpRoom #pvpBigPic img,.pvpSweep{animation:none}#pvpRoom #pvpBigPic img{transition:none}}
+@media(prefers-reduced-motion:reduce){.pvpBay.in,#pvpRoom #pvpBigPic,#pvpRoom #pvpBigPic img,.pvpSweep{animation:none}#pvpRoom #pvpBigPic img{transition:none}}
 
 /* ---- in a match */
 #pvpHud{position:absolute;inset:0;z-index:24;pointer-events:none}

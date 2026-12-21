@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.24.8');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.24.9');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -53,6 +53,7 @@ check('2.24.5: dark tactical menu music in place of the jungle on the start menu
 check('2.24.6: bots shoot the host too (player id 0 was taken for no target)',()=>{has('const t=bot.target!=null&&agentOf(ctx,bot.target)','for(let k=Math.ceil(dt/.008),i=0;i<k;i++)hand(bot,ctx,dt/k)');assert(!html.includes('bot.target&&agentOf('))})
 check('2.24.7: time of day for PvP maps and a sound bed for each map',()=>has('const TIMES=[null,.03,.22,.46,.53,.75]','id="pvpTime5"','pvpPhase=TIMES[b?.time]??','function mapAmbience(){','"amb_outpost":"T2dnUw','"amb_yard":"T2dnUw','"amb_ruins":"T2dnUw','"amb_sluice":"T2dnUw','"amb_night":"T2dnUw'))
 check('2.24.8: mode select as three opening panels with an Arena entry, and a full PvP loadout screen',()=>has('id="chooseArena"','--art-arena:url(data:image/jpeg;base64,/9j/','#theatreChoices .th-card:is(:hover,:focus-visible,[data-pad-focus]){flex-grow:1.85','$(\'chooseArena\').onclick=','id="pvpEquip"','class="pvpRack"','function padRoom(t){','@keyframes pvpDrift'))
+check('2.24.9: the loadout shows the real gun model turning live in the bay, under its name',()=>has('function bayFrame(t){','renderer.readRenderTargetPixels(bay.target','if(!bayShow(i)&&','#pvpRoom #pvpBigPic.live{inset:calc(clamp(52px,7.4vw,124px)*.9 + 18px)','.pvpBay{display:block'))
 check('2.24.2: new loading screen, main menu and mode select look',()=>has('class="ld-steps"','class="ld-tip"','2.24.2 front end: an original Canopy look','#menu .deploy{background:linear-gradient(90deg,#f6be62','2.24.2: mode select and campaign screens'))
 check('2.24.3: key art menu, cinematic loading screen, modern issued pistol and the Dev Test Gun',()=>{has('2.24.3 front end: full-bleed key art','--art-menu:url(data:image/jpeg;base64,/9j/','--art-load:url(data:image/jpeg;base64,/9j/','--art-modes:url(data:image/jpeg;base64,/9j/','var(--art-modes) 50% 50%/cover','class="ld-intel"','class="ld-kicker"','GunWorks.sidearm(bench(),issuedSide)','DEV_GUN=true,DEV=-3,DEV_NAME=\'Dev Test Gun\'','Arena.dev?.(gun)');assert(!html.includes('__MENUART__')&&!html.includes('__LOADART__')&&!html.includes('__MODEART__'))})
 check('2.24.1: PvP maps dressed: earth bastions, blast walls, light towers, props, fluted columns',()=>has('const hesco=(u,w,len,a=0,h=1.4,isSolid=true,lift=0)=>','const tWalls=(u,w,len,a=0,h=3.6)=>','const lightTower=(u,w,a=0)=>','fluted shaft','M.rock=surface(\'rock_face_01\''))

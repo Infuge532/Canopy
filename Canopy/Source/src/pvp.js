@@ -794,9 +794,82 @@ const Arena=(()=>{
  const className={rifle:'Assault rifle',lmg:'Machine gun',smg:'Submachine gun',shotgun:'Shotgun',sniper:'Sniper rifle',marksman:'Marksman rifle',pistol:'Pistol'}
  // 2.24.8 armory: the gun the cursor is on (pointer, arrow keys or pad) stays
  // shown until another is chosen, so the Equip button always means that gun.
+ // 2.24.9: the gun on show is the real model, turning slowly in the bay.
+ // It is drawn with the game's own renderer and the kit-photo lights into a
+ // render target the size of the bay, then copied to a canvas there, so it is
+ // sharp at any size. Drag it to turn it. Without a canvas, the photo is used.
+ const bay={studio:null,lens:null,pivot:null,c:null,ctx:null,target:null,pixels:null,img:null,w:0,h:0,raf:0,last:0,shown:-1,model:null,yaw:-.5,spin:.3,drag:null,tilt:0,want:0,fails:0}
+ const bayModels=new Map()
+ function bayReady(){
+  if(bay.studio)return !!bay.ctx
+  const s=new T.Scene(),light=(c,p,x,y,z)=>{const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);s.add(l)}
+  bay.studio=s;bay.c=make('canvas','pvpBay');bay.ctx=bay.c.getContext('2d')
+  s.environment=scene.environment;s.environmentIntensity=1.5
+  s.add(new T.HemisphereLight(0xe4f2ff,0xd6ba99,2.5));light(0xffe3bc,6.9,-3,5,4);light(0x99d8ff,8.4,3,3,-2);light(0xfff4e6,2.2,0,1.5,6)
+  bay.lens=new T.PerspectiveCamera(24,2,.02,60);bay.pivot=new T.Group();s.add(bay.pivot)
+  return !!bay.ctx
+ }
+ // Each gun once: muzzle to the right, centred, with the radius that frames it.
+ function bayModel(i){
+  if(bayModels.has(i))return bayModels.get(i)
+  let m=null
+  try{const g=gunSubject(i);if(g){
+   // Keep the model's own turn and scale (the SMG is a turned, scaled .glb).
+   g.visible=true;g.position.set(0,0,0)
+   const hold=new T.Group(),turn=new T.Group();turn.rotation.y=-PI/2;turn.add(g);hold.add(turn);hold.updateMatrixWorld(true)
+   const box=new T.Box3().setFromObject(hold,true),size=box.getSize(new V())
+   if(!box.isEmpty()&&size.x>.001){turn.position.sub(box.getCenter(new V()));m={o:hold,r:max(size.x,size.y,size.z)/2,h:size.y/2}}
+  }}catch(e){console.warn('Bay model '+i,e)}
+  bayModels.set(i,m);return m
+ }
+ function bayShow(i){
+  const pic=$('pvpBigPic')
+  if(!bayReady()||bay.fails>2)return false
+  const m=bayModel(i);if(!m)return false
+  if(bay.shown!==i){bay.pivot.clear();bay.pivot.add(m.o);bay.model=m;bay.shown=i;bay.yaw=-.5;bay.c.classList.remove('in');void bay.c.offsetWidth;bay.c.classList.add('in')}
+  if(bay.c.parentNode!==pic){pic.replaceChildren(bay.c)}
+  pic.classList.add('live')
+  if(!bay.raf){bay.last=0;bay.raf=requestAnimationFrame(bayFrame)}
+  return true
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&bay.shown>=0&&!bay.raf&&bay.c?.isConnected&&!$('pvpRoom')?.hidden){bay.last=0;bay.raf=requestAnimationFrame(bayFrame)}})
+ function bayFrame(t){
+  bay.raf=0
+  const room=$('pvpRoom'),pic=$('pvpBigPic')
+  if(!room||room.hidden||bay.c.parentNode!==pic||!bay.model||document.hidden)return
+  bay.raf=requestAnimationFrame(bayFrame)
+  if(bay.last&&t-bay.last<31)return
+  const dt=bay.last?min(.1,(t-bay.last)/1000):0;bay.last=t
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(!bay.drag){bay.spin+=((still?0:.3)-bay.spin)*min(1,dt*1.6);bay.yaw+=bay.spin*dt}
+  bay.tilt+=(bay.want-bay.tilt)*min(1,dt*6)
+  // The bay's own size in device pixels, kept under about three million.
+  let dpr=min(devicePixelRatio||1,2),w=Math.round(pic.clientWidth*dpr),h=Math.round(pic.clientHeight*dpr)
+  if(w<8||h<8)return
+  const k=min(1,Math.sqrt(3e6/(w*h)));w=Math.round(w*k);h=Math.round(h*k)
+  if(w!==bay.w||h!==bay.h){
+   bay.target?.dispose();bay.target=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace,samples:4})
+   bay.pixels=new Uint8Array(w*h*4);bay.c.width=w;bay.c.height=h;bay.img=bay.ctx.createImageData(w,h);bay.w=w;bay.h=h
+  }
+  const m=bay.model,lens=bay.lens,aspect=w/h
+  bay.pivot.rotation.set(.1+bay.tilt*.25,bay.yaw,0,'YXZ')
+  // Frame the whole turn: the long side fills the width, the height never clips.
+  lens.aspect=aspect;const v=Math.tan(lens.fov*PI/360),side=v*aspect
+  const d=max(m.r/(.9*side),m.r*.62/v)
+  lens.position.set(0,m.r*.2,d);lens.lookAt(0,0,0);lens.updateProjectionMatrix()
+  const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
+  try{
+   renderer.shadowMap.enabled=false;renderer.setRenderTarget(bay.target);renderer.setClearColor(0,0);renderer.clear();renderer.render(bay.studio,lens)
+   renderer.readRenderTargetPixels(bay.target,0,0,w,h,bay.pixels)
+   const row=w*4,data=bay.img.data
+   for(let y=0;y<h;y++)data.set(bay.pixels.subarray(y*row,(y+1)*row),(h-y-1)*row)
+   bay.ctx.putImageData(bay.img,0,0)
+  }catch(e){console.warn('Bay',e);if(++bay.fails>2){cancelAnimationFrame(bay.raf);bay.raf=0;pic.classList.remove('live');bay.shown=-1;paintGun()}}
+  finally{renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows}
+ }
  function paintGun(){
-  const own=picks[slot],i=peek??own,pic=$('pvpBigPic'),src=bigPhoto(i)
-  if(pic.dataset.gun!==String(i)){pic.dataset.gun=i;pic.replaceChildren();if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;pic.append(im)}}
+  const own=picks[slot],i=peek??own,pic=$('pvpBigPic')
+  if(!bayShow(i)&&(pic.dataset.gun!==String(i)||pic.classList.contains('live'))){pic.classList.remove('live');const src=bigPhoto(i);pic.dataset.gun=i;pic.replaceChildren();if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;pic.append(im)}}
   const isDev=i===own&&devHere(slot),name=isDev?DEV_NAME:gunCards[i].name
   setText('pvpBigName',name);setText('pvpGhost',name)
   setText('pvpBigAbout',isDev?'Testing only. Locks onto the nearest rival and goes through walls. Shown as Dev Test Gun in the kill feed. Press \\ to remove.':i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i))
@@ -924,9 +997,12 @@ const Arena=(()=>{
  $('pvpRoom').addEventListener('pointerdown',()=>$('pvpRoom').classList.remove('nav'))
  // Equip puts the gun on show in the chosen slot, as a click on it does.
  $('pvpEquip').onclick=()=>{const i=+$('pvpEquip').dataset.gun;if(!Number.isInteger(i)||!gunCards[i])return;pick(i);document.querySelector('#pvpGuns [data-pvp="gun'+i+'"]')?.focus({preventScroll:true})}
- // The gun on show leans toward the pointer.
- $('pvpBig').onpointermove=e=>{const r=$('pvpBig').getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,s=$('pvpBigPic').style;s.setProperty('--ry',(x*18).toFixed(1)+'deg');s.setProperty('--rx',(-y*9).toFixed(1)+'deg')}
- $('pvpBig').onpointerleave=()=>{const s=$('pvpBigPic').style;s.removeProperty('--ry');s.removeProperty('--rx')}
+ // The gun on show leans toward the pointer; a drag turns it.
+ $('pvpBig').onpointermove=e=>{const r=$('pvpBig').getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,s=$('pvpBigPic').style;s.setProperty('--ry',(x*18).toFixed(1)+'deg');s.setProperty('--rx',(-y*9).toFixed(1)+'deg')
+  bay.want=clamp(y*2,-1,1);const g=bay.drag;if(g){const dx=e.clientX-g.x,now=performance.now();bay.yaw+=dx/max(160,r.width)*PI*1.4;bay.spin=clamp(dx/max(160,r.width)*PI*1.4/max(.016,(now-g.t)/1000),-6,6);g.x=e.clientX;g.t=now}}
+ $('pvpBig').onpointerleave=()=>{const s=$('pvpBigPic').style;s.removeProperty('--ry');s.removeProperty('--rx');bay.want=0}
+ $('pvpBig').onpointerdown=e=>{if(!$('pvpBigPic').classList.contains('live')||e.button)return;bay.drag={x:e.clientX,t:performance.now()};bay.spin=0;$('pvpBig').setPointerCapture?.(e.pointerId);e.preventDefault()}
+ $('pvpBig').onpointerup=$('pvpBig').onpointercancel=e=>{bay.drag=null;$('pvpBig').releasePointerCapture?.(e.pointerId)}
  function change(o){
   const p=mine();if(!p||b.phase==='play')return
   if(b.isHost){if('ready' in o)p.ready=o.ready;if(o.swap)swapTeam(p);pushRoom()}else b.link.send({t:'set',...o})
