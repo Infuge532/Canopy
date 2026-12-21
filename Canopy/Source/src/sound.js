@@ -1,4 +1,4 @@
-let audio,muffle,master,noiseBuf,riverNoise,muted=false,chirpTimer,ambBus=null,menuOn=false
+let audio,muffle,master,noiseBuf,riverNoise,muted=false,chirpTimer,ambBus=null,menuOn=false,bedOn=false,pvpPhase=.2
 function volume(){
 if(master)master.gain.setTargetAtTime(muted?0:.68,audio.currentTime,.025)
 $('speaker').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
@@ -25,7 +25,7 @@ if(loop){let g=audio.createGain();g.gain.value=level;s.connect(f).connect(g).con
 voice(s,level,dur,delay,pan,f)}
 function jungle(){
 if(!audio||audio.state==='closed')return
-if(menuOn){chirpTimer=setTimeout(jungle,1500);return}
+if(menuOn||bedOn){chirpTimer=setTimeout(jungle,1500);return}
 let pan=Math.random()*1.9-.95,pitch=rand(1480,3350),n=rand(2,5),v=rand(.009,.028)
 for(let i=0;i<n;i++){
 let t=.17*i,p=pitch*(1+sin(i*2.3)*.146)
@@ -41,7 +41,7 @@ limiter.threshold.value=-12;limiter.knee.value=6;limiter.ratio.value=5
 limiter.attack.value=.003;limiter.release.value=.18
 muffle=audio.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=19000;muffle.Q.value=.001
 master.connect(muffle).connect(limiter).connect(audio.destination);volume()
-ambBus=audio.createGain();ambBus.connect(master);menuMusic()
+ambBus=audio.createGain();ambBus.connect(master);menuMusic();mapAmbience()
 noiseBuf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate)
 let v=noiseBuf.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
 noise(430,.105,0,0,0,true);noise(8100,.021,0,0,0,true,2)
@@ -51,7 +51,7 @@ let song=audio.createBufferSource(),g=audio.createGain()
 song.buffer=buffer;song.loop=true;g.gain.value=.31;song.connect(g).connect(ambBus);song.start()
 }).catch(()=>{})
 jungle()
-setInterval(()=>{if(audio.state!='running'||menuOn)return
+setInterval(()=>{if(audio.state!='running'||menuOn||bedOn)return
 let pan=rand(-1,1)
 for(let j=0;j<5;j++)tone(4930,4720,.007,.05,j*.068,pan)},1150)}
 // 2.24.5: original dark tactical music on the start menus (mode select, the
@@ -77,8 +77,32 @@ function menuMusic(){
   want=now;menuOn=now&&!!song
   const t=audio.currentTime
   g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(menuOn?.62:0,t,menuOn?.7:.35)
-  ambBus.gain.cancelScheduledValues(t);ambBus.gain.setTargetAtTime(menuOn?0:1,t,menuOn?.4:1.2)
+  ambBus.gain.cancelScheduledValues(t);ambBus.gain.setTargetAtTime(menuOn||bedOn?0:1,t,menuOn?.4:1.2)
  },250)
+}
+// 2.24.7: each PvP map has a sound bed of its own in place of the jungle:
+// Outpost wind, a flag and a far radio; the Yard's harbour hum, creaking
+// steel and a ship's horn; insects, dripping water and wind in the Ruins;
+// rushing water, pipes and a pump at Sluice. After dusk the bed drops and
+// crickets come in. Village keeps the jungle. All fade; the toggle mutes all.
+const AMB_LOOP=32
+function mapAmbience(){
+ const gains={}
+ for(const k of ['outpost','yard','ruins','sluice','night']){
+  if(!DATA['amb_'+k])continue
+  const g=audio.createGain();g.gain.value=0;g.connect(master);gains[k]=g
+  audio.decodeAudioData(Uint8Array.from(atob(DATA['amb_'+k]),c=>c.charCodeAt(0)).buffer).then(buf=>{const s=audio.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(AMB_LOOP,buf.duration);s.connect(g);s.start()}).catch(()=>{})
+ }
+ let was=''
+ setInterval(()=>{
+  if(!audio||audio.state==='closed')return
+  const map=typeof basin!=='undefined'&&basin?.pvp&&state==='play'&&!menuOn&&typeof Arena!=='undefined'?Arena.room?.map:null
+  const bed=map&&gains[map]?map:null,dark=!!bed&&pvpPhase>.505&&pvpPhase<.985
+  const key=bed+':'+dark;if(key===was)return;was=key;bedOn=!!bed
+  const t=audio.currentTime
+  for(const k in gains){const g=gains[k];g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(k===bed?(dark?.45:.85):k==='night'&&dark?.8:0,t,bed?1.1:.5)}
+  if(!menuOn){ambBus.gain.cancelScheduledValues(t);ambBus.gain.setTargetAtTime(bedOn?0:1,t,bedOn?.6:1.2)}
+ },300)
 }
 function fxShot(bot,pan=0,vol=1,kind){
 if(!audio)return

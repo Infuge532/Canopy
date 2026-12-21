@@ -85,3 +85,5 @@
 #pvpRoom .pvpAddBot{flex:none;padding:4px 10px;font-size:15px;background:#93eeb426;color:#dff7e8}#pvpRoom .pvpAddBot:hover{background:#93eeb44d}
 .pvpLevels{grid-template-columns:1fr 1fr}
 #lobby #lobbyPvpBots{width:100%;margin:0 0 13px}
+/* 2.24.7: time of day, three to a row */
+.pvpTimes{grid-template-columns:1fr 1fr 1fr}

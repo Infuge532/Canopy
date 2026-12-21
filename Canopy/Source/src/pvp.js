@@ -18,6 +18,9 @@ const Arena=(()=>{
  // put it in the chosen slot. Its rounds lock onto the nearest rival and pass
  // through walls. It is always called Dev Test Gun, in the slot, the kill feed
  // and the death screen. Set DEV_GUN to false to take it out of a build.
+ // Sun places for the time-of-day choice (setBasinLight): map's own, dawn,
+ // day, sunset, dusk, night.
+ const TIMES=[null,.03,.22,.46,.53,.75]
  const DEV_GUN=true,DEV=-3,DEV_NAME='Dev Test Gun'
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
@@ -123,7 +126,7 @@ const Arena=(()=>{
   leaveBasin();state='menu'
   me=0;life=0;items=[]
   skew=null;nextPing=0
-  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,practice,level:1,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
+  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,practice,level:1,time:0,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
    clock:0,day:1,team:0,spawned:0,wait:0,ready:true,paused:false,ended:false,last:performance.now(),lastLight:0,endDelay:0}
   const mineRoom=b,here=()=>basin===mineRoom&&roomTicket>ticket
   const fail=msg=>{if(here())toBasinMenu(msg)}
@@ -155,7 +158,7 @@ const Arena=(()=>{
  // A bot's name in the room list, the kill feed and on the death screen.
  const named=p=>p?(p.bot?'[BOT] ':'')+p.name:''
  const unready=()=>{for(const p of b.players.values())p.ready=!!p.bot}
- function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,level:b.level,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
+ function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,level:b.level,time:b.time,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
  function say(m){if(!b)return;if(m.t==='shot'||m.t==='died')Match.event(m.t,me,m);if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
  function hostGets(m,id){
   const p=b.players.get(id)
@@ -187,7 +190,7 @@ const Arena=(()=>{
     seen.add(r.id);const p=b.players.get(r.id)||{};b.players.set(r.id,Object.assign(p,{id:r.id,name:r.name,team:r.team,ready:!!r.ready,kills:r.kills|0,deaths:r.deaths|0,bot:r.bot===1}))
    }
    for(const [id,p] of b.players)if(!seen.has(id)){DuelKills.down(id,null);stowAvatar(p);b.players.delete(id)}
-   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'||DuelMaps.has(m.map)?m.map:'ring';b.mode=m.mode==='duel'?'duel':'ten';b.level=[0,1,2,3].includes(m.level)?m.level:1;b.score=[m.score?.[0]|0,m.score?.[1]|0]
+   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'||DuelMaps.has(m.map)?m.map:'ring';b.mode=m.mode==='duel'?'duel':'ten';b.level=[0,1,2,3].includes(m.level)?m.level:1;b.time=[0,1,2,3,4,5].includes(m.time)?m.time:0;b.score=[m.score?.[0]|0,m.score?.[1]|0]
    if(m.phase!=='play')b.phase=m.phase==='over'?'over':'lobby'
    if(was==='play'&&m.phase==='lobby'){leavePlay();toast('The other side left')}
    else if($('pvpRoom').hidden&&b.phase!=='play'&&!Match.showing)showRoom();else paintRoom()
@@ -301,7 +304,7 @@ const Arena=(()=>{
  function reset(){
   DuelKills.clear()
   for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false;releaseRagdoll(a);a.fall=null;a.post=null;a.roving=false}
-  fieldHealth.newRun();setBasinLight(DuelMaps.has(b?.map)?DuelMaps.INFO[b.map].light??.2:b?.map==='sluice'?Sluice.light:.2)
+  fieldHealth.newRun();pvpPhase=TIMES[b?.time]??(DuelMaps.has(b?.map)?DuelMaps.INFO[b.map].light??.2:b?.map==='sluice'?Sluice.light:.2);setBasinLight(pvpPhase)
   for(const o of gear)o.g.visible=false
   for(const f of foxes){f.alive=false;f.root.visible=false}
   for(const c of Crates.all.values())c.g.visible=false
@@ -810,7 +813,7 @@ const Arena=(()=>{
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Choose a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
   const people=[...b.players.values()].filter(p=>!p.bot).length
-  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
+  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
    const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
@@ -873,6 +876,8 @@ const Arena=(()=>{
   b[key]=v;unready()
   pushRoom()
  }
+ // 2.24.7: the host picks the time of day; the first choice keeps each map's own.
+ TIMES.forEach((t,i)=>{$('pvpTime'+i).onclick=()=>{if(!b?.isHost||b.phase==='play'||(b.time||0)===i)return;b.time=i;tone(480,560+i*60,.05,.08);pushRoom()}})
  Bots.LEVELS.forEach((l,i)=>{$('pvpLv'+i).onclick=()=>{if(!b?.isHost||b.phase==='play'||b.level===i)return;b.level=i;tone(520,620+i*80,.05,.08);pushRoom()}})
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
