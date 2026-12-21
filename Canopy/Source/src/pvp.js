@@ -8,6 +8,11 @@ const Arena=(()=>{
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
+ // Dev Test Gun: a testing tool for private rooms. Press \ on the gun screen to
+ // put it in the chosen slot. Its rounds lock onto the nearest rival and pass
+ // through walls. It is always called Dev Test Gun, in the slot, the kill feed
+ // and the death screen. Set DEV_GUN to false to take it out of a build.
+ const DEV_GUN=true,DEV=-3,DEV_NAME='Dev Test Gun'
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
  const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,20,54,17,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65,40,30,17,60,19,42,24,30,11,17,27,11,120,30]
@@ -454,14 +459,14 @@ const Arena=(()=>{
   const fade=gunPower(41,gun,distance,1000)/gunPower(41,gun,0,1000)
   return (bite[gun]??0)*(amount===105?2:amount===28?.75:1)*fade
  }
- function strike(a,amount,point,surface,gun,melee){
+ function strike(a,amount,point,surface,gun,melee,dev){
   const p=a.who
   if(!live()||!p||a.hp<=0)return
   let n
   if(melee){const f=a.root.rotation.y,to=a.root.position.clone().sub(player.root.position).setY(0).normalize();n=to.dot(new V(-sin(f),0,-cos(f)))>.45?120:55}
-  else n=power(gun,amount,point.distanceTo(camera.position))
-  if(!melee)LegendPowers.duelHit(a,gun)
-  const s=sendShot(),old=s.hits.get(p.id)||{t:'hit',to:p.id,life:a.generation,n:0,w:melee?-1:gun,head:false}
+  else n=dev?400:power(gun,amount,point.distanceTo(camera.position))
+  if(!melee&&!dev)LegendPowers.duelHit(a,gun)
+  const s=sendShot(),old=s.hits.get(p.id)||{t:'hit',to:p.id,life:a.generation,n:0,w:melee?-1:dev?DEV:gun,head:false}
   old.n=+(old.n+n).toFixed(1);old.head||=amount===105&&!melee;s.hits.set(p.id,old)
   GunFeel.mark(amount===105&&!melee?'head':'body')
   impactMotion(a,player,point,n);bloodHit(a,n,player,point,surface)
@@ -494,7 +499,7 @@ const Arena=(()=>{
   body||=DuelKills.body||player
   player.hp=0;lastDamage=elapsed;flashRed(.76)
   killer=p&&p.id!==me?p.name:'';if(restingAt)restingAt=null
-  resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:'  ·  Knife'):''
+  resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:m?.w===DEV?'  ·  '+DEV_NAME:'  ·  Knife'):''
   say({t:'died',by:p?.id??me,w:m?.w??-2,head:!!m?.head})
   if(!b.isHost){feed(p||mine(),mine(),m?.w??-2,!!m?.head);DuelKills.down(me,p?.id??me)}
  }
@@ -647,7 +652,7 @@ const Arena=(()=>{
  function feed(by,p,gun,head){
   const row=document.createElement('div'),part=(text,css)=>{const s=document.createElement('span');s.textContent=text;if(css)s.style.color=css;row.append(s)}
   if(by&&by!==p)part(by.name,teamCss[by.team])
-  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':'fell');part(p.name,teamCss[p.team])
+  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:'fell');part(p.name,teamCss[p.team])
   $('pvpFeed').prepend(row);while($('pvpFeed').childElementCount>4)$('pvpFeed').lastChild.remove()
   setTimeout(()=>row.remove(),5000)
  }
@@ -668,7 +673,32 @@ const Arena=(()=>{
   return l
  }
  // The chosen slot takes the gun. A gun already carried swaps places instead.
- let slot=0,peek=null,kind='all'
+ let slot=0,peek=null,kind='all',devSlot=-1
+ const devHere=k=>DEV_GUN&&devSlot===k
+ // True when a shot from this gun is a Dev Test Gun round: in a match, from the
+ // slot that holds it (in a duel, where slots are fixed, from any gun).
+ function dev(gun){return DEV_GUN&&devSlot>=0&&live()&&!!picks&&(b.mode==='duel'||picks[devSlot]===gun)}
+ // The rival it locks onto: the living one nearest the aim, walls or not.
+ function devTarget(from,dir){
+  let best=null,score=-Infinity
+  for(const a of foes()){
+   if(!(a.hp>0))continue
+   const c=a.root.position.clone().add(new V(0,1.25,0)),to=c.clone().sub(from),d=to.length()
+   if(d<.01)continue
+   const s=to.dot(dir)/d-d*.002
+   if(s>score){score=s;best={a,point:c}}
+  }
+  return best
+ }
+ function toggleDev(){
+  if(!DEV_GUN||!b||b.phase==='play'||$('pvpRoom').hidden)return
+  picks??=loadPicks()
+  devSlot=devSlot===slot?-1:slot
+  tone(devSlot<0?420:760,devSlot<0?300:1040,.05,.09)
+  toast(devSlot<0?DEV_NAME+' removed':DEV_NAME+' in slot '+(slot+1)+'   /   Press \\ again to remove')
+  paintRoom()
+ }
+ addEventListener('keydown',e=>{if(e.code==='Backslash'||e.code==='IntlBackslash'||e.key==='\\'){if(!$('pvpRoom').hidden&&b&&b.phase!=='play'){e.preventDefault();toggleDev()}}})
  function pick(i){
   picks??=loadPicks()
   if(barred(i)||mine()?.ready)return
@@ -711,7 +741,7 @@ const Arena=(()=>{
  function paintGun(){
   const own=picks[slot],i=peek??own,pic=$('pvpBigPic'),src=bigPhoto(i)
   if(pic.dataset.gun!==String(i)){pic.dataset.gun=i;pic.replaceChildren();if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;pic.append(im)}}
-  setText('pvpBigName',gunCards[i].name);setText('pvpBigAbout',i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i));$('pvpBig').dataset.tier=gunTier[i]
+  const isDev=peek===null&&devHere(slot);setText('pvpBigName',isDev?DEV_NAME:gunCards[i].name);setText('pvpBigAbout',isDev?'Testing only. Locks onto the nearest rival and goes through walls. Shown as Dev Test Gun in the kill feed. Press \\ to remove.':i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i));$('pvpBig').dataset.tier=gunTier[i]
   const box=$('pvpStats'),was=figures(own),rows=figures(i)
   if(box.childElementCount!==rows.length)box.replaceChildren(...rows.map(()=>{const r=make('div');r.append(make('span'),make('b'),make('em'),make('u'));return r}))
   rows.forEach(([name,v,most,text,low],k)=>{
@@ -745,7 +775,7 @@ const Arena=(()=>{
   const slots=$('pvpSlots');slots.replaceChildren()
   for(let k=0;k<3;k++){
    const i=picks[k],card=make('button','pvpSlot');card.type='button';card.dataset.pvp='slot'+k;card.setAttribute('aria-pressed',String(k===slot))
-   card.append(make('kbd','',keyName('Digit'+(k+2))),photo(i),make('b','',gunCards[i].name));card.setAttribute('aria-label','Slot '+(k+1)+', '+gunCards[i].name)
+   const label=devHere(k)?DEV_NAME:gunCards[i].name;card.append(make('kbd','',keyName('Digit'+(k+2))),photo(i),make('b','',label));if(devHere(k))card.classList.add('dev');card.setAttribute('aria-label','Slot '+(k+1)+', '+label)
    card.disabled=!!own?.ready||duel;card.onclick=()=>{slot=k;peek=null;tone(520,520,.04,.06);paintRoom()};slots.append(card)
   }
   const kinds=$('pvpKinds');if(!kinds.childElementCount)for(const [k,name] of families){const x=make('button','',name);x.type='button';x.dataset.kind=k;x.onclick=()=>{kind=k;paintRoom();$('pvpGuns').scrollTop=0};kinds.append(x)}
@@ -790,7 +820,7 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,die,walled,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+ return {C,R,on,live,die,walled,dev,devTarget,DEV,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],
   get items(){return items},get room(){return b},get me(){return me},get life(){return life},get spots(){return findSpots()},force}
 })()

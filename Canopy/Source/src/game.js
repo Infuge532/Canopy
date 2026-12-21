@@ -425,6 +425,8 @@ flash.material.rotation=rnd()*TAU}
 weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReachOf(propIndex),gun=propIndex){
 const u=melee?0:gunShotCode(gun)
+// Dev Test Gun (pvp.js): the round goes to the nearest rival, through walls.
+if(!melee&&basin?.pvp&&Arena.dev?.(gun)){const t=Arena.devTarget(from,dir);if(t){Arena.strike(t.a,41,t.point,null,gun,false,true);Arena.fired(t.point,gun);trace(new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),t.point);hit=.19;$('mark').style.color='#fff';return}}
 let contact=melee?surfaceShot(from,dir,limit):LegendPowers.pierce(from,dir,limit,gun),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
 for(let a of [...actors.slice(1),...(basin?.pvp?Arena.foes():[])]){

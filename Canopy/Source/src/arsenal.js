@@ -779,11 +779,14 @@ const Arsenal=(()=>{
  }
  // The issued sniper rifle, built on the long-gun bench in the place the older
  // model held: same hands and scope view.
+ // 2.24.3: the issued pistol on GunWorks' modern sidearm too, so PvP and
+ // the field both carry the new model. Same hands and sight line.
+ const issuedSide={m:'black',top:'black',a:'glowGreen',grip:'rubber',w:.028,len:.2,r:.0095,out:.004,mag:0,label:'P-9',cal:'9X19 MM'}
  const sniperSpec={m:'blue',f:'black',a:'steel',len:.575,hand:-.4,mag:'short',stock:'solid',top:'scope',tip:'brake',bipod:1,knob:1,name:'Sniper',cal:'.308 WIN'}
  function prepare(){
   for(let i=FIRST;i<gunCards.length;i++){const g=bake(build[i]());g.name=gunCards[i].name;g.visible=false;viewRig.add(g);viewModels[i]=g}
   if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(typeof GunWorks!=='undefined'?GunWorks.build(bench(),{...sniperSpec,...GunWorks.specs[3]}):longGun(sniperSpec));g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
-  if(viewModels[1]){viewModels[1].removeFromParent();const g=bake(pistol());g.name='Pistol';viewRig.add(g);viewModels[1]=g}
+  if(viewModels[1]){viewModels[1].removeFromParent();const g=bake(typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),issuedSide):pistol());g.name='Pistol';viewRig.add(g);viewModels[1]=g}
  }
  // A copy for the world: in a crate, or in a partner's hands. Its materials are
  // its own, because the first-person layer has different lights.
