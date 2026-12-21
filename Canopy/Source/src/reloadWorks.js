@@ -232,8 +232,11 @@ const ReloadWorks=(()=>{
   const b=g.u.belt
   b.traverse(o=>{if(o.isMesh)o.visible=false})
   g.link=cartridges(b,{type:'rifle',r:.0054,L:.078},BELT_N)
+  // Every fourth round is a tracer with a painted red tip, as on a real
+  // belt, so you can watch the rounds climb into the gun shot by shot.
+  g.tracer=new T.InstancedMesh(g.link.geo.tip,std(0xc8231a,{roughness:.5,metalness:.2}),BELT_N);g.tracer.frustumCulled=false;g.tracer.renderOrder=1;g.tracer.count=0;b.add(g.tracer)
   const links=new T.InstancedMesh(new T.BoxGeometry(.0118,.0028,.011),Arsenal.materials().black,BELT_N);links.frustumCulled=false;b.add(links);g.links=links
-  g.feed=0;g.slap=0;g.swing=0
+  g.feed=0;g.slap=0;g.swing=0;g.tug=0
   beltPose(g,BELT)
  }
  // Where along the belt (0 = in the feed tray, 1 = at the lip of the box).
@@ -241,29 +244,40 @@ const ReloadWorks=(()=>{
  function beltAt(g,u,out){
   const y=g.boreY
   if(u<0)return out.set(-.026-u*.27,y+.014+u*.03,0)
-  const a=u*1.5,sw=g.slap*sin(g.swing)*.0042*u*u
-  return out.set(-.026-.04*sin(a)+sw,y+.014-.095*(1-cos(a))*1.25-.02*u,sw*.6)
+  // The shot yanks the hanging belt up toward the tray and it swings back.
+  const a=u*1.5,sw=g.slap*sin(g.swing)*.011*u,lift=g.tug*.009*u
+  return out.set(-.026-.04*sin(a)+sw+lift*.4,y+.014-.095*(1-cos(a))*1.25-.02*u+lift,sw*.5)
  }
- const beltP=new V()
+ const beltP=new V(),beltN=new V(),beltQ=new T.Quaternion(),beltE=new T.Euler(),ONE=new V(1,1,1),beltO=new V()
  function beltPose(g,count){
   // Round k (0 = next to fire) sits at (k+feed)/12; the one just fired at k=-1.
-  const n=Math.min(count,BELT_N),f=g.feed||0
-  let m=0
+  // Each link lies along the curve, so the rounds turn as they come round it.
+  const n=Math.min(count,BELT_N),f=Math.min(g.feed||0,1)
+  let m=0,mt=0
   for(let k=-1;k<n;k++){
-   const u=(k+Math.min(f,1))/(BELT-1)
+   const u=(k+f)/(BELT-1)
    if(u>1.001||u<-1/(BELT-1)+.004)continue
    if(m>=BELT_N)break
-   beltAt(g,u,beltP)
-   g.link.set(m,tmpM.makeTranslation(beltP.x,beltP.y,beltP.z-.009))
-   g.links.setMatrixAt(m,tmpM.makeTranslation(beltP.x,beltP.y,beltP.z+.004))
+   beltAt(g,u,beltP);beltAt(g,u+.02,beltN)
+   // The link plate lies along the belt (it is symmetric, so the direction
+   // along the curve does not matter); a round being stripped tips into the tray.
+   const ang=u<0?0:Math.atan2(beltN.y-beltP.y,beltN.x-beltP.x)
+   beltQ.setFromEuler(beltE.set(u<0?u*4:0,0,ang))
+   beltO.set(beltP.x,beltP.y,beltP.z-.009)
+   g.link.a.setMatrixAt(m,tmpM.compose(beltO,beltQ,ONE))
+   if((count-k)%4===0)g.tracer.setMatrixAt(mt++,tmpM)
+   else g.link.b.setMatrixAt(m-mt,tmpM)
+   beltO.set(beltP.x,beltP.y,beltP.z+.004)
+   g.links.setMatrixAt(m,tmpM.compose(beltO,beltQ,ONE))
    m++
   }
-  g.link.show(m);g.links.count=m;g.links.instanceMatrix.needsUpdate=true
+  g.link.a.count=m;g.link.b.count=m-mt;g.tracer.count=mt;g.links.count=m
+  for(const o of [g.link.a,g.link.b,g.tracer,g.links])o.instanceMatrix.needsUpdate=true
  }
  // Each shot: the belt has one more link to climb, and it gets a kick.
  function beltShot(g,shots){
   g.feed=Math.min(1.6,(g.feed||0)+shots)
-  g.slap=Math.min(1,g.slap+.55);g.swing=g.swing||0
+  g.slap=Math.min(1,g.slap+.6);g.tug=1
   // The empty link drops out of the right side of the feed tray.
   if(g.model.visible!==false){
    g.model.updateWorldMatrix(true,false)
@@ -273,14 +287,15 @@ const ReloadWorks=(()=>{
   }
  }
  function beltTick(g,dt){
-  // The belt pulls up quickly then settles; firing faster than it settles
-  // keeps it crawling up the whole time.
+  // One link per shot, pulled up in a quick snap and held, so even a long
+  // burst steps visibly instead of blurring.
   if(g.feed>0){
-   const rate=1/Math.max(.045,Math.min(.075,(gunWait[g.i]||.09)*.7))
+   const rate=1/Math.max(.05,Math.min(.08,(gunWait[g.i]||.09)*.75))
    g.feed=Math.max(0,g.feed-dt*rate*(g.feed>1?1.6:1))
   }
-  g.swing+=dt*26;g.slap*=Math.exp(-dt*4.5)
+  g.swing+=dt*22;g.slap*=Math.exp(-dt*3.5);g.tug*=Math.exp(-dt*16)
   if(g.slap<.002)g.slap=0
+  if(g.tug<.002)g.tug=0
  }
  function prepare(){
   for(let i=1;i<viewModels.length;i++)if(viewModels[i]?.userData&&viewModels[i].isGroup&&viewModels[i].name)try{setup(i,viewModels[i])}catch(e){console.warn('reload setup',i,e)}
