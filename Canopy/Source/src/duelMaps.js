@@ -56,6 +56,25 @@ const DuelMaps=(()=>{
  function hideZones(){for(const m of Object.values(made))if(m.ring)m.ring.visible=false}
  // Footsteps: metal on the dock and the containers' ramps, stone elsewhere.
  function footing(x,z){const L=duelLotAt(x,z);return L?.id==='yard'&&x-L.x>10?'wood':'stone'}
+ // 2.25.0: what a foot lands on, read from the material of the lot's solid
+ // blocks right under it (merged by material, so one ray is cheap). Used by
+ // Hearing for every step heard on a PvP map. Null when nothing is found.
+ let kindsReady=false;const feet={},kinds=new WeakMap(),probe=new T.Raycaster(),downward=new V(0,-1,0)
+ const KIND={stone:/^(ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph)$/,
+  metal:/^(steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable)$/,
+  grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravelPatch|litter)$/,
+  water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper)$/,rubber:/^(rubber|tire|tyre)$/}
+ function kindOf(mat){
+  if(!mat)return null
+  if(!kindsReady&&M){kindsReady=true;for(const [k,v] of Object.entries(M))for(const [kind,re] of Object.entries(KIND))if(v&&typeof v==='object'&&re.test(k)&&!kinds.has(v))kinds.set(v,kind)}
+  return kinds.get(Array.isArray(mat)?mat[0]:mat)||null
+ }
+ function underfoot(x,y,z){
+  const L=duelLotAt(x,z),list=L&&feet[L.id];if(!list)return footing(x,z)
+  probe.set(new V(x,y+.55,z),downward);probe.far=1.4
+  for(const h of probe.intersectObjects(list,true)){const k=kindOf(h.object.material);if(k)return k}
+  return footing(x,z)
+ }
 
  // ---------- building
  let M=null
@@ -701,11 +720,12 @@ const DuelMaps=(()=>{
   }
   K.done()
   for(const g of blocks.values())consolidate(g)
+  feet[id]=[...blocks.values()]
   m.ring=mesh(scene,new T.RingGeometry(m.zone.r-.12,m.zone.r,64).rotateX(-PI/2),flat(0xffffff,{transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),X+m.zone.u,Y+floorY(m.zone.u,m.zone.w)+.045,Z+m.zone.w);m.ring.visible=false;m.ring.renderOrder=3
   // Shots test structures by their bounds, worked out once.
   for(const o of structures)if(!o.userData.extent&&!o.isInstancedMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();o.updateWorldMatrix(true,false);o.userData.extent=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)}
   seed=keep
   return m
  }
- return {ids,has,get,build,hideZones,surface:footing,INFO,kit,materials,get lots(){return lots}}
+ return {ids,has,get,build,hideZones,surface:footing,underfoot,INFO,kit,materials,get lots(){return lots}}
 })()

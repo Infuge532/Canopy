@@ -98,16 +98,17 @@ function strideStance(c,p,dt){
  }
  return mix(stance,height,1-Math.exp(-dt*(stride.low?9:15)))
 }
-function footCue(p,speed){
+// What is underfoot at p, shared by your own steps and everybody else's (Hearing).
+function groundSurface(p){
  const deck=deckHeight(p.x,p.z),wet=p.y<.025
- const surface=duelLotAt(p.x,p.z)?(DuelMaps.surface(p.x,p.z)):sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
+ return duelLotAt(p.x,p.z)?(DuelMaps.surface(p.x,p.z)):sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
+}
+function footCue(p,speed){
+ const surface=typeof Hearing!=='undefined'?Hearing.surfaceAt(p.x,p.y,p.z):groundSurface(p)
  stride.surface=surface
- const volume=clamp(speed/4,.22,1.56),side=sin(walk)>0?.12:-.12
- const bands={water:[1260,3620],wood:[244,760],dirt:[454,2560],stone:[702,2050],leaves:[620,4110]}[surface]
- noise(bands[0]*rand(.92,1.04),.17*volume,.117,0,side)
- noise(bands[1],.094*volume,surface==='leaves'?.22:.118,.029,side)
- tone(surface==='wood'?156:97,49,.095*volume,.111)
- if(surface==='leaves')noise(3080,.062*volume,.17,.105,side)
+ // 2.25.0: your steps use the same surface sounds everyone else hears,
+ // softer and centred; sprinting is loud, crouching and prone are quiet.
+ if(typeof Hearing!=='undefined'&&audio)Hearing.own(p,speed,stance<.84?1:0,stride.prone||0,surface)
  if(!fieldHealth.quiet()&&!basin?.guest)registerFootstep(p,speed)
 }
 function registerFootstep(p,speed){
