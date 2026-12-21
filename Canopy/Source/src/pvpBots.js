@@ -41,7 +41,7 @@ const Bots=(()=>{
  // {x,z,r,bottom,top}; power(gun,part,metres); bullet(o,d,limit) optional, the
  // same test the player's rounds use; wet(x,z) optional.
  let W=null,grid=null,buckets=null
- function use(world){W=world;grid=null;buckets=null}
+ function use(world){W=world;grid=null;buckets=null;laneSets=null}
  const local=(o,x,z)=>{const dx=x-o.x,dz=z-o.z;return [dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
  function bucket(){
   if(buckets)return buckets
@@ -257,7 +257,7 @@ const Bots=(()=>{
    x:0,y:0,z:0,vx:0,vz:0,yaw:0,pitch:0,vy:0,vp:0,low:0,wantLow:false,ads:0,wantAds:false,hp:0,alive:false,life:0,diedAt:-1e9,bornAt:0,lastHurt:-1e9,shotAt:-1e9,
    kit:[0,1,4],slot:0,gun:0,mag:[0,0,0],reload:0,swap:0,next:0,fireWait:0,burst:0,pause:0,flare:0,kick:{y:0,p:0},noise:{y:0,p:0},err:{y:0,p:0},
    mem:new Map(),looks:new Map(),visible:[],target:null,reactAt:0,part:'chest',mode:'roam',plan:null,path:[],dest:null,pace:'jog',look:null,glance:0,
-   strafe:1,strafeAt:0,peek:null,hold:0,stuck:0,think:0,dealt:new Map(),seenAt:-1e9,lastPos:null,sound:0}
+   strafe:1,strafeAt:0,peek:null,hold:0,stuck:0,think:0,dealt:new Map(),seenAt:-1e9,lastPos:null,sound:0,intel:newIntel()}
  }
  function arm(bot,kit){
   bot.kit=kit.slice(0,3);bot.mag=bot.kit.map(cap);bot.slot=0;bot.gun=bot.kit[0];bot.reload=bot.swap=bot.fireWait=bot.burst=bot.pause=0;bot.ads=0
@@ -286,6 +286,7 @@ const Bots=(()=>{
    if(e.team===bot.team)continue
    const m=bot.mem.get(e.id),look=bot.looks.get(e.id)||{vis:0,at:0,los:null}
    bot.looks.set(e.id,look)
+   if(!e.alive){const h=bot.dealt.get(e.id);if(h&&h.life===e.life&&now-h.at<2500&&!h.kill){h.kill=1;bot.intel.kills.push({x:bot.x,z:bot.z,lane:bot.plan?.lane,t:now})}}
    if(!e.alive||m&&m.life!==e.life){bot.mem.delete(e.id);look.vis=0;look.los=null;if(!e.alive)continue}
    const dx=e.x-bot.x,dz=e.z-bot.z,d=hypot(dx,dz),off=abs(wrap(Math.atan2(-dx,-dz)-bot.yaw))
    let los=null
@@ -300,12 +301,14 @@ const Bots=(()=>{
     if(look.vis>=1||m?.seen&&now-m.t<1500){
      look.vis=max(look.vis,1)
      bot.mem.set(e.id,{x:e.x,y:e.y,z:e.z,vx:e.vx||0,vz:e.vz||0,t:now,seen:true,life:e.life,reload:!!e.reload});bot.visible.push(e);bot.seenAt=now
+     if(now-(bot.noted||0)>600){bot.noted=now;note(bot,e.x,e.z,now,1)}
     }
    }else{
     look.vis=max(0,look.vis-dt*.9)
     // Running, not crouched, close enough to hear.
     if(speed>3.3&&(e.low||0)<.5&&d<15*L.hear&&(!m||now-m.t>500)){
-     const f=.8+d*.06;bot.mem.set(e.id,{x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life})
+     const f=.8+d*.06,h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
+     if(now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.5)}
     }
    }
   }
@@ -316,7 +319,8 @@ const Bots=(()=>{
   const m=bot.mem.get(e.id);if(m?.seen&&now-m.t<400)return
   const d=hypot(e.x-bot.x,e.z-bot.z),f=fuzz??(.5+d*.05)
   if(d>85)return
-  bot.mem.set(e.id,{x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life})
+  const h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
+  if(bot.intel&&now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.4)}
  }
  // Team-mates who are bots call out what they see.
  function share(bot,ctx,all){
@@ -536,6 +540,15 @@ const Bots=(()=>{
  // Somewhere to go with nothing known: the middle, the far side, or a long look.
  function roamGoal(bot,ctx){
   const g=grid,enemy=ctx.home[1-bot.team]||ctx.center,c=ctx.center
+  // 2.24.10: somewhere on one of the lanes, any of them, not the middle line.
+  const lanes=lanesFor(ctx,bot.team)
+  if(lanes.length>1)for(let n=0;n<12;n++){
+   const l=pickOne(lanes),t=R(.35,.85)*(.6+bot.aggro*.5),F=l.F
+   const x=F.a.x+F.ax.x*F.L*t,z=F.a.z+F.ax.z*F.L*t,off=laneAt(l,t)-across(F,x,z)
+   const k=standAt(x+F.p.x*off+gauss(),z+F.p.z*off+gauss());if(k<0)continue
+   const p=at(k);if(ctx.pals.some(o=>hypot(o.x-p.x,o.z-p.z)<5))continue
+   return k
+  }
   for(let n=0;n<40;n++){
    const u=rng(),x=mix(c.x,enemy.x,u*bot.aggro*1.2)+gauss()*5,z=mix(c.z,enemy.z,u*bot.aggro*1.2)+gauss()*5
    const k=standAt(x,z);if(k<0)continue
@@ -556,15 +569,200 @@ const Bots=(()=>{
   return best&&best.p
  }
 
+ // ---------- 2.24.10: lanes, and a memory of the match
+ // The real ways across a map, found once from the walking grid: routes from
+ // one end to the other kept near different lines across it, merged where they
+ // come out the same. Each lane has waypoints and a strong spot to hold.
+ // MEMORY: how much each level goes by what it remembers of the match.
+ // SLIP: how often a life forgets it all and just goes somewhere, as people do.
+ const MEMORY=[.3,.55,.78,.9],SLIP=[.3,.2,.13,.08],HOLD=[.2,.3,.4,.45]
+ let laneSets=null
+ const frameOf=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,L=hypot(dx,dz)||1,ax={x:dx/L,z:dz/L};return {a,L,ax,p:{x:-ax.z,z:ax.x},m:{x:(a.x+b.x)/2,z:(a.z+b.z)/2}}}
+ const along=(F,x,z)=>((x-F.a.x)*F.ax.x+(z-F.a.z)*F.ax.z)/F.L
+ const across=(F,x,z)=>(x-F.m.x)*F.p.x+(z-F.m.z)*F.p.z
+ // Where across the map a lane runs at a point along it.
+ const laneAt=(l,t)=>{const s=l.sig;t=clamp(t,.3,.7);return t<.5?mix(s[0],s[1],(t-.3)/.2):mix(s[1],s[2],(t-.5)/.2)}
+ function lanesFor(ctx,team){
+  laneSets??=new Map()
+  const a=ctx.home[team],b=ctx.home[1-team];if(!a||!b||!grid)return []
+  const key=team+':'+a.x.toFixed(1)+','+a.z.toFixed(1)
+  if(!laneSets.has(key))laneSets.set(key,findLanes(a,b))
+  return laneSets.get(key)
+ }
+ function findLanes(a,b){
+  const F=frameOf(a,b),A=grid.A
+  const reach=s=>{let r=0;for(let d=.5;d<60;d+=.5){if(!A.inside(F.m.x+F.p.x*d*s,F.m.z+F.p.z*d*s,-.4))break;r=d}return r}
+  const lo=-reach(-1),hi=reach(1),from=standAt(a.x,a.z),to=standAt(b.x,b.z)
+  if(from<0||to<0)return []
+  const out=[]
+  for(let n=0;n<9;n++){
+   const o=mix(lo,hi,(n+.5)/9)*.92
+   const extra=m=>{const p=at(m),t=clamp(along(F,p.x,p.z)),w=sin(PI*t)**.6;return 1.8*w*max(0,abs(across(F,p.x,p.z)-o)-1.4)}
+   const list=route(from,to,extra,80000);if(!list)continue
+   const near=t=>{let best=list[0],d=9;for(const k of list){const p=at(k),e=abs(along(F,p.x,p.z)-t);if(e<d){d=e;best=k}}return best}
+   const sig=[.3,.5,.7].map(t=>{const p=at(near(t));return across(F,p.x,p.z)})
+   if(out.some(l=>l.sig.every((s,i)=>abs(s-sig[i])<2.6)))continue
+   let len=0;for(let i=1;i<list.length;i++){const p=at(list[i-1]),q=at(list[i]);len+=hypot(q.x-p.x,q.z-p.z)}
+   out.push({o,sig,len,cells:list,way:[.24,.44,.62,.8].map(near),F})
+  }
+  out.sort((p,q)=>p.sig[1]-q.sig[1])
+  // At most four: drop the one closest to its neighbours.
+  while(out.length>4){let worst=1,gap=Infinity;for(let i=1;i<out.length-1;i++){const d=min(out[i].sig[1]-out[i-1].sig[1],out[i+1].sig[1]-out[i].sig[1]);if(d<gap){gap=d;worst=i}}out.splice(worst,1)}
+  out.forEach((l,i)=>{l.id=i;l.spot=strongSpot(F,l,a.y||0)})
+  return out
+ }
+ // On the lane, between a third and two thirds of the way: wide views toward
+ // the far end, height, and something to stand beside.
+ function strongSpot(F,l,y0){
+  let best=null
+  const base=Math.atan2(-F.ax.x,-F.ax.z)
+  for(let i=0;i<l.cells.length;i+=2){
+   const k=l.cells[i],p=at(k),t=along(F,p.x,p.z);if(t<.3||t>.62)continue
+   const eye={x:p.x,y:p.y+EYE,z:p.z};let open=0
+   for(let r=-3;r<=3;r++){const a=base+r*.3;open+=min(30,quick(eye,{x:-sin(a),y:0,z:-cos(a)},30))/30}
+   const s=open+clamp(p.y-y0,-1,2.5)*.8+(grid.edge[k]?1:0)
+   if(!best||s>best.s)best={s,k}
+  }
+  return best?best.k:-1
+ }
+ function laneOf(lanes,x,z){
+  let best=-1,d=Infinity
+  for(const l of lanes){const t=along(l.F,x,z),e=abs(across(l.F,x,z)-laneAt(l,t));if(e<d){d=e;best=l.id}}
+  return best
+ }
+ const laneBias=l=>m=>{const p=at(m),t=clamp(along(l.F,p.x,p.z)),w=sin(PI*t)**.6;return 1.4*w*max(0,abs(across(l.F,p.x,p.z)-laneAt(l,t))-1.6)}
+ // What a bot remembers of the match: where rivals were seen or heard (merged
+ // into spots that fade over a minute and a half), the last place, and where
+ // it died and where it got kills, with the lane it was on.
+ const newIntel=()=>({spots:[],last:null,deaths:[],kills:[],used:[]})
+ const fresh=(t,now,span)=>Math.exp(-max(0,now-t)/span)
+ function note(bot,x,z,now,w){
+  const I=bot.intel;I.last={x,z,t:now,w}
+  const s=I.spots.find(s=>hypot(s.x-x,s.z-z)<4)
+  if(s){s.n=s.n*fresh(s.t,now,90000)+w;s.x=mix(s.x,x,.3);s.z=mix(s.z,z,.3);s.t=now}
+  else{I.spots.push({x,z,n:w,t:now});if(I.spots.length>24){I.spots.sort((p,q)=>q.n*fresh(q.t,now,90000)-p.n*fresh(p.t,now,90000));I.spots.length=24}}
+ }
+ // The likeliest place for a rival, away from `not`.
+ function hotSpot(bot,now,not,far=6){
+  let best=null,score=.35
+  for(const s of bot.intel.spots){if(not&&hypot(s.x-not.x,s.z-not.z)<far)continue;const v=s.n*fresh(s.t,now,90000);if(v>score){score=v;best=s}}
+  return best
+ }
+ // A new life: which lane, whether to hold its strong spot, and where it heads
+ // in the end. Lower levels go less by memory and slip more.
+ function choosePlan(bot,ctx){
+  const lanes=lanesFor(ctx,bot.team);if(!lanes.length)return null
+  const now=ctx.now,I=bot.intel,mem=MEMORY[bot.lv]??.5,slip=rng()<(SLIP[bot.lv]??.2)
+  const short=min(...lanes.map(l=>l.len)),used=I.used.slice(-2)
+  const last=I.last&&now-I.last.t<35000?I.last:null,hot=hotSpot(bot,now),where=slip?null:last||hot
+  const foe=where?laneOf(lanes,where.x,where.z):-1,flank=rng()<bot.L.flank*.8+.1
+  const w=lanes.map(l=>{
+   let v=1
+   if(bot.style==='rush')v*=max(.45,(short/l.len)**3)
+   if(bot.style==='marksman'&&l.spot>=0)v*=1.3
+   if(used[1]===l.id)v*=.5
+   if(used[0]===l.id&&used[1]===l.id)v*=.4
+   if(!slip){
+    for(const d of I.deaths)if(d.lane===l.id)v*=1-.6*mem*fresh(d.t,now,60000)
+    for(const k of I.kills)if(k.lane===l.id)v*=1+.4*mem*fresh(k.t,now,60000)
+    if(foe>=0&&lanes.length>1){const gap=abs(l.id-foe);if(flank)v*=gap===1?1+2*mem:gap?1-.5*mem:1;else v*=gap?1-.4*mem:1+1.6*mem}
+   }
+   return max(.04,v)
+  })
+  let r=rng()*w.reduce((s,v)=>s+v,0),id=0
+  while(id<w.length-1&&(r-=w[id])>0)id++
+  const l=lanes[id];I.used.push(id);if(I.used.length>6)I.used.shift()
+  // Heading for where a rival was, a little off: memory is not exact.
+  const target=where&&rng()<mem+.1?{x:where.x+gauss()*(3.5-2*mem),z:where.z+gauss()*(3.5-2*mem)}:null
+  // Holding a strong spot is for when nothing is known; a remembered rival is gone after.
+  const hold=!target&&l.spot>=0&&rng()<(1-bot.aggro)*bot.patience*(HOLD[bot.lv]??.3)+(bot.style==='marksman'?.15:0)
+  let way=l.way.slice()
+  if(hold){const ts=along(l.F,at(l.spot).x,at(l.spot).z);way=way.filter(k=>along(l.F,at(k).x,at(k).z)<ts-.05);way.push(l.spot,...l.way.filter(k=>along(l.F,at(k).x,at(k).z)>ts+.05))}
+  return {lane:id,way,i:0,life:bot.life,target,hold,holdUntil:0,stage:'lane',sweeps:0}
+ }
+ // Where to look on the way: a remembered spot ahead, aimed at before it can
+ // be seen, the way a person pre-aims an angle; otherwise a look along the way.
+ function preAim(bot,ctx){
+  const eye=eyeOf(bot),v=hypot(bot.vx,bot.vz),ahead=v>.5?Math.atan2(-bot.vx,-bot.vz):bot.yaw
+  let best=null,score=0
+  for(const s of bot.intel.spots){
+   const d=hypot(s.x-bot.x,s.z-bot.z);if(d<4||d>32)continue
+   const off=abs(wrap(Math.atan2(-(s.x-bot.x),-(s.z-bot.z))-ahead));if(off>1.75)continue
+   const val=s.n*fresh(s.t,ctx.now,90000)*(1.2-off/2)/(1+d/20);if(val>score){score=val;best=s}
+  }
+  if(best&&rng()<MEMORY[bot.lv])return {x:best.x,y:W.floor(best.x,best.z)+1.45,z:best.z}
+  return glanceAt(bot,ctx)
+ }
+ // Following the plan. False when there is nothing left to do but roam.
+ function follow(bot,ctx){
+  const P=bot.plan,now=ctx.now,l=lanesFor(ctx,bot.team)[P.lane];if(!l)return false
+  const F=l.F,t=along(F,bot.x,bot.z),L=bot.L
+  bot.wantLow=false;bot.wantAds=false
+  const lookAbout=()=>{if(now>bot.glance){bot.glance=now+R(900,2000);bot.look=rng()<L.pre?preAim(bot,ctx):null}}
+  if(P.stage==='lane'){
+   if(P.target&&t>=along(F,P.target.x,P.target.z)-.08)P.stage='check'
+   else{
+    // Past a waypoint, or at it: the next. At the strong spot, a wait.
+    for(;P.i<P.way.length;P.i++){
+     const k=P.way[P.i],p=at(k),d=hypot(p.x-bot.x,p.z-bot.z)
+     if(P.hold&&k===l.spot){
+      if(d>=1.8){if(!P.holdUntil)break;continue}
+      if(!P.holdUntil)P.holdUntil=now+1000*R(3,9)*(.5+bot.patience)
+      if(now<P.holdUntil){
+       bot.path=[];bot.mode='lane'
+       const h=hotSpot(bot,now),f=h||ctx.home[1-bot.team]||ctx.center
+       bot.look={x:f.x,y:W.floor(f.x,f.z)+1.45,z:f.z};bot.wantAds=true;bot.wantLow=rng()<L.crouch*1.5
+       return true
+      }
+      continue
+     }
+     if(d<2.2||along(F,p.x,p.z)<t-.05)continue
+     break
+    }
+    if(P.i>=P.way.length)P.stage=P.target?'check':'sweep'
+    else{
+     const k=P.way[P.i]
+     if(bot.mode!=='lane'||bot.destK!==k||!bot.path.length){bot.mode='lane';bot.peek=null;if(!go(bot,k,null,laneBias(l))){P.i++;return true}}
+     bot.pace=t<.28&&!ctx.duel&&bot.hp>80?'sprint':'jog';lookAbout();return true
+    }
+   }
+  }
+  if(P.stage==='check'){
+   const g=P.target,k=standAt(g.x,g.z)
+   if(k<0||hypot(g.x-bot.x,g.z-bot.z)<2.6){
+    // There: a few seconds checking the corners around it before moving on.
+    if(k>=0&&!P.at){P.at=now+1000*R(1.5,4)*(.6+bot.patience)}
+    if(k>=0&&now<P.at){bot.path=[];bot.mode='check';bot.wantAds=true;if(now>bot.glance){bot.glance=now+R(500,1100);bot.look=glanceAt(bot,ctx)}return true}
+    P.stage='sweep'
+   }
+   else{
+    if(bot.mode!=='check'||bot.destK!==k||!bot.path.length){bot.mode='check';bot.peek=null;if(!go(bot,k)){P.stage='sweep';return true}}
+    const d=hypot(g.x-bot.x,g.z-bot.z)
+    bot.pace=d<14&&L.pre>.6?'walk':'jog';bot.wantAds=d<18&&L.pre>.5
+    if(now>bot.glance){bot.glance=now+R(700,1500);bot.look=rng()<.6+.3*MEMORY[bot.lv]?{x:g.x,y:W.floor(g.x,g.z)+1.45,z:g.z}:glanceAt(bot,ctx)}
+    return true
+   }
+  }
+  // Then the other places rivals have turned up, a few of them.
+  if(P.stage==='sweep'){
+   if(P.sweeps>2)return false
+   if(bot.mode!=='sweep'||!bot.path.length){
+    const s=hotSpot(bot,now,bot,8);if(!s)return false
+    P.sweeps++;bot.mode='sweep';bot.peek=null;if(!go(bot,standAt(s.x,s.z)))return false
+   }
+   bot.pace='jog';lookAbout();return true
+  }
+  return false
+ }
  // ---------- choosing what to do
  const knownFoes=(bot,ctx)=>[...bot.mem.entries()].filter(([id,m])=>ctx.now-m.t<(m.seen?12000:7000)&&agentOf(ctx,id)?.alive).map(([id,m])=>({id,...m}))
- function go(bot,k,danger){
+ function go(bot,k,danger,bias){
   if(k<0)return false
   const a=standAt(bot.x,bot.z,bot.y);if(a<0)return false
-  let extra=null
+  let extra=bias||null
   if(danger&&danger.length){
    const cache=new Map()
-   extra=m=>{if(cache.has(m))return cache.get(m);if(cache.size>500)return 0;const p=at(m),q={x:p.x,y:p.y+1.3,z:p.z};let c=0;for(const t of danger)if(hypot(t.x-q.x,t.z-q.z)<45&&clearTo(t,q))c+=3.5;cache.set(m,c);return c}
+   extra=m=>{if(cache.has(m))return cache.get(m)+(bias?bias(m):0);if(cache.size>500)return bias?bias(m):0;const p=at(m),q={x:p.x,y:p.y+1.3,z:p.z};let c=0;for(const t of danger)if(hypot(t.x-q.x,t.z-q.z)<45&&clearTo(t,q))c+=3.5;cache.set(m,c);return c+(bias?bias(m):0)}
   }
   const list=route(a,k,extra)
   if(!list)return false
@@ -643,6 +841,9 @@ const Bots=(()=>{
    }
    if(bot.mode==='hold'&&now<bot.hold){bot.pace='jog';bot.wantAds=!bot.path.length;bot.wantLow=!bot.path.length&&rng()<L.crouch;return}
   }
+  // 2.24.10: a lane, a strong spot and the places rivals were, before roaming.
+  if(bot.plan?.life!==bot.life)bot.plan=choosePlan(bot,ctx)
+  if(bot.plan&&bot.plan.stage!=='done'){if(follow(bot,ctx))return;bot.plan.stage='done'}
   if(bot.mode!=='roam'||!bot.path.length||now>(bot.roamUntil||0)){
    bot.mode='roam';bot.peek=null;go(bot,roamGoal(bot,ctx));bot.roamUntil=now+R(7000,14000)
   }
@@ -744,6 +945,12 @@ const Bots=(()=>{
  }
 
  // ---------- one step of one bot
+ // A death: the lane it happened on, and where the one who did it was (the
+ // kill feed and the death view show that much to a person too).
+ function died(bot,by,now){
+  bot.intel.deaths.push({x:bot.x,z:bot.z,lane:bot.plan?.lane,t:now});if(bot.intel.deaths.length>12)bot.intel.deaths.shift()
+  if(by)note(bot,by.x,by.z,now,1.5)
+ }
  function tick(bot,ctx,dt){
   if(!bot.alive)return
   bot.fireWait=max(0,bot.fireWait-dt);bot.flare=max(0,bot.flare-dt)
@@ -797,11 +1004,11 @@ const Bots=(()=>{
   for(const id of [...all.keys()])if(!r.players.get(id)?.bot)all.delete(id)
   for(const p of r.players.values())if(p.bot){
    const s=all.get(p.id)||make(p,r.level??1);all.set(p.id,s)
-   Object.assign(s,{team:p.team,name:p.name,lv:r.level??1,L:LEVELS[r.level??1],alive:false,hp:0,diedAt:-1e9,spawnDue:Match.duel()?Infinity:0})
+   Object.assign(s,{team:p.team,name:p.name,lv:r.level??1,L:LEVELS[r.level??1],alive:false,hp:0,diedAt:-1e9,spawnDue:Match.duel()?Infinity:0,intel:newIntel(),plan:null})
    arm(s,loadout(s.style,r.map))
   }
  }
- function clear(){all.clear();grid=null;W=null;buckets=null;round=null}
+ function clear(){all.clear();grid=null;W=null;buckets=null;round=null;laneSets=null}
  function forget(id){all.delete(id)}
  function homes(){
   const r=Arena.room,M=Arena.walled(),out=[]
@@ -865,6 +1072,7 @@ const Bots=(()=>{
  function die(s,by,w,head,now){
   if(!s.alive)return
   s.alive=false;s.hp=0;s.diedAt=now;s.spawnDue=Match.duel()?Infinity:now+3000
+  died(s,agents().find(a=>a.id===by&&a.id!==s.id),now)
   // The death first, so everybody's view of the fall knows who it was from.
   Arena.botSay(s.id,{t:'died',by,w,head:!!head})
   if(Arena.room?.phase==='play'){pose(s,now);s.posed=now}
@@ -902,5 +1110,5 @@ const Bots=(()=>{
  }
  return {LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
-  _t:{use,build,make,arm,spawnAt,tick,think,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
+  _t:{use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
 })()
