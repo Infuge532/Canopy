@@ -426,7 +426,7 @@ weaponSpring.shoot()}
 function resolveAttack(melee,from=camera.position.clone(),dir=forward(),limit=melee?1.17:gunReachOf(propIndex),gun=propIndex){
 const u=melee?0:gunShotCode(gun)
 // Dev Test Gun (pvp.js): the round goes to the nearest rival, through walls.
-if(!melee&&basin?.pvp&&Arena.dev?.(gun)){const t=Arena.devTarget(from,dir);if(t){Arena.strike(t.a,41,t.point,null,gun,false,true);Arena.fired(t.point,gun);trace(new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),t.point);hit=.19;$('mark').style.color='#fff';return}}
+if(!melee&&basin?.pvp&&Arena.dev?.(gun)){const t=Arena.devTarget(from,dir);if(t){Arena.strike(t.a,41,t.point,null,gun,false,true);Arena.fired(t.point,gun,from);trace(new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),t.point);hit=.19;$('mark').style.color='#fff';return}}
 let contact=melee?surfaceShot(from,dir,limit):LegendPowers.pierce(from,dir,limit,gun),best=contact.distance,victim=null,amount=0
 let ray=new T.Ray(from,dir),fabric=null
 for(let a of [...actors.slice(1),...(basin?.pvp?Arena.foes():[])]){
@@ -497,7 +497,7 @@ else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,po
 if(!melee&&best<limit)LegendPowers.stick(point,victim||resident?.r||down,gun)
 const onSurface=!melee&&best<limit&&!chest&&!token&&!wild&&!resident&&!winged&&!animal&&!settled&&!down&&!victim
 if(!melee&&victim&&!victim.ally)LegendPowers.landed(gun)
-if(!melee&&basin?.pvp)Arena.fired(point,gun)
+if(!melee&&basin?.pvp)Arena.fired(point,gun,from)
 if(!melee&&(gunPellets[gun]||ammo%3==0)&&(gun===3||from.distanceToSquared(camera.position)<.01))trace(gun===3?from.clone():new V(.16*(1-zoom),-.135,-.94).applyQuaternion(camera.quaternion).add(from),point)
 if(!melee)LegendPowers.after(from,dir,point,best<limit,contact,onSurface,limit-best,gun)
 return best<limit

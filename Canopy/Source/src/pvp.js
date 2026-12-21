@@ -159,7 +159,7 @@ const Arena=(()=>{
  const named=p=>p?(p.bot?'[BOT] ':'')+p.name:''
  const unready=()=>{for(const p of b.players.values())p.ready=!!p.bot}
  function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,level:b.level,time:b.time,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
- function say(m){if(!b)return;if(m.t==='shot'||m.t==='died')Match.event(m.t,me,m);if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
+ function say(m){if(!b)return;if(m.t==='shot'||m.t==='died'||m.t==='hit')Match.event(m.t,me,m);if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
  function hostGets(m,id){
   const p=b.players.get(id)
   if(m.t==='hi'){
@@ -215,7 +215,7 @@ const Arena=(()=>{
  function both(m,id){
   const p=b.players.get(id);if(!p)return
   const own=id===me
-  if(!own&&(m.t==='shot'||m.t==='died'))Match.event(m.t,id,m)
+  if(!own&&(m.t==='shot'||m.t==='died'||m.t==='hit'))Match.event(m.t,id,m)
   if(m.t==='pose'){if(!own)readPose(p,m);return}
   if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id);return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
@@ -223,7 +223,7 @@ const Arena=(()=>{
   // A hit on a bot is judged here, on the host, as a person's machine judges its own.
   if(m.t==='hit'&&b.isHost&&Bots.has(m.to))Bots.wound(m.to,+m.n,p,m)
   if(m.t==='hit'&&!own&&m.to!==me&&m.w===LegendPowers.FROST){const a=b.players.get(m.to)?.avatar;if(a?.hp>0)LegendPowers.chill(a)}
-  if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);else if(m.to!==me&&!own)flinch(b.players.get(m.to)?.avatar,p,m.n);return}
+  if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);else if(m.to!==me&&!own){const a=b.players.get(m.to)?.avatar;flinch(a,p,m.n);if(a&&m.life===a.generation&&Array.isArray(m.a))addClothMark(a,m.a)}return}
   if(m.t==='died'){
    const by=b.players.get(m.by)
    if(!own&&p.avatar){LegendPowers.forget(p.avatar);fall(p,by);LegendKills.duel(p.avatar,m.w)}
@@ -473,11 +473,12 @@ const Arena=(()=>{
   for(const p of others()){
    const a=p.avatar;if(!a)continue
    followPoses(p,dt)
-   if(a.fall){poseFall(a,dt);continue}
-   if(a.hp<=0||!a.replica||DuelKills.busy(p.id))continue
+   if(a.fall){poseFall(a,dt);followCloth(a);continue}
+   if(a.hp<=0||!a.replica||DuelKills.busy(p.id)){if(a.root.visible)followCloth(a);continue}
    const q=a.root.position;[q.x,q.z]=bound(q.x,q.z)
    animateActor(a,dt,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0)
    if(a.prone)applyProneBody(a,a.prone)
+   followCloth(a)
   }
  }
  function hearShot(p,m){
@@ -493,15 +494,17 @@ const Arena=(()=>{
 
  // ---------- shooting each other
  // One pull of the trigger is sent once, with every pellet added up.
- function fired(to,gun){
+ function fired(to,gun,from){
   if(!live())return
   shotAt=elapsed
   const s=sendShot();s.w=gun;if(s.to.length<4)s.to.push(to.toArray().map(n=>+n.toFixed(2)))
+  // Where the round really left from, so the final-kill replay starts there.
+  if(!s.o&&from?.isVector3)s.o=from.toArray().map(n=>+n.toFixed(2))
  }
  function sendShot(){
   if(!batch){batch={to:[],w:0,hits:new Map()};queueMicrotask(()=>{
    const s=batch;batch=null;if(!live())return
-   if(s.to.length){say({t:'shot',w:s.w,to:s.to});Match.tally('shots');if(s.hits.size)Match.tally('hits')}
+   if(s.to.length){say(s.o?{t:'shot',w:s.w,to:s.to,o:s.o}:{t:'shot',w:s.w,to:s.to});Match.tally('shots');if(s.hits.size)Match.tally('hits')}
    for(const h of s.hits.values()){say(h);Match.tally('damage',min(100,h.n));if(h.head)Match.tally('heads')}
   })}
   return batch
@@ -519,6 +522,11 @@ const Arena=(()=>{
   if(!melee&&!dev)LegendPowers.duelHit(a,gun)
   const s=sendShot(),old=s.hits.get(p.id)||{t:'hit',to:p.id,life:a.generation,n:0,w:melee?-1:dev?DEV:gun,head:false}
   old.n=+(old.n+n).toFixed(1);old.head||=amount===105&&!melee;s.hits.set(p.id,old)
+  // The exact spot: a point in the world and a place on the clothes. The
+  // clothes place lets every machine put the bullet hole on the same stitch,
+  // and the final-kill replay land the round there.
+  if(!melee&&point?.isVector3){old.p=point.toArray().map(n=>+n.toFixed(3));if(surface?.anchor)old.a=surface.anchor}
+  if(!melee&&surface?.anchor)addClothMark(a,surface.anchor)
   GunFeel.mark(amount===105&&!melee?'head':'body')
   impactMotion(a,player,point,n);bloodHit(a,n,player,point,surface)
  }

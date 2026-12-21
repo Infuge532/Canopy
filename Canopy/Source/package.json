@@ -14,6 +14,7 @@
     "test:sticky": "node build.cjs --out=Checks/Sticky.html --qa && node sticky-qa.cjs",
     "test:gunsmith": "node build.cjs --out=Checks/Smith.html --qa && node upgrade-test.cjs && node gunsmith-qa.cjs",
     "test:arena": "node build.cjs --out=Checks/Arena.html --qa && node arena-qa.cjs",
+    "test:finalshot": "node build.cjs --out=Checks/Arena.html --qa && node final-shot-qa.cjs",
     "test:upgrades": "node upgrade-test.cjs",
     "test:legendary": "node legendary-test.cjs",
     "test:legend": "node build.cjs --out=Checks/Legend.html --qa && node legend-qa.cjs && node legend-duo-qa.cjs",

@@ -167,8 +167,12 @@ const Match=(()=>{
   // winner's eyes. Then it cuts back to the moment of the shot, seen from the
   // side a couple of metres off the line of fire, and the round leaves the
   // muzzle in very slow motion, crosses, and hits. The fall follows, slowed.
-  const shot=room().size===1&&!s.calm?s.events.filter(e=>e.kind==='shot'&&e.id===s.by&&e.at<=s.kill+40).pop():null
-  if(shot&&s.kill-shot.at<900){const died=s.events.find(e=>e.kind==='died'&&e.id===s.victim);s.bullet={at:shot.at,phase:'first',head:!!died?.m?.head};s.cut={...CUT,black:CUT.black+14,win:CUT.win+14,score:CUT.score+14}}
+  // The round shown is the one that really did it: the last hit by the winner
+  // on the loser, with the trigger pull it came from.
+  const hit=s.events.filter(e=>e.kind==='hit'&&e.id===s.by&&e.m?.to===s.victim&&e.at<=s.kill+40).pop()
+  const shot=room().size===1&&!s.calm?s.events.filter(e=>e.kind==='shot'&&e.id===s.by&&e.at<=(hit?hit.at:s.kill)+40).pop():null
+  if(shot&&s.kill-shot.at<900){const died=s.events.find(e=>e.kind==='died'&&e.id===s.victim);s.bullet={at:shot.at,phase:'first',head:!!died?.m?.head,shot:shot.m,hit:hit&&hit.at>=shot.at-40?hit.m:null};s.cut={...CUT,black:CUT.black+14,win:CUT.win+14,score:CUT.score+14}}
+  holes(s.clock)
  }
  // The round: a copper jacket with a lead tip, drawn a little larger than life
  // so it reads from two metres, a hot streak, a pressure ring and a vapour trail
@@ -201,11 +205,31 @@ const Match=(()=>{
  const muzzle=a=>a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):a.root.position.clone().add(new V(0,1.45*(1-.35*(a.lowPose||0)),0)).add(new V(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y)).multiplyScalar(.6))
  function look(pos,at,fov,roll=0){camera.position.copy(pos);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(pos,at,upAxis));if(roll)camera.rotateZ(roll);camera.fov=fov;camera.updateProjectionMatrix()}
  function avatars(){const s=show,b=room();return {eye:s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar,vic:s.victim===Arena.me?Arena.double():b.players.get(s.victim)?.avatar}}
- // Back to just before the kill: everybody standing again, the tape re-read.
- function rewind(){
+ // One hole per hit, however often the tape passes it.
+ const mark=(a,v)=>{if(!(a.wounds||[]).some(w=>w.v===v))addClothMark(a,v)}
+ const figure=id=>id===Arena.me?Arena.double():room().players.get(id)?.avatar
+ // Bullet holes as they were at a moment of the tape: every hit before it.
+ function holes(t){
+  const s=show
+  for(const p of room().players.values()){const a=figure(p.id);if(a)clearCondition(a)}
+  for(const e of s.events)if(e.kind==='hit'&&e.at<t&&Array.isArray(e.m?.a)){const a=figure(e.m.to);if(a)mark(a,e.m.a)}
+ }
+ function followAll(){for(const p of room().players.values()){const a=figure(p.id);if(a?.root.visible)followCloth(a)}}
+ // How far one can see along a line: anything drawn and solid counts, crates
+ // and props without collision too. Run once per replay, not every frame.
+ const sightRay=new T.Raycaster()
+ function seen(p,v,far,skip){
+  sightRay.set(p,v);sightRay.far=far;let n=far
+  const own=m=>{for(let o=m;o;o=o.parent)if(skip.includes(o))return true;return false}
+  scene.traverseVisible(m=>{if(!m.isMesh||m.material?.transparent||m.material?.opacity<1)return;try{const h=sightRay.intersectObject(m,false)[0];if(h&&h.distance<n&&!own(m))n=h.distance}catch{}})
+  return n
+ }
+ const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)?new V(...v):null
+ // Back to the moment of the shot: everybody standing again, the tape re-read.
+ function rewind(at){
   const s=show,b=room()
   for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);a.fall=null;a.hp=0;a.generation=-1;a.fallenLife=null;p.poses=null}
-  s.clock=s.kill-20;s.done=new Set(s.events.filter(e=>e.at<s.clock))
+  s.clock=min(at-10,s.kill-20);s.done=new Set(s.events.filter(e=>e.at<s.clock));holes(s.clock)
   s.lists=new Map();for(const p of b.players.values())s.lists.set(p.id,{list:s.tape.filter(e=>e.id===p.id&&e.at>s.clock-900).map(e=>({at:e.at,m:e.m})),lag:0,rough:0})
   for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;Arena.follow({...p,avatar:a,poses:s.lists.get(p.id)},0,s.clock);if(a.hp>0&&a.replica){animateActor(a,0,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0)}}
  }
@@ -214,15 +238,36 @@ const Match=(()=>{
   if(!eye||!vic){B.phase='done';hideBullet();return false}
   if(B.phase==='cut'){
    // A hard cut back in time, with a short white-out and a low whoosh.
-   rewind();eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false;scene.updateMatrixWorld(true)
-   const from=muzzle(eye),to=B.head&&vic.head?vic.head.getWorldPosition(new V()).add(new V(0,.07,0)):chest(vic),d=to.clone().sub(from),len=d.length(),dir=d.clone().normalize()
+   rewind(B.at);eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false;scene.updateMatrixWorld(true)
+   // Lands where it really hit: the stitch on the clothes it went through,
+   // else the point it was seen to strike, else the nearest end of the shot.
+   const spot=Array.isArray(B.hit?.a)?decodeAnchor(vic,B.hit.a):null
+   const ends=(Array.isArray(B.shot?.to)?B.shot.to:[]).map(vec).filter(Boolean),c0=chest(vic)
+   const near=ends.sort((x,y)=>x.distanceTo(c0)-y.distanceTo(c0))[0]
+   const to=spot?skinPoint(spot):vec(B.hit?.p)||(near&&near.distanceTo(c0)<1.3?near:null)||(B.head&&vic.head?vic.head.getWorldPosition(new V()).add(new V(0,.07,0)):c0)
+   // Leaves from where it really left: the gun in the hands when it is there
+   // and near the real start, else the real start itself.
+   const o=vec(B.shot?.o),gun=eye.prop?.visible?muzzle(eye):null
+   const from=gun&&(!o||gun.distanceTo(o)<1.2)?gun:o||muzzle(eye)
+   B.spot=spot?B.hit.a:null;B.part=spot?.part??(B.head?3:0)
+   const d=to.clone().sub(from),len=d.length(),dir=d.clone().normalize()
    let side=new V(-dir.z,0,dir.x).normalize();const mid=from.clone().lerp(to,.5)
-   if(wallRay(mid,side,2.8)<wallRay(mid,side.clone().negate(),2.8))side.negate()
+   // The open side: the one where fewer of the camera's views are blocked.
+   // Walls, crates and props without collision all count.
+   const skip=[eye.root,vic.root],open=v=>{
+    // The camera's own lines, as it will ride: lead, then along the flight.
+    let n=0;const views=[[from.clone().addScaledVector(v,2.4).addScaledVector(dir,-.9),from.clone().addScaledVector(dir,.7)]]
+    for(const k of [0,.25,.5,.75,1]){const c=from.clone().addScaledVector(dir,min(k*len,max(0,len-1.1)));views.push([c.clone().addScaledVector(v,2.1).addScaledVector(dir,-.55),c.clone().addScaledVector(dir,.4)])}
+    for(const [cam,at] of views){const w=cam.clone().sub(at),L=w.length();w.normalize();if(min(wallRay(at,w,L),seen(at,w,L,skip))<L-.15)n++}
+    return -n}
+   if(open(side)<open(side.clone().negate()))side.negate()
    Object.assign(B,{phase:'lead',t:0,from,to,dir,len,side,u:0,time:clamp(len/7,1.7,3.4)})
    bulletArt();tone(180,40,.12,.6,0,0,'sine');$('blackout').style.background='#fff'
   }
   const A=slug.userData,up=new V(0,1,0)
-  eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false
+  eye.root.visible=eye.shadow.visible=vic.root.visible=vic.shadow.visible=true;overlay.visible=false;followAll()
+  // The side view is no gun sight: drop any scope left from the first look.
+  zoom=reload=0
   if(B.phase==='lead'){
    // Time stands still on the shooter, side on, gun up. Then it fires.
    B.t+=dt;const u=smooth(B.t/.9)
@@ -251,7 +296,8 @@ const Match=(()=>{
    if(B.u>=1){
     B.phase='fall';B.t=0;slug.visible=false;A.trail.visible=false
     A.burst.position.copy(B.to);A.burst.lookAt(B.to.clone().add(B.dir));A.burst.visible=true;A.burst.children.forEach(d=>d.position.set(0,0,0))
-    try{bloodHit(vic,60,eye,B.to.clone(),null);impactMotion(vic,eye,B.to.clone(),60)}catch{}
+    try{if(B.spot)mark(vic,B.spot);bloodHit(vic,60,eye,B.to.clone(),B.spot?{anchor:B.spot,part:B.part}:null);impactMotion(vic,eye,B.to.clone(),60)}catch{}
+    s.clock=max(s.clock,s.kill-20)
     s.cut={...CUT,black:s.t+3.3,win:s.t+3.6,score:s.t+4.8};tone(70,40,.35,.5);tone(900,120,.05,.25)
    }
    return true
@@ -283,8 +329,10 @@ const Match=(()=>{
   for(const e of s.events)if(!s.done.has(e)&&e.at<=s.clock){
    s.done.add(e);const p=b.players.get(e.id),a=e.id===Arena.me?Arena.double():p?.avatar;if(!a)continue
    if(e.kind==='shot'){if(e.id===s.by){GunFeel.shot(e.m.w,()=>.5);fxShot(false,0,.9,e.m.w);report()}else Arena.heard({...p,avatar:a},e.m)}
+   if(e.kind==='hit'&&Array.isArray(e.m?.a)){const t=figure(e.m.to);if(t)mark(t,e.m.a)}
    if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
   }
+  followAll()
   if(B&&B.phase==='fall'){bulletCam(dt);return}
   if(!eye||eye.hp<=0){camera.updateProjectionMatrix();return}
   // Through the winner's eyes, with the winner's gun.

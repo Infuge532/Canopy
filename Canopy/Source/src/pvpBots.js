@@ -442,15 +442,15 @@ const Bots=(()=>{
     const s=strike(eye,d,best,e);if(s&&s.t<best){best=s.t;who=e;part=s.part}
    }
    ends.push({x:eye.x+d.x*best,y:eye.y+d.y*best,z:eye.z+d.z*best})
-   if(who&&who.team!==bot.team){const h=hits.get(who.id)||{n:0,head:false,e:who};h.n+=W.power(g,part,best);h.head||=part===105;hits.set(who.id,h)}
+   if(who&&who.team!==bot.team){const h=hits.get(who.id)||{n:0,head:false,e:who,p:ends[ends.length-1]};h.n+=W.power(g,part,best);h.head||=part===105;hits.set(who.id,h)}
   }
   bot.mag[bot.slot]--;bot.shotAt=ctx.now;bot.flare=.06;bot.sound=ctx.now
   const kick=climb(g)*(1-.55*bot.L.comp)*(1-.3*bot.low)
   bot.kick.p+=kick;bot.kick.y+=gauss()*kick*.35
-  ctx.emit(bot,{t:'shot',w:g,to:ends.slice(0,4).map(p=>[p.x,p.y,p.z].map(n=>+n.toFixed(2)))})
+  ctx.emit(bot,{t:'shot',w:g,to:ends.slice(0,4).map(p=>[p.x,p.y,p.z].map(n=>+n.toFixed(2))),o:[eye.x,eye.y,eye.z].map(n=>+n.toFixed(2))})
   for(const [id,h] of hits){
    const n=+h.n.toFixed(1);if(n<=0)continue
-   ctx.emit(bot,{t:'hit',to:id,life:h.e.life,n,w:g,head:h.head})
+   ctx.emit(bot,{t:'hit',to:id,life:h.e.life,n,w:g,head:h.head,p:[h.p.x,h.p.y,h.p.z].map(n=>+n.toFixed(3))})
    const m=bot.dealt.get(id);bot.dealt.set(id,{n:(m&&m.life===h.e.life&&ctx.now-m.at<7000?m.n:0)+n,at:ctx.now,life:h.e.life})
   }
   return true
