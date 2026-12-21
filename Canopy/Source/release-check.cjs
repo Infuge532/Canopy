@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.25.2');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.25.3');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -49,6 +49,7 @@ check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('Legen
 // 2.24: modern guns, the conversation scene, the loadout screen, crates and PvP maps
 check('2.24.4: 1v1 final kill plays as it happened, then a side view of the slow round hitting',()=>has('room().size===1&&!s.calm?s.events.filter(e=>e.kind===\'shot\'','function bulletCam(dt)','function rewind(at)','B.phase===\'first\'&&s.clock>s.kill+1000','poseFall(a,dt*slow)','s.cut={...CUT,black:s.t+3.3','bloodHit(vic,60,eye'))
 check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has('const ReloadWorks=(()=>{','ReloadWorks.load(was,at,!reload)'))
+check('2.25.3: every magazine and drum feeds per shot, machine guns carry tracers',()=>has('const tracerMat=()=>tracerM??=','function showStack(g,count){','&&g.slots)g.sf=Math.min(1.6,(g.sf||0)+lastAmmo-ammo)'))
 check('2.25.2: belt gun feeds one link per shot with tracers and curved links, throws empty links',()=>has('function beltPose(g,count){','if(g.link)beltShot(g,lastAmmo-ammo)','if(g.link)beltTick(g,dt)','if((count-k)%4===0)g.tracer.setMatrixAt(mt++,tmpM)'))
 check('2.25.0: Siege-style hearing, surface footsteps, gunfire ducking',()=>has('const Hearing=(()=>{','Hearing.loud(level,dist)'))
 check('2.25.0: final kill replay uses the real shot start and hit spot, holes on rivals',()=>has('decodeAnchor(vic,B.hit.a)','vec(B.shot?.o)','rewind(B.at)','if(!s.o&&from?.isVector3)s.o=','if(!melee&&surface?.anchor)addClothMark(a,surface.anchor)','addClothMark(a,m.a)','followCloth(a)'))

@@ -22,7 +22,9 @@ const ReloadWorks=(()=>{
  const PISTOL=new Set([1,10,16,17,36,37,41]),TUBE=new Set([5,26,27,44,47]),BOLT=new Set([3,13,29,30,48])
  const SHELLS=new Set([5,6,12,26,27,44,47]),NINE=new Set([1,2,10,16,18,19,20,32,38,40,45,41]),CELLS=new Set([35,49])
  const CLEAR=new Set(['stanag','stick','curve','ak','box','short','bull','drum','core'])
- const guns=new Map()
+ const guns=new Map(),TRACED=new Set([28,42,46])
+ let tracerM=null
+ const tracerMat=()=>tracerM??=std(0xc8231a,{roughness:.5,metalness:.2})
  let plan=null,lastAmmo=-1,lastGun=-1,lastWeapon=-1,M=null
  const styleOf=i=>i===4?'revolver':i===6?'break':i===8?'belt':i===25?'lever':TUBE.has(i)?'tube':i===39?'single':PISTOL.has(i)?'pistol':BOLT.has(i)?'bolt':'mag'
 
@@ -197,6 +199,9 @@ const ReloadWorks=(()=>{
     g.rounds=cartridges(g.mag,g.cal,Math.max(8,Math.min(110,(propCapacity[i]||30)+2)))
     g.follower=mesh(g.mag,new T.BoxGeometry(1,1,1),mats().follower);g.follower.frustumCulled=false;g.follower.scale.setScalar(.001);g.follower.visible=false
     g.follower.renderOrder=1;g.follower.userData.reload=true
+    g.rounds.b.userData.tip=true
+    // Machine-gun drums and boxes carry belted ammo with a tracer every fourth round.
+    if(TRACED.has(i)){g.tracer=new T.InstancedMesh(g.rounds.geo.tip,tracerMat(),g.rounds.n);g.tracer.frustumCulled=false;g.tracer.renderOrder=1;g.tracer.count=0;g.tracer.userData.tip=true;g.mag.add(g.tracer)}
    }
   }
   g.bolt=u.bolt||u.slide;g.boltAt=g.bolt?center(g.bolt):new V(.02,g.boreY+.01,.06)
@@ -234,7 +239,7 @@ const ReloadWorks=(()=>{
   g.link=cartridges(b,{type:'rifle',r:.0054,L:.078},BELT_N)
   // Every fourth round is a tracer with a painted red tip, as on a real
   // belt, so you can watch the rounds climb into the gun shot by shot.
-  g.tracer=new T.InstancedMesh(g.link.geo.tip,std(0xc8231a,{roughness:.5,metalness:.2}),BELT_N);g.tracer.frustumCulled=false;g.tracer.renderOrder=1;g.tracer.count=0;b.add(g.tracer)
+  g.tracer=new T.InstancedMesh(g.link.geo.tip,tracerMat(),BELT_N);g.tracer.frustumCulled=false;g.tracer.renderOrder=1;g.tracer.count=0;b.add(g.tracer)
   const links=new T.InstancedMesh(new T.BoxGeometry(.0118,.0028,.011),Arsenal.materials().black,BELT_N);links.frustumCulled=false;b.add(links);g.links=links
   g.feed=0;g.slap=0;g.swing=0;g.tug=0
   beltPose(g,BELT)
@@ -496,24 +501,47 @@ const ReloadWorks=(()=>{
   if(g.drum)g.slots=drumSlots(g,cap)
   else if(g.prof)g.slots=stackSlots(g,cap)
   else g.slots=null
+  if(g.slots){
+   g.slots.P=g.slots.mats.map(m=>{const p=new V(),q=new T.Quaternion(),sc=new V();m.decompose(p,q,sc);return {p,q,sc}})
+  }
   if(g.slots&&g.rounds){
    const n=Math.min(g.rounds.n,g.slots.mats.length)
    for(let k=0;k<n;k++)g.rounds.set(k,g.slots.mats[k])
   }
   return g.slots
  }
+ // Every shot the top round is stripped forward into the chamber and the
+ // spring pushes the whole stack up one place (zig-zagging across a double
+ // stack); in a drum the rounds turn one place round toward the feed.
+ const stP=new V(),stQ=new T.Quaternion(),stS=new V()
  function showStack(g,count){
   const sl=slotsFor(g)
   if(!g.rounds||!sl){return}
-  const n=Math.min(count,sl.fit,g.rounds.n)
-  g.rounds.show(n)
-  // The follower sits under the last round, or at the lips when empty.
-  const f=g.follower
-  if(sl.drum){f.visible=false;return}
-  f.visible=true
-  const at=along(g.prof,g.cal.r*.85+n*sl.pitch+(n?g.cal.r*.2:0)),len=Math.hypot(at.tz,at.ty)||1,phi=Math.atan2(-at.tz/len,-at.ty/len)
-  f.position.set(0,at.y+(n?0:g.cal.r*.6),at.mid);f.rotation.set(phi,0,0)
-  f.scale.set(Math.max(.004,g.prof.width*.72),.0035,at.depth*.82)
+  const n=Math.min(count,sl.fit,g.rounds.n),P=sl.P,last=P.length-1
+  const f=reload>0?0:Math.min(g.sf||0,1),R=g.rounds,tr=g.tracer
+  let m=0,mb=0,mt=0
+  const put=(id)=>{R.a.setMatrixAt(m,tmpM);if(tr&&id%4===0)tr.setMatrixAt(mt++,tmpM);else R.b.setMatrixAt(mb++,tmpM);m++}
+  for(let k=0;k<n;k++){
+   const A=P[Math.min(k,last)],B=P[Math.min(k+1,last)]
+   stP.lerpVectors(A.p,B.p,f);stQ.slerpQuaternions(A.q,B.q,f)
+   tmpM.compose(stP,stQ,A.sc);put(count-k)
+  }
+  // The round being stripped: forward out of the lips and up into the chamber.
+  if(f>0&&m<R.n){
+   const A=P[0],s=1-f
+   stP.copy(A.p);stP.z-=s*(sl.drum?.02:.045);stP.y+=s*(sl.drum?.03:.014);if(sl.two)stP.x*=1-s
+   stQ.copy(A.q);tmpM.compose(stP,stQ,A.sc);put(count+1)
+  }
+  R.a.count=m;R.b.count=mb;if(tr)tr.count=mt
+  R.a.instanceMatrix.needsUpdate=R.b.instanceMatrix.needsUpdate=true;if(tr)tr.instanceMatrix.needsUpdate=true
+  // The follower rides under the last round, or at the lips when empty.
+  const fo=g.follower
+  if(sl.drum){fo.visible=false;return}
+  fo.visible=true
+  const depth=n+(n<sl.fit?f:0)
+  const at=along(g.prof,g.cal.r*.85+depth*sl.pitch+(depth?g.cal.r*.2:0)),len=Math.hypot(at.tz,at.ty)||1,phi=Math.atan2(-at.tz/len,-at.ty/len)
+  fo.position.set(0,at.y+(depth?0:g.cal.r*.6),at.mid);fo.rotation.set(phi,0,0)
+  fo.scale.set(Math.max(.004,g.prof.width*.72),.0035,at.depth*.82)
  }
  function shown(g){return g.i===propIndex&&weapon===2?ammo:propStock[g.i]??propCapacity[g.i]}
  function idle(g){
@@ -693,6 +721,8 @@ const ReloadWorks=(()=>{
  function casings(g,dt){
   // A shot spends a case: out of the port to the right, or later on the pump or bolt.
   const live=weapon===2&&g.i===propIndex&&!unarmed
+  if(live&&lastGun===g.i&&lastWeapon===2&&ammo<lastAmmo&&!(reload>0)&&g.slots)g.sf=Math.min(1.6,(g.sf||0)+lastAmmo-ammo)
+  if(g.sf>0)g.sf=Math.max(0,g.sf-Math.min(dt,1/30)/Math.max(.06,Math.min(.14,(gunWait[g.i]||.1)*.85))*(g.sf>1?1.6:1))
   if(live&&lastGun===g.i&&lastWeapon===2&&ammo<lastAmmo&&!(reload>0)&&!['revolver','break','single'].includes(g.style)){
    const n=Math.min(3,lastAmmo-ammo)
    if(g.link)beltShot(g,lastAmmo-ammo)
@@ -723,7 +753,7 @@ const ReloadWorks=(()=>{
   // Keep the rounds that were left in it.
   copy.traverse(o=>{if(o.isInstancedMesh){const src=g.mag.getObjectById?.(o.id);}})
   const live=g.rounds?Math.min(shown(g),g.slots?.fit??0):0
-  copy.children.forEach(o=>{if(o.isInstancedMesh)o.count=live})
+  copy.children.forEach(o=>{if(o.isInstancedMesh)o.count=o.userData.tip?Math.min(o.count,live):live})
   dropObject(copy,vel,.014,g.mag)
  }
  // The view layer's gun finishes only draw there, so a dropped part gets a

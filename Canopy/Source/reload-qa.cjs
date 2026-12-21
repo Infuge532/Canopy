@@ -17,7 +17,7 @@ const [,,file='Checks/Reload.html']=process.argv
    // Count check at a few levels.
    if(info.rounds){
     for(const k of [info.cap,5,1,0].filter(k=>k<=info.cap)){
-     await c.q(`ammo=${k};0`);await c.p.waitForTimeout(60)
+     await c.q(`ammo=${k};0`);await c.p.waitForTimeout(320)
      const seen=await c.q(`ReloadWorks.gunFor(${i}).rounds.a.count`),fit=await c.q(`ReloadWorks.gunFor(${i}).slots.fit`)
      if(seen!==Math.min(k,fit))bad.push(`${i} shows ${seen} rounds with ${k} (fit ${fit})`)
     }
