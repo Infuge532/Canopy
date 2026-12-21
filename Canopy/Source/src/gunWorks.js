@@ -61,13 +61,7 @@ const GunWorks=(()=>{
  function muzzle(k,s,y,b,tip,shotgun){
   const t=s.tip
   if(!t&&shotgun){k.ring('blue',b*.98,.0011,y,tip+.0008);return}
-  if(!t||t==='hider'){
-   // Birdcage flash hider: open-ended cage, four slots, the bottom left closed.
-   const r=b*1.42;k.tube('black',r,tip-.052,tip+.002,y,0,r*.96,24);k.tube('black',r*1.08,tip+.002,tip+.008,y,0,r*1.08,24);k.hole(r*.64,tip-.052,y)
-   for(let i=0;i<5;i++){const a=PI/2+i*TAU/6-TAU/6;if(i===4)continue;const o=k.box('bore',r*.98*cos(a),y+r*.98*sin(a),tip-.031,.0024,.0024,.034,.0006);o.rotation.z=a}
-   for(const q of [-1,1])k.box('black',q*.0062,y+.0005,tip+.0042,.003,.012,.004,.0006)
-   return
-  }
+  if(!t||t==='hider'){prongHider(k,y,b,tip);return}
   if(t==='brake'){
    // Two-chamber brake: a flat-sided block with two big side ports and a top vent row.
    const r=b*1.62
@@ -82,13 +76,7 @@ const GunWorks=(()=>{
    for(let i=0;i<3;i++)for(const a of [PI/2-.6,PI/2,PI/2+.6]){const o=k.box('bore',r*cos(a),y+r*sin(a),tip-.036+i*.011,.0034,.0012,.0042,.0005);o.rotation.z=a-PI/2}
    return
   }
-  if(t==='supp'){
-   // Suppressor: a long can with a knurled band at each end and a front cap.
-   const r=.0172;k.tube('black',r,tip-.17,tip+.006,y,0,r,32);k.tube('black',r*.92,tip-.178,tip-.168,y,0,r*.92,32);k.hole(b*.7,tip-.178,y)
-   for(const z0 of [tip-.15,tip-.018])for(let i=0;i<6;i++)k.ring('worn',r*1.004,.0007,y,z0+i*.0028)
-   k.mark('CNP  SUPPRESSOR\nS-45  5.56',-r-.0003,y,tip-.09,.06,.011)
-   return
-  }
+  if(t==='supp'){can(k,y,b,tip);return}
   // Legendary and mythic heads (unchanged shapes from 2.22, kept for their powers).
   if(t==='fat'){k.tube(s.glow?s.f:'black',b*1.9,tip-.02,tip+.1,y);k.hole(b*.7,tip-.02,y);for(let i=0;i<4;i++)k.ring(s.glow?s.a:'worn',b*1.9,.0016,y,tip+i*.025)}
   if(t==='coil'){for(let i=0;i<7;i++)k.ring(i%2?s.f:s.a,.017+.001*i,.0022,y,tip+.004+i*.026);for(const q of [-1,1])k.side(s.m,[[tip-.05,y+.003],[tip+.12,y+.02],[tip+.12,y-.016],[tip-.02,y-.008]],.006,q*.021)}
@@ -106,10 +94,12 @@ const GunWorks=(()=>{
  // bottom, a continuous top rail, an index line and an end cap.
  function mlok(k,s,y,hand,W,glowAcc,heavy){
   const f=s.f==='wood'||s.f==='dark'?'black':s.f,r=heavy?1.18:1,hx=.0205*W*r,top=.021*W*r,bot=-.0245*W*r
-  const oct=[[-hx*.62,top],[-hx,top*.45],[-hx,bot*.5],[-hx*.62,bot],[hx*.62,bot],[hx,bot*.5],[hx,top*.45],[hx*.62,top]]
+  const oct=squircle(hx,top,bot,3.2,44)
   k.run(f,oct,hand,-.058,y,.0018)
   // End cap and the barrel nut join.
-  k.run(f,oct.map(([a,c])=>[a*1.05,c*1.05]),hand-.004,hand+.008,y,.0012)
+  k.run(f,squircle(hx*1.06,top*1.05,bot*1.05,3.2,44),hand-.004,hand+.008,y,.0012)
+  // A hand stop where the guard meets the receiver.
+  k.run(f,squircle(hx*1.08,top*.9,bot*1.06,3.2,44),-.074,-.062,y,.0012)
   k.ring('black',b0(s)*1.25,.0016,y,hand-.004)
   const n=Math.max(2,Math.floor((-.1-hand)/.044))
   for(let i=0;i<n;i++){const z=hand+.034+i*.044
@@ -196,7 +186,10 @@ const GunWorks=(()=>{
  function arReceiver(k,s,y,W,glow){
   const m=glow?s.m:s.m==='worn'?'worn':s.m==='brass'?'blue':s.m,w=.026*W
   // Upper: a clean slab with a raised rail spine.
-  k.side(m,[[-.072,y+.016],[.17,y+.016],[.176,y+.01],[.176,y-.012],[-.072,y-.012]],w,0,.0025)
+  k.side(m,F([[-.072,y+.013],[-.068,y+.016],[.17,y+.016],[.176,y+.01],[.176,y-.012],[-.06,y-.012],[-.072,y-.004]],.003),w,0,.0025)
+  // The raised fence along each side of the upper and the delta ring at its nose.
+  for(const q of [-1,1])k.box(m,q*(w/2+.0006),y+.006,.05,.0016,.003,.2,.0008)
+  k.lathe(m,[[.001,-.084],[.0175,-.084],[.0185,-.08],[.0185,-.074],[.0165,-.071],[.001,-.071]],y,0,24)
   k.run(m,[[-.0105,0],[-.0105,.004],[-.008,.0065],[.008,.0065],[.0105,.004],[.0105,0]],-.072,.172,y+.016,.0008)
   k.rail(-.068,.172,y+.0302,0,.0195*W,m)
   // Ejection port and cover, the bolt carrier showing through.
@@ -211,7 +204,12 @@ const GunWorks=(()=>{
   k.into(ch).box('bore',xr-.0008,y+.002,.07,.0014,.0098,.048,.001);k.box('steel',xr-.0002,y+.002,.064,.001,.0062,.036,.0006);k.into()
   k.box(m,0,y+.022,.184,.012,.009,.02,.0018);k.box(m,0,y+.022,.196,.034,.0085,.012,.003);for(const q of [-1,1])k.box('steel',q*.0145,y+.0225,.2,.006,.0048,.004,.001)
   // Lower: magwell flare, the trigger guard web, the rear buttress.
-  k.side(m,[[-.034,y-.012],[.172,y-.012],[.178,y-.016],[.178,y-.034],[.17,y-.044],[.134,y-.044],[.122,y-.04],[.06,y-.04],[.058,y-.046],[.052,y-.062],[-.016,y-.062],[-.022,y-.05],[-.034,y-.034]],w*.98,0,.0025)
+  k.side(m,F([[-.034,y-.012],[.172,y-.012],[.178,y-.016],[.178,y-.034],[.17,y-.044],[.134,y-.044],[.122,y-.04],[.06,y-.04],[.058,y-.046],[.052,y-.062],[-.016,y-.062],[-.022,y-.05],[-.034,y-.034]],.003),w*.98,0,.0025)
+  // Magwell rim and a relief panel on each side of the lower.
+  for(const q of [-1,1]){k.side(m,F([[-.03,y-.052],[.058,y-.052],[.054,y-.062],[-.022,y-.062]],.002),.0016,q*(w*.49+.0007),.0006)
+   k.side(m,F([[.068,y-.016],[.168,y-.016],[.172,y-.022],[.168,y-.036],[.128,y-.038],[.07,y-.036]],.003),.0012,q*(w*.49+.0005),.0005)}
+  // Bosses round the pivot and takedown pins, the trigger pocket web.
+  for(const q of [-1,1])for(const [z,yy] of [[-.024,y-.024],[.158,y-.02]])k.pin(m,.0062,.0012,yy,z,q*(w*.49+.0004),20)
   // Flared mouth of the magwell and its front ridge.
   k.box(m,0,y-.0605,.017,w*1.12,.004,.072,.0012);k.side(m,[[-.034,y-.034],[-.028,y-.03],[-.024,y-.058],[-.03,y-.058]],w*.9,0,.0015)
   // Takedown and pivot pins, bolt catch, mag release, selector.
@@ -223,7 +221,7 @@ const GunWorks=(()=>{
   {k.pin(m,.0065,.0026,y-.023,.142,xl-.001,18);const sel=k.box(m,xl-.0026,y-.023,.135,.0016,.0046,.016,.0009);sel.rotation.x=-.4
    for(const a of [-.45,.2,.85])k.box('glowRed',xl+.0001,y-.023+.0115*sin(a+1.7),.142-.0115*cos(a+1.7),.0006,.0018,.0018,.0003)}
   // Rear: receiver extension and its castle nut.
-  if(s.stock!=='bull'){k.tube('blue',.0168,.176,.2,y-.006,0,.0168,20);for(let i=0;i<4;i++){const o=k.box('bore',.0168*cos(i*PI/2),y-.006+.0168*sin(i*PI/2),.188,.004,.004,.006,.0006);o.rotation.z=i*PI/2}}
+  if(s.stock!=='bull'&&s.stock!=='collapsible'&&s.stock!=='skeleton'){k.tube('blue',.0168,.176,.2,y-.006,0,.0168,20);for(let i=0;i<4;i++){const o=k.box('bore',.0168*cos(i*PI/2),y-.006+.0168*sin(i*PI/2),.188,.004,.004,.006,.0006);o.rotation.z=i*PI/2}}
  }
  // Battle rifle: a tall machined upper with a long rail and side charging
  // handle; a polymer lower in the furniture colour.
@@ -341,11 +339,13 @@ const GunWorks=(()=>{
    // Polymer 30-round magazine, a gentle forward curve near the base, ribs,
    // a witness window, a flared floorplate.
    const top=y-.04+(s.len40?.0006:0),a0=.006-(s.len40?.0006:0),len=s.len40?.205:.155,pts=[],back=[]
-   for(let i=0;i<=10;i++){const u=i/10,c=.012*u*u;pts.push([a0-c,top-len*u]);back.push([a0+(s.len40?.0592:.058)-c*1.25,top-len*u+.002*u])}
-   k.side(mag,[...pts,...back.reverse()],mw,0,.002)
-   for(let i=0;i<7;i++)for(const q of [-1,1]){const u=(i+1.5)/10;k.box('bore',q*(mw/2+.0001),top-len*u,.032-.014*u*u,.0008,.0014,.04,.0003)}
+   for(let i=0;i<=12;i++){const u=i/12,c=.024*u**1.7;pts.push([a0-c,top-len*u]);back.push([a0+(s.len40?.0592:.058)-c*1.18,top-len*u+.002*u])}
+   k.side(mag,F([...pts,...back.reverse()],.0025,2),mw,0,.002)
+   for(let i=0;i<6;i++)for(const q of [-1,1]){const u=(i+2)/10,c=.024*u**1.7;k.box(mag,q*(mw/2+.0004),top-len*u,a0+.029-c*1.09,.0012,.0026,.05-.002*i,.0009)}
    for(const q of [-1,1])k.box('bore',q*(mw/2+.0002),top-.03,.044,.0006,.03,.005,.001),k.box('glass',q*(mw/2+.00025),top-.03,.044,.0004,.026,.0034,.0005)
-   k.box(mag,0,top-len-.004,.023,mw+.004,.009,.068,.003);k.box('bore',0,top-len-.0088,.023,mw*.6,.0006,.04,.0003)
+   {const fl=top-len,a=.006-.024-(s.len40?.0006:0)
+    k.side(mag,F([[a-.004,fl+.004],[a+.056,fl+.006],[a+.058,fl-.004],[a+.052,fl-.009],[a-.002,fl-.009],[a-.006,fl-.004]],.0025),mw+.005,0,.002)
+    k.box('bore',0,fl-.0092,a+.026,mw*.5,.0006,.03,.0003);k.box(mag,0,fl-.004,a-.006,mw*.7,.006,.006,.0015)}
    return
   }
   if(m==='curve'||m==='ak'){
@@ -396,20 +396,23 @@ const GunWorks=(()=>{
  }
  function grip(k,y,col,glow){
   const c=col==='wood'||col==='dark'?'black':col
-  // Pistol grip with a beavertail, finger groove and a slight palm swell.
-  const g=[[.13,y-.04],[.17,y-.04],[.178,y-.05],[.172,y-.06],[.18,y-.082],[.196,y-.13],[.2,y-.142],[.162,y-.146],[.152,y-.13],[.142,y-.1],[.146,y-.09],[.136,y-.08],[.133,y-.062]]
+  // Ergonomic pistol grip: a beavertail over the web of the hand, a raked
+  // back strap, one finger ridge on the front strap and a flared base.
+  const g=F([[.134,y-.04],[.178,y-.04],[.187,y-.046],[.184,y-.054],[.18,y-.06],[.188,y-.086],[.198,y-.116],[.204,y-.14],[.198,y-.15],[.16,y-.152],[.152,y-.142],[.15,y-.124],[.146,y-.104],[.14,y-.086],[.142,y-.073],[.136,y-.06]],.005,4)
   k.side(c,g,.031,0,.009)
+  // Stippled panels: a moulded field of small pits on each side.
   for(const q of [-1,1]){
-   k.side('rubber',[[.14,y-.07],[.17,y-.066],[.188,y-.12],[.192,y-.136],[.162,y-.138],[.152,y-.116],[.148,y-.094]],.0012,q*.0158,.0004)
-   for(let i=0;i<5;i++)k.box('bore',q*.0166,y-.08-i*.012,.157+i*.0055,.0004,.0012,.02,.0002)
+   k.side(c,F([[.146,y-.074],[.174,y-.07],[.19,y-.118],[.194,y-.136],[.164,y-.14],[.156,y-.12],[.152,y-.098]],.004),.0012,q*.0158,.0004)
+   for(let i=0;i<9;i++)for(let j=0;j<4;j++){const u=(i+.5)/9,zz=.152+u*.03+j*.008-.004*(j%2),yy=y-.078-u*.058;if(zz>.19+u*.004)continue;k.box('bore',q*.01675,yy,zz,.0004,.0016,.0016,.0002)}
   }
-  k.side(c,[[.158,y-.142],[.2,y-.14],[.204,y-.148],[.16,y-.152]],.033,0,.002)
+  // Base cap with a lanyard slot.
+  k.side(c,F([[.158,y-.146],[.2,y-.144],[.204,y-.152],[.16,y-.156]],.002),.033,0,.002);k.box('bore',0,y-.155,.182,.014,.0012,.006,.0005)
  }
 
  // ================================================================== stocks
  function stock(k,s,y,glow){
   const st=s.stock,f=glow?s.f:poly(s.f),m=glow?s.m:'black'
-  const pad=(z,h0,h1,w=.033)=>{k.side('rubber',[[z,y+h0],[z+.012,y+h0],[z+.014,y+h1],[z+.002,y+h1]],w,0,.003);for(let i=0;i<Math.floor((h0-h1)/.011);i++)k.box('bore',0,y+h0-.006-i*.011,z+.008,w+.0004,.0012,.009,.0003)}
+  const pad=(z,h0,h1,w=.033)=>{k.side('rubber',F([[z,y+h0],[z+.012,y+h0],[z+.014,y+h1],[z+.002,y+h1]],.004),w,0,.003);for(let i=0;i<Math.floor((h0-h1)/.011);i++)k.box('bore',0,y+h0-.006-i*.011,z+.008,w+.0004,.0012,.009,.0003)}
   if(st==='wire'||st==='fold'){
    // Folding skeleton stock: a hinge block, a tube frame and a padded butt.
    k.box(m,0,y-.008,.19,.03,.03,.016,.004);k.pin('steel',.0045,.034,y+.004,.194,0,14)
@@ -418,19 +421,28 @@ const GunWorks=(()=>{
    return
   }
   if(st==='collapsible'||st==='skeleton'){
-   // Buffer tube, then the stock sliding on it: a cheek weld, a QD socket,
-   // the adjustment lever under it and a ribbed butt pad.
-   k.tube('blue',.0145,.2,.385,y-.006,0,.0145,24)
+   // Buffer tube with its end plate and castle nut, then a carbine stock that
+   // slides on it: a raised cheek weld, sling slots, the adjust lever under
+   // the front, QD sockets and a ribbed butt pad.
+   k.lathe('blue',[[.001,.2],[.0145,.2],[.0145,.385],[.0128,.389],[.001,.389]],y-.006,0,26)
+   k.lathe('blue',[[.001,.178],[.019,.178],[.019,.186],[.0175,.189],[.0175,.196],[.0148,.198],[.001,.198]],y-.006,0,8)
+   for(let i=0;i<4;i++){const a=i*PI/2+PI/4,o=k.box('bore',.0185*cos(a),y-.006+.0185*sin(a),.187,.004,.004,.008,.0006);o.rotation.z=a}
    for(let i=0;i<6;i++)k.box('bore',0,y-.0208,.25+i*.018,.008,.0012,.004,.0003)
    const c=st==='skeleton'&&glow?s.f:f
-   k.side(c,[[.292,y+.011],[.392,y+.014],[.4,y+.005],[.4,y-.08],[.392,y-.088],[.374,y-.088],[.336,y-.042],[.298,y-.028],[.29,y-.014]],.034,0,.006)
-   k.side(c,[[.336,y-.042],[.374,y-.084],[.364,y-.084],[.334,y-.05]],.036,0,.002)
-   for(const q of [-1,1])k.box('bore',q*.0171,y-.055,.373,.0008,.024,.016,.004)
-   if(st==='skeleton'&&!glow)for(const q of [-1,1])k.box('bore',q*.0171,y-.006,.34,.0008,.014,.04,.004)
-   k.side(m,[[.3,y-.03],[.33,y-.03],[.33,y-.036],[.3,y-.036]],.012,0,.001)
-   k.pin('steel',.0055,.004,y-.018,.39,-.0185,14);k.hole(.0028,.39,y-.018,-.021)
-   pad(.4,.014,-.086,.035)
-   if(st==='skeleton'&&glow)k.box(s.a,0,y+.0185,.34,.022,.002,.1,.001)
+   // Open frame: the body round the tube, the butt column and a diagonal brace,
+   // with daylight through the triangle between them.
+   k.side(c,F([[.288,y+.008],[.32,y+.016],[.388,y+.018],[.398,y+.01],[.398,y-.03],[.3,y-.03],[.29,y-.022]],.007,4),.036,0,.008)
+   k.side(c,F([[.37,y+.012],[.392,y+.016],[.4,y+.008],[.4,y-.084],[.392,y-.093],[.37,y-.093]],.006,4),.036,0,.008)
+   k.side(c,F([[.3,y-.024],[.318,y-.028],[.38,y-.08],[.372,y-.093],[.36,y-.09]],.004,3),.03,0,.006)
+   // Cheek weld: a raised, rounded comb along the top.
+   k.side(c,F([[.31,y+.012],[.388,y+.02],[.394,y+.014],[.39,y+.002],[.316,y+.002]],.005),.03,0,.006)
+   // Sling slot and QD cups.
+   for(const q of [-1,1]){k.box('bore',q*.0181,y-.06,.386,.0008,.02,.01,.004);k.pin('steel',.0055,.004,y-.012,.386,q*.0186,14);k.hole(.0026,.386,y-.012,q*.0206)}
+   if(st==='skeleton'&&!glow)for(const q of [-1,1])k.box('bore',q*.0181,y-.03,.35,.0008,.016,.05,.006)
+   // Adjust lever under the front of the stock.
+   k.side(m,F([[.296,y-.028],[.33,y-.034],[.332,y-.04],[.298,y-.036]],.002),.012,0,.001)
+   pad(.4,.016,-.09,.037)
+   if(st==='skeleton'&&glow)k.box(s.a,0,y+.0205,.35,.022,.002,.08,.001)
    return
   }
   if(st==='precision'){
@@ -462,33 +474,8 @@ const GunWorks=(()=>{
  // ================================================================== sights
  function sights(k,s,y,aim,glow){
   const t=s.top,acc=glow?s.a:'glowRed',m=glow?s.m:'black'
-  if(t==='holo'){
-   // Holographic sight: a boxy hood with a big rectangular window, the
-   // battery under the front, buttons on the rear face, a lever mount.
-   const z=.03,cy=y+aim
-   k.box(m,0,y+.0372,z,.034,.009,.07,.002);k.box('steel',.0178,y+.0372,z-.012,.004,.006,.012,.001)
-   k.side(m,[[z-.035,y+.041],[z+.035,y+.041],[z+.035,cy-.012],[z-.035,cy-.012]],.036,0,.003)
-   const hood=[[z-.034,cy-.012],[z-.034,cy+.022],[z-.028,cy+.026],[z+.022,cy+.026],[z+.022,cy-.012]]
-   for(const q of [-1,1])k.side(m,hood,.0042,q*.0158,.0012)
-   k.side(m,[[z-.034,cy+.021],[z-.028,cy+.026],[z+.022,cy+.026],[z+.022,cy+.021]],.0358,0,.0012)
-   k.box('glass',0,cy+.006,z-.012,.027,.03,.0012,.0004);k.box(acc,0,cy+.002,z-.0115,.002,.002,.0006,.0003)
-   for(let i=0;i<4;i++){const a=i*PI/2,o=k.box(acc,.0042*cos(a),cy+.002+.0042*sin(a),z-.0114,.0006,.0018,.0004,.0001);o.rotation.z=a}
-   k.tube(m,.0062,z-.042,z+.004,y+.048,0,.0062,18);k.box('bore',0,y+.048,z-.0425,.006,.006,.0008,.0004)
-   for(const q of [-1,1])k.box('rubber',q*.008,cy-.006,z+.0355,.006,.005,.002,.001)
-   return
-  }
-  if(t==='reflex'||t==='red'){
-   // Mini red dot on a riser: a small housing with an angled window.
-   const z=.03,cy=y+aim
-   k.box(m,0,y+.0376,z,.024,.009,.05,.002);k.side(m,[[z-.024,y+.042],[z+.024,y+.042],[z+.024,cy-.012],[z-.024,cy-.012]],.024,0,.003)
-   k.side(m,[[z-.02,cy-.012],[z-.016,cy+.012],[z-.01,cy+.016],[z+.012,cy+.012],[z+.018,cy-.012]],.026,0,.003)
-   k.box('glass',0,cy+.0015,z-.004,.019,.018,.0012,.0004);k.box(acc,0,cy,z-.0035,.0018,.0018,.0006,.0003)
-   k.pin(m,.0048,.004,cy,z+.006,.0146,16)
-   for(const q of [-1,1])k.screw(q*.0122,y+.034,z+.014,q,.0016)
-   // Flip-up front sight, folded flat on the rail.
-   k.side(m,[[-.06,y+.034],[-.03,y+.034],[-.036,y+.044],[-.058,y+.044]],.014,0,.002)
-   return
-  }
+  if(t==='holo'){holoSight(k,.03,y+aim,y+.0322,m,acc);return}
+  if(t==='reflex'||t==='red'){redDot(k,.035,y+aim,y+.0322,m,acc);return}
   if(t==='scope'||t==='lpvo'){
    const sy=y+aim+.002,big=t==='scope'
    const r=.0152,R=big?.0245:.0185,z0=big?-.21:-.12,z1=big?.2:.16
@@ -519,14 +506,9 @@ const GunWorks=(()=>{
  }
 
  // ================================================================== accessories
- function angled(k,y,hand,col){const z=hand+.06;k.side(col,[[z-.03,y-.025],[z+.03,y-.025],[z+.034,y-.032],[z-.012,y-.046],[z-.034,y-.034]],.026,0,.004)}
+ function angled(k,y,hand,col){afg(k,y,hand+.06,col)}
  function vertical(k,y,hand,col){const z=hand+.07;k.side(col,[[z-.014,y-.025],[z+.014,y-.025],[z+.012,y-.09],[z+.016,y-.098],[z-.016,y-.098],[z-.012,y-.09]],.022,0,.006);for(let i=0;i<4;i++)k.ring('bore',.0118,.0008,y-.05-i*.01,z).rotation.x=PI/2}
- function torch(k,y,hand,glowAcc){
-  const z=hand+.03,x=.026,yy=y+.012
-  k.box('black',x-.004,yy,z+.02,.008,.012,.024,.002)
-  k.tube('black',.0105,z-.03,z+.04,yy,x+.008,.0105,24);k.tube('black',.0135,z-.05,z-.03,yy,x+.008,.0105,24);k.tube(glowAcc||'glass',.0118,z-.0505,z-.048,yy,x+.008,.0118,24)
-  k.box('rubber',x+.008,yy,z+.044,.008,.008,.006,.002)
- }
+ function torch(k,y,hand,glowAcc){light(k,y,hand+.03,glowAcc)}
  function laser(k,y,hand,aim){
   const z=hand+.04
   k.box('od',0,y+.044,z,.03,.022,.055,.004);k.box('black',0,y+.036,z,.022,.006,.05,.002)
@@ -547,6 +529,107 @@ const GunWorks=(()=>{
  }
  function sling(k,y,s){if(s.kind==='bolt'||s.kind==='classic')return;k.ring('steel',.0055,.0012,y-.006,.215,.0175).rotation.y=PI/2}
 
+ // ================================================================== 2.24.1 fine parts
+ // Rounded outlines: every corner of a profile gets a small fillet, so moulded
+ // and machined parts read as made things rather than cut card.
+ function F(pts,r=.003,seg=3){
+  const out=[],n=pts.length
+  for(let i=0;i<n;i++){
+   const p=pts[(i+n-1)%n],v=pts[i],q=pts[(i+1)%n]
+   const a=[p[0]-v[0],p[1]-v[1]],b=[q[0]-v[0],q[1]-v[1]],la=Math.hypot(...a),lb=Math.hypot(...b)
+   const d=Math.min(r,la/2.2,lb/2.2)
+   if(d<1e-5){out.push(v);continue}
+   const A=[v[0]+a[0]*d/la,v[1]+a[1]*d/la],B=[v[0]+b[0]*d/lb,v[1]+b[1]*d/lb]
+   for(let j=0;j<=seg;j++){const t=j/seg,u=1-t;out.push([u*u*A[0]+2*u*t*v[0]+t*t*B[0],u*u*A[1]+2*u*t*v[1]+t*t*B[1]])}
+  }
+  return out
+ }
+ // A rounded-square section (squircle) for handguards and tubes with flats.
+ function squircle(hx,top,bot,p=4,n=40){
+  const pts=[],cy=(top+bot)/2,hy=(top-bot)/2
+  for(let i=0;i<n;i++){const a=i/n*TAU,c=cos(a),s_=sin(a);pts.push([hx*Math.sign(c)*abs(c)**(2/p),cy+hy*Math.sign(s_)*abs(s_)**(2/p)])}
+  return pts
+ }
+ // An arched hood section: open at the bottom, wall t thick.
+ function arch(hw,b,t,r,wall){
+  const o=[],i=[],n=10
+  o.push([-hw,b]);for(let j=0;j<=n;j++){const a=PI-j/n*PI/2;o.push([-hw+r+r*cos(a),t-r+r*sin(a)])}
+  for(let j=0;j<=n;j++){const a=PI/2-j/n*PI/2;o.push([hw-r+r*cos(a),t-r+r*sin(a)])};o.push([hw,b])
+  const hi=hw-wall,ri=Math.max(.001,r-wall),ti=t-wall
+  i.push([hi,b]);for(let j=0;j<=n;j++){const a=j/n*PI/2;i.push([hi-ri+ri*cos(a),ti-ri+ri*sin(a)])}
+  for(let j=0;j<=n;j++){const a=PI/2+j/n*PI/2;i.push([-hi+ri+ri*cos(a),ti-ri+ri*sin(a)])};i.push([-hi,b])
+  return [...o,...i]
+ }
+ // Holographic sight, original design: a low clamp with a throw lever, a
+ // rounded body that holds the battery across its nose, and an arched hood
+ // over a big window. cy is the window centre, z its middle, base the rail top.
+ function holoSight(k,z,cy,base,m,acc,rig){
+  const hw=.0185,wb=cy-.0115,wt=cy+.0175
+  // Clamp on the rail, lever on the right, cross bolt on the left.
+  k.side(m,F([[z-.03,base],[z+.03,base],[z+.03,base+.006],[z-.03,base+.006]],.0015),.03,0,.0015)
+  k.side(m,F([[z-.006,base+.001],[z+.028,base+.001],[z+.031,base+.004],[z+.026,base+.009],[z-.004,base+.008]],.0025),.004,.0172,.001)
+  k.pin('steel',.0032,.003,base+.0045,z-.016,-.0165,14);k.pin('bore',.0012,.0006,base+.0045,z-.016,-.0182,8)
+  // Body: from the clamp up to the bottom of the window, a rounded nose.
+  k.side(m,F([[z-.038,base+.004],[z+.032,base+.004],[z+.034,wb+.001],[z-.02,wb+.001],[z-.04,wb-.006],[z-.042,base+.012]],.004),.037,0,.003)
+  // The battery cap across the nose, knurled.
+  {const o=k.tube(m,.0068,-.023,.023,base+.0125,0,.0068,22);o.rotation.set(0,PI/2,0);o.position.set(0,base+.0125,z-.031)}
+  for(const q of [-1,1]){k.pin(m,.0074,.004,base+.0125,z-.031,q*.0205,22);for(let i=0;i<10;i++){const a=i*TAU/10;k.box('bore',q*.0226,base+.0125+.0074*sin(a),z-.031+.0074*cos(a),.0006,.0012,.0012,.0002)}}
+  // Hood: an arch over the window, thicker at the front where the glass sits.
+  k.run(m,arch(hw,wb,wt,.009,.0032),z-.026,z+.026,0,.0009)
+  k.run(m,arch(hw+.0012,wb,wt+.0012,.0098,.0046),z-.028,z-.02,0,.0007)
+  k.run(m,arch(hw+.0008,wb,wt+.0008,.0094,.0036),z+.02,z+.027,0,.0007)
+  // Window: tinted glass on the front frame, the dot and ring on it.
+  if(!rig){
+  k.box('glass',0,(wb+wt)/2-.001,z-.022,hw*2-.006,wt-wb-.004,.0012,.0004)
+  k.box(acc,0,cy+.002,z-.021,.0018,.0018,.0006,.0003)
+  for(let i=0;i<12;i++){const a=i*TAU/12,o=k.box(acc,.0048*cos(a),cy+.002+.0048*sin(a),z-.0208,.0013,.0005,.0004,.0001);o.rotation.z=a+PI/2}}
+  // Controls: two rubber buttons on the rear face, a night-vision switch.
+  for(const q of [-1,1])k.box('rubber',q*.0085,wb-.006,z+.0335,.009,.0055,.003,.0015)
+  k.box('steel',-.0105,wb-.0005,z+.033,.003,.0024,.0024,.0006)
+  for(const q of [-1,1])k.screw(q*.0186,wb-.007,z+.018,q,.0018)
+ }
+ // Enclosed micro red dot on a low mount.
+ function redDot(k,z,cy,base,m,acc){
+  const hw=.0125,wb=cy-.0085,wt=cy+.011
+  k.side(m,F([[z-.022,base],[z+.022,base],[z+.022,base+.005],[z-.022,base+.005]],.0012),.022,0,.0012)
+  k.side(m,F([[z-.024,base+.004],[z+.02,base+.004],[z+.022,wb+.002],[z-.016,wb+.002],[z-.024,wb-.004]],.003),.026,0,.002)
+  k.run(m,arch(hw,wb,wt,.0075,.0028),z-.017,z+.019,0,.0008)
+  k.run(m,arch(hw+.0012,wb,wt+.0012,.0085,.004),z-.019,z-.013,0,.0006)
+  k.box('glass',0,(wb+wt)/2,z-.015,hw*2-.004,wt-wb-.004,.0012,.0004)
+  k.box(acc,0,cy,z-.0142,.0017,.0017,.0006,.0003)
+  k.pin(m,.0048,.0035,wb-.002,z+.004,.0148,18);k.box('rubber',-.0136,wb-.002,z+.004,.002,.005,.008,.001)
+  for(const q of [-1,1])k.screw(q*.0118,base+.003,z+.014,q,.0015)
+ }
+ // Three-prong flash hider on a turned body.
+ function prongHider(k,y,b,tip,mat='black'){
+  const r=b*1.45
+  k.lathe(mat,[[b*.6,tip+.012],[r*1.06,tip+.012],[r*1.06,tip+.002],[r,tip-.002],[r,tip-.05],[r*.86,tip-.054],[b*.75,tip-.054]],y,0,28)
+  for(let i=0;i<3;i++){const a=PI/2+i*TAU/3,o=k.box('bore',r*.97*cos(a),y+r*.97*sin(a),tip-.03,.0036,.0034,.044,.0008);o.rotation.z=a}
+  for(let i=0;i<8;i++){const a=i*TAU/8;k.box('bore',r*1.06*cos(a),y+r*1.06*sin(a),tip+.007,.0016,.0016,.006,.0003).rotation.z=a}
+ }
+ // A modern suppressor: QD mount, a long can with a stepped front.
+ function can(k,y,b,tip,label=true){
+  const r=.0175
+  k.lathe('black',[[b*.6,tip+.01],[r*.92,tip+.01],[r,tip+.004],[r,tip-.012],[r*1.02,tip-.014],[r*1.02,tip-.02],[r,tip-.022],[r,tip-.15],[r*.97,tip-.158],[r*.82,tip-.162],[r*.82,tip-.168],[b*.7,tip-.17]],y,0,36)
+  for(let i=0;i<12;i++){const a=i*TAU/12;const o=k.box('bore',(r*1.02)*cos(a),y+r*1.02*sin(a),tip-.017,.0014,.0014,.005,.0003);o.rotation.z=a}
+  for(let i=0;i<6;i++){const a=i*TAU/6+.26;const o=k.box('bore',r*.84*cos(a),y+r*.84*sin(a),tip-.165,.0016,.0016,.005,.0003);o.rotation.z=a}
+  k.hole(b*.7,tip-.17,y)
+  if(label)k.mark('CNP  S-45\n5.56  QD',-r-.0003,y,tip-.08,.05,.011)
+ }
+ // Angled foregrip: a swept polymer wedge with finger ridges.
+ function afg(k,y,z,col){
+  k.side(col,F([[z-.036,y-.0245],[z+.034,y-.0245],[z+.038,y-.03],[z+.012,y-.046],[z-.012,y-.05],[z-.03,y-.042],[z-.038,y-.032]],.006),.028,0,.005)
+  for(let i=0;i<5;i++)k.box('bore',0,y-.046+i*.0015,z-.02+i*.008,.0286,.0012,.0016,.0003)
+ }
+ // Weapon light on an offset mount: turned body, deep bezel, tail switch.
+ function light(k,y,z,glowAcc){
+  const x=.027,yy=y+.012
+  k.side('black',F([[z-.016,yy-.006],[z+.02,yy-.006],[z+.02,yy+.006],[z-.016,yy+.006]],.002),.01,x-.006,.002)
+  k.lathe('black',[[.001,z+.05],[.0098,z+.05],[.0105,z+.046],[.0105,z+.018],[.0098,z+.012],[.0098,z-.02],[.0138,z-.03],[.0142,z-.05],[.0132,z-.052],[.001,z-.052]],yy,x+.008,28)
+  k.tube(glowAcc||'glass',.0122,z-.0525,z-.0505,yy,x+.008,.0122,24)
+  for(let i=0;i<6;i++)k.ring('bore',.0104,.0006,yy,z+.02+i*.004,x+.008)
+  k.box('rubber',x+.008,yy,z+.054,.007,.007,.006,.002)
+ }
  // ================================================================== AR-07
  // The issued rifle, in the close-up rig's own frame (models.js): the bore
  // at y .008, the muzzle at z -.612, the pistol grip under the right glove at
@@ -560,28 +643,22 @@ const GunWorks=(()=>{
   return body
  }
  // The AR-07's holographic sight, in the optic group's frame: the reticle sits
- // at (0,0,.028) and the eye looks down -Z through the window. A tall riser
- // takes it down to the rifle's rail, 8.6 cm below the reticle.
+ // at (0,0,.028) and the eye looks down -Z through the window. 2.24.1 lowers
+ // it to SIGHT_Y over the rifle's rail on a short riser (it was 8.6 cm up).
+ const SIGHT_Y=.094,RAIL_TOP=.0382
  function holoRig(optic){
-  const k=Arsenal.bench()
-  const base=-.086,win=[-.021,.021],hx=.0245,z0=-.016,z1=.044
-  // Riser: a QD mount with its lever on the right, then the column.
-  k.box('black',0,base+.006,.02,.034,.012,.07,.003);k.box('black',0,base+.026,.02,.026,.03,.058,.004)
-  for(const q of [-1,1])k.box('bore',q*.0131,base+.026,.02,.0008,.018,.04,.004)
-  k.side('black',[[.0,base+.004],[.036,base+.004],[.04,base+.01],[.006,base+.012]],.004,.0195,.0012);k.pin('steel',.004,.006,base+.008,.004,.019,14)
-  // Body under the window: battery cap at the front, two buttons at the back.
-  k.side('black',[[z0-.03,win[0]],[z1,win[0]],[z1,win[0]-.024],[z0-.02,win[0]-.024],[z0-.03,win[0]-.014]],.05,0,.004)
-  k.tube('black',.0105,z0-.05,z0-.02,win[0]-.012,0,.0105,22);k.ring('bore',.0106,.0008,win[0]-.012,z0-.04)
-  for(const q of [-1,1]){k.box('rubber',q*.009,win[0]-.012,z1+.0012,.009,.006,.003,.0012);k.box('glowRed',q*.009,win[0]-.012,z1+.0028,.003,.001,.0004,.0002)}
-  // The hood: two side plates and a roof, open front and back.
-  for(const q of [-1,1])k.side('black',[[z0,win[0]],[z1,win[0]],[z1,win[1]-.004],[z1-.006,win[1]],[z0+.004,win[1]+.004],[z0,win[1]]],.0042,q*hx,.0012)
-  k.side('black',[[z0,win[1]-.0005],[z0+.004,win[1]+.004],[z1-.006,win[1]+.0012],[z1,win[1]-.003],[z1,win[1]-.0005]],hx*2+.0042,0,.0012)
-  k.box('black',0,win[0]+.001,(z0+z1)/2,hx*2,.003,z1-z0,.001)
-  for(const q of [-1,1]){k.screw(q*(hx+.0022),win[0]-.012,z0+.004,q,.0024);k.mark('CNP  HX-7',q*(hx+.0022),win[0]-.013,z0+.034,.04,.008,q)}
+  const k=Arsenal.bench(),base=RAIL_TOP-SIGHT_Y,top=-.0325
+  // Riser: a rail clamp with its throw lever, a column with lightening cuts.
+  k.side('black',F([[-.016,base],[.05,base],[.05,base+.006],[-.016,base+.006]],.0015),.03,0,.0015)
+  k.side('black',F([[.004,base+.001],[.042,base+.001],[.046,base+.004],[.04,base+.009],[.006,base+.008]],.0025),.004,.0172,.001)
+  k.side('black',F([[-.01,base+.005],[.046,base+.005],[.04,top+.001],[-.004,top+.001]],.003),.024,0,.002)
+  for(const q of [-1,1])for(const z of [.006,.028])k.box('bore',q*.0121,(base+top)/2+.002,z,.0008,.012,.014,.004)
+  holoSight(k,.018,0,top,'black','glowRed',true)
+  for(const q of [-1,1])k.mark('CNP  HX-7',q*.0191,-.016,.03,.026,.0065,q)
   const g=Arsenal.bake(k.g);optic.add(g)
   // The window glass, just behind the reticle's plane.
-  const glass=new T.Mesh(new T.PlaneGeometry(hx*2-.002,win[1]-win[0]-.002),std(0x356575,{metalness:.7,roughness:.22,transparent:true,opacity:.16,depthWrite:false,envMapIntensity:1.4}))
-  glass.position.set(0,(win[0]+win[1])/2,z0+.006);optic.add(glass)
+  const glass=new T.Mesh(new T.PlaneGeometry(.031,.025),std(0x356575,{metalness:.7,roughness:.22,transparent:true,opacity:.16,depthWrite:false,envMapIntensity:1.4}))
+  glass.position.set(0,.003,-.004);optic.add(glass)
   return g
  }
  // ================================================================== sidearms
@@ -672,5 +749,5 @@ const GunWorks=(()=>{
   47:{kind:'shotgun',stock:'fixed'},
   48:{kind:'bolt',stock:'precision'},
   49:{kind:'launcher',stock:'fixed'}}
- return {build,sidearm,ar07,holoRig,longMag,preview,specs}
+ return {build,sidearm,ar07,holoRig,longMag,preview,specs,SIGHT_Y}
 })()

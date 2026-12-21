@@ -65,6 +65,26 @@ const DuelMaps=(()=>{
    hazard:std(0xc79a2c,{roughness:.6}),line:std(0xe9e2c4,{roughness:.8}),strip:flat(0xfff0c8),
    steel:std(0x5d6f68,{metalness:.55,roughness:.5}),yellow:std(0xd6a62a,{metalness:.3,roughness:.5}),leaf:std(0x2f4f1f,{roughness:.9,side:T.DoubleSide})}
   for(const k of ['concrete','pale','stone','stoneDark'])stainable(M[k],true)
+  // 2.24.1 dressing materials. Small generated patterns (wire mesh, chain
+  // link, netting, ground grit) and the game's own scanned surfaces.
+  const wireTex=(draw,n=128)=>{const t=canvasTex(n,n,(c,w,h)=>{c.clearRect(0,0,w,h);draw(c,w,h)});t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+  const grid=wireTex((c,w,h)=>{c.strokeStyle='#c9ccc6';c.lineWidth=5;for(let i=0;i<=4;i++){c.beginPath();c.moveTo(i*w/4,0);c.lineTo(i*w/4,h);c.stroke();c.beginPath();c.moveTo(0,i*h/4);c.lineTo(w,i*h/4);c.stroke()}});grid.repeat.set(4,4)
+  const chainT=wireTex((c,w,h)=>{c.strokeStyle='#b8bcb6';c.lineWidth=3;for(let i=-8;i<16;i++){c.beginPath();c.moveTo(i*16,0);c.lineTo(i*16+h,h);c.stroke();c.beginPath();c.moveTo(i*16,h);c.lineTo(i*16+h,0);c.stroke()}});chainT.repeat.set(8,4)
+  const netT=wireTex((c,w,h)=>{c.strokeStyle='#3b3f27';c.lineWidth=2;for(let i=-16;i<32;i++){c.beginPath();c.moveTo(i*24,0);c.lineTo(i*24+w*.5,h);c.stroke();c.beginPath();c.moveTo(i*24,0);c.lineTo(i*24-w*.5,h);c.stroke()}for(let i=0;i<520;i++){const x=i*149.7%w,y=i*83.3%h,r=6+i%12;c.fillStyle=['#4d5f2d','#39491f','#67703a','#5b4c2b','#2d3b1b'][i%5];c.beginPath();c.ellipse(x,y,r,r*.42,i*1.3,0,TAU);c.fill()}},256);netT.repeat.set(3,3)
+  const grit=(base,spots,n=256)=>{const t=canvasTex(n,n,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);for(let i=0;i<4200;i++){c.fillStyle=spots[i%spots.length];c.globalAlpha=.08+.25*((i*.618)%1);const r=.6+((i*.37)%1)*2.4;c.beginPath();c.arc(i*97.3%w,i*57.1%h,r,0,TAU);c.fill()}c.globalAlpha=1});t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+  const asphaltT=grit('#3a3b3a',['#1d1e1f','#5c5d5a','#2a2b2c','#6e6c66']);asphaltT.repeat.set(1,1)
+  const dirtT=grit('#5b4a33',['#3f3121','#7a664a','#2f2618','#8c7a5a','#55603a'])
+  M.liner=surface('hessian_380',0xa08f66);M.earth=std(0xffffff,{map:dirtT,roughness:1});M.dirt=std(0xffffff,{map:dirtT,bumpMap:dirtT,bumpScale:1.4,roughness:1})
+  M.mesh=std(0xc2c6c0,{map:grid,alphaTest:.5,side:T.DoubleSide,metalness:.6,roughness:.45})
+  M.chain=std(0xb4b8b2,{map:chainT,alphaTest:.4,side:T.DoubleSide,metalness:.6,roughness:.45});M.wire=std(0x9a9d98,{metalness:.7,roughness:.4})
+  M.net=std(0xffffff,{map:netT,alphaTest:.35,side:T.DoubleSide,roughness:1})
+  M.precast=surface('concrete_wall_007',0xc4bfae);stainable(M.precast,true);M.stain=std(0x2a2620,{transparent:true,opacity:.22,depthWrite:false,roughness:1})
+  M.asphalt=std(0xffffff,{map:asphaltT,bumpMap:asphaltT,bumpScale:.8,roughness:.92});M.oil=std(0x0d0d0c,{transparent:true,opacity:.45,depthWrite:false,roughness:.25})
+  M.yellowPaint=std(0xc89a25,{map:maps.rusty_corrugated_iron_diff_1k,metalness:.3,roughness:.55});M.pallet=lumber;M.wrap=std(0xd8dcd6,{transparent:true,opacity:.86,roughness:.25,metalness:.1})
+  M.tire=std(0x161616,{roughness:.92});M.cable=std(0x1d1f1c,{roughness:.6})
+  M.drumBlue=std(0x2c4f7c,{map:maps.rusty_corrugated_iron_diff_1k,metalness:.4,roughness:.5});M.drumRed=std(0x8a2c22,{map:maps.rusty_corrugated_iron_diff_1k,metalness:.4,roughness:.5});M.drumOlive=std(0x4a5530,{map:maps.rusty_corrugated_iron_diff_1k,metalness:.4,roughness:.55})
+  M.rock=surface('rock_face_01',0xa6a594);M.rockDark=surface('rock_face_01',0x84836f);M.mossy=surface('moss_01',0x9fb070)
+  M.fern=typeof scanMat==='function'&&typeof scanGeo!=='undefined'&&scanGeo.fern_02?scanMat('fern_02',true):M.leaf
   return M
  }
  function build(id){
@@ -105,15 +125,81 @@ const DuelMaps=(()=>{
   const ruinWall=(u0,w0,u1,w1,h,seedOff=0)=>{
    const len=hypot(u1-u0,w1-w0),a=Math.atan2(u1-u0,w1-w0),n=Math.max(2,Math.round(len/.9)),y0=floorY((u0+u1)/2,(w0+w1)/2)
    for(let i=0;i<n;i++){const t=(i+.5)/n,u=u0+(u1-u0)*t,w=w0+(w1-w0)*t,top=h*(.55+.45*abs(sin(i*1.7+seedOff)))
-    for(let y=0;y<top;y+=.45){const hh=min(.45,top-y),o=P((i+Math.round(y/.45))%3?M.stone:M.stoneDark,u,y0+y+hh/2,w,.78,hh-.02,len/n-.03,false,a+.02*sin(i*3+y*7));void o}}
+    for(let y=0;y<top;y+=.45){const hh=min(.45,top-y),o=P((i+Math.round(y/.45))%3?M.rock:M.rockDark,u,y0+y+hh/2,w,.78,hh-.02,len/n-.03,false,a+.02*sin(i*3+y*7));void o}}
    const g=block((u0+u1)/2,(w0+w1)/2);barrier(g,X+(u0+u1)/2-g.position.x,y0+h*.4,Z+(w0+w1)/2-g.position.z,.8,h*.8,len,a,'stone')
    P(M.moss,(u0+u1)/2,y0+h*.56,(w0+w1)/2,.84,.06,len*.6,false,a)
   }
-  const column=(u,w,h,broken=false)=>{const y=floorY(u,w);P(M.stoneDark,u,y+.2,w,1,.4,1);cyl(M.stone,u,y+.4+h/2,w,.36,h,14);if(!broken){P(M.stoneDark,u,y+.5+h,w,1,.2,1,false);P(M.stone,u,y+.65+h,w,.86,.14,.86,false)}else P(M.moss,u,y+.42+h,w,.6,.04,.6,false)}
-  const fallen=(u,w,a,len=2.4)=>{const g=block(u,w),y=floorY(u,w),o=mesh(g,new T.CylinderGeometry(.36,.36,len,14),M.stone,X+u-g.position.x,y+.36,Z+w-g.position.z);o.rotation.set(PI/2,a,0,'YXZ');barrier(g,X+u-g.position.x,y+.36,Z+w-g.position.z,.72,.72,len,a,'stone')}
+  const column=(u,w,h,broken=false)=>{const y=floorY(u,w);P(M.rockDark,u,y+.2,w,1,.4,1);P(M.rock,u,y+.45,w,.86,.1,.86,false)
+   // A fluted shaft: twenty shallow grooves, slightly tapered.
+   const g=new T.CylinderGeometry(.33,.37,h,40,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1-.035*max(0,cos(a*20))**2;p.setX(i,x*k);p.setZ(i,z*k)}g.computeVertexNormals()
+   const b=block(u,w);mesh(b,g,M.rock,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z);barrier(b,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z,.66,h,.66,0,'stone')
+   if(!broken){P(M.rockDark,u,y+.6+h,w,1,.2,1,false);P(M.rock,u,y+.75+h,w,.86,.14,.86,false)}else{P(M.mossy,u,y+.52+h,w,.6,.04,.6,false);rubble(u+.6,w+.4,.5,5,M.rock)}}
+  const fallen=(u,w,a,len=2.4)=>{const g=block(u,w),y=floorY(u,w),o=mesh(g,new T.CylinderGeometry(.36,.36,len,24),M.rock,X+u-g.position.x,y+.36,Z+w-g.position.z);o.rotation.set(PI/2,a,0,'YXZ');barrier(g,X+u-g.position.x,y+.36,Z+w-g.position.z,.72,.72,len,a,'stone')}
+
+  // ---------- 2.24.1 dressing: the detail that makes a lot read as a real
+  // place. All of it is original art. Solid pieces are placed in mirrored
+  // pairs so both ends still play the same; the rest is decoration.
+  const solid=(u,y,w,wu,h,d,a=0,kind='stone')=>{const g=block(u,w);barrier(g,X+u-g.position.x,y,Z+w-g.position.z,wu,h,d,a,kind)}
+  const geo=(g,mat,u,y,w,a=0)=>{const b=block(u,w),o=mesh(b,g,mat,X+u-b.position.x,y,Z+w-b.position.z);o.rotation.y=a;return o}
+  // HESCO-style bastions: wire-mesh cages lined with fabric and filled with earth.
+  const hesco=(u,w,len,a=0,h=1.4,isSolid=true,lift=0)=>{
+   const n=Math.max(1,Math.round(len/1.05)),c=cos(a),s=sin(a),y=floorY(u,w)+lift
+   for(let i=0;i<n;i++){const t=(i-(n-1)/2)*1.05,uu=u+t*s,ww=w+t*c
+    P(M.liner,uu,y+h/2,ww,.98,h,.98,false,a);P(M.mesh,uu,y+h/2,ww,1.03,h+.02,1.03,false,a);P(M.earth,uu,y+h+.02,ww,.94,.06,.94,false,a)
+    for(const k of [-1,1])for(const j of [-1,1])P(M.metal,uu+k*.515*c+j*.515*s,y+h/2,ww-k*.515*s+j*.515*c,.025,h+.04,.025,false,a)}
+   if(isSolid)solid(u,y+h/2,w,1.05,h,n*1.05,a,'sand')
+  }
+  // Precast blast walls: tall slabs on a wide foot, gaps between, lifting loops.
+  const tWalls=(u,w,len,a=0,h=3.6)=>{
+   const n=Math.max(1,Math.round(len/1.22)),c=cos(a),s=sin(a),y=floorY(u,w)
+   for(let i=0;i<n;i++){const t=(i-(n-1)/2)*1.22,uu=u+t*s,ww=w+t*c,lean=.012*sin(i*2.3)
+    P(M.precast,uu,y+h/2+.3,ww,.3,h-.6,1.18,false,a,lean);P(M.precast,uu,y+.3,ww,1.1,.6,1.18,false,a)
+    for(const k of [-.3,.3]){const r=new T.TorusGeometry(.06,.012,6,12);const o=geo(r,M.metal,uu+k*s,y+h+.02,ww+k*c,a+PI/2);void o}
+    P(M.stain,uu-.16*c,y+h*.5,ww+.16*s,.004,h*.8,1.0,false,a)}
+  }
+  const barrel=(u,w,mat,y0=null,tip=0)=>{const y=y0??floorY(u,w),b=block(u,w)
+   const body=new T.LatheGeometry([[0,0],[.29,0],[.3,.02],[.29,.04],[.29,.29],[.305,.3],[.29,.31],[.29,.57],[.305,.58],[.29,.59],[.29,.86],[.3,.88],[.28,.9],[0,.9]].map(([r,q])=>new T.Vector2(r,q)),22)
+   const o=mesh(b,body,mat,X+u-b.position.x,y,Z+w-b.position.z);o.rotation.set(tip,rnd()*TAU,0)
+   mesh(b,new T.CylinderGeometry(.035,.035,.03,10),M.metal,X+u-b.position.x+.14,y+.91,Z+w-b.position.z)}
+  const drums=(u,w,mats,a=0)=>{const pts=[[0,0],[.62,.05],[.3,.56],[-.34,.5]];mats.forEach((m,i)=>{const [p,q]=pts[i%4];barrel(u+p*cos(a)+q*sin(a),w-p*sin(a)+q*cos(a),m)})}
+  const pallet=(u,w,a=0,y0=null,load=null)=>{const y=y0??floorY(u,w)
+   for(const k of [-.5,0,.5])P(M.pallet,u+k*sin(a),y+.05,w+k*cos(a),1.0,.1,.1,false,a+PI/2)
+   for(let i=0;i<7;i++){const t=-.53+i*.177;P(M.pallet,u+t*sin(a),y+.12,w+t*cos(a),1.18,.022,.1,false,a)}
+   if(load==='sacks')for(let r=0;r<2;r++)for(const k of [-.3,.3])for(const j of [-.25,.25])sandbag(block(u,w),X+u+k*cos(a)+j*sin(a)-block(u,w).position.x,y+.25+r*.24,Z+w-k*sin(a)+j*cos(a)-block(u,w).position.z,a+PI/2)
+   if(load==='wrap')P(M.wrap,u,y+.6,w,1.05,.9,1.1,false,a)}
+  const tires=(u,w,n=4)=>{const y=floorY(u,w);for(let i=0;i<n;i++){const t=new T.TorusGeometry(.32,.13,10,20);t.rotateX(PI/2);geo(t,M.tire,u+.02*sin(i*3),y+.13+i*.25,w+.02*cos(i*5))}}
+  const reel=(u,w,a=0)=>{const y=floorY(u,w),g=new T.CylinderGeometry(.55,.55,.08,20);g.rotateX(PI/2);for(const k of [-.32,.32]){const o=geo(g.clone(),M.pallet,u+k*cos(a),y+.55,w-k*sin(a),a+PI/2);void o}const core=new T.CylinderGeometry(.36,.36,.6,18);core.rotateZ(PI/2);geo(core,M.cable,u,y+.55,w,a)}
+  const lightTower=(u,w,a=0)=>{const y=floorY(u,w)
+   P(M.yellowPaint,u,y+.45,w,1.2,.9,1.8,false,a);P(M.metal,u,y+.02,w,1.5,.04,2.1,false,a)
+   const mast=new T.CylinderGeometry(.06,.09,5.2,10);geo(mast,M.metal,u,y+3.4,w)
+   P(M.metal,u,y+6.05,w,1.5,.08,.08,false,a)
+   for(const k of [-.55,-.18,.18,.55]){P(M.metal,u+k*cos(a),y+6.2,w-k*sin(a),.32,.24,.14,false,a);P(M.strip,u+k*cos(a),y+6.2,w-k*sin(a)-.075*cos(a),.26,.18,.01,false,a)}
+   lamps.push(new V(X+u,Y+y+6.1,Z+w))}
+  const chainFence=(u0,w0,u1,w1,h=2.4)=>{const len=hypot(u1-u0,w1-w0),a=Math.atan2(u1-u0,w1-w0),n=Math.max(1,Math.round(len/2.5)),y=floorY((u0+u1)/2,(w0+w1)/2)
+   for(let i=0;i<=n;i++){const t=i/n;geo(new T.CylinderGeometry(.03,.03,h+.3,8),M.metal,u0+(u1-u0)*t,y+(h+.3)/2,w0+(w1-w0)*t)}
+   P(M.chain,(u0+u1)/2,y+h/2,(w0+w1)/2,.01,h,len,false,a)
+   const coil=new T.TorusGeometry(.2,.008,4,10);for(let i=0;i<len/.22;i++){const t=(i+.5)*.22/len;const o=geo(coil.clone(),M.wire,u0+(u1-u0)*t,y+h+.3,w0+(w1-w0)*t,a);o.rotation.z=.4}}
+  const net=(u,w,wu,wd,h)=>{const y=floorY(u,w),g=new T.PlaneGeometry(wu,wd,10,10).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=max(abs(x)/(wu/2),abs(z)/(wd/2));p.setY(i,-.35*(1-e*e)+.05*sin(x*3+z*2)-(e>.98?.6:0))}g.computeVertexNormals();geo(g,M.net,u,y+h,w)
+   for(const k of [-1,1])for(const j of [-1,1])geo(new T.CylinderGeometry(.035,.035,h,6),M.wood,u+k*(wu/2-.1),y+h/2,w+j*(wd/2-.1))}
+  const rubble=(u,w,r=1.2,n=14,mat=M.precast)=>{const y=floorY(u,w);for(let i=0;i<n;i++){const a=rnd()*TAU,d=rnd()*r,s=.08+rnd()*.28,o=geo(new T.DodecahedronGeometry(s,0),mat,u+d*cos(a),y+s*.5,w+d*sin(a),rnd()*TAU);o.rotation.x=rnd()*PI;o.scale.y=.6+rnd()*.5}}
+  const stain=(u,w,r,mat=M.oil)=>{const y=floorY(u,w);const g=new T.CircleGeometry(r,18).rotateX(-PI/2),p=g.attributes.position;for(let i=1;i<p.count;i++){const k=.65+.5*rnd();p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}geo(g,mat,u,y+.012+rnd()*.004,w,rnd()*TAU)}
+  const plants=(u,w,n=3,spread=.8)=>{if(typeof scanGeo==='undefined'||!scanGeo.fern_02)return;const y=floorY(u,w);for(let i=0;i<n;i++){const g=scanGeo.fern_02[[0,2,3][i%3]];if(!g)continue;const o=geo(g,M.fern,u+(rnd()-.5)*spread*2,y,w+(rnd()-.5)*spread*2,rnd()*TAU);o.scale.setScalar(.7+rnd()*.5)}}
+  const mast=(u,w,h=7)=>{const y=floorY(u,w);geo(new T.CylinderGeometry(.03,.05,h,8),M.metal,u,y+h/2,w);for(const a of [0,TAU/3,2*TAU/3]){const end=new V(X+u+2.2*cos(a),Y+y,Z+w+2.2*sin(a)),top=new V(X+u,Y+y+h*.8,Z+w),d=end.clone().sub(top),c=new T.CylinderGeometry(.006,.006,d.length(),4),b=block(u,w),o=mesh(b,c,M.wire);o.position.copy(top).add(end).multiplyScalar(.5).sub(b.position);o.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())}}
+  const ammo=(u,w)=>{const y=floorY(u,w);for(let i=0;i<5;i++){const r=i<3?0:1,k=i<3?i-1:i-3.5;P(M.drumOlive,u+k*.32,y+.11+r*.22,w+.02*sin(i),.28,.2,.16,false,.05*sin(i*3));P(M.metal,u+k*.32,y+.22+r*.22,w+.02*sin(i),.1,.02,.04,false)}}
+  const sign=(u,y,w,text,sub,a=0,wd=1.6,ht=.5)=>{const b=block(u,w);placard(b,X+u-b.position.x,y,Z+w-b.position.z,text,sub,wd,ht,a)}
+  const wallsSolid=(height)=>{
+   for(const s of [-1,1])solid(s*(L.hw+.15),height/2-.2,0,.3,height,L.hd*2+.6)
+   for(const s of [-1,1])solid(0,height/2-.2,s*(L.hd+.15),L.hw*2+.6,height,.3)
+  }
 
   if(id==='outpost'){
-   slabs(M.concrete,M.pale);walls(M.pale,M.concrete,4)
+   P(M.dirt,0,-.15,0,L.hw*2,.3,L.hd*2,false);wallsSolid(4)
+   // Perimeter: two rows of earth-filled bastions outside the line, wire on top.
+   for(const s of [-1,1]){hesco(s*(L.hw+.7),0,L.hd*2+1.6,0,1.4,false);hesco(s*(L.hw+.7),0,L.hd*2+1.6,0,1.4,false,1.42)
+    hesco(0,s*(L.hd+.7),L.hw*2+.4,PI/2,1.4,false);hesco(0,s*(L.hd+.7),L.hw*2+.4,PI/2,1.4,false,1.42)}
+   for(const s of [-1,1]){chainFence(s*(L.hw+.7),-L.hd-.7,s*(L.hw+.7),L.hd+.7,.9);chainFence(-L.hw-.7,s*(L.hd+.7),L.hw+.7,s*(L.hd+.7),.9)}
+   // Concrete pad under the bunker.
+   P(M.concrete,0,.02,0,9,.06,9,false)
    // The bunker: thick walls, a door at each end, slit windows at the sides, a flat roof.
    for(const s of [-1,1]){P(M.concrete,s*3.15,1.3,0,.5,2.6,6.8);P(M.concrete,s*2.05,1.3,s*3.15,1.7,2.6,.5);P(M.concrete,-s*2.05,1.3,s*3.15,1.7,2.6,.5);P(M.concrete,0,2.3,s*3.15,2.4,.6,.5,false)}
    P(M.concrete,0,2.85,0,7,.5,7,false);P(M.hazard,0,2.62,3.42,1.4,.08,.05,false);P(M.hazard,0,2.62,-3.42,1.4,.08,.05,false)
@@ -128,9 +214,28 @@ const DuelMaps=(()=>{
    for(const k of [-1,1]){const u=8.6*k;P(M.green,u-.1*k,1.25,0,.08,2.5,2.8);P(M.green,u,2.55,0,2.4,.1,3.2,false);P(M.green,u+1.05*k,1.25,0,.08,2.5,2.8);crates(u,0,3,PI/2)}
    for(const s of [-1,1])placard(block(0,s*14),X-block(0,s*14).position.x+3.2,2.5,Z+s*14.83-block(0,s*14).position.z,'FIREBASE  KILO',s>0?'SOUTH  /  BLUE LINE':'NORTH  /  RED LINE',2.3,.62,s>0?PI:0)
    for(const s of [-1,1]){lamp(-6,3.2,s*13.6);lamp(6,3.2,s*13.6)}
+   // Dressing, the same at both ends.
+   for(const s of [-1,1]){
+    for(const k of [-1,1]){lightTower(k*9.6,s*12.2,k*.3);solid(k*9.6,.45,s*12.2,1.2,.9,1.8,k*.3,'metal')}
+    drums(-9.6,s*2.2,[M.drumOlive,M.drumOlive,M.drumRed]);solid(-9.4,.45,s*2.4,1.3,.9,1.2)
+    pallet(4.2,s*10.6,.1*s,null,'sacks');solid(4.2,.4,s*10.6,1.2,.8,1.2,.1*s,'sand')
+    net(-5.5,s*7.6,4.4,3.2,2.5);rubble(3.6,s*3.8,.9,10,M.concrete);rubble(-3.8,s*-3.6,.7,8,M.concrete)
+    for(const k of [-1,1])plants(k*(L.hw-1),s*(L.hd-2.6),3,.7)
+    tires(9.8,s*7.8,3);ammo(-1.2,s*9.6)
+    sign(0,1.9,s*3.42+s*.02,'ARMORY','KEEP CLEAR',s>0?0:PI,1.2,.34)
+   }
+   mast(-3.75,0,8)
+   // The bunker dressed: a sandbag parapet on the roof, steel door frames,
+   // a tin awning over each door, cable runs and a vent box.
+   {const g=block(0,0);for(const s of [-1,1])for(let i=0;i<11;i++){const t=-3.1+i*.62;sandbag(g,X+t-g.position.x,3.23,Z+s*3.25-g.position.z,0);sandbag(g,X+s*3.25-g.position.x,3.23,Z+t-g.position.z,PI/2)}}
+   for(const s of [-1,1]){for(const k of [-1,1])P(M.metal,k*1.22,1,s*3.42,.08,2,.1,false);P(M.metal,0,2.02,s*3.42,2.52,.1,.1,false)
+    P(M.grey,0,2.55,s*3.95,3,.05,1.2,false,0,0);for(const k of [-1,1])geo(new T.CylinderGeometry(.03,.03,2.5,6),M.metal,k*1.4,1.27,s*4.5)
+    P(M.cable,s*3.43,2.2,1.6,.04,.04,3,false);P(M.metal,s*3.5,2.4,-2.2,.3,.5,.6,false)}
   }
   if(id==='yard'){
-   slabs(M.concrete,M.pale);walls(M.concrete,M.pale,4.6)
+   slabs(M.asphalt,M.asphalt);wallsSolid(4.6)
+   // Precast blast walls round the yard, gaps and stains between them.
+   for(const s of [-1,1]){tWalls(s*(L.hw+.35),0,L.hd*2+.6,0,4.6);tWalls(0,s*(L.hd+.35),L.hw*2-.6,PI/2,4.6)}
    for(const f of SHAPE.yard.ramps)ramp(M.metal,f)
    // The loading dock: a deck at 1.2 m with a face you can climb, and a rail.
    P(M.concrete,9.85,.6,0,.3,1.2,20.1);P(M.hazard,9.72,1.16,0,.04,.08,20,false)
@@ -151,14 +256,25 @@ const DuelMaps=(()=>{
    for(const s of [-1,1]){placard(block(0,s*20),X-block(0,s*20).position.x-4,2.6,Z+s*21.83-block(0,s*20).position.z,'CANOPY  FREIGHT',s>0?'GATE  B':'GATE  A',2.6,.66,s>0?PI:0);lamp(-8,3.6,s*21.6);lamp(8,3.6,s*21.6);lamp(13,3.4,s*9)}
    // Painted lane lines.
    for(const u of [-9.6,8.8])P(M.line,u,.006,0,.12,.012,34,false)
+   // Dressing, the same at both ends: light towers, wrapped pallets, drums,
+   // tyres, cable reels, oil on the asphalt, the crane's hook block.
+   for(const s of [-1,1]){
+    for(const k of [-1,1]){lightTower(k*14.2,s*18.4,PI/2);solid(k*14.2,.45,s*18.4,1.2,.9,1.8,PI/2,'metal')}
+    pallet(-9.4,s*4.4,0,null,'wrap');pallet(-8.2,s*4.4,0,null,'wrap');solid(-8.8,.6,s*4.4,2.4,1.2,1.2)
+    drums(0,s*15.2,[M.drumBlue,M.drumBlue,M.drumRed,M.drumBlue]);solid(.1,.45,s*15.4,1.3,.9,1.2)
+    tires(-14.6,s*8.6,4);reel(6.8,s*10.6,.3*s);solid(6.8,.55,s*10.6,1.3,1.1,1.3)
+    stain(-2,s*6,1.3);stain(4.5,s*13,.9);stain(-8,s*16,1.1);stain(13,s*3,.8)
+    for(let w=1;w<=17;w+=4)P(M.line,0,.007,s*w,.12,.012,2,false)
+   }
+   P(M.metal,0,6.6,0,.5,.6,.4,false);for(const k of [-.12,.12])geo(new T.CylinderGeometry(.012,.012,2.6,6),M.wire,k,7.9,0)
   }
   if(id==='ruins'){
-   slabs(M.stone,M.stoneDark);walls(M.stone,M.stoneDark,3.6)
-   for(const f of SHAPE.ruins.ramps)ramp(M.stoneDark,f)
+   slabs(M.rock,M.rockDark);walls(M.rock,M.rockDark,3.6)
+   for(const f of SHAPE.ruins.ramps)ramp(M.rockDark,f)
    // The plaza's retaining walls, low enough to climb, with steps of rubble.
-   for(const s of [-1,1]){P(M.stoneDark,s*4.15,-.4,0,.3,.8,8.6);for(const k of [-1,1]){P(M.stoneDark,s*3,-.4,k*4.15,2,.8,.3);P(M.stoneDark,s*2.15,-.4,k*6,.3,.8,4,false)}}
+   for(const s of [-1,1]){P(M.rockDark,s*4.15,-.4,0,.3,.8,8.6);for(const k of [-1,1]){P(M.rockDark,s*3,-.4,k*4.15,2,.8,.3);P(M.rockDark,s*2.15,-.4,k*6,.3,.8,4,false)}}
    // A broken altar in the middle of the plaza, low cover.
-   P(M.stoneDark,0,-.45,0,1.8,.7,1.1);P(M.stone,0,-.02,0,1.4,.16,.8,false);P(M.moss,.3,.07,.1,.7,.03,.5,false)
+   P(M.rockDark,0,-.45,0,1.8,.7,1.1);P(M.rock,0,-.02,0,1.4,.16,.8,false);P(M.moss,.3,.07,.1,.7,.03,.5,false)
    for(const s of [-1,1]){
     ruinWall(-12.5,s*3,-8.5,s*3,2.6,s);ruinWall(8.5,s*2.2,12.5,s*5.2,2.2,s*2);ruinWall(-7.5,s*8.6,-3.4,s*8.6,1.3,s*3);ruinWall(3.6,s*9,7.8,s*9,2.4,s*4)
     column(-6.4,s*5.6,2.8,s>0);column(6.4,s*5.6,3.1,s<0);column(-10.8,s*9.6,2.2,true);column(10.6,s*10.8,2.6,false)
@@ -167,6 +283,14 @@ const DuelMaps=(()=>{
    for(const s of [-1,1])for(const k of [-1,1]){lamp(k*4,2.6,s*13.6)}
    // Vines down the outer walls.
    for(let i=0;i<14;i++){const s=i%2?1:-1,w=-12+i*1.8;P(M.leaf,s*(L.hw-.06),2.2-.4*(i%3),w,.04,1.6+.6*(i%3),.7,false)}
+   // An arched gate at each end, rubble, moss and ferns in the cracks.
+   for(const s of [-1,1]){
+    for(const k of [-1,1]){P(M.rockDark,k*1.35,1.5,s*13.6,.7,3,.8);solid(k*1.35,1.5,s*13.6,.7,3,.8)}
+    for(let i=0;i<=10;i++){const a=PI*i/10,r=1.35,o=P(M.rock,-r*cos(a),3+r*.75*sin(a),s*13.6,.5,.34,.8,false);o.rotation.set(0,0,a-PI/2)}
+    rubble(-10.6,s*1.4,1.3,14,M.rock);rubble(10.2,s*7.4,1,10,M.rock);rubble(-1.8,s*9.6,.7,8,M.rockDark)
+    for(const [u,w] of [[-11.5,4.5],[11.2,12],[-6.2,12.6],[5.5,7.2],[-3.5,4.8],[9.2,-.4]])plants(u,s*w,3,.7)
+    for(const [u,w,r] of [[-7,2,1.1],[6,10.5,.9],[0,6.6,.8]])P(M.mossy,u,floorY(u,s*w)+.012,s*w,r*2,.012,r*1.6,false,.4*s)
+   }
   }
   for(const g of blocks.values())consolidate(g)
   m.ring=mesh(scene,new T.RingGeometry(m.zone.r-.12,m.zone.r,64).rotateX(-PI/2),flat(0xffffff,{transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),X+m.zone.u,Y+floorY(m.zone.u,m.zone.w)+.045,Z+m.zone.w);m.ring.visible=false;m.ring.renderOrder=3

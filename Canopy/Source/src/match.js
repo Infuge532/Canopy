@@ -156,29 +156,81 @@ const Match=(()=>{
  }
  const pace=()=>!show?1:show.kind==='round'?show.t<.6?.35:1:show.stage==='slow'?show.calm?1:show.held?.6:.3:1
  const showing=()=>show?.kind==='match'
- function skip(){if(showing()&&show.t>=CUT.skip&&show.t<CUT.win){show.t=CUT.win;return true}return false}
+ const cut=()=>show?.cut||CUT
+ function skip(){if(showing()&&show.t>=CUT.skip&&show.t<cut().win){show.t=cut().win;return true}return false}
  function begin2(){ // the replay
   const s=show;s.stage='replay';DuelKills.clear();collapse=null;DeathView.reset();$('down').hidden=true
   s.clock=s.kill-2700;s.done=new Set(s.events.filter(e=>e.at<s.clock))
   for(const p of room().players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);a.fall=null;a.hp=0;a.generation=-1;a.fallenLife=null;a.root.visible=a.shadow.visible=false;p.poses=null}
   s.lists=new Map();for(const p of room().players.values())s.lists.set(p.id,{list:s.tape.filter(e=>e.id===p.id&&e.at>s.clock-400).map(e=>({at:e.at,m:e.m})),lag:0,rough:0})
+  // 2.24.1, 1v1 only: the killing shot is followed in slow motion from just
+  // behind the bullet to the hit, then the camera pulls back as they fall.
+  const shot=room().size===1&&!s.calm?s.events.filter(e=>e.kind==='shot'&&e.id===s.by&&e.at<=s.kill+40).pop():null
+  if(shot&&s.kill-shot.at<900){s.bullet={at:shot.at,phase:'wait'};s.clock=Math.max(s.clock,shot.at-1500);s.done=new Set(s.events.filter(e=>e.at<s.clock));s.cut={...CUT,black:CUT.black+6,win:CUT.win+6,score:CUT.score+6}}
+ }
+ // The bullet: a copper-jacketed round with a hot streak behind it.
+ let slug=null
+ function bulletArt(){
+  if(slug)return slug
+  slug=new T.Group()
+  const round=new T.Mesh(new T.CylinderGeometry(.0028,.0029,.019,14),new T.MeshStandardMaterial({color:0xb87333,metalness:.9,roughness:.28}));round.rotation.x=PI/2;slug.add(round)
+  const tip=new T.Mesh(new T.ConeGeometry(.0028,.011,14),round.material);tip.rotation.x=-PI/2;tip.position.z=-.015;slug.add(tip)
+  const streak=new T.Mesh(new T.CylinderGeometry(.0001,.0035,1.4,10,1,true),new T.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}));streak.rotation.x=PI/2;streak.position.z=.71;slug.add(streak)
+  const ring=new T.Mesh(new T.TorusGeometry(.012,.0012,6,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,depthWrite:false}));ring.position.z=.05;slug.add(ring);slug.userData.ring=ring
+  slug.visible=false;scene.add(slug);return slug
+ }
+ const chest=a=>a.root.position.clone().add(new V(0,1.32*(1-.35*(a.lowPose||0))-.9*(a.prone||0),0))
+ function bulletCam(dt){
+  const s=show,B=s.bullet,b=room(),eye=s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar,vic=s.victim===Arena.me?Arena.double():b.players.get(s.victim)?.avatar
+  if(!eye||!vic){B.phase='done';return false}
+  if(B.phase==='wait'){
+   const from=camera.position.clone(),f=new V(0,0,-1).applyQuaternion(camera.quaternion);from.addScaledVector(f,.7).y-=.06
+   // Network delay can put the death a little after the shot: the bullet
+   // lands where the victim stood when they went down.
+   s.clock=Math.max(s.clock,s.kill-20);for(const e of s.events)if(e.at<s.clock&&e.kind!=='died')s.done.add(e)
+   const vp=b.players.get(s.victim);if(vp)Arena.follow({...vp,avatar:vic,poses:s.lists.get(s.victim)},0,s.clock-110)
+   const to=chest(vic),d=to.clone().sub(from),len=d.length()
+   Object.assign(B,{phase:'fly',from,to,dir:d.normalize(),len,u:0,time:clamp(len/22,.9,1.7),side:new V(-d.z,0,d.x).normalize()})
+   bulletArt().visible=true;tone(1400,300,.05,1.2,0,0,'sine');tone(90,50,.12,1.1)
+  }
+  if(B.phase==='fly'){
+   B.u=min(1,B.u+dt/B.time);const k=1-(1-B.u)**1.6,at=B.from.clone().lerp(B.to,k)
+   slug.position.copy(at);slug.lookAt(at.clone().add(B.dir));slug.rotateY(PI);slug.children[0].rotation.y+=dt*40;slug.userData.ring.scale.setScalar(1+B.u*2)
+   eye.root.visible=eye.shadow.visible=true;overlay.visible=false
+   const cam=at.clone().addScaledVector(B.dir,-.32).addScaledVector(B.side,.07).add(new V(0,.045,0))
+   camera.position.copy(cam);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(cam,at.clone().addScaledVector(B.dir,1.5),upAxis));camera.rotateZ(.06*sin(B.u*PI));camera.fov=48;camera.updateProjectionMatrix()
+   if(B.u>=1){B.phase='fall';B.t=0;B.hit=at.clone();slug.visible=false;s.cut={...CUT,black:s.t+2.8,win:s.t+3.1,score:s.t+4.3};tone(70,40,.35,.5)}
+   return true
+  }
+  if(B.phase==='fall'){
+   B.t+=dt;const u=smooth(B.t/2.4),c=vic.fall?.nodes?.Hips?.p?.clone()||chest(vic);c.y+=.25*(1-u)
+   const out=B.dir.clone().negate().applyAxisAngle(upAxis,.9*u),want=c.clone().addScaledVector(out,mix(.5,4.2,u)).add(new V(0,mix(.05,1.7,u),0))
+   const pos=cameraSweep(c,want);camera.position.copy(pos);camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(pos,c,upAxis));camera.fov=mix(48,58,u);camera.updateProjectionMatrix()
+   eye.root.visible=eye.shadow.visible=true;overlay.visible=false
+   return true
+  }
+  return false
  }
  function replay(dt){
-  const s=show,b=room(),near=s.clock>s.kill-260
+  const s=show,b=room(),near=s.clock>s.kill-260,B=s.bullet,fly=B?.phase==='fly',slow=B&&B.phase==='fall'?.3:1
   GunFeel.recoil(dt);kick=GunFeel.kickNow()
-  s.clock+=dt*1000*(near?.42:1)
+  if(fly){bulletCam(dt);return}
+  if(B&&B.phase==='wait'&&s.clock>s.kill+250){B.phase='done';s.cut=null}
+  s.clock+=dt*1000*(B&&B.phase!=='done'?(B.phase==='wait'?1:slow):near?.42:1)
   for(const p of b.players.values()){
    const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue
    Arena.follow({...p,avatar:a,poses:s.lists.get(p.id)},dt,s.clock-(p.id===s.by?0:110))
-   if(a.fall)poseFall(a,dt)
+   if(a.fall)poseFall(a,dt*slow)
    else if(a.hp>0&&a.replica){animateActor(a,dt,clamp(a.replica[6],0,7));remoteVariant(a,a.viewIndex||0);if(a.prone)applyProneBody(a,a.prone)}
   }
   const eye=s.by===Arena.me?Arena.double():b.players.get(s.by)?.avatar
   for(const e of s.events)if(!s.done.has(e)&&e.at<=s.clock){
    s.done.add(e);const p=b.players.get(e.id),a=e.id===Arena.me?Arena.double():p?.avatar;if(!a)continue
    if(e.kind==='shot'){if(e.id===s.by){GunFeel.shot(e.m.w,()=>.5);fxShot(false,0,.9,e.m.w);report()}else Arena.heard({...p,avatar:a},e.m)}
+   if(B&&B.phase==='wait'&&e===s.events.find(x=>x.at===B.at&&x.kind==='shot'&&x.id===s.by)){B.ready=true}
    if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
   }
+  if(B&&B.phase==='fall'){bulletCam(dt);return}
   if(!eye||eye.hp<=0){camera.updateProjectionMatrix();return}
   // Through the winner's eyes, with the winner's gun.
   eye.root.visible=eye.shadow.visible=false;if(eye.killKnife)eye.killKnife.visible=false
@@ -187,6 +239,7 @@ const Match=(()=>{
   weapon=knife?1:2;if(propIndex!==(eye.viewIndex||0)){propIndex=eye.viewIndex||0;compactActive=propIndex!==0;ammo=propCapacity[propIndex]}
   swap=0;meleeFX=useFX=null;unarmed=false;yaw=eye.root.rotation.y;pitch=eye.lookPitch||0;zoom=knife?0:ads;reload=eye.reloadPose?1.56*(1-eye.reloadPose):0;overlay.visible=true;player.hp=100;player.vel.copy(eye.vel)
   camera.fov=mix(prefs.fov??80,typeof Gunsmith!=='undefined'?Gunsmith.aimFov():39,zoom)+(compactActive&&!knife?glassFovShift(propIndex,zoom):0);camera.updateProjectionMatrix()
+  if(B&&B.ready&&B.phase==='wait'){camera.updateMatrixWorld();bulletCam(0)}
  }
  function stagePlace(){
   const b=room();if(b.map==='sluice')return {x:Sluice.X+3.1,z:Sluice.Z+1.9,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}
@@ -226,7 +279,7 @@ const Match=(()=>{
   s.f=f;s.side=side;finalCard();sting(s.won===mineTeam()?'win':'lose')
  }
  function winner(dt){
-  const s=show,u=s.t-CUT.win,{at,f,side}=s
+  const s=show,u=s.t-cut().win,{at,f,side}=s
   for(const a of s.cast){a.aimPose=.75*smooth((u-.5)/.5)*(1-smooth((u-2.2)/.8));animateActor(a,dt,0);remoteVariant(a,a.viewIndex||0)}
   // A slow push in from low and to one side.
   const push=s.calm?.6:smooth(u/7),y=stairY(at.x,at.z)+.95,c=new V(at.x,y+.18,at.z),eye=c.clone().addScaledVector(f,mix(3.5,2.35,push)).addScaledVector(side,mix(1.5,.75,push));eye.y=y+mix(-.12,.2,push)
@@ -243,14 +296,15 @@ const Match=(()=>{
    if(show.kind==='match'){
     const s=show
     if(s.stage==='slow'&&s.t>=CUT.replay){if(s.by!==null&&s.t<CUT.black)begin2();else s.stage='cut'}
-    if(s.stage==='replay'&&s.t<CUT.black)replay(dt)
-    if(s.t>=CUT.win&&s.stage!=='win')begin3()
+    const C=cut()
+    if(s.stage==='replay'&&s.t<C.black)replay(dt)
+    if(s.t>=C.win&&s.stage!=='win'){if(slug)slug.visible=false;begin3()}
     if(s.stage==='win')winner(dt)
-    const dark=s.t<CUT.win?smooth((s.t-CUT.black+.12)/.14):1-smooth((s.t-CUT.win)/.4)
-    $('blackout').style.opacity=s.t>CUT.black-.2?dark:0
+    const dark=s.t<C.win?smooth((s.t-C.black+.12)/.14):1-smooth((s.t-C.win)/.4)
+    $('blackout').style.opacity=s.t>C.black-.2?dark:0
     $m('Tag').hidden=s.stage!=='replay';if(s.stage==='replay')setText('matchTag','Final kill  ·  '+(room().players.get(s.by)?.name||''))
-    $m('Skip').hidden=s.t<CUT.skip||s.t>=CUT.win
-    if(s.stage==='win'&&was<CUT.score&&s.t>=CUT.score){
+    $m('Skip').hidden=s.t<CUT.skip||s.t>=C.win
+    if(s.stage==='win'&&was<C.score&&s.t>=C.score){
      const b=room(),own=b.score[mineTeam()],their=b.score[1-mineTeam()],acc=count.shots?Math.round(100*count.hits/count.shots):0
      setText('matchScore',own+' : '+their);const box=$m('Stats');box.replaceChildren();box.hidden=false
      const good=s.won===mineTeam()?null:acc>=35?'Good aim today.':count.best>=150?'One of those rounds was huge.':count.heads?'Clean headshots.':'You made them work for it.'
@@ -262,7 +316,7 @@ const Match=(()=>{
   }
  }
  // The score counts, the room or the next match: every way out passes here.
- function clear(){document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
+ function clear(){if(slug)slug.visible=false;document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
  $('matchAgain').onclick=()=>{Arena.again()}
  $('matchGuns').onclick=()=>Arena.leavePlay()
  $('matchQuit').onclick=()=>toBasinMenu()

@@ -247,6 +247,8 @@ const Arsenal=(()=>{
    mark(text,x,y,z,w,h,s=-1){
     const g=new T.PlaneGeometry(w,h);g.rotateY(s*PI/2);const o=new T.Mesh(g,markMat(text,w/h));o.position.set(x+s*.0003,y,z);o.renderOrder=1;host.add(o);return o
    },
+   // A turned part: [radius,z] pairs spun round the bore axis.
+   lathe(mat,prof,y=0,x=0,n=28){const geo=new T.LatheGeometry(prof.map(([r,z])=>new T.Vector2(Math.max(r,1e-5),z)),n);geo.rotateX(PI/2);return on(geo,mat,x,y)},
    // A dark hole: bore, port or vent.
    hole(r,z,y,x=0){return kit.tube('bore',r,z-.0006,z+.004,y,x)}}
   return kit
