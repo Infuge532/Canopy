@@ -1,4 +1,4 @@
-let audio,muffle,master,noiseBuf,riverNoise,muted=false,chirpTimer
+let audio,muffle,master,noiseBuf,riverNoise,muted=false,chirpTimer,ambBus=null,menuOn=false
 function volume(){
 if(master)master.gain.setTargetAtTime(muted?0:.68,audio.currentTime,.025)
 $('speaker').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
@@ -21,10 +21,11 @@ if(!audio)return
 let s=audio.createBufferSource(),f=audio.createBiquadFilter()
 s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=.85+Math.random()*.3
 f.type='bandpass';f.Q.value=q;f.frequency.value=freq
-if(loop){let g=audio.createGain();g.gain.value=level;s.connect(f).connect(g).connect(master);s.start();return g}
+if(loop){let g=audio.createGain();g.gain.value=level;s.connect(f).connect(g).connect(ambBus||master);s.start();return g}
 voice(s,level,dur,delay,pan,f)}
 function jungle(){
 if(!audio||audio.state==='closed')return
+if(menuOn){chirpTimer=setTimeout(jungle,1500);return}
 let pan=Math.random()*1.9-.95,pitch=rand(1480,3350),n=rand(2,5),v=rand(.009,.028)
 for(let i=0;i<n;i++){
 let t=.17*i,p=pitch*(1+sin(i*2.3)*.146)
@@ -40,18 +41,45 @@ limiter.threshold.value=-12;limiter.knee.value=6;limiter.ratio.value=5
 limiter.attack.value=.003;limiter.release.value=.18
 muffle=audio.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=19000;muffle.Q.value=.001
 master.connect(muffle).connect(limiter).connect(audio.destination);volume()
+ambBus=audio.createGain();ambBus.connect(master);menuMusic()
 noiseBuf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate)
 let v=noiseBuf.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
 noise(430,.105,0,0,0,true);noise(8100,.021,0,0,0,true,2)
 riverNoise=noise(2240,.116,0,0,0,true,.49)
 if(DATA.birds)audio.decodeAudioData(Uint8Array.from(atob(DATA.birds),c=>c.charCodeAt(0)).buffer).then(buffer=>{
 let song=audio.createBufferSource(),g=audio.createGain()
-song.buffer=buffer;song.loop=true;g.gain.value=.31;song.connect(g).connect(master);song.start()
+song.buffer=buffer;song.loop=true;g.gain.value=.31;song.connect(g).connect(ambBus);song.start()
 }).catch(()=>{})
 jungle()
-setInterval(()=>{if(audio.state!='running')return
+setInterval(()=>{if(audio.state!='running'||menuOn)return
 let pan=rand(-1,1)
 for(let j=0;j<5;j++)tone(4930,4720,.007,.05,j*.068,pan)},1150)}
+// 2.24.5: original dark tactical music on the start menus (mode select, the
+// title menu, the lobby and the PvP room) in place of the jungle ambience.
+// It fades in over about two seconds and out when a round starts; the jungle
+// comes back as it goes. The sound toggle mutes it with everything else.
+const MENU_LOOP=45.714285714
+function menuScene(){
+ const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden}
+ if(state==='play'||vis('load'))return false
+ return vis('theatre')||vis('lobby')||vis('pvpRoom')||vis('menu')&&!!document.getElementById('reset')?.hidden
+}
+function menuMusic(){
+ if(!DATA.menu)return
+ const g=audio.createGain();g.gain.value=0;g.connect(master)
+ let song=null,want=false
+ audio.decodeAudioData(Uint8Array.from(atob(DATA.menu),c=>c.charCodeAt(0)).buffer).then(buffer=>{
+  song=audio.createBufferSource();song.buffer=buffer;song.loop=true;song.loopStart=0;song.loopEnd=Math.min(MENU_LOOP,buffer.duration);song.connect(g);song.start()
+ }).catch(()=>{})
+ setInterval(()=>{
+  if(!audio||audio.state==='closed')return
+  const now=menuScene();if(now===want&&song)return
+  want=now;menuOn=now&&!!song
+  const t=audio.currentTime
+  g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(menuOn?.62:0,t,menuOn?.7:.35)
+  ambBus.gain.cancelScheduledValues(t);ambBus.gain.setTargetAtTime(menuOn?0:1,t,menuOn?.4:1.2)
+ },250)
+}
 function fxShot(bot,pan=0,vol=1,kind){
 if(!audio)return
 const inside=fieldHearing.inside
