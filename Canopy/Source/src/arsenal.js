@@ -278,7 +278,7 @@ const Arsenal=(()=>{
    for(let i=0;i<=120;i++){const a=i*TAU/120,f=max(0,cos(a*6))**3,r=R-.0052*f;shape[i?'lineTo':'moveTo'](r*cos(a),r*sin(a))}
    const body=new T.ExtrudeGeometry(shape,{depth:.068,bevelEnabled:true,bevelThickness:.003,bevelSize:.002,bevelOffset:-.002,bevelSegments:2});body.translate(0,0,-.036)
    mesh(drum,body,materials().steel)
-   k.into(drum);for(let i=0;i<6;i++){const a=(i+.5)*TAU/6;k.tube('brass',.0078,.034,.0385,.0205*sin(a),.0205*cos(a))}k.into()
+   // The six cartridges are drawn by ReloadWorks, so they can be fired, ejected and reloaded.
    const hammer=k.part('hammer',0,y-.012,.07);k.into(hammer).side('blue',[[-.006,0],[.004,.034],[.024,.044],[.027,.036],[.013,.026],[.012,0]],.008).position.z=0;k.into()
    k.guard('steel',-.004,.062,y-.044,.042);k.trigger(.03,y-.046)
    k.side('wood',[[.06,y-.018],[.09,y-.016],[.102,y-.034],[.104,y-.058],[.112,y-.086],[.131,y-.128],[.138,y-.15],[.124,y-.16],[.092,y-.157],[.084,y-.13],[.073,y-.1],[.068,y-.074],[.058,y-.05]],.031,0,.009)
@@ -355,10 +355,12 @@ const Arsenal=(()=>{
    {const o=k.box('blue',.0185,y+.004,.15,.0022,.0075,.085,.001);o.rotation.x=.06;k.box('blue',.019,y-.004,.192,.0024,.014,.012,.002)}
    k.box('blue',0,y-.04,.056,.012,.006,.016,.0015);k.mark('VIPER CAMP\n7.62x39  NO 0413',-.017,y-.004,.15,.07,.012)
    // Banana magazine: swept arc with ribs.
+   {const mg=k.part('mag');k.into(mg);
    const arc=[],back=[];for(let i=0;i<=9;i++){const u=i/9,c=.25,a=u*.62;arc.push([-.018-c*(1-cos(a))-.0*u,y-.034-c*sin(a)*1.02]);back.push([.046-c*(1-cos(a))*1.12,y-.034-(c-.028)*sin(a)*1.02])}
    k.side('worn',[...arc,...back.reverse()],.0245,0,.005)
    for(let i=1;i<6;i++){const u=i/6,a=u*.62,o=k.box('blue',0,y-.034-.238*sin(a),.013-.25*(1-cos(a)),.0268,.004,.052,.001);o.rotation.x=-a*.9}
    k.side('scale',[[-.048,y-.135],[.02,y-.122],[.012,y-.15],[-.06,y-.163]],.0265)
+   k.into();k.g.userData.magKind='curve'}
    k.guard('blue',.072,.162,y-.037,.036);k.trigger(.118,y-.038)
    k.side('wood',grip(.152,y-.034,.088,.034,.034),.03,0,.008)
    k.side('wood',[[.215,y+.012],[.43,y-.006],[.436,y-.122],[.41,y-.126],[.215,y-.036]],.032,0,.009);k.side('worn',[[.43,y-.004],[.442,y-.004],[.448,y-.122],[.436,y-.124]],.033,0,.003);{const o=k.ring('steel',.0062,.0012,y-.108,.39);o.rotation.y=PI/2}
@@ -384,7 +386,7 @@ const Arsenal=(()=>{
    const belt=k.part('belt');k.into(belt)
    for(let i=0;i<13;i++){const u=i/12,a=u*1.5,x=-.026-.04*sin(a),q=y+.014-.095*(1-cos(a))*1.25-.02*u;const r=k.tube('brass',.0054,-.03,.03,q,x);k.tube('steel',.0036,-.048,-.03,q,x,.0012);k.box('black',x,q,.004,.0118,.0028,.011,.001)}
    k.into()
-   k.box('worn',-.03,y-.122,-.004,.094,.094,.116,.006);k.box('red',-.03,y-.094,-.0625,.07,.02,.003,.001);k.box('black',-.03,y-.072,-.004,.098,.009,.12,.003)
+   {const mg=k.part('mag');k.into(mg);k.box('worn',-.03,y-.122,-.004,.094,.094,.116,.006);k.box('red',-.03,y-.094,-.0625,.07,.02,.003,.001);k.box('black',-.03,y-.072,-.004,.098,.009,.12,.003);k.into();k.g.userData.magKind='beltbox'}
    for(const s of [-1,1]){k.wire('worn',[[s*.012,y-.02,-.56],[s*.024,y-.034,-.48],[s*.022,y-.046,-.25]],.0048,14);k.box('black',s*.022,y-.047,-.245,.012,.01,.024,.003)}
    k.side('black',[[-.235,y-.026],[-.165,y-.026],[-.165,y-.056],[-.235,y-.05]],.05,0,.006)
    k.guard('blue',.082,.17,y-.05,.036);k.trigger(.126,y-.052)
@@ -406,8 +408,9 @@ const Arsenal=(()=>{
    k.tube('black',.0158,-.09,.13,y+.066);k.tube('black',.0248,-.18,-.105,y+.066,0,.0252);k.tube('black',.0252,-.108,-.085,y+.066,0,.0158);k.tube('black',.0215,.125,.195,y+.066)
    k.tube('glass',.0222,-.1812,-.178,y+.066);k.tube('glass',.0185,.1945,.1965,y+.066)
    k.post('worn',.0105,y+.08,y+.094,.012);k.pin('worn',.0105,.03,y+.066,.012,.016);for(const z of [-.045,.075]){k.ring('blue',.0168,.0038,y+.066,z);k.box('blue',0,y+.04,z,.016,.03,.016,.002)}
-   k.side('worn',[[-.03,y-.03],[.045,y-.03],[.038,y-.106],[-.037,y-.1]],.024,0,.004)
+   {const mg=k.part('mag');k.into(mg);k.side('worn',[[-.03,y-.03],[.045,y-.03],[.038,y-.106],[-.037,y-.1]],.024,0,.004)
    for(const s of [-1,1])k.side('black',[[-.02,y-.045],[.03,y-.045],[.024,y-.09],[-.026,y-.086]],.002,s*.0125,.0005)
+   k.into();k.g.userData.magKind='box'}
    k.guard('blue',.072,.164,y-.032,.034);k.trigger(.118,y-.033)
    k.side('black',grip(.154,y-.03,.09,.034,.028),.029,0,.008)
    // Skeleton stock with a cheek rest.
@@ -430,7 +433,8 @@ const Arsenal=(()=>{
    k.guard('gold',-.012,.062,y-.04,.04);k.trigger(.03,y-.042)
    k.side('gold',[[.056,y-.034],[.098,y-.03],[.108,y-.06],[.124,y-.142],[.079,y-.15],[.066,y-.09]],.025,0,.005)
    for(const s of [-1,1]){k.side('ivory',[[.066,y-.05],[.095,y-.048],[.104,y-.076],[.116,y-.134],[.085,y-.139],[.074,y-.09]],.0058,s*.0142,.002);k.pin('gold',.0095,.003,y-.092,.094,s*.0178,20);k.pin('red',.005,.0035,y-.092,.094,s*.0184,5)}
-   k.box('gold',0,y-.148,.102,.03,.008,.052,.003);k.side('black',[[.092,y-.002],[.108,y+.018],[.117,y+.016],[.108,y-.006]],.008)
+   {const mg=k.part('mag');k.into(mg);k.side('steel',[[.066,y-.036],[.094,y-.036],[.113,y-.142],[.083,y-.146]],.017,0,.0015);k.box('gold',0,y-.148,.102,.03,.008,.052,.003);k.into();k.g.userData.magKind='grip'}
+   k.side('black',[[.092,y-.002],[.108,y+.018],[.117,y+.016],[.108,y-.006]],.008)
    return k.g
   }  ,
   // Tempest: legendary rifle. Carbon handguard, a long rail, orange glow strips.
@@ -448,7 +452,7 @@ const Arsenal=(()=>{
    k.side('black',[[-.6,y+.03],[-.594,y+.064],[-.586,y+.064],[-.578,y+.03]],.005);k.box('glowOrange',0,y+.0645,-.59,.003,.003,.004,.0005)
    k.side('black',[[.15,y+.034],[.156,y+.062],[.184,y+.062],[.19,y+.034]],.022);k.box('carbon',0,y+.06,.17,.008,.012,.008,.001)
    const bolt=k.part('bolt');k.into(bolt).box('steel',.0205,y+.01,.06,.006,.01,.05,.002);k.pin('steel',.004,.024,y+.01,.04,.032);k.into()
-   k.side('carbon',[[.0,y-.036],[.07,y-.036],[.058,y-.158],[-.014,y-.15]],.028,0,.005);k.box('glowOrange',.0142,y-.1,.03,.0012,.06,.012,.0004)
+   {const mg=k.part('mag');k.into(mg);k.side('carbon',[[.0,y-.036],[.07,y-.036],[.058,y-.158],[-.014,y-.15]],.028,0,.005);k.box('glowOrange',.0142,y-.1,.03,.0012,.06,.012,.0004);k.into();k.g.userData.magKind='box'}
    k.guard('blue',.08,.165,y-.04,.034);k.trigger(.12,y-.042)
    k.side('black',grip(.154,y-.036,.09,.034,.03),.03,0,.008)
    k.side('carbon',[[.22,y+.018],[.44,y+.004],[.444,y-.11],[.41,y-.114],[.3,y-.05],[.22,y-.04]],.03,0,.008)
@@ -467,8 +471,8 @@ const Arsenal=(()=>{
    for(const s of [-1,1])k.box('brass',s*.0205,y-.004,.05,.002,.034,.16,.001)
    k.post('brass',.003,y+.026,y+.035,-.495)
    // Drum magazine under the receiver.
-   k.pin('black',.072,.052,y-.112,.025);for(const s of [-1,1]){k.pin('brass',.074,.004,y-.112,.025,s*.024);k.pin('steel',.018,.006,y-.112,.025,s*.029)}
-   k.box('black',0,y-.05,.025,.03,.03,.05,.004)
+   {const mg=k.part('mag');k.into(mg);k.pin('black',.072,.052,y-.112,.025);for(const s of [-1,1]){k.pin('brass',.074,.004,y-.112,.025,s*.024);k.pin('steel',.018,.006,y-.112,.025,s*.029)}
+   k.box('black',0,y-.05,.025,.03,.03,.05,.004);k.into();Object.assign(k.g.userData,{magKind:'drum',drumAt:[y-.112,.025,.072,.052]})}
    k.run('black',[[-.022,-.02],[-.026,0],[-.021,.019],[.021,.019],[.026,0],[.022,-.02],[.01,-.026],[-.01,-.026]],-.32,-.12,y-.022,.004)
    for(let i=0;i<8;i++)k.box('enamel',0,y-.024,-.3+i*.024,.053,.03,.006,.002)
    const bolt=k.part('bolt');k.into(bolt).box('steel',.0215,y+.006,.08,.006,.012,.05,.002);k.pin('brass',.005,.02,y+.006,.06,.03);k.into()
@@ -488,7 +492,7 @@ const Arsenal=(()=>{
    for(let i=0;i<6;i++)for(const s of [-1,1])k.box('steel',s*.0238,y-.004,-.44+i*.06,.003,.012,.028,.001)
    for(const s of [-1,1]){k.wire('worn',[[s*.012,y-.03,-.46],[s*.016,y-.036,-.34],[s*.014,y-.034,-.2]],.004,12);k.box('black',s*.014,y-.036,-.19,.01,.01,.02,.003)}
    k.side('black',[[-.08,y+.028],[.22,y+.028],[.232,y+.006],[.226,y-.04],[-.08,y-.044]],.042,0,.006)
-   k.box('steel',0,y-.07,.05,.032,.06,.07,.004)
+   {const mg=k.part('mag');k.into(mg);k.box('steel',0,y-.07,.05,.032,.06,.07,.004);k.into();k.g.userData.magKind='box'}
    // Scope.
    const sy=y+.074
    k.tube('black',.017,-.12,.14,sy);k.tube('black',.03,-.24,-.13,sy,0,.031);k.tube('black',.031,-.135,-.11,sy,0,.017);k.tube('black',.023,.135,.21,sy)
@@ -517,7 +521,7 @@ const Arsenal=(()=>{
    k.box('glass',0,y+.05,-.015,.02,.03,.002,.0005);k.box('glowMythic',0,y+.062,-.014,.0028,.0028,.001,.0004)
    const bolt=k.part('bolt');k.into(bolt).box('obsidian',.0255,y+.012,.09,.005,.009,.05,.002);k.pin('glowMythic',.0035,.012,y+.012,.07,.031);k.into()
    const arc=[],back=[];for(let i=0;i<=6;i++){const u=i/6,c=.2,a=u*.4;arc.push([-.012-c*(1-cos(a)),y-.032-c*sin(a)]);back.push([.048-c*(1-cos(a))*1.1,y-.032-(c-.02)*sin(a)])}
-   k.side('obsidian',[...arc,...back.reverse()],.025,0,.004);k.box('glowMythic',.0128,y-.08,-.005,.0012,.04,.012,.0004)
+   {const mg=k.part('mag');k.into(mg);k.side('obsidian',[...arc,...back.reverse()],.025,0,.004);k.box('glowMythic',.0128,y-.08,-.005,.0012,.04,.012,.0004);k.into();k.g.userData.magKind='curve'}
    k.guard('obsidian',.085,.165,y-.036,.034);k.trigger(.122,y-.038)
    k.side('obsidian',grip(.155,y-.034,.088,.034,.032),.03,0,.008)
    k.side('obsidian',[[.22,y+.016],[.42,y+.004],[.43,y-.02],[.36,y-.03],[.43,y-.1],[.426,y-.118],[.4,y-.12],[.28,y-.06],[.22,y-.036]],.026,0,.006)
@@ -540,7 +544,7 @@ const Arsenal=(()=>{
    k.tube('glass',.023,-.2112,-.208,sy);k.tube('glass',.017,.1995,.2015,sy);k.ring('glowMythic',.025,.0022,sy,-.2);k.ring('glowMythic',.0165,.0016,sy,.0)
    k.post('obsidian',.01,sy+.012,sy+.026,.02);for(const z of [-.06,.08]){k.ring('obsidian',.0172,.004,sy,z);k.box('obsidian',0,y+.044,z,.016,.03,.016,.002)}
    const bolt=k.part('bolt');k.into(bolt).box('obsidian',.0218,y+.006,.08,.005,.01,.06,.002);k.into()
-   k.side('obsidian',[[.0,y-.04],[.06,y-.04],[.058,y-.12],[-.004,y-.118]],.026,0,.004);k.box('glowMythic',.0132,y-.08,.03,.0012,.05,.008,.0004)
+   {const mg=k.part('mag');k.into(mg);k.side('obsidian',[[.0,y-.04],[.06,y-.04],[.058,y-.12],[-.004,y-.118]],.026,0,.004);k.box('glowMythic',.0132,y-.08,.03,.0012,.05,.008,.0004);k.into();k.g.userData.magKind='box'}
    k.guard('ceramic',.08,.165,y-.04,.034);k.trigger(.12,y-.042)
    k.side('obsidian',grip(.155,y-.036,.088,.034,.03),.03,0,.008)
    k.side('ceramic',[[.226,y+.016],[.43,y+.002],[.436,y-.12],[.41,y-.124],[.36,y-.09],[.36,y-.05],[.3,y-.05],[.27,y-.07],[.226,y-.04]],.032,0,.008)
@@ -783,10 +787,15 @@ const Arsenal=(()=>{
  // the field both carry the new model. Same hands and sight line.
  const issuedSide={m:'black',top:'black',a:'glowGreen',grip:'rubber',w:.028,len:.2,r:.0095,out:.004,mag:0,label:'P-9',cal:'9X19 MM'}
  const sniperSpec={m:'blue',f:'black',a:'steel',len:.575,hand:-.4,mag:'short',stock:'solid',top:'scope',tip:'brake',bipod:1,knob:1,name:'Sniper',cal:'.308 WIN'}
+ const smgSpec={kind:'smg',m:'black',f:'black',a:'steel',len:.33,hand:-.2,mag:'stick',magLen:.19,stock:'fold',top:'none',tip:'comp',name:'SMG',cal:'9x19 MM'}
  function prepare(){
   for(let i=FIRST;i<gunCards.length;i++){const g=bake(build[i]());g.name=gunCards[i].name;g.visible=false;viewRig.add(g);viewModels[i]=g}
   if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(typeof GunWorks!=='undefined'?GunWorks.build(bench(),{...sniperSpec,...GunWorks.specs[3]}):longGun(sniperSpec));g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
   if(viewModels[1]){viewModels[1].removeFromParent();const g=bake(typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),issuedSide):pistol());g.name='Pistol';viewRig.add(g);viewModels[1]=g}
+  // 2.25: the issued SMG on GunWorks too, so its magazine can come out. The
+  // old optic frame (compactFrame) stays on top as its sight.
+  if(viewModels[2]&&typeof GunWorks!=='undefined'){viewModels[2].removeFromParent();const g=bake(GunWorks.build(bench(),{...smgSpec}));g.name='SMG';g.position.set(0,-.012,.03);viewRig.add(g);viewModels[2]=g}
+  if(typeof ReloadWorks!=='undefined')ReloadWorks.prepare()
  }
  // A copy for the world: in a crate, or in a partner's hands. Its materials are
  // its own, because the first-person layer has different lights.

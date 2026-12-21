@@ -201,7 +201,8 @@ function variantFrame(dt){
  const selected=propIndex||1,hold=gunHold[selected],long=hold?!!hold.long:selected!==1
  if(compactFrame){compactFrame.visible=selected===2;fieldGlyph.visible=glass&&zoom>.67}
  for(let k=1;k<viewModels.length;k++)viewModels[k].visible=k===selected
- const cycle=reload>0?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
+ // 2.25: ReloadWorks poses the gun and the support hand through a reload.
+ const RW=typeof ReloadWorks!=='undefined',cycle=reload>0&&!RW?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
  let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)
  viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
     mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.16*sin(PI*swap/.34)-.035*arc-.048*landing+.08*w,
@@ -240,6 +241,7 @@ function variantFrame(dt){
   if(weights){weights[0]=.12+(support?.091:0)+r*.54;weights[1]=.06+.23*r;weights[2]=.12+.027*sin(3*now)}
   tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
+ if(RW)ReloadWorks.compact(selected,dt)
 }
 
 // Neutral soft highlights across the existing dark material. One tiny static

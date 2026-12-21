@@ -67,8 +67,10 @@ const GunFeel=(()=>{
  const progress=()=>reload>0?1-reload/1.56:0
  function reloadStep(dt){
   if(!(reload>0))return
-  const was=progress();reload=max(0,reload-dt*gunReload[propIndex])
+  const was=progress();reload=max(0,reload-dt*gunReload[propIndex]*(typeof ReloadWorks!=='undefined'?ReloadWorks.pace():1))
   const at=reload?progress():1
+  // 2.25: ReloadWorks puts the rounds in when the magazine seats or each shell goes in.
+  if(typeof ReloadWorks!=='undefined'&&ReloadWorks.load(was,at,!reload))return
   // The magazine is in: the rounds count, even if the rest is cut short.
   if(was<LOADED&&at>=LOADED||!reload&&ammo<propCapacity[propIndex]){
    ammo=propCapacity[propIndex];clack();$('ammoArt').animate([{opacity:.1},{opacity:1}],{duration:245})

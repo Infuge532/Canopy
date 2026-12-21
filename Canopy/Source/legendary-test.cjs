@@ -101,7 +101,7 @@ check('new guns are the size of a long gun and have a working bolt',()=>{
  for(const i of LONG){
   const s=size(i);assert.ok(s.z>viper.z*.6&&s.z<viper.z*1.5,'length '+i+' '+s.z.toFixed(3));assert.ok(s.x<.13&&s.y<.34,'bulk '+i+' '+s.x.toFixed(3)+' '+s.y.toFixed(3))
   const u=w.viewModels[i].userData;assert.ok(u.bolt?.userData.home,'bolt '+i)
-  let meshes=0,tris=0;w.viewModels[i].traverse(o=>{if(o.isMesh){meshes++;tris+=o.geometry.attributes.position.count/3}});assert.ok(meshes<=14,'merged '+i+': '+meshes);assert.ok(tris<60000,'triangles '+i+': '+tris)
+  let meshes=0,tris=0;w.viewModels[i].traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.reload){meshes++;tris+=o.geometry.attributes.position.count/3}});assert.ok(meshes<=16,'merged '+i+': '+meshes);assert.ok(tris<60000,'triangles '+i+': '+tris)
  }
 })
 check('iron sights line up with the top of the gun',()=>{

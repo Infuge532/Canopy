@@ -39,6 +39,13 @@ function reloadHands(dt){
  let {palm,arm,watch,support,spent,fresh}=packRig
  palm.visible=arm.visible=watch.visible=spent.visible=fresh.visible=false
  support.visible=true
+ // 2.25: the AR-07 reloads with its own magazine (ReloadWorks).
+ if(typeof ReloadWorks!=='undefined'){
+  const on=reload&&rig.visible&&!compactActive&&!carrying&&!collapse&&!useFX&&!rolling&&!traversal&&!restingAt
+  if(on){support.visible=false;palm.visible=arm.visible=true}
+  if(rig.visible&&!compactActive)ReloadWorks.rifle(dt,on?{palm,arm,support}:{support})
+  return
+ }
  if(!reload||!rig.visible||compactActive||carrying||collapse||useFX||rolling||traversal||restingAt){
   if(!reload)packRig.last=0
   return
@@ -100,6 +107,7 @@ function reloadHands(dt){
 // The pool reuses the same materials as the suit and never creates pickups.
 const discardedProps=[]
 function clearTossedProps(){
+ if(typeof ReloadWorks!=='undefined')ReloadWorks.reset()
  for(let d of discardedProps){d.g.visible=false;d.age=0}
  if(packRig)packRig.last=0
 }
@@ -127,6 +135,7 @@ function tossProp(point){
 }
 function stepTossedProps(dt){
  if(state!=='play'||basin?.paused)return
+ if(typeof ReloadWorks!=='undefined')ReloadWorks.world(dt)
  for(let d of discardedProps){
   let {g,velocity:v,spin}=d
   if(!g.visible)continue

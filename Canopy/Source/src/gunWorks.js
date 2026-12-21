@@ -32,7 +32,8 @@ const GunWorks=(()=>{
   // ---------------------------------------------------------------- receiver
   ;({ar:arReceiver,battle:battleReceiver,lmg:lmgReceiver,ak:akReceiver,smg:smgReceiver,bolt:boltReceiver,shotgun:shotgunReceiver,classic:classicReceiver,lever:classicReceiver,bullpup:bullReceiver,launcher:battleReceiver}[kind]||arReceiver)(k,s,y,W,glow)
   // ---------------------------------------------------------------- magazine
-  magazine(k,s,y,W,glow)
+  // 2.25: the magazine is its own part, so a reload can take it out.
+  {const mg=k.part('mag');k.into(mg);magazine(k,s,y,W,glow);k.into();Object.assign(k.g.userData,{magKind:s.mag,kind,boreY:y,boreR:b})}
   // ---------------------------------------------------------------- trigger, grip
   if(kind!=='classic'&&kind!=='lever'&&kind!=='bullpup'){trigger(k,y,glow?s.m:'black');grip(k,y,glow?s.m:(furn==='wood'||furn==='dark'?'black':furn==='tape'?'black':furn),glow)}
   else if(kind==='bullpup'){trigger(k,y,glow?s.m:'black');grip(k,y,glow?s.m:furn,glow)}
@@ -385,7 +386,7 @@ const GunWorks=(()=>{
    k.box('steel',.03,y-.104,.026,.004,.004,.026,.001)
    return
   }
-  if(m==='core'){for(const q of [-1,1])k.side(s.m,[[-.03,y-.03],[.07,y-.03],[.055,y-.11],[-.015,y-.11]],.007,q*.028,.002);mesh(k.g,new T.SphereGeometry(.028,20,14),M()[s.a],0,y-.072,.02);k.ring('ceramic',.034,.003,y-.072,.02)}
+  if(m==='core'){for(const q of [-1,1])k.side(s.m,[[-.03,y-.03],[.07,y-.03],[.055,y-.11],[-.015,y-.11]],.007,q*.028,.002);mesh(k.g.userData.mag||k.g,new T.SphereGeometry(.028,20,14),M()[s.a],0,y-.072,.02);k.ring('ceramic',.034,.003,y-.072,.02)}
  }
 
  // ================================================================== grip and trigger
@@ -701,8 +702,13 @@ const GunWorks=(()=>{
   for(const q of [-1,1]){k.side(s.grip,[[.044,y-.058],[.086,y-.056],[.098,y-.1],[.106,y-.126],[.062,y-.127],[.054,y-.104],[.046,y-.078]],.0012,q*(.0146*Math.min(1.2,X)+.0002),.0004)
    for(let i=0;i<5;i++)k.box('bore',q*(.0152*Math.min(1.2,X)),y-.068-i*.011,.06+i*.0068,.0004,.0012,.022,.0002)
    k.box(fr,q*.0108*Math.min(1.2,X),y-.013,-.004,.0016,.004,.012,.0006)}
+  // 2.25: the magazine is a part of its own: a steel box raked with the grip
+  // (hidden inside it until a reload pulls it out), its base plate and any extension.
+  const mg=k.part('mag');k.into(mg)
+  k.side('steel',[[.047,y-.033],[.083,y-.033],[.103,y-.133],[.065,y-.133]],.0175*Math.min(1.2,X),0,.0015)
   k.side(fr,[[.055,y-.1335],[.108,y-.1335],[.112,y-.1405],[.053,y-.1412]],.0268*Math.min(1.2,X),0,.002)
   if(s.mag>.01){k.side('black',[[.055,y-.14],[.108,y-.14],[.108+s.mag*.22,y-.14-s.mag],[.056+s.mag*.22,y-.14-s.mag]],.024,0,.002);k.box(s.glow?s.a:'black',0,y-.144-s.mag,.082+s.mag*.22,.028,.008,.056,.002)}
+  k.into();Object.assign(k.g.userData,{magKind:'grip',kind:'pistol',boreY:y,boreR:s.r})
   k.box(fr,-.0112,y-.0085,.012,.0018,.0044,.026,.0007);k.box(fr,-.0136,y-.034,.03,.0026,.006,.008,.0012)
   if(s.glow){for(const q of [-1,1])k.box(s.a,q*(hw+.0004),y-.002,(zf+.04)/2,.0006,.0016,-zf,.0004)}
   return k.g
