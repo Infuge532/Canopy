@@ -1,0 +1,904 @@
+// 2.24.4: bots for the PvP arena. They fill a room for a 1v1 or a 2v2, as
+// rivals or team-mates, beside people or with nobody else online. Only the
+// host runs them. Each is a player in the room like anybody else: the host
+// sends its poses, shots, hits and death through the same messages a person's
+// machine sends (pvp.js), so a guest sees it move, shoot, bleed and fall, and
+// the final kill replay records it. They never exist outside PvP.
+//
+// They play by what a person could know. Everything they see is tested along a
+// line of sight against the map's walls, posts, trees and floors; footsteps and
+// gunfire are heard, roughly; hits tell them where from. Aim is a hand on a
+// mouse: a reaction time, a flick that overshoots and settles, a tremor that
+// grows with range and movement, recoil pulled down imperfectly, and a choice
+// of head or body. Nothing locks on, nothing sees through a wall.
+const Bots=(()=>{
+ let rng=Math.random
+ const R=(a=0,b=1)=>a+(b-a)*rng(),pickOne=a=>a[Math.floor(rng()*a.length)]
+ const gauss=()=>{let u=0;while(!u)u=rng();return sqrt(-2*Math.log(u))*cos(TAU*rng())}
+ const wrap=a=>Math.atan2(sin(a),cos(a)),toward=(a,b,s)=>a<b?min(b,a+s):max(b,a-s)
+ const EYE=1.62,LOW=.33,RADIUS=.28
+ // Skill. react: seconds from seeing to moving the hand. notice: seconds to
+ // pick out somebody in the middle of the view. omega/zeta: the hand as a
+ // spring, quicker and steadier higher up; below 1 zeta overshoots. err: aim
+ // error after a flick, per radian of flick, that settles over `settle`.
+ // jitter: hand tremor in radians at 25 m. comp: how much recoil is pulled
+ // down. head: how often the head is the mark. tol: how far off the mark a
+ // shot is still taken, in mark sizes. tap: quickest finger on a semi-auto.
+ const LEVELS=[
+  {name:'Recruit',react:[.42,.68],notice:.6,omega:7,zeta:.5,turn:6,err:.2,settle:.7,jitter:.013,comp:.3,head:.08,tol:2.5,tap:.28,strafe:.25,crouch:.08,cover:.35,push:.3,think:[.4,.7],fov:1.0,hear:.55,burst:[4,8],pre:.35,flank:.1},
+  {name:'Regular',react:[.3,.47],notice:.4,omega:9.5,zeta:.56,turn:8.5,err:.13,settle:.48,jitter:.0085,comp:.5,head:.22,tol:1.9,tap:.21,strafe:.5,crouch:.18,cover:.6,push:.45,think:[.28,.48],fov:1.1,hear:.75,burst:[3,6],pre:.6,flank:.3},
+  {name:'Veteran',react:[.24,.36],notice:.28,omega:12.5,zeta:.63,turn:11,err:.085,settle:.32,jitter:.0058,comp:.68,head:.4,tol:1.5,tap:.16,strafe:.75,crouch:.28,cover:.8,push:.6,think:[.19,.33],fov:1.2,hear:.9,burst:[2,5],pre:.82,flank:.5},
+  {name:'Elite',react:[.19,.27],notice:.2,omega:15,zeta:.7,turn:14,err:.06,settle:.22,jitter:.005,comp:.8,head:.5,tol:1.25,tap:.13,strafe:.9,crouch:.34,cover:.9,push:.72,think:[.13,.23],fov:1.25,hear:1,burst:[2,4],pre:.95,flank:.65}]
+ // Made up for Canopy. All of them pass the room's name check.
+ const NAMES=['Kestrel','Marrow','Juniper','Halden','Corvo','Sable','Tamsin','Ferro','Wren','Oskar','Lumen','Brisk','Talon','Vesper','Rook','Ember','Quill','Dorian','Calder','Pike','Sorrel','Hollis','Ansel','Mirelle','Tobin','Greer','Lazlo','Odessa']
+ // How far each kind of gun stays useful, metres.
+ const RANGE={shotgun:9,smg:19,pistol:20,rifle:46,lmg:44,marksman:80,sniper:150}
+ const SPEED={sprint:6.3,jog:4.8,walk:3.2,ads:2.45,crouch:2}
+
+ // ---------- the world, through an adapter so a test can use a mock map
+ // area(): {x0,x1,z0,z1,step,inside(x,z,pad)}; floor(x,z,feet); bound(x,z);
+ // walls: barrier boxes {x,z,low,high,w,d,c,s}; solids: posts and trunks
+ // {x,z,r,bottom,top}; power(gun,part,metres); bullet(o,d,limit) optional, the
+ // same test the player's rounds use; wet(x,z) optional.
+ let W=null,grid=null,buckets=null
+ function use(world){W=world;grid=null;buckets=null}
+ const local=(o,x,z)=>{const dx=x-o.x,dz=z-o.z;return [dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
+ function bucket(){
+  if(buckets)return buckets
+  buckets=new Map()
+  for(const o of W.walls){const e=o.w+o.d+1;for(let i=Math.floor((o.x-e)/4);i<=Math.floor((o.x+e)/4);i++)for(let j=Math.floor((o.z-e)/4);j<=Math.floor((o.z+e)/4);j++){const k=i+j*65536;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)}}
+  return buckets
+ }
+ const none=[],near=(x,z)=>bucket().get(Math.floor(x/4)+Math.floor(z/4)*65536)||none
+ // The walls along a ray: the same sum as wallRay in camp.js, on this map only.
+ function rayWalls(p,d,limit){
+  const ex=p.x+d.x*limit,ez=p.z+d.z*limit,lx=min(p.x,ex),hx=max(p.x,ex),lz=min(p.z,ez),hz=max(p.z,ez)
+  const list=limit<3?near(p.x,p.z).concat(near(ex,ez)):W.walls
+  for(const o of list){
+   const r=o.w+o.d;if(o.x+r<lx||o.x-r>hx||o.z+r<lz||o.z-r>hz)continue
+   const [x,z]=local(o,p.x,p.z),dx=d.x*o.c-d.z*o.s,dz=d.x*o.s+d.z*o.c
+   const a=(-o.w-x)/(dx||1e-9),b=(o.w-x)/(dx||1e-9),c=(-o.d-z)/(dz||1e-9),e=(o.d-z)/(dz||1e-9)
+   const f=(o.low-p.y)/(d.y||1e-9),g=(o.high-p.y)/(d.y||1e-9)
+   const start=max(min(a,b),min(c,e),min(f,g)),end=min(max(a,b),max(c,e),max(f,g))
+   if(start<=end&&end>0&&start>=0)limit=min(limit,start)
+  }
+  return limit
+ }
+ function raySolids(p,d,limit){
+  const den=d.x*d.x+d.z*d.z;if(den<.001)return limit
+  for(const o of W.solids){
+   const x=o.x-p.x,z=o.z-p.z,t=(x*d.x+z*d.z)/den
+   if(t<0||t>limit+o.r)continue
+   const q=o.r*o.r-(x-t*d.x)**2-(z-t*d.z)**2;if(q<=0)continue
+   const at=max(.001,t-sqrt(q/den)),y=p.y+d.y*at
+   if(y<o.top&&y>o.bottom)limit=min(limit,at)
+  }
+  return limit
+ }
+ // Open distance along a ray, quick (walls and trunks) or exact (as a round).
+ const quick=(p,d,limit)=>raySolids(p,d,rayWalls(p,d,limit))
+ function sight(p,d,limit){const q=quick(p,d,limit);return q<limit-.05||!W.bullet?q:min(q,W.bullet(p,d,limit))}
+ function clearTo(a,b,exact){
+  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=hypot(x,y,z);if(l<.05)return true
+  const d={x:x/l,y:y/l,z:z/l};return (exact?sight:quick)(a,d,l)>=l-.12
+ }
+ // Pushed out of walls and trunks, as people are (wallSlide in camp.js).
+ function slide(x,y,z,r=RADIUS,height=1.6){
+  for(let pass=0;pass<2;pass++){
+   for(const o of near(x,z)){
+    if(o.high<y+.27||o.low>y+height||abs(x-o.x)>o.w+o.d+r||abs(z-o.z)>o.w+o.d+r)continue
+    const [u,v]=local(o,x,z),a=o.w+r-abs(u),b=o.d+r-abs(v)
+    if(a<=0||b<=0)continue
+    const du=a<b?(u<0?-a:a):0,dv=a<b?0:v<0?-b:b
+    x+=du*o.c+dv*o.s;z+=dv*o.c-du*o.s
+   }
+   for(const o of W.solids){
+    if(o.top<y+.3||o.bottom>y+height)continue
+    const dx=x-o.x,dz=z-o.z,rr=o.r+r,d2=dx*dx+dz*dz
+    if(d2>=rr*rr)continue
+    if(d2<1e-8){x=o.x+rr;continue}
+    const s=rr/sqrt(d2);x=o.x+dx*s;z=o.z+dz*s
+   }
+  }
+  return [x,z]
+ }
+
+ // ---------- the map as a grid of places to stand, with the steps between
+ const DIRS=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]
+ function build(){
+  const A=W.area(),s=A.step||.5,nx=Math.ceil((A.x1-A.x0)/s)+1,nz=Math.ceil((A.z1-A.z0)/s)+1,n=nx*nz
+  const g=grid={x0:A.x0,z0:A.z0,s,nx,nz,n,h:new Float32Array(n),ok:new Uint8Array(n),link:new Uint8Array(n),wet:new Uint8Array(n),edge:new Uint8Array(n),A}
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+   const k=i+j*nx,x=A.x0+i*s,z=A.z0+j*s
+   if(!A.inside(x,z,-.4))continue
+   const y=W.floor(x,z);if(!Number.isFinite(y))continue
+   g.h[k]=y
+   const [u,v]=slide(x,y,z,.3);if(hypot(u-x,v-z)>.04)continue
+   g.ok[k]=1;if(W.wet?.(x,z))g.wet[k]=1
+  }
+  for(let k=0;k<n;k++){
+   if(!g.ok[k])continue
+   const i=k%nx,j=(k-i)/nx
+   for(let d=0;d<4;d++){
+    const I=i+DIRS[d][0],J=j+DIRS[d][1];if(I<0||J<0||I>=nx||J>=nz)continue
+    const m=I+J*nx;if(!g.ok[m])continue
+    if(d%2&&!(g.ok[i+DIRS[d][0]+j*nx]&&g.ok[i+(j+DIRS[d][1])*nx]))continue
+    if(!passable(g,k,m))continue
+    g.link[k]|=1<<d;g.link[m]|=1<<(d+4)
+   }
+  }
+  // Cells beside a wall or a step are where cover is.
+  for(let k=0;k<n;k++)if(g.ok[k])g.edge[k]=g.link[k]!==255?1:0
+  return g
+ }
+ // Can a person walk straight from cell k to cell m?
+ function passable(g,k,m){
+  const a=at(k),b=at(m),dy=b.y-a.y,len=hypot(b.x-a.x,b.z-a.z)
+  if(dy>.42+.5*len||dy<-.85)return false
+  const d={x:(b.x-a.x)/len,y:0,z:(b.z-a.z)/len}
+  for(const y of [max(a.y,b.y)+.5,max(a.y,b.y)+1.3]){const p={x:a.x,y,z:a.z};if(quick(p,d,len+.25)<len+.2)return false}
+  return true
+ }
+ const at=k=>{const i=k%grid.nx,j=(k-i)/grid.nx;return {x:grid.x0+i*grid.s,y:grid.h[k],z:grid.z0+j*grid.s}}
+ function cell(x,z){
+  const g=grid,i=Math.round((x-g.x0)/g.s),j=Math.round((z-g.z0)/g.s)
+  if(i<0||j<0||i>=g.nx||j>=g.nz)return -1
+  return i+j*g.nx
+ }
+ // The nearest cell anybody could stand in.
+ function standAt(x,z,y){
+  const g=grid,c=cell(x,z)
+  if(c>=0&&g.ok[c]&&(y===undefined||abs(g.h[c]-y)<1.2))return c
+  let best=-1,score=Infinity
+  const i0=Math.round((x-g.x0)/g.s),j0=Math.round((z-g.z0)/g.s)
+  for(let r=1;r<=8&&best<0;r++)for(let j=j0-r;j<=j0+r;j++)for(let i=i0-r;i<=i0+r;i++){
+   if(i<0||j<0||i>=g.nx||j>=g.nz)continue
+   const k=i+j*g.nx;if(!g.ok[k])continue
+   const p=at(k),s=hypot(p.x-x,p.z-z)+(y===undefined?0:abs(p.y-y)*2)
+   if(s<score){score=s;best=k}
+  }
+  return best
+ }
+ // A* over the cells. `extra(k)` adds a cost, for routes out of a rival's view.
+ let stamp=0,seen=null,cost=null,from=null
+ function route(a,b,extra,most=9000){
+  const g=grid;if(a<0||b<0)return null
+  if(!seen||seen.length!==g.n){seen=new Uint32Array(g.n);cost=new Float32Array(g.n);from=new Int32Array(g.n)}
+  stamp++;const heap=[],push=(k,f)=>{heap.push([f,k]);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}}
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top}
+  const bx=b%g.nx,bz=(b-bx)/g.nx,hint=k=>{const i=k%g.nx,j=(k-i)/g.nx,x=abs(i-bx),z=abs(j-bz);return g.s*(max(x,z)+.414*min(x,z))}
+  seen[a]=stamp;cost[a]=0;from[a]=-1;push(a,hint(a))
+  let n=0
+  while(heap.length&&n++<most){
+   const [,k]=pop()
+   if(k===b){const list=[];for(let c=b;c>=0;c=from[c])list.push(c);return list.reverse()}
+   const i=k%g.nx,j=(k-i)/g.nx,l=g.link[k]
+   for(let d=0;d<8;d++){
+    if(!(l>>d&1))continue
+    const m=i+DIRS[d][0]+(j+DIRS[d][1])*g.nx,c=cost[k]+g.s*(d%2?1.414:1)*(g.wet[m]?2.5:1)*(g.edge[m]?1:1.04)+(extra?extra(m):0)
+    if(seen[m]===stamp&&c>=cost[m])continue
+    seen[m]=stamp;cost[m]=c;from[m]=k;push(m,c+hint(m))
+   }
+  }
+  return null
+ }
+ // Straight lines where they are clear: the cells become a few corners.
+ function walkable(a,b){
+  const len=hypot(b.x-a.x,b.z-a.z);if(len<.05)return true
+  let y=a.y
+  for(let t=.25;t<len;t+=.25){
+   const c=cell(a.x+(b.x-a.x)*t/len,a.z+(b.z-a.z)*t/len);if(c<0||!grid.ok[c]||grid.h[c]-y>.32||grid.h[c]-y<-.6)return false;y=grid.h[c]
+  }
+  const d={x:(b.x-a.x)/len,y:0,z:(b.z-a.z)/len}
+  for(const lift of [.5,1.3])if(quick({x:a.x,y:max(a.y,b.y)+lift,z:a.z},d,len)<len-.05)return false
+  for(const side of [-1,1]){const o={x:a.x-d.z*side*RADIUS,y:max(a.y,b.y)+.6,z:a.z+d.x*side*RADIUS};if(quick(o,d,len)<len-.05)return false}
+  return true
+ }
+ function corners(list){
+  if(!list||!list.length)return []
+  const pts=list.map(at),out=[pts[0]]
+  let i=0
+  while(i<pts.length-1){
+   let j=min(pts.length-1,i+40)
+   while(j>i+1&&!walkable(pts[i],pts[j]))j--
+   out.push(pts[j]);i=j
+  }
+  return out
+ }
+
+ // ---------- bodies: where a person's head and chest are, and what a round hits
+ const height=e=>1-LOW*(e.low||0)
+ const headOf=e=>({x:e.x,y:e.y+1.6*height(e),z:e.z})
+ const chestOf=e=>({x:e.x,y:e.y+1.28*height(e),z:e.z})
+ const eyeOf=b=>({x:b.x,y:b.y+EYE*height(b),z:b.z})
+ // [height, radius, part]. The part is what Arena.power reads: 105 the head,
+ // 41 the chest and belly, 28 the legs.
+ const PARTS=[[1.6,.13,105],[1.3,.23,41],[1.0,.21,41],[.78,.2,41],[.42,.16,28]]
+ function strike(o,d,limit,e){
+  let best=null
+  for(const [y,r,part] of PARTS){
+   const c={x:e.x,y:e.y+y*height(e),z:e.z},x=c.x-o.x,yy=c.y-o.y,z=c.z-o.z,t=x*d.x+yy*d.y+z*d.z
+   if(t<0||t>limit)continue
+   const q=r*r-(x*x+yy*yy+z*z-t*t);if(q<0)continue
+   const hit=t-sqrt(q);if(!best||hit<best.t)best={t:hit,part}
+  }
+  return best
+ }
+
+ // ---------- guns
+ const kind=g=>GunFeel.kinds[g]||'rifle'
+ const cap=g=>propCapacity[g]||10
+ const reloadTime=g=>1.56/(gunReload[g]||1)
+ const auto=g=>gunAuto.has(g)
+ const climb=g=>(.12+.42*(gunKick[g]??.6))*(gunWait[g]>.3?2.6:1)*PI/180
+ const aimTime=g=>GunFeel.aimTime?.(g)??.25
+ // How quickly it could take somebody down at a distance, roughly, for picking
+ // the gun to hold: one shotgun blast up close beats three rifle rounds.
+ function worth(g,d){
+  const pel=gunPellets[g]?.[0]||1,spread=gunPellets[g]?.[1]||0,reach=RANGE[kind(g)]||40
+  const per=W.power(g,41,d)*(pel>1?pel*min(1,(.32/max(.32,spread*d*1.4))**2):1)
+  const shots=Math.ceil(100/max(1,per)),time=(shots-1)*max(.06,gunWait[g]||.3)+.2+(shots>cap(g)?reloadTime(g):0)
+  return clamp(1.3-d/reach)*(gunScoped.has(g)&&d<7?.45:1)/time
+ }
+ function loadout(style,map){
+  const ok=k=>gunCards.map((c,i)=>i).filter(i=>gunTier[i]<4&&kind(i)===k&&i!==10)
+  const from=(...k)=>pickOne(k.flatMap(ok).filter(i=>!pick.includes(i)))
+  const big=map!=='outpost'&&map!=='ruins',pick=[]
+  if(style==='rush'){pick.push(from('smg','shotgun'));pick.push(from('rifle'));pick.push(from('pistol'))}
+  else if(style==='marksman'&&big){pick.push(from('rifle'));pick.push(from('marksman','sniper'));pick.push(from('smg','pistol'))}
+  else{pick.push(from('rifle','lmg'));pick.push(from('smg','shotgun'));pick.push(from('pistol'))}
+  return pick.map(g=>g??0)
+ }
+
+ // ---------- one bot
+ function make(p,lv){
+  const style=pickOne(['rush','rifle','rifle','marksman'])
+  return {id:p.id,name:p.name,team:p.team,lv,L:LEVELS[lv],style,aggro:style==='rush'?R(.65,.95):style==='marksman'?R(.15,.45):R(.35,.75),patience:R(.4,1),
+   x:0,y:0,z:0,vx:0,vz:0,yaw:0,pitch:0,vy:0,vp:0,low:0,wantLow:false,ads:0,wantAds:false,hp:0,alive:false,life:0,diedAt:-1e9,bornAt:0,lastHurt:-1e9,shotAt:-1e9,
+   kit:[0,1,4],slot:0,gun:0,mag:[0,0,0],reload:0,swap:0,next:0,fireWait:0,burst:0,pause:0,flare:0,kick:{y:0,p:0},noise:{y:0,p:0},err:{y:0,p:0},
+   mem:new Map(),looks:new Map(),visible:[],target:null,reactAt:0,part:'chest',mode:'roam',plan:null,path:[],dest:null,pace:'jog',look:null,glance:0,
+   strafe:1,strafeAt:0,peek:null,hold:0,stuck:0,think:0,dealt:new Map(),seenAt:-1e9,lastPos:null,sound:0}
+ }
+ function arm(bot,kit){
+  bot.kit=kit.slice(0,3);bot.mag=bot.kit.map(cap);bot.slot=0;bot.gun=bot.kit[0];bot.reload=bot.swap=bot.fireWait=bot.burst=bot.pause=0;bot.ads=0
+ }
+ function spawnAt(bot,x,z,yaw,now){
+  const y=W.floor(x,z)
+  Object.assign(bot,{x,y,z,vx:0,vz:0,yaw,pitch:0,vy:0,vp:0,low:0,wantLow:false,hp:100,alive:true,bornAt:now,lastHurt:-1e9,target:null,visible:[],mode:'roam',plan:null,path:[],dest:null,look:null,peek:null,hold:0,stuck:0,think:0,lastPos:null})
+  bot.life++;bot.kick={y:0,p:0};bot.noise={y:0,p:0};bot.err={y:0,p:0}
+  bot.mem.clear();bot.looks.clear();bot.dealt.clear()
+ }
+ const agentOf=(ctx,id)=>ctx.agents.find(a=>a.id===id)
+ const foesOf=(bot,ctx)=>ctx.agents.filter(a=>a.team!==bot.team&&a.alive)
+ const palsOf=(bot,ctx)=>ctx.agents.filter(a=>a.team===bot.team&&a.id!==bot.id&&a.alive)
+
+ // ---------- seeing and hearing
+ // True when any of head, chest or hips can be seen from the bot's eyes.
+ function canSee(bot,e,exact=true){
+  const eye=eyeOf(bot)
+  for(const p of [headOf(e),chestOf(e),{x:e.x,y:e.y+.9*height(e),z:e.z}])if(clearTo(eye,p,exact))return p
+  return null
+ }
+ function perceive(bot,ctx,dt){
+  const L=bot.L,now=ctx.now
+  bot.visible=[]
+  for(const e of ctx.agents){
+   if(e.team===bot.team)continue
+   const m=bot.mem.get(e.id),look=bot.looks.get(e.id)||{vis:0,at:0,los:null}
+   bot.looks.set(e.id,look)
+   if(!e.alive||m&&m.life!==e.life){bot.mem.delete(e.id);look.vis=0;look.los=null;if(!e.alive)continue}
+   const dx=e.x-bot.x,dz=e.z-bot.z,d=hypot(dx,dz),off=abs(wrap(Math.atan2(-dx,-dz)-bot.yaw))
+   let los=null
+   if(d<130&&(off<L.fov||d<2.5||m?.seen&&now-m.t<1200)){
+    if(now>=look.at){look.at=now+(d<15?60:120);look.los=canSee(bot,e)}
+    los=look.los
+   }else look.los=null
+   const speed=hypot(e.vx||0,e.vz||0)
+   if(los){
+    const rate=(off<.35?1:off<.8?.6:.32)*(speed>2?1.4:1)*clamp(24/max(1,d),.45,2.4)*((e.low||0)>.5&&speed<.6?.75:1)/L.notice
+    look.vis=min(1.5,look.vis+dt*rate)
+    if(look.vis>=1||m?.seen&&now-m.t<1500){
+     look.vis=max(look.vis,1)
+     bot.mem.set(e.id,{x:e.x,y:e.y,z:e.z,vx:e.vx||0,vz:e.vz||0,t:now,seen:true,life:e.life,reload:!!e.reload});bot.visible.push(e);bot.seenAt=now
+    }
+   }else{
+    look.vis=max(0,look.vis-dt*.9)
+    // Running, not crouched, close enough to hear.
+    if(speed>3.3&&(e.low||0)<.5&&d<15*L.hear&&(!m||now-m.t>500)){
+     const f=.8+d*.06;bot.mem.set(e.id,{x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life})
+    }
+   }
+  }
+ }
+ // A shot heard, or a hit taken, from somebody: roughly where they are.
+ function heard(bot,e,now,fuzz){
+  if(!e||e.team===bot.team||!e.alive)return
+  const m=bot.mem.get(e.id);if(m?.seen&&now-m.t<400)return
+  const d=hypot(e.x-bot.x,e.z-bot.z),f=fuzz??(.5+d*.05)
+  if(d>85)return
+  bot.mem.set(e.id,{x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life})
+ }
+ // Team-mates who are bots call out what they see.
+ function share(bot,ctx,all){
+  for(const o of all){
+   if(o===bot||o.team!==bot.team||!o.alive)continue
+   for(const [id,m] of bot.mem){const h=o.mem.get(id);if(!h||h.t<m.t-250)o.mem.set(id,{...m,seen:false,told:true})}
+  }
+ }
+
+ // ---------- the hand on the mouse
+ function aimAt(bot,p){
+  const e=eyeOf(bot),x=p.x-e.x,y=p.y-e.y,z=p.z-e.z
+  return {y:Math.atan2(-x,-z),p:Math.atan2(y,hypot(x,z))}
+ }
+ function partOf(bot,e){return bot.part==='head'?headOf(e):chestOf(e)}
+ // The point the hand is trying to put the crosshair on.
+ function goal(bot,ctx){
+  const t=bot.target&&agentOf(ctx,bot.target)
+  if(t&&t.alive&&bot.visible.includes(t)&&ctx.now>=bot.reactAt){
+   return partOf(bot,t)
+  }
+  if(bot.look)return bot.look
+  const v=hypot(bot.vx,bot.vz)
+  if(v>.5)return {x:bot.x+bot.vx/v*8,y:bot.y+EYE,z:bot.z+bot.vz/v*8}
+  return null
+ }
+ function hand(bot,ctx,dt){
+  const L=bot.L,g=goal(bot,ctx)
+  // The error left from the last flick settles away.
+  const k=Math.exp(-dt/L.settle);bot.err.y*=k;bot.err.p*=k
+  if(g){
+   const want=aimAt(bot,g),dy=wrap(want.y+bot.err.y-bot.yaw),dp=want.p+bot.err.p-bot.pitch
+   const fighting=bot.visible.length>0,w=fighting?L.omega:L.omega*.55,z=L.zeta,top=fighting?L.turn:L.turn*.45
+   // A practised hand moves with a strafing target instead of chasing it.
+   let follow=0
+   const t=fighting&&bot.target&&agentOf(ctx,bot.target)
+   if(t&&ctx.now>=bot.reactAt){const dx=t.x-bot.x,dz=t.z-bot.z,d2=max(1,dx*dx+dz*dz),vx=(t.vx||0)-bot.vx,vz=(t.vz||0)-bot.vz;follow=(dz*vx-dx*vz)/d2*L.pre}
+   bot.vy+=(w*w*dy+2*z*w*(follow-bot.vy))*dt;bot.vp+=(w*w*dp-2*z*w*bot.vp)*dt
+   bot.vy=clamp(bot.vy,-top,top);bot.vp=clamp(bot.vp,-top,top)
+  }else{bot.vy*=Math.exp(-dt*8);bot.vp*=Math.exp(-dt*8)}
+  bot.yaw=wrap(bot.yaw+bot.vy*dt);bot.pitch=clamp(bot.pitch+bot.vp*dt,-1.2,1.2)
+  // Tremor, larger when moving, hip firing or far off. In radians.
+  const t=bot.target&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):20
+  const shake=L.jitter*(1+d/25)*(1+.45*hypot(bot.vx,bot.vz)/4.8)*(1.35-.4*bot.ads)*(1-.15*bot.low)
+  for(const a of ['y','p']){bot.noise[a]+=-bot.noise[a]/.35*dt+shake*sqrt(2*dt/.35)*gauss()}
+  // Recoil climbs, then comes back down as the hand pulls it.
+  const back=Math.exp(-dt*(4+6*L.comp));bot.kick.y*=back;bot.kick.p*=back
+ }
+ const cross=bot=>({y:bot.yaw+bot.noise.y+bot.kick.y,p:bot.pitch+bot.noise.p+bot.kick.p})
+ const dirOf=(y,p)=>({x:-sin(y)*cos(p),y:sin(p),z:-cos(y)*cos(p)})
+ // A new mark: wait for the eyes, then flick with an error that has to settle.
+ function engage(bot,e,ctx){
+  const L=bot.L,now=ctx.now,first=bot.target!==e.id
+  const d=hypot(e.x-bot.x,e.z-bot.z),off=abs(wrap(aimAt(bot,headOf(e)).y-bot.yaw))
+  // The same person back in sight a moment later: half expected already.
+  const back=first&&bot.lastTarget===e.id&&now-(bot.lostAt??-1e9)<700
+  bot.target=e.id;bot.lastTarget=e.id
+  if(first){
+   bot.reactAt=now+1000*R(...L.react)*(off>.6?1.25:1)*(bot.hp<40?1.1:1)*(back?.4:1)
+   const flick=off+.15,e0=L.err*flick
+   // Mostly past the mark in the way the hand was moving, a little off line.
+   const dir=Math.sign(wrap(aimAt(bot,headOf(e)).y-bot.yaw))||1
+   bot.err={y:dir*e0*R(.3,1)+gauss()*e0*.4,p:gauss()*e0*.5}
+   bot.burst=0;bot.pause=0
+  }
+  if(first&&!back){
+   const close=d<9&&['smg','shotgun'].includes(kind(bot.gun))
+   bot.part=!close&&rng()<L.head*clamp(1.25-d/45,.2,1)?'head':'chest'
+  }
+ }
+
+ // ---------- the trigger
+ function trigger(bot,ctx,dt){
+  const L=bot.L,now=ctx.now,t=bot.target&&agentOf(ctx,bot.target)
+  if(!t||!t.alive||!bot.visible.includes(t)){bot.burst=0;return}
+  if(ctx.noFire||bot.reload>0||bot.swap>0||now<bot.reactAt)return
+  if(bot.mag[bot.slot]<=0){out(bot,ctx);return}
+  if(bot.fireWait>0)return
+  if(bot.pause>0){bot.pause-=dt;return}
+  const d=hypot(t.x-bot.x,t.z-bot.z),aim=partOf(bot,t),c=cross(bot),want=aimAt(bot,aim)
+  const off=hypot(wrap(want.y-c.y)*cos(want.p),want.p-c.p),size=Math.atan2(bot.part==='head'?.12:.24,max(1,d))
+  const k=kind(bot.gun),shotgun=k==='shotgun'
+  if(d>11&&!shotgun&&bot.ads<.7){bot.wantAds=true;return}
+  if(off>size*L.tol*(bot.burst>0?1.5:1)*(d<6?1.7:1)*(shotgun?1.6:1))return
+  if(!fire(bot,ctx,t))return
+  if(auto(bot.gun)){
+   if(bot.burst<=0)bot.burst=d<9?Math.round(R(7,14)):d>32?Math.round(R(1,2.5)):Math.round(R(...L.burst))
+   bot.burst--;bot.fireWait=gunWait[bot.gun]
+   if(bot.burst<=0)bot.pause=R(.12,.32)*clamp(d/18,.5,2)*(1.4-L.comp*.6)
+  }else bot.fireWait=max(gunWait[bot.gun]||.3,L.tap*R(.85,1.35)*(d>30?1.4:1))
+ }
+ // Out of rounds: another loaded gun is quicker than a reload up close.
+ function out(bot,ctx){
+  if(bot.reload>0||bot.swap>0)return
+  const t=bot.target&&agentOf(ctx,bot.target),d=t?hypot(t.x-bot.x,t.z-bot.z):30
+  const other=bot.kit.findIndex((g,i)=>i!==bot.slot&&bot.mag[i]>0&&worth(g,d)>0)
+  if(other>=0&&bot.visible.length&&reloadTime(bot.gun)>.9)choose(bot,other)
+  else startReload(bot)
+ }
+ function startReload(bot){if(bot.reload>0||bot.swap>0||bot.mag[bot.slot]>=cap(bot.gun))return;bot.reload=reloadTime(bot.gun);bot.reloadOf=bot.reload;bot.burst=0;bot.wantAds=false}
+ function choose(bot,i){if(i===bot.slot||bot.reload>0||i<0)return;bot.next=i;bot.swap=.42;bot.burst=0;bot.ads=0}
+ // One pull of the trigger, every pellet with it. Rounds stop at the first
+ // wall, post, floor or body, as the player's do.
+ function fire(bot,ctx,t){
+  const g=bot.gun,c=cross(bot),eye=eyeOf(bot),reach=gunReach[g]||68
+  const base=dirOf(c.y,c.p),pel=gunPellets[g],count=pel?pel[0]:1,spread=pel?pel[1]*(1-.35*bot.ads):(1-bot.ads)*.03+.0012
+  const right={x:cos(c.y),y:0,z:-sin(c.y)},up={x:sin(c.y)*sin(c.p),y:cos(c.p),z:cos(c.y)*sin(c.p)}
+  // Never through a team-mate: hold and move instead.
+  const pals=ctx.agents.filter(a=>a.team===bot.team&&a.id!==bot.id&&a.alive),wall0=quick(eye,base,reach)
+  for(const p of pals){const s=strike(eye,base,wall0,p);if(s){bot.pause=.15;bot.strafeAt=0;return false}}
+  const hits=new Map(),ends=[]
+  for(let i=0;i<count;i++){
+   const a=i*2.39996+rng()*.5,r=pel?spread*sqrt((i+.4)/count):spread*sqrt(rng())
+   const d={x:base.x+right.x*cos(a)*r+up.x*sin(a)*r,y:base.y+up.y*sin(a)*r,z:base.z+right.z*cos(a)*r+up.z*sin(a)*r}
+   const l=hypot(d.x,d.y,d.z);d.x/=l;d.y/=l;d.z/=l
+   let best=sight(eye,d,reach),who=null,part=0
+   for(const e of ctx.agents){
+    if(e.id===bot.id||!e.alive)continue
+    const s=strike(eye,d,best,e);if(s&&s.t<best){best=s.t;who=e;part=s.part}
+   }
+   ends.push({x:eye.x+d.x*best,y:eye.y+d.y*best,z:eye.z+d.z*best})
+   if(who&&who.team!==bot.team){const h=hits.get(who.id)||{n:0,head:false,e:who};h.n+=W.power(g,part,best);h.head||=part===105;hits.set(who.id,h)}
+  }
+  bot.mag[bot.slot]--;bot.shotAt=ctx.now;bot.flare=.06;bot.sound=ctx.now
+  const kick=climb(g)*(1-.55*bot.L.comp)*(1-.3*bot.low)
+  bot.kick.p+=kick;bot.kick.y+=gauss()*kick*.35
+  ctx.emit(bot,{t:'shot',w:g,to:ends.slice(0,4).map(p=>[p.x,p.y,p.z].map(n=>+n.toFixed(2)))})
+  for(const [id,h] of hits){
+   const n=+h.n.toFixed(1);if(n<=0)continue
+   ctx.emit(bot,{t:'hit',to:id,life:h.e.life,n,w:g,head:h.head})
+   const m=bot.dealt.get(id);bot.dealt.set(id,{n:(m&&m.life===h.e.life&&ctx.now-m.at<7000?m.n:0)+n,at:ctx.now,life:h.e.life})
+  }
+  return true
+ }
+
+ // ---------- taking hits
+ function hurt(bot,n,by,ctx){
+  if(!bot.alive)return false
+  bot.hp-=n;bot.lastHurt=ctx.now
+  // Aim punch, and a turn toward where it came from.
+  bot.vy+=gauss()*1.2;bot.vp+=R(.3,1.4)
+  if(by){heard(bot,by,ctx.now,1);if(!bot.visible.length){const m=bot.mem.get(by.id);if(m)bot.look={x:m.x,y:m.y+1.5,z:m.z}}}
+  if(bot.mode!=='cover'&&bot.hp<55&&rng()<bot.L.cover)bot.think=0
+  return bot.hp<=0
+ }
+
+ // ---------- places: cover, a peek beside it, a spot to hold
+ const threatEyes=(bot,ctx)=>{
+  const out=[];for(const [id,m] of bot.mem){if(ctx.now-m.t>9000)continue;const e=agentOf(ctx,id);if(!e||!e.alive)continue;out.push({x:m.x,y:m.y+EYE,z:m.z,id})}
+  return out
+ }
+ // The best place near by that the threats cannot see, with a place to look out.
+ function findCover(bot,ctx,threats,radius=11){
+  const g=grid,here=standAt(bot.x,bot.z,bot.y);if(here<0||!threats.length)return null
+  const want=RANGE[kind(bot.gun)]*.45,list=[]
+  const i0=here%g.nx,j0=(here-i0)/g.nx,r=Math.ceil(radius/g.s)
+  for(let j=j0-r;j<=j0+r;j+=1)for(let i=i0-r;i<=i0+r;i+=1){
+   if(i<0||j<0||i>=g.nx||j>=g.nz)continue
+   const k=i+j*g.nx;if(!g.ok[k]||!g.edge[k])continue
+   const p=at(k),d=hypot(p.x-bot.x,p.z-bot.z);if(d>radius)continue
+   list.push({k,p,d})
+  }
+  list.sort((a,b)=>a.d-b.d)
+  const good=[]
+  for(const c of list.slice(0,60)){
+   const {p}=c,head={x:p.x,y:p.y+1.55,z:p.z},low={x:p.x,y:p.y+1.08,z:p.z}
+   let full=true,half=true,close=Infinity
+   for(const t of threats){
+    close=min(close,hypot(t.x-p.x,t.z-p.z))
+    if(clearTo(t,head))full=false
+    if(clearTo(t,low))half=false
+    if(!half)break
+   }
+   if(!half)continue
+   if(close<4.5)continue
+   good.push({k:c.k,p,full,s:(full?3:1.8)-c.d*.22-abs(close-want)*.03-(g.wet[c.k]?1:0)})
+  }
+  // Somewhere close by to look out from, for the few best.
+  good.sort((a,b)=>b.s-a.s)
+  let best=null
+  for(const c of good.slice(0,5)){
+   c.peek=peekFrom(c.k,threats[0]);if(c.peek)c.s+=1.2;else if(c.full)c.s-=.6
+   if(!best||c.s>best.s)best=c
+  }
+  return best
+ }
+ function peekFrom(k,t){
+  const g=grid,p=at(k),i0=k%g.nx,j0=(k-i0)/g.nx,r=Math.ceil(1.6/g.s)
+  let best=null
+  for(let j=j0-r;j<=j0+r;j++)for(let i=i0-r;i<=i0+r;i++){
+   if(i<0||j<0||i>=g.nx||j>=g.nz)continue
+   const m=i+j*g.nx;if(!g.ok[m]||m===k)continue
+   const q=at(m),d=hypot(q.x-p.x,q.z-p.z);if(d>1.6||abs(q.y-p.y)>.4)continue
+   if(!clearTo(t,{x:q.x,y:q.y+1.5,z:q.z}))continue
+   if(!best||d<best.d)best={k:m,p:q,d}
+  }
+  // Crouched behind something waist high: standing up is the peek.
+  if(!best&&clearTo(t,{x:p.x,y:p.y+1.55,z:p.z}))best={k,p,d:0,stand:true}
+  return best
+ }
+ // A place to watch `focus` from: some cover, a clear view, not too close.
+ function holdSpot(bot,ctx,focus,radius=9){
+  const g=grid,here=standAt(bot.x,bot.z,bot.y);if(here<0)return null
+  const i0=here%g.nx,j0=(here-i0)/g.nx,r=Math.ceil(radius/g.s),f={x:focus.x,y:focus.y+1.3,z:focus.z}
+  let best=null,tries=0
+  for(let n=0;n<90&&tries<26;n++){
+   const i=i0+Math.round(R(-r,r)),j=j0+Math.round(R(-r,r));if(i<0||j<0||i>=g.nx||j>=g.nz)continue
+   const k=i+j*g.nx;if(!g.ok[k]||!g.edge[k])continue
+   const p=at(k),d=hypot(p.x-focus.x,p.z-focus.z);if(d<6)continue
+   tries++
+   if(!clearTo({x:p.x,y:p.y+1.55,z:p.z},f))continue
+   const s=-abs(d-RANGE[kind(bot.kit[0])]*.45)*.05-hypot(p.x-bot.x,p.z-bot.z)*.1+(ctx.pals.some(o=>hypot(o.x-p.x,o.z-p.z)<4)?-2:0)+R(0,.6)
+   if(!best||s>best.s)best={k,p,s}
+  }
+  return best
+ }
+ // Somewhere to go with nothing known: the middle, the far side, or a long look.
+ function roamGoal(bot,ctx){
+  const g=grid,enemy=ctx.home[1-bot.team]||ctx.center,c=ctx.center
+  for(let n=0;n<40;n++){
+   const u=rng(),x=mix(c.x,enemy.x,u*bot.aggro*1.2)+gauss()*5,z=mix(c.z,enemy.z,u*bot.aggro*1.2)+gauss()*5
+   const k=standAt(x,z);if(k<0)continue
+   const p=at(k);if(ctx.pals.some(o=>hypot(o.x-p.x,o.z-p.z)<5))continue
+   return k
+  }
+  return standAt(c.x,c.z)
+ }
+ // A long look somewhere to the front, the way a person checks an angle.
+ function glanceAt(bot,ctx){
+  const eye=eyeOf(bot),v=hypot(bot.vx,bot.vz),ahead=v>.5?Math.atan2(-bot.vx,-bot.vz):bot.yaw
+  const enemy=ctx.home[1-bot.team]||ctx.center,side=Math.atan2(-(enemy.x-bot.x),-(enemy.z-bot.z))
+  let best=null
+  for(let n=0;n<6;n++){
+   const a=ahead+R(-1.3,1.3),d=dirOf(a,0),open=quick(eye,d,35),s=open-abs(wrap(a-side))*6+R(0,4)
+   if(!best||s>best.s)best={s,p:{x:eye.x+d.x*min(open,25),y:bot.y+1.45,z:eye.z+d.z*min(open,25)}}
+  }
+  return best&&best.p
+ }
+
+ // ---------- choosing what to do
+ const knownFoes=(bot,ctx)=>[...bot.mem.entries()].filter(([id,m])=>ctx.now-m.t<(m.seen?12000:7000)&&agentOf(ctx,id)?.alive).map(([id,m])=>({id,...m}))
+ function go(bot,k,danger){
+  if(k<0)return false
+  const a=standAt(bot.x,bot.z,bot.y);if(a<0)return false
+  let extra=null
+  if(danger&&danger.length){
+   const cache=new Map()
+   extra=m=>{if(cache.has(m))return cache.get(m);if(cache.size>500)return 0;const p=at(m),q={x:p.x,y:p.y+1.3,z:p.z};let c=0;for(const t of danger)if(hypot(t.x-q.x,t.z-q.z)<45&&clearTo(t,q))c+=3.5;cache.set(m,c);return c}
+  }
+  const list=route(a,k,extra)
+  if(!list)return false
+  bot.path=corners(list).slice(1);bot.dest=at(k);bot.destK=k
+  return true
+ }
+ function think(bot,ctx){
+  ctx.pals??=palsOf(bot,ctx)
+  const L=bot.L,now=ctx.now,known=knownFoes(bot,ctx),vis=bot.visible
+  // The mark: whoever is seen, the nearest and the one already aimed at first.
+  if(vis.length){
+   let best=null,score=-Infinity
+   for(const e of vis){
+    const d=hypot(e.x-bot.x,e.z-bot.z),off=abs(wrap(aimAt(bot,chestOf(e)).y-bot.yaw)),hurtBy=bot.dealt.get(e.id)
+    const s=-d*.06-off*1.6+(e.id===bot.target?1.2:0)+(hurtBy&&hurtBy.life===e.life?hurtBy.n*.01:0)
+    if(s>score){score=s;best=e}
+   }
+   engage(bot,best,ctx)
+  }else if(bot.target){bot.lostAt=now;bot.target=null}
+  // Best gun for the distance, if it is worth the change.
+  const t=bot.target&&agentOf(ctx,bot.target),near=known.length?min(...known.map(m=>hypot(m.x-bot.x,m.z-bot.z))):25
+  const d=t?hypot(t.x-bot.x,t.z-bot.z):near
+  if(bot.reload<=0&&bot.swap<=0){
+   let pick=bot.slot,best=worth(bot.gun,d)*(bot.mag[bot.slot]>0?1:.2)
+   bot.kit.forEach((g,i)=>{const v=worth(g,d)*(bot.mag[i]>0?1:.2);if(v>best*(vis.length?1.6:1.15)){best=v;pick=i}})
+   if(pick!==bot.slot)choose(bot,pick)
+  }
+  // Reload when nothing is in view.
+  if(!vis.length&&bot.mag[bot.slot]<cap(bot.gun)*.45&&now-bot.seenAt>900)startReload(bot)
+  const low=bot.hp<(ctx.duel?42:55),dealt=t&&bot.dealt.get(t.id),weak=t&&dealt&&dealt.life===t.life&&now-dealt.at<5000&&dealt.n>=55
+  const reloading=t&&(t.reload||known.find(m=>m.id===t.id)?.reload)
+  const many=vis.length>1&&palsOf(bot,ctx).length===0
+  if(vis.length){
+   const pressed=bot.reload>0||low||many||bot.mag[bot.slot]<=0,pk=bot.peek,close=t&&d<6
+   // On the way to cover: keep going, shooting on the move.
+   if(bot.mode==='cover'&&pk?.state==='go'&&pressed&&!close){bot.look=null;return}
+   // Behind it, looking out, or found from the side.
+   if(bot.mode==='cover'&&pk&&pk.state!=='go'&&!(pk.state==='hide'&&close)){fight(bot,ctx,'peek');return}
+   if(pressed&&bot.mode!=='cover'&&rng()<L.cover+.2&&!close){if(cover(bot,ctx))return}
+   fight(bot,ctx,(weak||reloading)&&rng()<L.push+.25?'push':'stand');return
+  }
+  if(bot.mode==='cover'&&bot.peek){
+   // Behind cover: wait out a reload or the health, then look again.
+   if(bot.peek.tries<3+bot.patience*3||bot.reload>0||low&&!ctx.duel)return
+  }
+  if(low&&!ctx.duel&&known.length&&now-bot.lastHurt<6000){if(cover(bot,ctx))return}
+  if(known.length){
+   const m=known.sort((a,b)=>b.t-a.t)[0]
+   // Just lost sight: a careful player keeps the crosshair on that spot a moment.
+   if(bot.mode==='fight'&&m.seen&&now-m.t<900+2600*bot.patience*(1-bot.aggro)){bot.look={x:m.x,y:m.y+1.5,z:m.z};bot.wantAds=hypot(m.x-bot.x,m.z-bot.z)>10;return}
+   if(bot.mode!=='hunt'||!bot.dest||hypot(bot.dest.x-m.x,bot.dest.z-m.z)>3||!bot.path.length){
+    // A team-mate already on the way: go round instead.
+    const flank=rng()<L.flank+(ctx.pals.length?.25:0)
+    bot.mode='hunt';bot.peek=null
+    // Nowhere to walk to from here (up on something): look about instead.
+    if(!go(bot,standAt(m.x,m.z,m.y),flank?[{x:m.x,y:m.y+EYE,z:m.z}]:null)&&!go(bot,roamGoal(bot,ctx)))bot.path=[]
+   }
+   bot.look={x:m.x,y:m.y+1.5,z:m.z}
+   bot.pace=hypot(m.x-bot.x,m.z-bot.z)<12&&L.pre>.6?'walk':'jog'
+   bot.wantLow=false;bot.wantAds=hypot(m.x-bot.x,m.z-bot.z)<22&&L.pre>.5
+   return
+  }
+  if(ctx.zone){
+   const z=ctx.zone,inside=hypot(bot.x-z.x,bot.z-z.z)<z.r-.3
+   if(!inside&&(bot.mode!=='zone'||!bot.path.length)){bot.mode='zone';bot.peek=null;const k=standAt(z.x+gauss()*z.r*.4,z.z+gauss()*z.r*.4,z.y);go(bot,k)}
+   if(inside){bot.mode='zone';bot.path=[];bot.dest=null}
+   bot.pace='jog';bot.look=null;bot.wantAds=false
+   if(inside){const enemy=ctx.home[1-bot.team]||ctx.center;bot.look={x:enemy.x,y:z.y+1.5,z:enemy.z};bot.wantLow=rng()<L.crouch}
+   return
+  }
+  // Nothing known. Early in a duel round the careful ones hold an angle.
+  if(ctx.duel&&ctx.roundAge<9+bot.patience*10&&bot.aggro<.6){
+   if(bot.mode!=='hold'){
+    const s=holdSpot(bot,ctx,ctx.zoneAt||ctx.center)
+    if(s){bot.mode='hold';go(bot,s.k);bot.hold=now+1000*R(5,12)*bot.patience;bot.look={x:(ctx.zoneAt||ctx.center).x,y:(ctx.zoneAt||ctx.center).y+1.5,z:(ctx.zoneAt||ctx.center).z}}
+   }
+   if(bot.mode==='hold'&&now<bot.hold){bot.pace='jog';bot.wantAds=!bot.path.length;bot.wantLow=!bot.path.length&&rng()<L.crouch;return}
+  }
+  if(bot.mode!=='roam'||!bot.path.length||now>(bot.roamUntil||0)){
+   bot.mode='roam';bot.peek=null;go(bot,roamGoal(bot,ctx));bot.roamUntil=now+R(7000,14000)
+  }
+  bot.wantLow=false;bot.wantAds=false
+  bot.pace=hypot(bot.x-ctx.center.x,bot.z-ctx.center.z)>18&&!ctx.duel&&bot.hp>80?'sprint':'jog'
+  if(now>bot.glance){bot.glance=now+R(900,2000);bot.look=rng()<L.pre?glanceAt(bot,ctx):null}
+ }
+ function cover(bot,ctx){
+  const c=findCover(bot,ctx,threatEyes(bot,ctx))
+  if(!c)return false
+  if(!go(bot,c.k))return false
+  bot.mode='cover';bot.peek={state:'go',k:c.k,p:c.p,full:c.full,spot:c.peek,tries:0,until:0}
+  bot.pace='jog';bot.wantAds=false;bot.wantLow=false
+  return true
+ }
+ // In a fight: strafe, crouch, push, or keep peeking from cover.
+ function fight(bot,ctx,how){
+  const L=bot.L,t=agentOf(ctx,bot.target)
+  if(!t)return
+  const d=hypot(t.x-bot.x,t.z-bot.z)
+  bot.look=null;bot.wantAds=d>10&&kind(bot.gun)!=='shotgun'
+  if(how==='peek')return
+  bot.mode='fight';bot.peek=null
+  bot.pace=bot.wantAds?'ads':'jog'
+  bot.push=how==='push'||d>RANGE[kind(bot.gun)]*.8&&bot.aggro>.4
+  bot.back=d<4&&kind(bot.gun)!=='shotgun'
+  bot.path=[];bot.dest=null
+  if(rng()<L.crouch*(d>12?1:.4))bot.wantLow=!bot.wantLow;else if(bot.wantLow&&rng()<.4)bot.wantLow=false
+ }
+
+ // ---------- moving the body
+ function legs(bot,ctx,dt){
+  const L=bot.L,now=ctx.now
+  let wx=0,wz=0,speed=SPEED[bot.pace]||SPEED.jog
+  // Behind cover: hide, then step out to look, then back.
+  const pk=bot.peek
+  if(bot.mode==='cover'&&pk){
+   if(pk.state==='go'&&!bot.path.length){pk.state='hide';pk.until=now+1000*R(.4,1.2)}
+   if(pk.state==='hide'){
+    bot.wantLow=!pk.full;bot.wantAds=false
+    const m=threatEyes(bot,ctx)[0];if(m)bot.look={x:m.x,y:m.y-.1,z:m.z}
+    if(now>pk.until&&bot.reload<=0&&(ctx.duel||bot.hp>45||!m)){
+     const spot=m?peekFrom(pk.k,m):null
+     if(spot){pk.state='peek';pk.spot=spot;pk.until=now+1000*R(.7,1.6);pk.tries++;bot.wantAds=true}
+     else pk.tries+=2,pk.until=now+600
+    }
+   }
+   if(pk.state==='peek'){
+    if(pk.spot.stand)bot.wantLow=false
+    else{bot.path=[pk.spot.p]}
+    bot.pace='ads'
+    const busy=bot.visible.length&&bot.burst>0
+    if(now>pk.until&&!busy||now-bot.lastHurt<250||bot.mag[bot.slot]<=0){pk.state='back';bot.path=[at(pk.k)];pk.until=now+1000*R(.5,1.4)*(1.3-L.cover*.4)}
+   }
+   if(pk.state==='back'&&!bot.path.length){pk.state='hide'}
+  }
+  if(bot.mode==='fight'){
+   const t=agentOf(ctx,bot.target)
+   if(t){
+    const dx=t.x-bot.x,dz=t.z-bot.z,d=hypot(dx,dz)||1,fx=dx/d,fz=dz/d
+    if(now>bot.strafeAt){bot.strafe=rng()<.5?-1:1;bot.strafeAt=now+1000*R(.22,.7)*(1.6-L.strafe)}
+    // Stand still for the shot that counts, the way a person stops to shoot.
+    const settle=bot.fireWait<=0&&bot.burst<=0&&d>18&&rng()<L.strafe*.6
+    const side=rng()<L.strafe?1:.2
+    wx=-fz*bot.strafe*side;wz=fx*bot.strafe*side
+    if(bot.push){wx+=fx*.8;wz+=fz*.8}
+    if(bot.back){wx-=fx*.6;wz-=fz*.6}
+    if(settle){wx*=.1;wz*=.1}
+    speed=bot.wantLow?SPEED.crouch:bot.wantAds?SPEED.ads:SPEED.jog
+    // Do not walk off the walkable map while strafing.
+    const k=cell(bot.x+wx*.8,bot.z+wz*.8);if(k<0||!grid.ok[k]){bot.strafe*=-1;bot.strafeAt=now+400;wx=-wx;wz=-wz}
+   }
+  }else if(bot.path.length){
+   const n=bot.path[0],dx=n.x-bot.x,dz=n.z-bot.z,d=hypot(dx,dz)
+   if(d<.32){bot.path.shift()}
+   else{wx=dx/d;wz=dz/d;if(d<1.2&&bot.path.length===1)speed=min(speed,d*3+.5)}
+  }
+  if(bot.wantLow)speed=min(speed,SPEED.crouch)
+  if(bot.ads>.5)speed=min(speed,SPEED.ads)
+  // A sprint faces where it goes; it is no use backing away at a run.
+  if(bot.pace==='sprint'&&(bot.look||bot.visible.length))speed=SPEED.jog
+  if(ctx.rooted)speed=0
+  // Keep apart from everybody else.
+  for(const o of ctx.agents){if(o.id===bot.id||!o.alive)continue;const x=bot.x-o.x,z=bot.z-o.z,q=hypot(x,z);if(q<.9&&q>.01){wx+=x/q*(.9-q)*2;wz+=z/q*(.9-q)*2}}
+  const l=hypot(wx,wz);if(l>1){wx/=l;wz/=l}
+  const rate=l>.05?30:46,k=1-Math.exp(-dt*rate)
+  bot.vx+=(wx*speed-bot.vx)*k;bot.vz+=(wz*speed-bot.vz)*k
+  let x=bot.x+bot.vx*dt,z=bot.z+bot.vz*dt
+  ;[x,z]=slide(x,bot.y,z);[x,z]=W.bound(x,z)
+  const c=cell(x,z),y=W.floor(x,z,bot.y+.4)
+  if(c<0||!Number.isFinite(y)||y-bot.y>.45||y-bot.y<-.9){x=bot.x;z=bot.z;bot.vx*=.3;bot.vz*=.3}
+  const moved=hypot(x-bot.x,z-bot.z)
+  bot.x=x;bot.z=z;bot.y=Number.isFinite(y)?y:bot.y
+  // Stuck against something: plan again, or step aside.
+  if(l>.5&&speed>1&&moved<speed*dt*.25){if((bot.stuck+=dt)>.7){bot.stuck=0;ctx.door?.(bot);if(bot.dest&&bot.mode!=='fight')go(bot,bot.destK);else bot.strafe*=-1;if(!bot.path.length)bot.think=0}}
+  else bot.stuck=max(0,bot.stuck-dt)
+  bot.low=toward(bot.low,bot.wantLow?1:0,dt*5)
+  bot.ads=toward(bot.ads,bot.wantAds&&bot.reload<=0&&bot.swap<=0?1:0,dt/aimTime(bot.gun))
+ }
+
+ // ---------- one step of one bot
+ function tick(bot,ctx,dt){
+  if(!bot.alive)return
+  bot.fireWait=max(0,bot.fireWait-dt);bot.flare=max(0,bot.flare-dt)
+  if(bot.swap>0&&(bot.swap-=dt)<=0){bot.swap=0;bot.slot=bot.next;bot.gun=bot.kit[bot.slot]}
+  if(bot.reload>0&&(bot.reload-=dt)<=0){bot.reload=0;bot.mag[bot.slot]=cap(bot.gun)}
+  ctx.pals=palsOf(bot,ctx)
+  perceive(bot,ctx,dt)
+  // Somebody new in sight changes the plan at once.
+  if(bot.visible.length&&!bot.target)bot.think=0
+  if((bot.think-=dt)<=0){bot.think=R(...bot.L.think);think(bot,ctx)}
+  hand(bot,ctx,dt)
+  legs(bot,ctx,dt)
+  trigger(bot,ctx,dt)
+  // Health comes back between fights, except in a duel.
+  if(!ctx.duel&&ctx.now-bot.lastHurt>6000)bot.hp=min(100,bot.hp+dt*4)
+ }
+
+ // ---------- in the arena (pvp.js): the host runs every bot of the room
+ const all=new Map()
+ let last=0,round=null
+ const has=id=>all.has(id)
+ function gameWorld(){
+  const M=Arena.walled(),C=Arena.C,E=Arena.R-.5
+  const area=M?{x0:M.X-M.EDGE[0],x1:M.X+M.EDGE[0],z0:M.Z-M.EDGE[1],z1:M.Z+M.EDGE[1],step:.5,inside:(x,z,pad=0)=>abs(x-M.X)<=M.EDGE[0]+pad&&abs(z-M.Z)<=M.EDGE[1]+pad}
+   :{x0:C.x-E,x1:C.x+E,z0:C.z-E,z1:C.z+E,step:.6,inside:(x,z,pad=0)=>hypot(x-C.x,z-C.z)<=E+pad}
+  const inArea=(x,z,r)=>x+r>area.x0-1&&x-r<area.x1+1&&z+r>area.z0-1&&z-r<area.z1+1
+  return {area:()=>area,floor:(x,z,feet)=>stairY(x,z,feet),bound:(x,z)=>Arena.bound(x,z),power:(g,part,d)=>Arena.power(g,part,d),
+   walls:compound.filter(o=>inArea(o.x,o.z,o.w+o.d)),solids:solids.filter(o=>inArea(o.x,o.z,o.r)&&o.top-o.bottom>.3),
+   wet:M?null:(x,z)=>bank(x,z)<.9,
+   bullet:(p,d,limit)=>surfaceShot(new V(p.x,p.y,p.z),new V(d.x,d.y,d.z),limit).distance}
+ }
+ // Everybody in the room as the bots see them: where, how fast, crouched or not.
+ function agents(){
+  const r=Arena.room,list=[]
+  for(const p of r.players.values()){
+   if(p.bot){const s=all.get(p.id);if(s)list.push({id:p.id,team:p.team,alive:s.alive&&s.hp>0,x:s.x,y:s.y,z:s.z,vx:s.vx,vz:s.vz,low:s.low,life:s.life,reload:s.reload>0,bot:s});continue}
+   if(p.id===Arena.me){const q=player.root.position;list.push({id:p.id,team:p.team,alive:player.hp>0&&!collapse,x:q.x,y:q.y,z:q.z,vx:player.vel.x,vz:player.vel.z,low:clamp((1-stance)/.32),life:Arena.life,reload:reload>0});continue}
+   const a=p.avatar;if(!a)continue
+   const q=a.root.position
+   list.push({id:p.id,team:p.team,alive:a.hp>0&&!a.fall&&!!a.replica,x:q.x,y:q.y,z:q.z,vx:a.vel.x,vz:a.vel.z,low:max(a.lowPose||0,a.prone||0),life:a.generation,reload:(a.reloadPose||0)>0})
+  }
+  return list
+ }
+ // Every bot in the room gets a body to play. In a duel they all use the round's two guns.
+ function begin(){
+  const r=Arena.room;if(!r?.isHost)return
+  use(gameWorld());build()
+  last=performance.now();round=null
+  for(const id of [...all.keys()])if(!r.players.get(id)?.bot)all.delete(id)
+  for(const p of r.players.values())if(p.bot){
+   const s=all.get(p.id)||make(p,r.level??1);all.set(p.id,s)
+   Object.assign(s,{team:p.team,name:p.name,lv:r.level??1,L:LEVELS[r.level??1],alive:false,hp:0,diedAt:-1e9,spawnDue:Match.duel()?Infinity:0})
+   arm(s,loadout(s.style,r.map))
+  }
+ }
+ function clear(){all.clear();grid=null;W=null;buckets=null;round=null}
+ function forget(id){all.delete(id)}
+ function homes(){
+  const r=Arena.room,M=Arena.walled(),out=[]
+  for(const team of [0,1]){
+   const side=(team?1:-1)*(Match.swap?-1:1)
+   if(M)out.push({x:M.X,y:stairY(M.X,M.Z+M.END*side),z:M.Z+M.END*side})
+   else{const C=Arena.C;out.push({x:C.x+side*18,y:stairY(C.x+side*18,C.z),z:C.z})}
+  }
+  return out
+ }
+ function bring(s,first,now){
+  const r=Arena.room,foes=agents().filter(a=>a.team!==s.team&&a.alive)
+  const index=[...r.players.values()].filter(p=>p.team===s.team&&p.id!==s.id&&p.id<s.id).length
+  const [x,z,yaw]=Arena.spotFor(s.team,index,first,foes)
+  spawnAt(s,x,z,yaw,now)
+  if(Match.kit)arm(s,Match.kit);else arm(s,s.kit)
+ }
+ // Called on the network beat. Real time, so it carries on in a hidden window.
+ function step(){
+  const r=Arena.room;if(!r?.isHost||r.phase!=='play'||!all.size)return
+  if(!grid)begin()
+  const now=performance.now(),dt=clamp((now-last)/1000,0,.1);last=now
+  if(Match.showing)return
+  const duel=Match.duel(),rd=Match.round
+  // A new duel round: everybody back to their end with the round's guns.
+  if(duel&&rd&&rd!==round){round=rd;for(const s of all.values()){s.alive=false;s.spawnDue=0}}
+  const list=agents(),zoneOn=duel&&rd?.phase==='zone',z=zoneOn||duel?Match.zoneSpot():null
+  const ctx={now,agents:list,duel,rooted:duel&&(Match.rooted()||rd?.phase==='done'),noFire:Arena.locked4bots(),zone:zoneOn?z:null,zoneAt:z,
+   center:z||{x:Arena.walled()?.X??Arena.C.x,y:0,z:Arena.walled()?.Z??Arena.C.z},home:homes(),roundAge:rd?(Arena.hostNow()-rd.at-Match.FREEZE)/1000:99,
+   emit:(s,m)=>Arena.botSay(s.id,m),door:s=>Arena.botDoor(s)}
+  if(!ctx.center.y)ctx.center.y=W.floor(ctx.center.x,ctx.center.z)
+  for(const s of all.values()){
+   const p=r.players.get(s.id);if(!p){all.delete(s.id);continue}
+   s.team=p.team
+   if(!s.alive){
+    if(now>=s.spawnDue&&!(duel&&rd?.phase==='done')){bring(s,duel||s.life===0,now);s.posed=0}
+    else{if(now-(s.posed||0)>400){s.posed=now;pose(s,now)}continue}
+   }
+   // Held in a knife takedown: still, and at the end of it, dead.
+   const scene=DuelKills.scene
+   if(scene&&scene.vid===s.id){
+    s.vx=s.vz=0;const a=p.avatar
+    if(a){s.x=a.root.position.x;s.z=a.root.position.z}
+    const end=scene.kind?scene.time?.release:cutTime.drop
+    if(Number.isFinite(end)&&scene.t>=end-.05&&!scene.dead){die(s,scene.kid,-1,false,now)}
+    continue
+   }
+   if(scene&&scene.kid===s.id)continue
+   tick(s,ctx,dt)
+   pose(s,now)
+  }
+  // Bots on one side tell each other what they saw.
+  for(const s of all.values())if(s.alive)share(s,ctx,all.values())
+ }
+ function pose(s,now){
+  const row=[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2),+s.yaw.toFixed(2),max(0,Math.ceil(s.hp)),s.life,+hypot(s.vx,s.vz).toFixed(2),s.flare>0?1:0]
+  if(!s.alive)row[4]=0
+  const g=[+s.pitch.toFixed(3),+(1-.32*s.low).toFixed(3),0,0,-1,0,2,-1,0,-1,0,0,+s.ads.toFixed(3),0,0,0]
+  Arena.botSay(s.id,{t:'pose',c:Math.round(now),p:row,a:g,g:s.swap>0?s.kit[s.next]:s.gun,r:s.reload>0?+clamp(1-s.reload/(s.reloadOf||1)).toFixed(2):0,l:0})
+ }
+ function die(s,by,w,head,now){
+  if(!s.alive)return
+  s.alive=false;s.hp=0;s.diedAt=now;s.spawnDue=Match.duel()?Infinity:now+3000
+  // The death first, so everybody's view of the fall knows who it was from.
+  Arena.botSay(s.id,{t:'died',by,w,head:!!head})
+  if(Arena.room?.phase==='play'){pose(s,now);s.posed=now}
+ }
+ // A hit on a bot, from anybody's machine (pvp.js both()).
+ function wound(id,n,from,m){
+  const s=all.get(id),r=Arena.room;if(!s||!s.alive||!r||r.phase!=='play')return
+  const now=performance.now()
+  if(m.life!==s.life||!Number.isFinite(n)||from?.team===s.team)return
+  // Fresh from a spawn, as for people: safe unless they have fired.
+  if(now-s.bornAt<1500&&s.shotAt<s.bornAt)return
+  if(Match.frozen())return
+  const by=agents().find(a=>a.id===from?.id)
+  if(hurt(s,clamp(n,0,400),by,{now}))die(s,from?.id??s.id,Number.isInteger(m.w)?m.w:-2,!!m.head,now)
+ }
+ // Gunfire from anybody: every bot near enough hears it.
+ function gunfire(id){
+  if(!all.size)return
+  const e=agents().find(a=>a.id===id);if(!e)return
+  const now=performance.now()
+  for(const s of all.values())if(s.alive&&s.team!==e.team)heard(s,e,now)
+ }
+ // ---------- a practice room, from the arena screen in the lobby
+ {
+  const pair=typeof document!=='undefined'&&document.querySelector?.('#lobbyPvpModes .lb-pair')
+  if(pair){
+   const b=document.createElement('button');b.type='button';b.id='lobbyPvpBots';b.className='lb-sub pvpPractice';b.textContent='Practice with bots'
+   b.title='A room of your own, with bots, no connection needed'
+   pair.after(b)
+   b.onclick=()=>{
+    const raw=(typeof saveProfile!=='undefined'&&saveProfile?.name)||document.getElementById('lobbyPlayer')?.textContent||'',name=/^[A-Za-z0-9_-]{2,16}$/.test(raw)?raw:'Player'
+    Arena.open('pvp-practice','',name)
+   }
+  }
+ }
+ return {LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
+  // For bots-test.cjs: the brain with a mock map.
+  _t:{use,build,make,arm,spawnAt,tick,think,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
+})()

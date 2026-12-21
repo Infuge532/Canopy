@@ -22,7 +22,8 @@ const Sluice=(()=>{
   // Six blocks, small enough for each to carry its own baked shadow.
   const blocks=new Map(),block=(u,w)=>{const i=u<0?0:1,j=w<-6.67?0:w<6.67?1:2,k=i+j*2;if(!blocks.has(k))blocks.set(k,group(scene,X+(i?6.5:-6.5),Y,Z+(j-1)*13.33));return blocks.get(k)}
   const rust=surface('rusty_corrugated_iron',0xc06a38,.6),pale=surface('cracked_concrete_wall',0xd2cdbb),slab=surface('concrete_wall_007',0xb3ad9b),paint=surface('rusty_corrugated_iron',0x6f8f8a,.6)
-  const strip=flat(0xfff0c8),hazard=std(0xc79a2c,{roughness:.6}),pipe=std(0x5d6f68,{metalness:.55,roughness:.5})
+  // 2.24.4: painted safety bands, painted pipe and lamps from the duel maps' set.
+  const M=DuelMaps.materials(),strip=M.bulb,hazard=M.hazard,pipe=M.steel
   for(const m of [rust,pale,slab,paint])stainable(m,true)
   // Size and middle in u, height above the floor datum, w.
   function P(mat,u,y,w,wu,h,d,solid=true,angle=0,roll=0){const g=block(u,w),o=part(g,mat,X+u-g.position.x,y,Z+w-g.position.z,wu,h,d,angle,solid,roll);return o}
@@ -98,6 +99,7 @@ const Sluice=(()=>{
    {const e=block(8,s*18),x=X+9.6-e.position.x,z=Z+s*19-e.position.z;Clutter.sets.bucket(e,x,0,z);Clutter.sets.cooking(e,x-2.6,0,z-s*.3,1);Clutter.sets.hooks(e,X+4.6-e.position.x,1.9,Z+s*19.72-e.position.z,s>0?PI:0)}
    Clutter.sets.wires(block(-3,s*16),[[[0,3.3,0],[1.5,3.1,s*.8],[3.3,3.3,s*2.2]].map(p=>[p[0],p[1],p[2]+Z+s*16-block(-3,s*16).position.z])])
   }
+  dress(Y,block)
   for(const g of blocks.values())consolidate(g)
   // Water still standing in the low middle of the basin.
   water=mesh(scene,new T.PlaneGeometry(9.2,6.4,1,1).rotateX(-PI/2),std(0x1d2a22,{roughness:.06,metalness:.1,transparent:true,opacity:.62,depthWrite:false,envMapIntensity:1.6}),X,Y-.975,Z);water.renderOrder=1;water.receiveShadow=true
@@ -105,8 +107,59 @@ const Sluice=(()=>{
   for(const s of [1,-1]){lamps.push(new V(X+10,Y+2.1,Z+s*5.4));lamps.push(new V(X,Y+2.6,Z+s*17.5))}
   seed=keep
  }
+ // ---- 2.24.4 dressing: none of it stops a bullet or a player, so every
+ // sight line and lane plays as before. Decals, fixtures, valves and runs of
+ // pipe, weeds, a dam and pylons past the walls, and a humid haze.
+ function dress(Y,block){
+  const M=DuelMaps.materials(),K=DuelMaps.kit({X,Y,Z,block,floorY:sluiceFloor,M})
+  // Lamps: lit lenses with their glow, caged pendants in the culvert.
+  for(const s of [1,-1]){for(const w of [2.4,9.4]){K.glow('cool',12.62,2.2,s*w);K.floor(M.coolPool,11.4,s*w,4,4,0,.02)}
+   for(const u of [-7,7]){K.glow('warm',u,3.25,s*17.5);K.floor(M.pool,u,s*17.5,4,4,0,.02)}
+   K.bar([10,2.66,s*5.4],[10,2.25,s*5.4],.008,M.cable,4);K.dbev(M.navy,10,2.2,s*5.4,.3,.06,.3,0,.02);K.ball(M.bulb,[10,2.12,s*5.4],.05,10);K.glow('warm',10,2.1,s*5.4);K.floor(M.pool,10,s*5.4,3.6,3.6,0,.02)}
+  for(const s of [1,-1]){
+   // Basin: algae where the water stood, wet patches, a gauge on the wheel pier.
+   K.floor(M.moss,0,s*3.7,8.6,1.3,0,.018);for(const [u,w] of [[-2.6,4.2],[2.8,3.8],[0,6.5],[-3.6,8.8],[3.9,9.6]])K.floor(M.wet,u,s*w,2.6,1.9,rnd()*TAU,.017)
+   for(const [u,w] of [[-1.5,10.6],[2.4,9],[-3.4,2.2],[1,6.8]])K.floor(M.crack,u,s*w,2,2,rnd()*TAU,.015)
+   K.dbev(M.paper,-2.15,.1,s*.665,.12,1.8,.02,0,.004);for(let i=0;i<7;i++)K.dbev(M.metal,-2.15,-.75+i*.25,s*.678,i%2?.06:.12,.025,.01,0,.003)
+   K.wall(M.stencilDark,-2.41,1.2,s*.2,.8,.2,-PI/2,K.st('LEVEL'))
+   // Walls: water lines, rust from every bracket, stencils, moss low down.
+   K.panels(-12.895,s*.1,-12.895,s*15,0,4.2,PI/2);K.panels(12.895,s*.1,12.895,s*15,0,4.2,-PI/2);K.panels(-4.995,s*.1,-4.995,s*10.4,-1,2.1,PI/2)
+   K.panels(4.995,s*15,4.995,s*9.05,-1,3.1,-PI/2,2.4,1.37);K.panels(4.995,s*6.95,4.995,s*.05,-1,3.1,-PI/2,2.3,1.37)
+   for(const [u0,u1] of [[-8.8,-1.2],[1.2,8.8]])K.panels(u0,s*14.945,u1,s*14.945,0,3.4,s>0?PI:0)
+   for(let w=3;w<15;w+=3){K.wall(M.grimeRun,-12.89,3.2,s*w,2.6,3.4,PI/2);K.wall(M.grimeRun,12.89,3.2,s*w,2.6,3.4,-PI/2)}
+   for(let i=0;i<4;i++)K.wall(M.rustRun,-12.84,2.2,s*(2+i*3.4),.5,1.6,PI/2)
+   K.wall(M.moss,-4.99,-.45,s*6,6,1,PI/2);K.wall(M.moss,4.99,-.35,s*3,4,1.1,-PI/2)
+   K.wall(M.stencil,-12.87,1.7,s*12.2,1.4,.35,PI/2,K.st('PUMP 2'));K.wall(M.stencilDark,4.96,1.4,s*12.6,1.1,.28,-PI/2,K.st('NO STEP'))
+   K.wall(M.stencil,12.87,1.5,s*12.8,1.2,.3,-PI/2,K.st('DRAIN'));K.wall(M.stencilDark,6,2.6,s*14.93,1.2,.3,s>0?PI:0,K.st('DANGER  HV'))
+   K.wall(M.hazard,5,.35,s*14.93,3,.3,s>0?PI:0)
+   // Valves and flanges on the pipe runs, a junction box with its conduit.
+   for(const w of [-10,-2,6,12]){const o=K.dec(new T.TorusGeometry(.2,.022,6,16),M.drumRed,-12.3,3.1,s*w,PI/2);void o;K.bar([-12.5,3.1,s*w],[-12.32,3.1,s*w],.02,M.metal,6)}
+   for(let w=-13;w<14;w+=2.6)K.dec(new T.CylinderGeometry(.21,.21,.05,14).rotateX(PI/2),M.metal,-12.5,3.1,s*w,0)
+   K.box3(M.galv,-12.75,1.4,s*7.6,.12,.5,.38,PI/2);K.pipe([[-12.8,1.15,s*7.6],[-12.8,.1,s*7.6]],.02,M.galv,6);K.pipe([[-12.8,1.65,s*7.6],[-12.8,3.6,s*7.6]],.02,M.galv,6)
+   // Weeds at the wall feet and in the joints; litter and spent brass.
+   for(let w=1;w<19;w+=1.7){K.green(-12.55,s*w,1,.25,'grass',.8);K.green(12.55,s*w,1,.25,w%3<1?'fern':'grass',.8)}
+   for(let u=-12;u<13;u+=1.8)K.green(u,s*19.55,1,.2,'grass',.7)
+   for(const [u,w] of [[-4.6,11.4],[4.6,11],[-5,1.5],[-12,15.5],[12,15.6],[-8.8,10.6],[8.6,6.4]])K.green(u,s*w,2,.35,'fern',.8)
+   K.many(new T.CylinderGeometry(.0055,.0055,.045,6),M.brass,[...K.casings(-3.1,s*5.6,1.2,22),...K.casings(8.4,s*4.8,1.2,18),...K.casings(-7.6,s*4.4,1,16)])
+   K.many(new T.DodecahedronGeometry(1,0),M.concrete,[...K.chips(-10,s*1.4,1.6,14),...K.chips(4.4,s*14,1.4,10)],true)
+  }
+  // Past the walls: the old dam across the valley to the west, its spillway,
+  // a water tower at each end, and pylons carrying the line over.
+  K.dec(K.wuv(new T.BoxGeometry(6,9,70)),M.farStone,-26,3.5,0);K.dbev(M.concrete,-22.6,8.2,0,1.2,.6,70,0,.08);for(let w=-30;w<=30;w+=7.5)K.dbev(M.concrete,-22.9,4,w,1.6,8,1,0,.1)
+  K.haze(M.mist,-21,2.5,0,14,6,PI/2);K.wall(M.wet,-22.95,3,4,4,7,PI/2)
+  for(const s of [1,-1]){const w=s*27,u=-6;for(const a of [-1,1])for(const b of [-1,1])K.bar([u+a*2,0,w+b*2],[u+a*1.2,12,w+b*1.2],.16,M.galv,8)
+   for(let y=2;y<12;y+=3.3)for(const a of [-1,1]){K.bar([u+a*1.9,y,w-1.9],[u+a*1.6,y+3.3,w+1.6],.05,M.galv,4);K.bar([u-1.9,y,w+a*1.9],[u+1.6,y+3.3,w+a*1.6],.05,M.galv,4)}
+   K.dec(new T.CylinderGeometry(3,3,4,20),M.farMetal,u,14,w);K.dec(new T.ConeGeometry(3.3,1.4,20),M.farMetal,u,16.7,w);K.glow('red',u,17.5,w)}
+  for(const w of [-34,34]){const u=18;K.bar([u-2.5,0,w],[u,22,w],.14,M.galv,6);K.bar([u+2.5,0,w],[u,22,w],.14,M.galv,6);K.bar([u-4,18,w],[u+4,18,w],.12,M.galv,6);for(let y=3;y<18;y+=3.5)K.bar([u-2.5+y*.11,y,w],[u+2.5-(y+3.5)*.11,y+3.5,w],.05,M.galv,4)
+   for(const k of [-3.6,0,3.6])K.bar([u+k,18,w],[u+k,17.3,w],.04,M.metal,4)}
+  for(const k of [-3.6,0,3.6])K.sag([18+k,17.3,-34],[18+k,17.3,34],2.6,.015,M.cable)
+  // Humid air past the walls, a cool mist over the standing water.
+  for(let i=0;i<14;i++){const a=i/14*TAU,d=24+4*(i%3),u=sin(a)*d*.8,w=cos(a)*d*1.1;K.haze(M.hazeGreen,u,6+3*(i%2),w,22,10,a+PI)}
+  for(let i=0;i<2;i++){const g=new T.PlaneGeometry(9,6.2).rotateX(-PI/2);K.dec(g,M.groundMist,0,-.7+i*.3,0,i*PI)}
+  K.done()
+ }
  // The capture ring: its colour says who is standing in it.
  function showZone(on,ink,part=0){if(!ring)return;ring.visible=on;if(on){ring.material.color.set(ink);ring.scale.setScalar(1+.02*sin(now*5));ring.material.opacity=.55+.4*part}}
  const step=dt=>{if(wheel&&camera.position.distanceToSquared(wheel.position)<3600){wheel.rotation.z+=dt*.05;wheel.updateMatrix()}}
- return {X,Z,HALF,EDGE,END:17.5,inside,bound,zone,held,spawns,build,showZone,step,cover,get built(){return built}}
+ return {X,Z,HALF,EDGE,END:17.5,light:.2,inside,bound,zone,held,spawns,build,showZone,step,cover,get built(){return built}}
 })()

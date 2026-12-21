@@ -78,3 +78,10 @@
 #pvpRoom .pvpSlot.dev{background:repeating-linear-gradient(135deg,#3a1d12 0 10px,#2b160e 10px 20px);box-shadow:inset 0 0 0 2px #ff6a3d}
 #pvpRoom .pvpSlot.dev b{color:#ffb28f}
 #pvpRoom .pvpSlot.dev:after{content:'DEV';position:absolute;right:8px;top:7px;font:700 11px/1 Consolas,monospace;letter-spacing:.2em;color:#ff6a3d}
+/* 2.24.4: bots. Their row in the room, the button that adds one, its skill. */
+.pvpPlayer.bot b{color:#cfe3ff}.pvpPlayer.bot span{color:#a9c4e6}
+#pvpRoom .pvpPlayer{align-items:center}
+#pvpRoom .pvpKick{flex:none;width:26px;height:26px;padding:0;line-height:26px;font-size:18px;background:#ffffff14}#pvpRoom .pvpKick:hover{background:#ff6a3d55}
+#pvpRoom .pvpAddBot{flex:none;padding:4px 10px;font-size:15px;background:#93eeb426;color:#dff7e8}#pvpRoom .pvpAddBot:hover{background:#93eeb44d}
+.pvpLevels{grid-template-columns:1fr 1fr}
+#lobby #lobbyPvpBots{width:100%;margin:0 0 13px}

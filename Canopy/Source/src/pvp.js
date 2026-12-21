@@ -2,6 +2,12 @@
 // It shares nothing with Duo. `basin` is set with pvp on and duo, host and guest
 // off, so every bot, camp, villager and co-op path stays out of it. The host only
 // relays, keeps the score and hands out pickups. Each player owns their own health.
+// 2.24.4: the host can also fill places with bots (pvpBots.js), or open a
+// practice room with no connection at all. Bots are players with `bot` set,
+// ids from 100 up, run on the host and heard of through the same messages.
+// VERSION stays 27: the room message only gained an optional `level` and a
+// `bot` flag on a player, which a 2.24.3 machine ignores (it shows the bot
+// without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
  const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=27,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
@@ -24,7 +30,7 @@ const Arena=(()=>{
   44:'Each shot sends a wave that knocks rivals back.',45:'Rivals you hit glow through walls for your team.',46:'Missed rounds grow thorns that hurt rivals.',
   47:'Every pellet that hits splits into three more.',48:'Lightning strikes where the round lands and jumps to rivals nearby.',49:'Hold to charge, let go to drop a meteor.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
- let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null,skew=null,nextPing=0
+ let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,startClock=0,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null,skew=null,nextPing=0
  const on=()=>!!basin?.pvp
  const live=()=>on()&&b?.phase==='play'
  const mine=()=>b?.players.get(me)
@@ -113,16 +119,18 @@ const Arena=(()=>{
  }
 
  function open(mode,code,name){
-  const isHost=mode==='pvp-host',ticket=roomTicket
+  const practice=mode==='pvp-practice',isHost=mode==='pvp-host'||practice,ticket=roomTicket
   leaveBasin();state='menu'
   me=0;life=0;items=[]
   skew=null;nextPing=0
-  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
+  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,practice,level:1,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
    clock:0,day:1,team:0,spawned:0,wait:0,ready:true,paused:false,ended:false,last:performance.now(),lastLight:0,endDelay:0}
   const mineRoom=b,here=()=>basin===mineRoom&&roomTicket>ticket
   const fail=msg=>{if(here())toBasinMenu(msg)}
   if(isHost)b.players.set(0,{id:0,name,team:0,ready:false,kills:0,deaths:0})
-  lobbyStatus(isHost?'Opening your arena…':'Looking for the arena…')
+  lobbyStatus(practice?'Opening a practice room…':isHost?'Opening your arena…':'Looking for the arena…')
+  // A practice room talks to nobody: a line that goes nowhere, and a bot to start with.
+  if(practice){basinLink=b.link={send(){},close(){},drop(){},lines:0};b.code='';queueMicrotask(()=>{if(!here())return;addBot(1);showRoom()});basinTimer=setInterval(beat,33);return}
   basinLink=b.link=link({host:isHost,code,onFail:fail,
    onCode:c=>{if(!here())return;b.code=c;b.ping=performance.now();showRoom()},
    onOpen:()=>{if(here()&&!isHost)b.link.send({t:'hi',v:VERSION,name})},
@@ -132,7 +140,7 @@ const Arena=(()=>{
  }
  function close(){
   if(!b)return
-  DuelKills.clear();Match.clear()
+  DuelKills.clear();Match.clear();Bots.clear()
   for(const p of b.players.values())stowAvatar(p)
   for(const i of items)if(i.g)scene.remove(i.g)
   items=[];b=null
@@ -143,14 +151,20 @@ const Arena=(()=>{
 
  // ---------- messages
  const cleanName=n=>typeof n==='string'&&/^[A-Za-z0-9_-]{2,16}$/.test(n)
- const roster=()=>[...b.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,ready:p.ready,kills:p.kills,deaths:p.deaths}))
- function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
+ const roster=()=>[...b.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,ready:p.ready,kills:p.kills,deaths:p.deaths,...(p.bot?{bot:1}:{})}))
+ // A bot's name in the room list, the kill feed and on the death screen.
+ const named=p=>p?(p.bot?'[BOT] ':'')+p.name:''
+ const unready=()=>{for(const p of b.players.values())p.ready=!!p.bot}
+ function pushRoom(){if(b?.isHost){b.link.send({t:'room',code:b.code,size:b.size,map:b.map,mode:b.mode,level:b.level,phase:b.phase,score:b.score,players:roster()});paintRoom();if(b.redo&&b.phase!=='play'&&canStart())start()}}
  function say(m){if(!b)return;if(m.t==='shot'||m.t==='died')Match.event(m.t,me,m);if(b.isHost){b.link.send({...m,f:0});both(m,0)}else b.link.send(m)}
  function hostGets(m,id){
   const p=b.players.get(id)
   if(m.t==='hi'){
    if(p)return
    if(m.v!==VERSION||!cleanName(m.name)){b.link.send({t:'no',why:'Both players need the same version of Canopy.'},id);return}
+   // A person coming in takes the place of a bot.
+   const spare=b.phase!=='play'&&b.players.size>=R2(b)&&[...b.players.values()].reverse().find(q=>q.bot)
+   if(spare)dropBot(spare.id,true)
    if(b.phase==='play'||b.players.size>=R2(b)){b.link.send({t:'no',why:b.phase==='play'?'That match has already started.':'That room is full.'},id);return}
    const count=t=>[...b.players.values()].filter(q=>q.team===t).length
    b.players.set(id,{id,name:m.name,team:count(0)<=count(1)?0:1,ready:false,kills:0,deaths:0})
@@ -170,10 +184,10 @@ const Arena=(()=>{
    const seen=new Set(),was=b.phase
    for(const r of m.players){
     if(!Number.isInteger(r?.id)||!cleanName(r.name)||![0,1].includes(r.team))continue
-    seen.add(r.id);const p=b.players.get(r.id)||{};b.players.set(r.id,Object.assign(p,{id:r.id,name:r.name,team:r.team,ready:!!r.ready,kills:r.kills|0,deaths:r.deaths|0}))
+    seen.add(r.id);const p=b.players.get(r.id)||{};b.players.set(r.id,Object.assign(p,{id:r.id,name:r.name,team:r.team,ready:!!r.ready,kills:r.kills|0,deaths:r.deaths|0,bot:r.bot===1}))
    }
    for(const [id,p] of b.players)if(!seen.has(id)){DuelKills.down(id,null);stowAvatar(p);b.players.delete(id)}
-   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'||DuelMaps.has(m.map)?m.map:'ring';b.mode=m.mode==='duel'?'duel':'ten';b.score=[m.score?.[0]|0,m.score?.[1]|0]
+   b.code=String(m.code).slice(0,8);b.size=m.size===2?2:1;b.map=m.map==='sluice'||DuelMaps.has(m.map)?m.map:'ring';b.mode=m.mode==='duel'?'duel':'ten';b.level=[0,1,2,3].includes(m.level)?m.level:1;b.score=[m.score?.[0]|0,m.score?.[1]|0]
    if(m.phase!=='play')b.phase=m.phase==='over'?'over':'lobby'
    if(was==='play'&&m.phase==='lobby'){leavePlay();toast('The other side left')}
    else if($('pvpRoom').hidden&&b.phase!=='play'&&!Match.showing)showRoom();else paintRoom()
@@ -200,9 +214,11 @@ const Arena=(()=>{
   const own=id===me
   if(!own&&(m.t==='shot'||m.t==='died'))Match.event(m.t,id,m)
   if(m.t==='pose'){if(!own)readPose(p,m);return}
-  if(m.t==='shot'){if(!own)hearShot(p,m);return}
+  if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id);return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
   if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
+  // A hit on a bot is judged here, on the host, as a person's machine judges its own.
+  if(m.t==='hit'&&b.isHost&&Bots.has(m.to))Bots.wound(m.to,+m.n,p,m)
   if(m.t==='hit'&&!own&&m.to!==me&&m.w===LegendPowers.FROST){const a=b.players.get(m.to)?.avatar;if(a?.hp>0)LegendPowers.chill(a)}
   if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);else if(m.to!==me&&!own)flinch(b.players.get(m.to)?.avatar,p,m.n);return}
   if(m.t==='died'){
@@ -211,7 +227,7 @@ const Arena=(()=>{
    DuelKills.down(id,m.by)
    if(m.by===me&&by!==p&&m.w===LegendPowers.WRAITH)LegendPowers.ghostOn()
    feed(by,p,m.w,m.head)
-   if(m.by===me&&by!==p){kills++;GunFeel.mark('kill');if(b.mode!=='duel')toast('You got '+p.name)}
+   if(m.by===me&&by!==p){kills++;GunFeel.mark('kill');if(b.mode!=='duel')toast('You got '+named(p))}
    if(b.isHost&&b.phase==='play'){
     p.deaths++;if(by&&by!==p)by.kills++
     if(b.mode==='duel'){Match.fell(id);pushRoom();return}
@@ -226,13 +242,37 @@ const Arena=(()=>{
   const p=b.players.get(id);if(!p)return
   DuelKills.down(id,null)
   stowAvatar(p);b.players.delete(id)
-  if(b.phase==='play'&&[0,1].some(t=>![...b.players.values()].some(q=>q.team===t))){b.phase='lobby';b.score=[0,0];for(const q of b.players.values())q.ready=false;leavePlay();toast(p.name+' left the match')}
+  if(b.phase==='play'&&[0,1].some(t=>![...b.players.values()].some(q=>q.team===t))){b.phase='lobby';b.score=[0,0];unready();leavePlay();toast(p.name+' left the match')}
   pushRoom()
  }
  function swapTeam(p){
   const to=1-p.team
-  if([...b.players.values()].filter(q=>q.team===to).length<b.size)p.team=to
+  if([...b.players.values()].filter(q=>q.team===to).length<b.size){p.team=to;return}
+  // The other side is full: change places with a bot there.
+  const bot=[...b.players.values()].find(q=>q.bot&&q.team===to)
+  if(bot){bot.team=p.team;p.team=to}
  }
+ // ---------- bots in the room (pvpBots.js runs them in a match)
+ const BOT0=100
+ function addBot(team){
+  if(!b?.isHost||b.phase==='play'||b.players.size>=R2(b))return
+  const count=t=>[...b.players.values()].filter(q=>q.team===t).length
+  if(![0,1].includes(team)||count(team)>=b.size)team=count(0)<=count(1)?0:1
+  if(count(team)>=b.size)return
+  let id=BOT0;while(b.players.has(id))id++
+  const used=new Set([...b.players.values()].map(q=>q.name)),names=Bots.NAMES.filter(n=>!used.has(n))
+  b.players.set(id,{id,name:names[Math.floor(Math.random()*names.length)]||'Bot'+id,team,ready:true,kills:0,deaths:0,bot:true})
+  tone(520,700,.06,.1);pushRoom()
+ }
+ function dropBot(id,quiet){
+  const p=b?.players.get(id);if(!b?.isHost||!p?.bot||b.phase==='play')return
+  stowAvatar(p);b.players.delete(id);Bots.forget(id)
+  if(!quiet){tone(600,420,.05,.08);pushRoom()}
+ }
+ // A bot's message, sent from the host as if from its own machine.
+ function botSay(id,m){if(!b?.isHost||!b.players.get(id)?.bot)return;b.link.send({...m,f:id});both(m,id)}
+ // A bot walked into a shut door: it opens it, as a person would.
+ function botDoor(s){for(const d of shutters)if(!d.open&&abs(d.c.x-s.x)<1.8&&abs(d.point.z-s.z)<1.8)setDoor(d,true)}
 
  // ---------- a match
  function start(){
@@ -251,7 +291,8 @@ const Arena=(()=>{
   // Own figure too: the replay and the winner shot need to show this player.
   for(const p of b.players.values())dress(p)
   requestPlay(true)
-  startAt=elapsed;kills=0
+  startAt=elapsed;startClock=performance.now();kills=0
+  if(b.isHost)Bots.begin()
   layItems(Array.isArray(m.kinds)?m.kinds:[])
   $('mode').hidden=$('survival').hidden=$('stat').hidden=true;$('pvpHud').hidden=false;document.body.classList.add('inArena');$('pvpFeed').replaceChildren()
   paintScore();tone(392,588,.12,.3);if(b.mode!=='duel')DeathView.warm(picks)
@@ -260,7 +301,7 @@ const Arena=(()=>{
  function reset(){
   DuelKills.clear()
   for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false;releaseRagdoll(a);a.fall=null;a.post=null;a.roving=false}
-  fieldHealth.newRun();setBasinLight(.2)
+  fieldHealth.newRun();setBasinLight(DuelMaps.has(b?.map)?DuelMaps.INFO[b.map].light??.2:b?.map==='sluice'?Sluice.light:.2)
   for(const o of gear)o.g.visible=false
   for(const f of foxes){f.alive=false;f.root.visible=false}
   for(const c of Crates.all.values())c.g.visible=false
@@ -282,24 +323,31 @@ const Arena=(()=>{
   }
   return spots
  }
- function spawn(first){
-  const list=findSpots(),team=mine()?.team||0,side=team?1:-1
-  const pals=others().filter(p=>p.team===team),index=pals.filter(p=>p.id<me).length
-  let spot
+ // Where somebody on `team` starts: the team's end at the start of a match or a
+ // round, otherwise somewhere far from `foe` (a list of {x,z}). Bots use it too.
+ function spotFor(team,index,first,foe){
+  const list=findSpots(),side=team?1:-1
   if(sluice()){
    // Each side has its own end; in a duel they change ends every second round.
    let end=side*(Match.swap?-1:1)
    const W=walled()
-   if(!first){const foe=foes().map(a=>a.root.position),near=e=>foe.length?Math.min(...foe.map(p=>abs(p.z-W.Z-W.END*e))):20;end=near(1)>near(-1)?1:-1}
-   const s=W.spawns(end)[first?index:Math.floor(Math.random()*4)];spot=[s.x,s.z]
+   if(!first){const near=e=>foe.length?Math.min(...foe.map(p=>abs(p.z-W.Z-W.END*e))):20;end=near(1)>near(-1)?1:-1}
+   const all=W.spawns(end),s=all[first?min(index,all.length-1):Math.floor(Math.random()*all.length)]
+   return [s.x,s.z,s.yaw]
   }
-  else if(first)spot=[...list].sort((p,q)=>side*(Match.swap?-1:1)*(q[0]-p[0])+(abs(p[1]-C.z)-abs(q[1]-C.z))*.5)[index]
+  let spot
+  if(first)spot=[...list].sort((p,q)=>side*(Match.swap?-1:1)*(q[0]-p[0])+(abs(p[1]-C.z)-abs(q[1]-C.z))*.5)[index]
   else{
-   const foe=foes().map(a=>a.root.position)
    const far=([x,z])=>foe.length?Math.min(...foe.map(p=>hypot(p.x-x,p.z-z))):0
    const best=[...list].sort((p,q)=>far(q)-far(p));spot=best[Math.floor(Math.random()*min(5,best.length))]
   }
   const [x,z]=spot||[C.x+side*18,C.z]
+  return [x,z,Math.atan2(x-C.x,z-C.z)]
+ }
+ function spawn(first){
+  const team=mine()?.team||0
+  const pals=others().filter(p=>p.team===team),index=pals.filter(p=>p.id<me).length
+  const [x,z]=spotFor(team,index,first,foes().map(a=>a.root.position))
   releaseRagdoll(player);collapse=null;player.recovery=null
   place(player,x,z);player.hp=100;life++;bornAt=elapsed;hunger=100;bleedOff()
   fieldHealth.reset(true);lastDamage=-10;window.setTimeout(()=>{if(on())$('startGrace').hidden=true})
@@ -327,7 +375,7 @@ const Arena=(()=>{
  function finish(m){
   if(!b)return
   b.phase='over';b.won=m.won===1?1:0;b.score=[m.score?.[0]|0,m.score?.[1]|0]
-  for(const p of b.players.values())p.ready=false
+  unready()
   Match.end(m);if(b.isHost)pushRoom()
  }
  function leavePlay(){
@@ -498,7 +546,7 @@ const Arena=(()=>{
   // Shot in the middle of a takedown: fall from where that had put this player.
   body||=DuelKills.body||player
   player.hp=0;lastDamage=elapsed;flashRed(.76)
-  killer=p&&p.id!==me?p.name:'';if(restingAt)restingAt=null
+  killer=p&&p.id!==me?named(p):'';if(restingAt)restingAt=null
   resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:m?.w===DEV?'  ·  '+DEV_NAME:'  ·  Knife'):''
   say({t:'died',by:p?.id??me,w:m?.w??-2,head:!!m?.head})
   if(!b.isHost){feed(p||mine(),mine(),m?.w??-2,!!m?.head);DuelKills.down(me,p?.id??me)}
@@ -630,6 +678,8 @@ const Arena=(()=>{
   DuelKills.idle()
   if(b.isHost&&b.mode==='duel'){Match.host();if(b?.phase!=='play')return}
   if(b.isHost)items.forEach((o,i)=>{if(!o.up&&o.back&&now>o.back){o.back=0;const m={t:'item',i,up:true};b.link.send(m);setItem(m)}})
+  if(b.isHost)Bots.step()
+  if(b?.phase!=='play')return
   if(player.hp<=0&&now-lastPose<400)return
   lastPose=now
   const row=avatarRow(player);row[4]=max(0,min(100,row[4]));row[5]=life;if(state!=='play')row[6]=0
@@ -651,8 +701,8 @@ const Arena=(()=>{
  }
  function feed(by,p,gun,head){
   const row=document.createElement('div'),part=(text,css)=>{const s=document.createElement('span');s.textContent=text;if(css)s.style.color=css;row.append(s)}
-  if(by&&by!==p)part(by.name,teamCss[by.team])
-  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:'fell');part(p.name,teamCss[p.team])
+  if(by&&by!==p)part(named(by),teamCss[by.team])
+  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:'fell');part(named(p),teamCss[p.team])
   $('pvpFeed').prepend(row);while($('pvpFeed').childElementCount>4)$('pvpFeed').lastChild.remove()
   setTimeout(()=>row.remove(),5000)
  }
@@ -660,9 +710,9 @@ const Arena=(()=>{
   const el=$('pvpMate'),pal=others().find(p=>p.team===mine()?.team&&p.avatar?.hp>0)
   const pos=pal&&pal.avatar.root.position.clone().add(new V(0,2.05,0)).project(camera)
   el.hidden=!pal||pos.z>1||abs(pos.x)>.97||abs(pos.y)>.94||!!collapse
-  if(!el.hidden){el.style.left=50+pos.x*50+'%';el.style.top=50-pos.y*50+'%';el.style.color=teamCss[pal.team];setText('pvpMate','◆ '+pal.name+'  '+Math.ceil(pal.avatar.hp))}
+  if(!el.hidden){el.style.left=50+pos.x*50+'%';el.style.top=50-pos.y*50+'%';el.style.color=teamCss[pal.team];setText('pvpMate','◆ '+named(pal)+'  '+Math.ceil(pal.avatar.hp))}
  }
- const pins=()=>live()?others().filter(p=>p.team===mine()?.team&&p.avatar?.hp>0).map(p=>({x:p.avatar.root.position.x,z:p.avatar.root.position.z,glyph:'●',ink:teamCss[p.team],name:p.name})):[]
+ const pins=()=>live()?others().filter(p=>p.team===mine()?.team&&p.avatar?.hp>0).map(p=>({x:p.avatar.root.position.x,z:p.avatar.root.position.z,glyph:'●',ink:teamCss[p.team],name:named(p)})):[]
 
  // ---------- the room and loadout screen
  const KEEP='canopy-arena-loadout'
@@ -758,15 +808,20 @@ const Arena=(()=>{
   const own=mine(),over=b.phase==='over',duel=b.mode==='duel',focus=document.activeElement?.dataset?.pvp
   setText('pvpTitle',duel?'Duel':'Your guns')
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Choose a slot, then a gun for it. You start every life with these three.')
-  setText('pvpCode',b.code||'········')
-  for(const [id,on,off] of [['pvpOne',b.size===1,b.players.size>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins']]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
+  setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
+  const people=[...b.players.values()].filter(p=>!p.bot).length
+  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
    const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
    const list=[...b.players.values()].filter(p=>p.team===t)
    for(let k=0;k<b.size;k++){
-    const p=list[k],row=make('div','pvpPlayer'+(p?p.ready?' set':'':' open'));row.append(make('b','',p?p.name+(p.id===me?' (you)':''):'Waiting for a player'))
-    if(p)row.append(make('span',p.ready?'ok':'',p.ready?'Ready':'Choosing'));box.append(row)
+    const p=list[k],row=make('div','pvpPlayer'+(p?p.ready?' set':'':' open')+(p?.bot?' bot':''));row.append(make('b','',p?named(p)+(p.id===me?' (you)':''):'Waiting for a player'))
+    if(p)row.append(make('span',p.ready?'ok':'',p.bot?Bots.LEVELS[b.level]?.name||'Bot':p.ready?'Ready':'Choosing'))
+    // The host fills an open place with a bot, or takes one out.
+    if(b.isHost&&!over&&p?.bot){const x=make('button','pvpKick','×');x.type='button';x.dataset.pvp='kick'+p.id;x.setAttribute('aria-label','Remove '+p.name);x.onclick=()=>dropBot(p.id);row.append(x)}
+    if(b.isHost&&!p){const x=make('button','pvpAddBot','Add bot');x.type='button';x.dataset.pvp='add'+t+k;x.setAttribute('aria-label','Add a bot to '+teamName[t]);x.onclick=()=>addBot(t);row.append(x)}
+    box.append(row)
    }
    teams.append(box)
   }
@@ -795,7 +850,7 @@ const Arena=(()=>{
   grid.scrollTop=down;paintGun()
   const n=b.players.size,waiting=[...b.players.values()].filter(p=>!p.ready&&p.id!==me).map(p=>p.name)
   setText('pvpReady',own?.ready?(b.isHost&&canStart()?'Start match':'Not ready'):'Ready')
-  setText('pvpStatus',n<2?'Send your friend the room code':!canStart()?(own?.ready?(waiting.length?'Waiting for '+waiting.join(' and '):'Both sides need a player'):waiting.length?'':'Everyone else is ready'):b.isHost?'Everyone is ready':'Waiting for the host to start')
+  setText('pvpStatus',n<2?(b.practice?'Add a bot to play against':'Send your friend the room code, or add a bot'):!canStart()?(own?.ready?(waiting.length?'Waiting for '+waiting.join(' and '):'Both sides need a player'):waiting.length?'':'Everyone else is ready'):b.isHost?'Everyone is ready':'Waiting for the host to start')
   if(focus)document.querySelector('#pvpRoom [data-pvp="'+focus+'"]')?.focus({preventScroll:true})
  }
  function change(o){
@@ -808,19 +863,23 @@ const Arena=(()=>{
  $('pvpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(b.code);setText('pvpCopy','Copied');setTimeout(()=>setText('pvpCopy','Copy'),1400)}catch{}}
  for(const [id,n] of [['pvpOne',1],['pvpTwo',2]])$(id).onclick=()=>{
   if(!b?.isHost||b.phase==='play')return
-  b.size=n;for(const p of b.players.values())p.ready=false
-  if(n===1){const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
+  b.size=n;unready()
+  // Down to 1v1: bots make room for people first.
+  if(n===1){for(const p of [...b.players.values()].reverse())if(b.players.size>2&&p.bot)dropBot(p.id,true);const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
   pushRoom()
  }
  for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpOutpost','map','outpost'],['pvpYard','map','yard'],['pvpRuins','map','ruins']])$(id).onclick=()=>{
   if(!b?.isHost||b.phase==='play'||b[key]===v)return
-  b[key]=v;for(const p of b.players.values())p.ready=false
+  b[key]=v;unready()
   pushRoom()
  }
+ Bots.LEVELS.forEach((l,i)=>{$('pvpLv'+i).onclick=()=>{if(!b?.isHost||b.phase==='play'||b.level===i)return;b.level=i;tone(520,620+i*80,.05,.08);pushRoom()}})
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,die,walled,dev,devTarget,DEV,hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
+ return {C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
+  // No shooting for bots in the count before a match, a duel's freeze, or the end.
+  locked4bots:()=>!b||b.phase!=='play'||Match.showing||b.mode!=='duel'&&performance.now()-startClock<COUNT*1000||Match.frozen(),hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],
   get items(){return items},get room(){return b},get me(){return me},get life(){return life},get spots(){return findSpots()},force}
 })()

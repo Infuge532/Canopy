@@ -341,7 +341,7 @@ const Match=(()=>{
  }
  function finalCard(){
   const s=show,b=room(),win=s.won===mineTeam(),el=$m('Show');el.hidden=false;el.className='match '+(win?'win':'lose')
-  setText('matchTitle',win?'YOU WIN':'YOU LOSE');setText('matchWhy',s.left||(win?'':[...b.players.values()].filter(p=>p.team===s.won).map(p=>p.name).join(' + ')+' won'))
+  setText('matchTitle',win?'YOU WIN':'YOU LOSE');setText('matchWhy',s.left||(win?'':[...b.players.values()].filter(p=>p.team===s.won).map(Arena.label).join(' + ')+' won'))
   setText('matchScore','')
  }
  function step(dt){
@@ -357,7 +357,7 @@ const Match=(()=>{
     const dark=s.t<C.win?smooth((s.t-C.black+.12)/.14):1-smooth((s.t-C.win)/.4)
     $('blackout').style.opacity=s.t>C.black-.2?dark:0
     if(s.bullet?.phase==='lead')$('blackout').style.opacity=String(max(0,1-s.bullet.t/.25))
-    $m('Tag').hidden=s.stage!=='replay';if(s.stage==='replay')setText('matchTag','Final kill  ·  '+(room().players.get(s.by)?.name||''))
+    $m('Tag').hidden=s.stage!=='replay';if(s.stage==='replay')setText('matchTag','Final kill  ·  '+Arena.label(room().players.get(s.by)))
     $m('Skip').hidden=s.t<CUT.skip||s.t>=C.win
     if(s.stage==='win'&&was<C.score&&s.t>=C.score){
      const b=room(),own=b.score[mineTeam()],their=b.score[1-mineTeam()],acc=count.shots?Math.round(100*count.hits/count.shots):0
