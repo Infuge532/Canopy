@@ -754,7 +754,7 @@ const Arena=(()=>{
  addEventListener('keydown',e=>{if(e.code==='Backslash'||e.code==='IntlBackslash'||e.key==='\\'){if(!$('pvpRoom').hidden&&b&&b.phase!=='play'){e.preventDefault();toggleDev()}}})
  function pick(i){
   picks??=loadPicks()
-  if(barred(i)||mine()?.ready)return
+  if(barred(i)||mine()?.ready||b?.mode==='duel')return
   const at=picks.indexOf(i)
   if(at===slot)return
   if(at>=0)picks[at]=picks[slot]
@@ -765,7 +765,8 @@ const Arena=(()=>{
  function showRoom(){
   if(!b)return
   picks=loadPicks();lobbyHide();$('menu').hidden=$('hud').hidden=true;state='menu';overlay.visible=false
-  prepareKitIcons();$('pvpRoom').hidden=false;paintRoom();$('pvpRoom').scrollTop=0;peek=null;$('pvpReady').focus({preventScroll:true})
+  prepareKitIcons();$('pvpRoom').hidden=false;peek=null;paintRoom();$('pvpRoom').scrollTop=0;$('pvpReady').focus({preventScroll:true})
+  if(!padLoop){padLoop=true;requestAnimationFrame(padRoom)}
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  const photo=i=>{const box=make('div','pvpPic');if(kitPhotos['gun'+i]){const im=make('img');im.alt='';im.draggable=false;im.src=kitPhotos['gun'+i];box.append(im)}return box}
@@ -774,8 +775,8 @@ const Arena=(()=>{
  function figures(i){
   const pel=gunPellets[i]?.[0]||1,fade=gunFade[i],climb=(.12+.42*gunKick[i])*(gunWait[i]>.3?2.6:1)
   return [['Damage',bite[i]*pel,160,pel>1?Math.round(bite[i])+' × '+pel:String(Math.round(bite[i]))],
-   ['Full damage to',fade?fade[0]:gunReach[i],150,Math.round(fade?fade[0]:gunReach[i])+' m'],
-   ['Fire rate',60/gunWait[i],1000,Math.round(60/gunWait[i])+' / min'],
+   ['Range',fade?fade[0]:gunReach[i],150,Math.round(fade?fade[0]:gunReach[i])+' m'],
+   ['Fire rate',60/gunWait[i],1000,Math.round(60/gunWait[i])+' rpm'],
    ['Magazine',propCapacity[i],60,String(propCapacity[i])],
    ['Aim time',GunFeel.aimTime(i)*1000,500,Math.round(GunFeel.aimTime(i)*1000)+' ms',true],
    ['Recoil',climb,2,climb.toFixed(2)+'°',true],
@@ -790,18 +791,30 @@ const Arena=(()=>{
   return large.get(i)
  }
  const families=[['all','All',()=>true],['rifle','Rifles',k=>k==='rifle'||k==='lmg'],['smg','SMGs',k=>k==='smg'],['shotgun','Shotguns',k=>k==='shotgun'],['sniper','Long range',k=>k==='sniper'||k==='marksman'],['pistol','Pistols',k=>k==='pistol'],['best','Legendary',(k,i)=>gunTier[i]>4]]
- // The big picture and the numbers, of the gun under the pointer or in the slot.
+ const className={rifle:'Assault rifle',lmg:'Machine gun',smg:'Submachine gun',shotgun:'Shotgun',sniper:'Sniper rifle',marksman:'Marksman rifle',pistol:'Pistol'}
+ // 2.24.8 armory: the gun the cursor is on (pointer, arrow keys or pad) stays
+ // shown until another is chosen, so the Equip button always means that gun.
  function paintGun(){
   const own=picks[slot],i=peek??own,pic=$('pvpBigPic'),src=bigPhoto(i)
   if(pic.dataset.gun!==String(i)){pic.dataset.gun=i;pic.replaceChildren();if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;pic.append(im)}}
-  const isDev=peek===null&&devHere(slot);setText('pvpBigName',isDev?DEV_NAME:gunCards[i].name);setText('pvpBigAbout',isDev?'Testing only. Locks onto the nearest rival and goes through walls. Shown as Dev Test Gun in the kill feed. Press \\ to remove.':i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i));$('pvpBig').dataset.tier=gunTier[i]
+  const isDev=i===own&&devHere(slot),name=isDev?DEV_NAME:gunCards[i].name
+  setText('pvpBigName',name);setText('pvpGhost',name)
+  setText('pvpBigAbout',isDev?'Testing only. Locks onto the nearest rival and goes through walls. Shown as Dev Test Gun in the kill feed. Press \\ to remove.':i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i))
+  setText('pvpBigClass',isDev?'Testing tool':className[GunFeel.kinds[i]]||'Gun');setText('pvpBigTier',isDev?'DEV':tierNames[gunTier[i]]||'')
+  for(const el of [$('pvpBig'),$('pvpInfo')]){el.dataset.tier=gunTier[i];el.classList.toggle('dev',isDev)}
   const box=$('pvpStats'),was=figures(own),rows=figures(i)
   if(box.childElementCount!==rows.length)box.replaceChildren(...rows.map(()=>{const r=make('div');r.append(make('span'),make('b'),make('em'),make('u'));return r}))
   rows.forEach(([name,v,most,text,low],k)=>{
    const [n,b2,d,u]=box.children[k].children,gap=v-was[k][1],same=abs(gap)<most*.004
-   n.textContent=name;b2.textContent=text;u.style.setProperty('--v',Math.round(100*clamp(v/most))+'%')
+   n.textContent=name;b2.textContent=text;u.style.setProperty('--v',Math.round(100*clamp(v/most))+'%');u.style.setProperty('--w',Math.round(100*clamp(was[k][1]/most))+'%');u.style.setProperty('--o',same?'0':'1')
    d.className=same?'':gap>0!==!!low?'up':'down';d.textContent=same?'':(gap>0?'+':'−')+(most<5?abs(gap).toFixed(most<3?2:1):Math.round(abs(gap)))
   })
+  // The Equip button says what a press does, or why it does nothing.
+  const e=$('pvpEquip'),at=picks.indexOf(i),duel=b.mode==='duel',ready=!!mine()?.ready
+  e.dataset.gun=i
+  e.textContent=duel?'Set by the duel':barred(i)?'Found in the arena':at===slot?'Equipped':ready?'Unready to change':at>=0?'Swap to slot '+(slot+1):'Equip to slot '+(slot+1)
+  e.disabled=duel||barred(i)||at===slot||ready
+  for(const c of $('pvpGuns').children)if(c.dataset.pvp)c.toggleAttribute('data-peek',c.dataset.pvp==='gun'+i&&i!==own)
  }
  function paintRoom(){
   if(!b)return
@@ -809,8 +822,8 @@ const Arena=(()=>{
   if($('pvpRoom').hidden)return
   picks??=loadPicks()
   const own=mine(),over=b.phase==='over',duel=b.mode==='duel',focus=document.activeElement?.dataset?.pvp
-  setText('pvpTitle',duel?'Duel':'Your guns')
-  setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Choose a slot, then a gun for it. You start every life with these three.')
+  setText('pvpTitle',duel?'Duel':'Loadout')
+  setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Pick a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
   const people=[...b.players.values()].filter(p=>!p.bot).length
   for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
@@ -833,8 +846,8 @@ const Arena=(()=>{
   const slots=$('pvpSlots');slots.replaceChildren()
   for(let k=0;k<3;k++){
    const i=picks[k],card=make('button','pvpSlot');card.type='button';card.dataset.pvp='slot'+k;card.setAttribute('aria-pressed',String(k===slot))
-   const label=devHere(k)?DEV_NAME:gunCards[i].name;card.append(make('kbd','',keyName('Digit'+(k+2))),photo(i),make('b','',label));if(devHere(k))card.classList.add('dev');card.setAttribute('aria-label','Slot '+(k+1)+', '+label)
-   card.disabled=!!own?.ready||duel;card.onclick=()=>{slot=k;peek=null;tone(520,520,.04,.06);paintRoom()};slots.append(card)
+   const label=devHere(k)?DEV_NAME:gunCards[i].name;card.append(make('kbd','',keyName('Digit'+(k+2))),photo(i),make('span','pvpSlotNo','Slot '+(k+1)),make('b','',label));if(devHere(k))card.classList.add('dev');card.setAttribute('aria-label','Slot '+(k+1)+', '+label)
+   card.disabled=!!own?.ready||duel;card.onclick=()=>toSlot(k);slots.append(card)
   }
   const kinds=$('pvpKinds');if(!kinds.childElementCount)for(const [k,name] of families){const x=make('button','',name);x.type='button';x.dataset.kind=k;x.onclick=()=>{kind=k;paintRoom();$('pvpGuns').scrollTop=0};kinds.append(x)}
   for(const x of kinds.children)x.setAttribute('aria-pressed',String(x.dataset.kind===kind))
@@ -843,11 +856,11 @@ const Arena=(()=>{
   const order=gunCards.map((c,i)=>[c,i]).filter(([,i])=>want(GunFeel.kinds[i],i)).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
   order.forEach(([c,i])=>{
    if(gunTier[i]!==tier){tier=gunTier[i];grid.append(make('h3','pvpTier t'+tier,tierNames[tier]))}
-   const card=make('button','pvpGun'+(i===GOLD?' gold':gunTier[i]===6?' mythic':gunTier[i]===5?' legendary':''));card.type='button';card.dataset.pvp='gun'+i
+   const card=make('button','pvpGun t'+gunTier[i]+(i===GOLD?' gold':''));card.type='button';card.dataset.pvp='gun'+i
    card.append(photo(i),make('b','',c.name));card.setAttribute('aria-label',c.name+(i===GOLD?', found in the arena':''))
-   const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',String(at+2)))
+   const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',keyName('Digit'+(at+2))))
    card.disabled=!!own?.ready||barred(i)||duel;card.onclick=()=>pick(i)
-   const look=on=>()=>{peek=on?i:null;paintGun()};card.onpointerenter=look(true);card.onpointerleave=look(false);card.onfocus=()=>{if(card.matches(':focus-visible'))look(true)()};card.onblur=look(false)
+   const look=()=>{if(peek!==i){peek=i;paintGun()}};card.onpointerenter=look;card.onfocus=look
    grid.append(card)
   })
   grid.scrollTop=down;paintGun()
@@ -856,6 +869,64 @@ const Arena=(()=>{
   setText('pvpStatus',n<2?(b.practice?'Add a bot to play against':'Send your friend the room code, or add a bot'):!canStart()?(own?.ready?(waiting.length?'Waiting for '+waiting.join(' and '):'Both sides need a player'):waiting.length?'':'Everyone else is ready'):b.isHost?'Everyone is ready':'Waiting for the host to start')
   if(focus)document.querySelector('#pvpRoom [data-pvp="'+focus+'"]')?.focus({preventScroll:true})
  }
+ // ---------- keyboard and controller on the loadout screen
+ // Up and down browse the rack, left and right (or Tab) change the type shown,
+ // Q and E (or the bumpers) change slot, Enter or A equips, Start is Ready.
+ const roomUp=()=>!!b&&b.phase!=='play'&&!$('pvpRoom').hidden&&!Match.showing
+ function toSlot(k){
+  if(!b||b.mode==='duel'||mine()?.ready)return
+  k=(k+3)%3;if(k===slot)return
+  slot=k;peek=null;tone(520,520,.04,.06);paintRoom()
+ }
+ function browse(step,fresh){
+  const list=[...$('pvpGuns').querySelectorAll('button:enabled')];if(!list.length)return
+  let n=fresh?-1:list.indexOf(document.activeElement)
+  if(n<0){n=list.findIndex(x=>x.dataset.pvp==='gun'+(peek??picks[slot]));if(n<0)n=0}
+  else n=max(0,min(list.length-1,n+step))
+  list[n].focus({preventScroll:true});list[n].scrollIntoView({block:'nearest'})
+ }
+ function shiftKind(step){
+  const n=families.findIndex(f=>f[0]===kind);kind=families[(n+step+families.length)%families.length][0]
+  tone(500,540,.03,.05);paintRoom();$('pvpGuns').scrollTop=0;browse(0,true)
+ }
+ let padLoop=false,padWas=0,padNext=0
+ function padRoom(t){
+  if(!roomUp()){padLoop=false;padWas=0;return}
+  requestAnimationFrame(padRoom)
+  let g;try{g=[...(navigator.getGamepads?.()||[])].find(p=>p?.mapping==='standard')}catch{return}
+  if(!g||!document.hasFocus()){padWas=0;return}
+  const on=k=>!!g.buttons[k]?.pressed,ax=g.axes
+  const m=(on(0)?1:0)|(on(4)?2:0)|(on(5)?4:0)|(on(9)?8:0)|(on(12)||ax[1]<-.58?16:0)|(on(13)||ax[1]>.58?32:0)|(on(14)||ax[0]<-.58?64:0)|(on(15)||ax[0]>.58?128:0)
+  const fresh=m&~padWas;padWas=m
+  if(!m)return
+  $('pvpRoom').classList.add('nav')
+  if(fresh&2)toSlot(slot-1);if(fresh&4)toSlot(slot+1)
+  if(fresh&8){$('pvpReady').click();return}
+  if(fresh&1){const el=document.activeElement;if($('pvpRoom').contains(el)&&el.matches('button:enabled'))el.click();else browse(0)}
+  if(fresh&64)shiftKind(-1);else if(fresh&128)shiftKind(1)
+  if(m&48&&(fresh&48||t>padNext)){padNext=t+(fresh&48?350:145);browse(m&16?-1:1)}
+ }
+ addEventListener('keydown',e=>{
+  if(!roomUp()||e.ctrlKey||e.metaKey||e.altKey)return
+  const c=e.code,el=document.activeElement,side=$('pvpRoom').querySelector('.pvpRoomSet').contains(el)||el?.id==='pvpLeave'
+  const inRack=$('pvpGuns').contains(el)||$('pvpKinds').contains(el)
+  const key=[0,1,2].find(k=>c===((typeof bindings!=='undefined'&&bindings['Digit'+(k+2)])||'Digit'+(k+2)))
+  if(key!==undefined)toSlot(key)
+  else if(c==='KeyQ')toSlot(slot-1)
+  else if(c==='KeyE')toSlot(slot+1)
+  else if((c==='ArrowUp'||c==='ArrowDown')&&!side)browse(c==='ArrowUp'?-1:1)
+  else if((c==='ArrowLeft'||c==='ArrowRight')&&!side)shiftKind(c==='ArrowLeft'?-1:1)
+  else if(c==='Tab'&&inRack)shiftKind(e.shiftKey?-1:1)
+  else if((c==='Enter'||c==='NumpadEnter')&&!el?.matches?.('button'))$('pvpEquip').click()
+  else return
+  e.preventDefault();e.stopImmediatePropagation();$('pvpRoom').classList.add('nav')
+ },true)
+ $('pvpRoom').addEventListener('pointerdown',()=>$('pvpRoom').classList.remove('nav'))
+ // Equip puts the gun on show in the chosen slot, as a click on it does.
+ $('pvpEquip').onclick=()=>{const i=+$('pvpEquip').dataset.gun;if(!Number.isInteger(i)||!gunCards[i])return;pick(i);document.querySelector('#pvpGuns [data-pvp="gun'+i+'"]')?.focus({preventScroll:true})}
+ // The gun on show leans toward the pointer.
+ $('pvpBig').onpointermove=e=>{const r=$('pvpBig').getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,s=$('pvpBigPic').style;s.setProperty('--ry',(x*18).toFixed(1)+'deg');s.setProperty('--rx',(-y*9).toFixed(1)+'deg')}
+ $('pvpBig').onpointerleave=()=>{const s=$('pvpBigPic').style;s.removeProperty('--ry');s.removeProperty('--rx')}
  function change(o){
   const p=mine();if(!p||b.phase==='play')return
   if(b.isHost){if('ready' in o)p.ready=o.ready;if(o.swap)swapTeam(p);pushRoom()}else b.link.send({t:'set',...o})

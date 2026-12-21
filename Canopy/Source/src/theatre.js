@@ -80,6 +80,8 @@ const Theatre=(()=>{
  }
  $('chooseCanopy').onclick=()=>{hide();lobbyShow()}
  $('chooseJapan').onclick=missions
+ // 2.24.8: straight to the PvP arena screen of the lobby.
+ $('chooseArena').onclick=()=>{hide();lobbyShow();if($('lobbyModes')&&!$('lobbyModes').hidden)$('lobbyPvp')?.click()}
  $('theatreSettings').onclick=()=>{$('options').showModal();$('options').scrollTop=0}
  $('theatreBack').onclick=back
  $('missionDifficulty').onchange=()=>{
