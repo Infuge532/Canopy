@@ -50,7 +50,9 @@ const Sluice=(()=>{
   for(const u of [-10,0,10]){both(slab,u,2.86,15.2,2.4,1.1,.56);for(const k of [-1,1])both(hazard,u+k*1.24,1.15,14.93,.07,2.3,.05,false)}
   both(pale,0,1.7,19.95,26,3.4,.4)
   for(const s of [1,-1])for(const k of [-1,1])P(pale,12.95*k,2.1,s*17.5,.3,4.2,5)
-  for(const s of [1,-1])for(const u of [-8.4,8.4])P(slab,u,3.5,s*17.5,9.4,.24,5.3,false)
+  // 2.24.11: the gatehouse roofs and the culvert's roof are solid, so nobody
+  // drops through them from a wall top or a jump.
+  for(const s of [1,-1])for(const u of [-8.4,8.4])P(slab,u,3.5,s*17.5,9.4,.24,5.3,true)
   for(const u of [-12,-3.6,3.6,12])both(splitWood,u,3.3,17.5,.2,.22,5,false)
   for(const s of [1,-1]){for(const u of [-7,7])P(strip,u,3.3,s*17.5,1.5,.05,.12,false);placard(block(0,s*16),X-block(0,s*16).position.x-5,2.35,Z+s*15.5-block(0,s*16).position.z,'SLUICE 4',s>0?'SOUTH GATE':'NORTH GATE',2.3,.62,s>0?0:PI)}
 
@@ -66,7 +68,7 @@ const Sluice=(()=>{
   // ---- east: the thick wall with two ways through, and the culvert's roof
   for(const [w,d] of [[0,14],[12,6],[-12,6]])P(slab,6,1.05,w,2,4.1,d)
   for(const s of [1,-1]){P(slab,6,2.75,s*8,2.02,.7,2);const o=P(pale,6,-.63,s*8,hypot(2,1)+.06,.24,2,false);o.rotation.set(0,0,Math.atan2(1,2),'YXZ');for(const k of [-1,1])P(hazard,4.97,.1,s*8+k*1.03,.05,2.2,.07,false)}
-  for(let i=0;i<10;i++){const w=-13.5+i*3;P(i%3===1?paint:iron,10,2.74,w,6.1,.14,2.96,false);P(blackMetal,10,2.6,w+1.5,6,.16,.12,false)}
+  for(let i=0;i<10;i++){const w=-13.5+i*3;P(i%3===1?paint:iron,10,2.74,w,6.1,.14,2.96,true);P(blackMetal,10,2.6,w+1.5,6,.16,.12,false)}
   for(const s of [1,-1])for(const w of [2.4,9.4])P(strip,12.7,2.2,s*w,.06,.09,1.7,false)
 
   // ---- cover: matched pairs, and one piece on the centre line of each side lane
@@ -92,7 +94,8 @@ const Sluice=(()=>{
 
   // ---- pipes, cables, drips and what the last shift left behind
   pipeRun(pipe,.17,[-12.5,3.1,-14],[-12.5,3.1,14]);pipeRun(pipe,.1,[-12.55,2.75,-14],[-12.55,2.75,14])
-  for(const s of [1,-1]){pipeRun(rust,.2,[4.8,1.6,s*13.6],[4.8,1.6,s*10.2],[4.8,-.7,s*10.2]);for(let i=0;i<4;i++)P(blackMetal,-12.7,2.9,s*(2+i*3.4),.3,.6,.06,false)
+  for(const s of [1,-1]){pipeRun(rust,.2,[4.8,1.6,s*13.6],[4.8,1.6,s*10.2],[4.8,-.7,s*10.2]);barrier(block(4.8,s*12),X+4.8-block(4.8,s*12).position.x,Y+1.6,Z+s*11.9-block(4.8,s*12).position.z,.42,.42,3.8,0,'metal') // 2.24.11: the pipe takes a foot
+  for(let i=0;i<4;i++)P(blackMetal,-12.7,2.9,s*(2+i*3.4),.3,.6,.06,false)
    const g=block(-8,s*18),at=(u,w)=>[X+u-g.position.x,Z+s*w-g.position.z]
    {const [x,z]=at(-7.5,19.2);P(splitWood,-7.5,.78,s*19.2,2,.08,.8);for(const k of [-.85,.85])P(splitWood,-7.5+k,.37,s*19.2,.1,.74,.7,false);Clutter.sets.radio(g,x-.5,.82,z,s>0?PI:0);Clutter.sets.meal(g,x+.5,.82,z,.6)}
    {const [x,z]=at(-3,19);Clutter.sets.litter(g,x,0,z,7,1.5,.8)}
@@ -142,6 +145,31 @@ const Sluice=(()=>{
    for(const [u,w] of [[-4.6,11.4],[4.6,11],[-5,1.5],[-12,15.5],[12,15.6],[-8.8,10.6],[8.6,6.4]])K.green(u,s*w,2,.35,'fern',.8)
    K.many(new T.CylinderGeometry(.0055,.0055,.045,6),M.brass,[...K.casings(-3.1,s*5.6,1.2,22),...K.casings(8.4,s*4.8,1.2,18),...K.casings(-7.6,s*4.4,1,16)])
    K.many(new T.DodecahedronGeometry(1,0),M.concrete,[...K.chips(-10,s*1.4,1.6,14),...K.chips(4.4,s*14,1.4,10)],true)
+  }
+  // ---- 2.24.11: more of a working station. Solid pieces carry a barrier the
+  // size of what you see, mirrored at both ends, clear of the four lanes.
+  const solidAt=(u,y,w,wu,h,d,a=0,kind='metal')=>{const g=block(u,w);barrier(g,X+u-g.position.x,Y+y,Z+w-g.position.z,wu,h,d,a,kind)}
+  for(const s of [1,-1]){
+   // A control cabinet on the bank, against the outer wall: doors, a gauge, a lamp.
+   {const u=-12.43,w=s*3.6,y=2.2;K.bev(M.grey,u,y+.9,w,.5,1.8,1.0,0,.03);for(const k of [-.25,.25])K.box3(M.metal,u+.26,y+1,w+k,.02,1.5,.46)
+    K.box3(M.metal,u+.27,y+1.05,w-.02,.03,.18,.04);K.dec(new T.CylinderGeometry(.07,.07,.03,16).rotateZ(PI/2),M.paper,u+.28,y+1.5,w+.18);K.ball(M.bulb,[u+.28,y+1.72,w-.3],.03,8);K.glow('red',u+.29,y+1.72,w-.3)
+    K.wall(M.stencilDark,u+.255,y+1.25,w+.2,.34,.09,PI/2,K.st('PANEL 4'));K.pipe([[u+.1,y+1.8,w],[u+.1,y+3,w]],.03,M.galv,6);solidAt(u,y+.9,w,.52,1.8,1.02)}
+   // Drums on a pallet in the culvert, against the east wall.
+   {const u=12.15,w=s*4.2;K.box3(M.planks,u,.07,w,1.15,.14,1.15);for(const [a,b,m] of [[-.28,-.28,M.drumBlue],[.28,-.28,M.drumBlue],[-.28,.28,M.drumRed],[.28,.28,M.drumBlue]]){K.dec(new T.CylinderGeometry(.27,.27,.86,18),m,u+a,.57,w+b);K.dec(new T.CylinderGeometry(.03,.03,.02,8),M.metal,u+a+.1,1.01,w+b)}
+    K.wall(M.stencilDark,u-.56,.6,w,.5,.12,-PI/2,K.st('CHLORINE'));solidAt(u,.5,w,1.15,1.0,1.15,0,'metal')}
+   // A valve pedestal in the basin's east corner: hand wheel, chain, tag.
+   {const u=4.3,w=s*11.4,y=-1;K.bev(M.concrete,u,y+.08,w,.6,.16,.6,0,.03);K.dec(new T.CylinderGeometry(.13,.16,.9,14),M.drumRed,u,y+.61,w);K.dec(new T.TorusGeometry(.26,.025,6,20).rotateX(PI/2),M.metal,u,y+1.08,w)
+    for(let i=0;i<4;i++){const a=i*PI/4;K.bar([u,y+1.08,w],[u+.26*cos(a),y+1.08,w+.26*sin(a)],.012,M.metal,4)}K.dbev(M.paper,u+.17,y+.75,w,.01,.09,.06,0,.002);solidAt(u,y+.55,w,.5,1.1,.5,0,'metal')}
+   // Lockers in each gatehouse, against the side wall, one door hanging open.
+   {const u=12.52,w=s*18.35;K.bev(M.green,u,.95,w,.48,1.9,1.5,0,.02);for(let i=0;i<3;i++){K.box3(M.metal,u-.25,1,w-.5+i*.5,.02,1.7,.44);for(let j=0;j<4;j++)K.box3(M.metal,u-.255,1.55+j*.04,w-.5+i*.5,.01,.015,.3)}
+    const d=K.dbev(M.green,u-.45,1,w+.5,.02,1.7,.44,.9,.01);void d;solidAt(u,.95,w,.5,1.9,1.52)}
+   // A life ring on the bank rail, a fire point by each gate, cable trays in the culvert.
+   K.dec(new T.TorusGeometry(.3,.07,8,20).rotateY(PI/2),M.orange,-5.08,3.05,s*4.2);K.wall(M.stencil,-5.06,3.55,s*4.2,.5,.12,-PI/2,K.st('SLUICE 4'))
+   {const u=-1.2,w=s*15.47;K.dec(new T.CylinderGeometry(.08,.08,.5,12),M.drumRed,u,1.05,w);K.wall(M.hazard,u,1.7,w,.4,.4,s>0?0:PI)}
+   K.box3(M.galv,12.7,2.3,s*7,.25,.06,12);for(let i=0;i<6;i++)K.bar([12.6,2.3,s*(1.5+i*2)],[12.6,2.5,s*(1.5+i*2)],.01,M.metal,4)
+   // A few chains hanging from the culvert roof, and a stencil at the deep end.
+   for(const w of [3.2,8.6,12.4]){const n=5+((w*3)|0)%4;for(let i=0;i<n;i++)K.dec(new T.TorusGeometry(.035,.01,4,8),M.metal,9.2+.1*(w%2),2.62-i*.06,s*w,i%2?PI/2:0)}
+   K.wall(M.stencilDark,-4.99,.2,s*11.2,1.4,.3,PI/2,K.st('DEEP WATER'))
   }
   // Past the walls: the old dam across the valley to the west, its spillway,
   // a water tower at each end, and pylons carrying the line over.

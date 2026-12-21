@@ -925,12 +925,12 @@ const Bots=(()=>{
   if(bot.ads>.5)speed=min(speed,SPEED.ads)
   // A sprint faces where it goes; it is no use backing away at a run.
   if(bot.pace==='sprint'&&(bot.look||bot.visible.length))speed=SPEED.jog
-  if(ctx.rooted)speed=0
+  if(ctx.rooted){speed=0;bot.vx=bot.vz=0}
   // Keep apart from everybody else.
   for(const o of ctx.agents){if(o.id===bot.id||!o.alive)continue;const x=bot.x-o.x,z=bot.z-o.z,q=hypot(x,z);if(q<.9&&q>.01){wx+=x/q*(.9-q)*2;wz+=z/q*(.9-q)*2}}
   const l=hypot(wx,wz);if(l>1){wx/=l;wz/=l}
   const rate=l>.05?30:46,k=1-Math.exp(-dt*rate)
-  bot.vx+=(wx*speed-bot.vx)*k;bot.vz+=(wz*speed-bot.vz)*k
+  if(!ctx.rooted){bot.vx+=(wx*speed-bot.vx)*k;bot.vz+=(wz*speed-bot.vz)*k}
   let x=bot.x+bot.vx*dt,z=bot.z+bot.vz*dt
   ;[x,z]=slide(x,bot.y,z);[x,z]=W.bound(x,z)
   const c=cell(x,z),y=W.floor(x,z,bot.y+.4)
@@ -1027,6 +1027,7 @@ const Bots=(()=>{
   if(Match.kit)arm(s,Match.kit);else arm(s,s.kit)
  }
  // Called on the network beat. Real time, so it carries on in a hidden window.
+ // 2.24.11: in the duel countdown bots move too; nobody fires until it ends.
  function step(){
   const r=Arena.room;if(!r?.isHost||r.phase!=='play'||!all.size)return
   if(!grid)begin()
@@ -1036,7 +1037,7 @@ const Bots=(()=>{
   // A new duel round: everybody back to their end with the round's guns.
   if(duel&&rd&&rd!==round){round=rd;for(const s of all.values()){s.alive=false;s.spawnDue=0}}
   const list=agents(),zoneOn=duel&&rd?.phase==='zone',z=zoneOn||duel?Match.zoneSpot():null
-  const ctx={now,agents:list,duel,rooted:duel&&(Match.rooted()||rd?.phase==='done'),noFire:Arena.locked4bots(),zone:zoneOn?z:null,zoneAt:z,
+  const ctx={now,agents:list,duel,rooted:duel&&rd?.phase==='done',noFire:Arena.locked4bots(),zone:zoneOn?z:null,zoneAt:z,
    center:z||{x:Arena.walled()?.X??Arena.C.x,y:0,z:Arena.walled()?.Z??Arena.C.z},home:homes(),roundAge:rd?(Arena.hostNow()-rd.at-Match.FREEZE)/1000:99,
    emit:(s,m)=>Arena.botSay(s.id,m),door:s=>Arena.botDoor(s)}
   if(!ctx.center.y)ctx.center.y=W.floor(ctx.center.x,ctx.center.z)

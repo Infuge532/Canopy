@@ -4,6 +4,12 @@
 // checked with the player's own footprint before the feet leave the ground.
 const Mantle=(()=>{
  const REACH=.95,MOST=2.3,THIN=.6,FACING=.64,STEP=.2
+ // 2.24.11: in PvP a pull-up reaches a shipping container's roof (2.6 m), as in
+ // other modern shooters; the solo game keeps its 2.3 m.
+ const most=()=>basin?.pvp?2.75:MOST
+ // and an edge with nothing under it (a roof over a doorway or a thin wall) is
+ // taken hold of up to arm's reach, not just chest high.
+ const grab=()=>basin?.pvp?2.15:1.45
  // Seconds, how far the gun goes down (0 to 1), and which hands are needed.
  const moves={
   vault:{time:.4,stow:.2,hands:1,fire:.7,label:'Vault',top:.36},
@@ -68,7 +74,7 @@ const Mantle=(()=>{
  function stuff(x,z,feet,near){ // the highest thing in a body's way at this point
   let top=stairY(x,z,feet),o=null
   for(const w of wallsNear(x,z,.1)){
-   if(w.high<=top||w.low>feet+1.45)continue
+   if(w.high<=top||w.low>feet+grab())continue
    const [u,v]=localWall(w,x,z);if(abs(u)<=w.w&&abs(v)<=w.d){top=w.high;o=w}
   }
   for(const r of near)if(r.top>top&&r.bottom<feet+1.45&&(r.x-x)**2+(r.z-z)**2<r.r*r.r){top=r.top;o=r}
@@ -97,7 +103,7 @@ const Mantle=(()=>{
   // As wide as the shoulders, and anything stacked on top.
   let top=hit.top
   for(const side of [-.2,0,.2])for(const e of [.02,.12,.24]){const s=at(front+e,side);if(s.top>top)top=s.top}
-  if(top-start.y>MOST||top-start.y<=bootStep)return null
+  if(top-start.y>most()||top-start.y<=bootStep)return null
   let depth=0;while(depth<2.4&&at(front+depth+.02).top>top-.25)depth+=.06
   return {front,top,depth,o:hit.o,at}
  }
@@ -141,11 +147,11 @@ const Mantle=(()=>{
   }
   return null
  }
- function find(start=player.root.position.clone(),heading=new V(-sin(yaw),0,-cos(yaw)),most=MOST){
+ function find(start=player.root.position.clone(),heading=new V(-sin(yaw),0,-cos(yaw)),limit=most()){
   const near=solids.filter(o=>abs(o.x-start.x)<o.r+3.4&&abs(o.z-start.z)<o.r+3.4)
   const e=edge(start,heading.x,heading.z,near)
   if(!e)return null
-  const h=e.top-start.y;if(h>most)return null
+  const h=e.top-start.y;if(h>limit)return null
   const climb=h<=1.1?'low':h<=1.7?'mantle':'pull'
   const over=()=>{
    for(const extra of [.4,.55,.75]){
@@ -178,7 +184,7 @@ const Mantle=(()=>{
   const mode=prefs.autoMantle
   if(!mode||runWeight<.5||!keys.has('ShiftLeft')||player.vel.lengthSq()<16)return null
   const h=player.vel.clone().setY(0).normalize();if(-sin(yaw)*h.x-cos(yaw)*h.z<.8)return null
-  return find(undefined,h,mode===1?1.1:MOST)
+  return find(undefined,h,mode===1?1.1:most())
  }
  // For the other player's screen: how high the edge is above the feet just now.
  const ledge=()=>traversal&&!traversal.ladder&&traversal.anchor?clamp(traversal.anchor.y-player.root.position.y,-1,2.4):0

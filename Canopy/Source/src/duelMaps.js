@@ -315,10 +315,12 @@ const DuelMaps=(()=>{
   // A broken stone wall: blocks laid in courses, the top knocked down unevenly.
   const ruinWall=(u0,w0,u1,w1,h,seedOff=0)=>{
    const len=hypot(u1-u0,w1-w0),a=Math.atan2(u1-u0,w1-w0),n=Math.max(2,Math.round(len/.9)),y0=floorY((u0+u1)/2,(w0+w1)/2)
-   for(let i=0;i<n;i++){const t=(i+.5)/n,u=u0+(u1-u0)*t,w=w0+(w1-w0)*t,top=h*(.55+.45*abs(sin(i*1.7+seedOff)))
+   for(let i=0;i<n;i++){const t=(i+.5)/n,u=u0+(u1-u0)*t,w=w0+(w1-w0)*t,top=h*(.55+.45*abs(sin(i*1.7+abs(seedOff))))
     for(let y=0;y<top;y+=.45){const hh=min(.45,top-y),k=(i+Math.round(y/.45))%3;K.bev(k?M.blockA:M.blockB,u+.03*sin(i*5+y*3),y0+y+hh/2,w,.78-.04*(k===2),hh-.025,len/n-.035,a+.02*sin(i*3+y*7),.045)}
+    // 2.24.11: each stretch collides as high as its own blocks, so the knocked-down
+    // top can be climbed where it is low and stood on where it is laid.
+    const g=block(u,w);barrier(g,X+u-g.position.x,y0+top/2,Z+w-g.position.z,.8,top,len/n,a,'stone')
     if(rnd()<.45)K.green(u+.6*cos(a),w-.6*sin(a),2,.3,rnd()<.5?'fern':'grass',.8)}
-   const g=block((u0+u1)/2,(w0+w1)/2);barrier(g,X+(u0+u1)/2-g.position.x,y0+h*.4,Z+(w0+w1)/2-g.position.z,.8,h*.8,len,a,'stone')
    P(M.moss,(u0+u1)/2,y0+h*.56,(w0+w1)/2,.84,.06,len*.6,false,a)
    for(const k of [-1,1])K.wall(M.glyph,(u0+u1)/2+k*.4*cos(a),y0+min(.9,h*.3)+.12,(w0+w1)/2-k*.4*sin(a),min(len*.8,3),.42,a+k*PI/2)
    K.floor(M.litter,(u0+u1)/2,(w0+w1)/2,1.9,len+.8,a,.012);K.floor(M.moss,(u0+u1)/2+.5*cos(a),(w0+w1)/2-.5*sin(a),1.2,len*.7,a,.016)
@@ -326,7 +328,7 @@ const DuelMaps=(()=>{
   const column=(u,w,h,broken=false)=>{const y=floorY(u,w);PB(M.blockB,u,y+.2,w,1,.4,1,true,0,0,.05);K.bev(M.blockA,u,y+.45,w,.86,.1,.86,0,.03)
    // A fluted shaft: twenty shallow grooves, slightly tapered.
    const g=new T.CylinderGeometry(.33,.37,h,40,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1-.035*max(0,cos(a*20))**2;p.setX(i,x*k);p.setZ(i,z*k)}g.computeVertexNormals()
-   const b=block(u,w);mesh(b,g,M.blockA,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z);barrier(b,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z,.66,h,.66,0,'stone')
+   const b=block(u,w);mesh(b,g,M.blockA,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z);barrier(b,X+u-b.position.x,y+.5+h/2,Z+w-b.position.z,.66,h,.66,0,'stone');if(!broken)barrier(b,X+u-b.position.x,y+.6+h+.17,Z+w-b.position.z,1,.34,1,0,'stone')
    if(!broken){K.bev(M.blockB,u,y+.6+h,w,1,.2,1,0,.05);K.bev(M.blockA,u,y+.75+h,w,.86,.14,.86,0,.03);K.floor(M.moss,u,w,1.3,1.3,rnd()*TAU,.014)}else{K.dbev(M.moss,u,y+.51+h,w,.6,.04,.6,0,.01);rubble(u+.6,w+.4,.5,5,M.blockB)}
    K.green(u+.55,w-.4,2,.25,'grass',.7)}
   const fallen=(u,w,a,len=2.4)=>{const g=block(u,w),y=floorY(u,w),o=mesh(g,new T.CylinderGeometry(.36,.36,len,24),M.blockA,X+u-g.position.x,y+.36,Z+w-g.position.z);o.rotation.set(PI/2,a,0,'YXZ');barrier(g,X+u-g.position.x,y+.36,Z+w-g.position.z,.72,.72,len,a,'stone')}
@@ -376,7 +378,7 @@ const DuelMaps=(()=>{
    for(let i=0;i<=n;i++){const t=i/n;geo(new T.CylinderGeometry(.03,.03,h+.3,8),M.metal,u0+(u1-u0)*t,y+(h+.3)/2,w0+(w1-w0)*t)}
    P(M.chain,(u0+u1)/2,y+h/2,(w0+w1)/2,.01,h,len,false,a)
    const coil=new T.TorusGeometry(.2,.008,4,10);for(let i=0;i<len/.22;i++){const t=(i+.5)*.22/len;const o=geo(coil.clone(),M.wire,u0+(u1-u0)*t,y+h+.3,w0+(w1-w0)*t,a);o.rotation.z=.4}}
-  const net=(u,w,wu,wd,h)=>{const y=floorY(u,w),g=new T.PlaneGeometry(wu,wd,10,10).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=max(abs(x)/(wu/2),abs(z)/(wd/2));p.setY(i,-.35*(1-e*e)+.05*sin(x*3+z*2)-(e>.98?.6:0))}g.computeVertexNormals();geo(g,M.net,u,y+h,w)
+  const net=(u,w,wu,wd,h)=>{const y=floorY(u,w),g=new T.PlaneGeometry(wu,wd,10,10).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=max(abs(x)/(wu/2),abs(z)/(wd/2));p.setY(i,-.35*(1-e*e)+.05*sin(x*3+z*2)-(e>.98?.6:0))}g.computeVertexNormals();geo(g,M.net,u,y+h,w);M.net.userData.soft=1
    for(const k of [-1,1])for(const j of [-1,1])geo(new T.CylinderGeometry(.035,.035,h,6),M.wood,u+k*(wu/2-.1),y+h/2,w+j*(wd/2-.1))}
   const rubble=(u,w,r=1.2,n=14,mat=M.precast)=>{const y=floorY(u,w);for(let i=0;i<n;i++){const a=rnd()*TAU,d=rnd()*r,s=.08+rnd()*.28,o=geo(new T.DodecahedronGeometry(s,0),mat,u+d*cos(a),y+s*.5,w+d*sin(a),rnd()*TAU);o.rotation.x=rnd()*PI;o.scale.y=.6+rnd()*.5}}
   const stain=(u,w,r,mat=M.oil)=>K.floor(mat,u,w,r*2.4,r*2,rnd()*TAU,.013+rnd()*.004)
@@ -403,8 +405,10 @@ const DuelMaps=(()=>{
    // Concrete pad under the bunker, its edge broken into the mud.
    K.bev(M.concrete,0,.02,0,9,.08,9,0,.03)
    // The bunker: thick walls, a door at each end, slit windows at the sides, a flat roof.
-   for(const s of [-1,1]){PB(M.concrete,s*3.15,1.3,0,.5,2.6,6.8,true,0,0,.05);PB(M.concrete,s*2.05,1.3,s*3.15,1.7,2.6,.5,true,0,0,.05);PB(M.concrete,-s*2.05,1.3,s*3.15,1.7,2.6,.5,true,0,0,.05);PB(M.concrete,0,2.3,s*3.15,2.4,.6,.5,false,0,0,.04)}
-   PB(M.concrete,0,2.85,0,7,.5,7,false,0,0,.07);K.bev(M.pale,0,2.62,0,7.14,.05,7.14,0,.02);P(M.hazard,0,2.62,3.42,1.4,.08,.05,false);P(M.hazard,0,2.62,-3.42,1.4,.08,.05,false)
+   for(const s of [-1,1]){PB(M.concrete,s*3.15,1.3,0,.5,2.6,6.8,true,0,0,.05);PB(M.concrete,s*2.05,1.3,s*3.15,1.7,2.6,.5,true,0,0,.05);PB(M.concrete,-s*2.05,1.3,s*3.15,1.7,2.6,.5,true,0,0,.05);PB(M.concrete,0,2.3,s*3.15,2.4,.6,.5,true,0,0,.04)}
+   // 2.24.11: the roof, its parapet and the door awnings are solid, so a climb
+   // up ends standing on them, never inside them.
+   PB(M.concrete,0,2.85,0,7,.5,7,true,0,0,.07);K.bev(M.pale,0,2.62,0,7.14,.05,7.14,0,.02);P(M.hazard,0,2.62,3.42,1.4,.08,.05,false);P(M.hazard,0,2.62,-3.42,1.4,.08,.05,false)
    for(const s of [-1,1]){P(M.metal,s*3.42,1.65,0,.04,.35,2.2,false);bags(s*4.4,1.8,1.8,2,PI/2)}
    lamp(0,2.45,0)
    // Sandbag lines and crates in both halves.
@@ -412,7 +416,7 @@ const DuelMaps=(()=>{
    for(const k of [-1,1])crates(8.4*k,9.8*k,2,-.2)
    // A watchtower at one corner of each half, a supply shed on each flank (turned
    // about the middle, so both ends get the same).
-   for(const k of [-1,1]){const u=-8.4*k,w=-9.6*k;for(const a of [-1,1])for(const b of [-1,1])P(M.wood,u+a*.9,1.9,w+b*.9,.16,3.8,.16);P(M.planks,u,3.1,w,2.2,.1,2.2,false);for(const b of [-1,1])P(M.planks,u,3.55,w+b*1.05,2.2,.8,.06,false);P(M.grey,u,4.48,w,2.7,.05,2.7,false,0,.08*k);bags(u+1.6*k,w,1.8,2,PI/2)
+   for(const k of [-1,1]){const u=-8.4*k,w=-9.6*k;for(const a of [-1,1])for(const b of [-1,1])P(M.wood,u+a*.9,1.9,w+b*.9,.16,3.8,.16);P(M.planks,u,3.1,w,2.2,.1,2.2,true);for(const b of [-1,1])P(M.planks,u,3.55,w+b*1.05,2.2,.8,.06,true);P(M.grey,u,4.48,w,2.7,.05,2.7,false,0,.08*k);solid(u,4.48,w,2.7,.16,2.7);bags(u+1.6*k,w,1.8,2,PI/2)
     // Braced legs, roof posts, a ladder up the inside face, a rail on the open sides.
     for(const a of [-1,1]){K.sbar([u+a*.9,.3,w-.9],[u+a*.9,2.9,w+.9],.035,M.wood,6);K.sbar([u+a*.9,.3,w+.9],[u+a*.9,2.9,w-.9],.035,M.wood,6);K.sbar([u-.9,.5,w+a*.9],[u+.9,2.7,w+a*.9],.035,M.wood,6)}
     for(const a of [-1,1])for(const b of [-1,1])K.sbar([u+a*1.02,3.15,w+b*1.02],[u+a*1.02,4.46,w+b*1.02],.04,M.wood,6)
@@ -421,7 +425,7 @@ const DuelMaps=(()=>{
     for(let i=0;i<5;i++){const t=-.8+i*.4;K.dbev(M.planks,u+t,3.17,w,.18,.03,2.15,0,.008)}
     K.many(new T.CylinderGeometry(.0055,.0055,.045,6),M.brass,K.casings(u,w,1.6,40))}
    // The supply sheds: tin walls on a timber frame, an awning, a lamp and a sign.
-   for(const k of [-1,1]){const u=8.6*k;P(M.green,u-.1*k,1.25,0,.08,2.5,2.8);P(M.green,u,2.55,0,2.4,.1,3.2,false);P(M.green,u+1.05*k,1.25,0,.08,2.5,2.8);crates(u,0,3,PI/2)
+   for(const k of [-1,1]){const u=8.6*k;P(M.green,u-.1*k,1.25,0,.08,2.5,2.8);P(M.green,u,2.55,0,2.4,.1,3.2,true);P(M.green,u+1.05*k,1.25,0,.08,2.5,2.8);crates(u,0,3,PI/2)
     for(const b of [-1,1])for(const a of [-.1,1.05])K.sbar([u+a*k,0,b*1.45],[u+a*k,2.52,b*1.45],.05,M.wood,6)
     K.bev(M.grey,u-.6*k,2.42,0,.9,.04,3.4,0,.01,.18*k);K.fixture(u-.14*k,2.1,.9,-PI/2*k,'warm',.8)
     K.wall(M.stencil,u-.15*k,1.6,-.6,1,.25,-PI/2*k,K.st('AMMO'));K.wall(M.stencilDark,u-.15*k,1.25,-.6,1,.25,-PI/2*k,K.st('NO SMOKING'));K.wall(M.rustRun,u-.15*k,1.2,0,2.6,2,-PI/2*k)}
@@ -431,6 +435,8 @@ const DuelMaps=(()=>{
    for(const s of [-1,1]){
     for(const k of [-1,1]){lightTower(k*9.6,s*12.2,k*.3);solid(k*9.6,.45,s*12.2,1.2,.9,1.8,k*.3,'metal')}
     drums(-9.6,s*2.2,[M.drumOlive,M.drumOlive,M.drumRed]);solid(-9.4,.45,s*2.4,1.3,.9,1.2)
+    // 2.24.11: the same by the east shed, so its roof is reached the same way.
+    drums(9.4,s*2.2,[M.drumOlive,M.drumRed,M.drumOlive]);solid(9.6,.45,s*2.4,1.3,.9,1.2)
     pallet(4.2,s*10.6,.1*s,null,'sacks');solid(4.2,.4,s*10.6,1.2,.8,1.2,.1*s,'sand')
     net(-5.5,s*7.6,4.4,3.2,2.5);rubble(3.6,s*3.8,.9,10,M.concrete);rubble(-3.8,s*-3.6,.7,8,M.concrete)
     for(const k of [-1,1])plants(k*(L.hw-1),s*(L.hd-2.6),3,.7)
@@ -440,9 +446,12 @@ const DuelMaps=(()=>{
    mast(-3.75,0,8)
    // The bunker dressed: a sandbag parapet on the roof, steel door frames,
    // a tin awning over each door, cable runs and a vent box.
-   {const g=block(0,0);for(const s of [-1,1])for(let i=0;i<11;i++){const t=-3.1+i*.62;sandbag(g,X+t-g.position.x,3.23,Z+s*3.25-g.position.z,0);sandbag(g,X+s*3.25-g.position.x,3.23,Z+t-g.position.z,PI/2)}}
+   {const g=block(0,0);for(const s of [-1,1])for(let i=0;i<11;i++){const t=-3.1+i*.62;sandbag(g,X+t-g.position.x,3.23,Z+s*3.25-g.position.z,0);sandbag(g,X+s*3.25-g.position.x,3.23,Z+t-g.position.z,PI/2)}
+    for(const s of [-1,1]){barrier(g,X-g.position.x,3.23,Z+s*3.25-g.position.z,7,.27,.44,0,'sand');barrier(g,X+s*3.25-g.position.x,3.23,Z-g.position.z,.44,.27,6.06,0,'sand')}}
+   // A way up: a stack of crates at a corner of the bunker, one at each end.
+   for(const s of [-1,1]){crates(s*2.7,s*4.05,3,0);P(M.wood,s*2.7+.05*s,1.375,s*4.05+.02,.8,.55,.82,true,.04*s)}
    for(const s of [-1,1]){for(const k of [-1,1])K.bev(M.steel,k*1.22,1,s*3.42,.1,2,.12,0,.015);K.bev(M.steel,0,2.02,s*3.42,2.54,.12,.12,0,.015)
-    P(M.grey,0,2.55,s*3.95,3,.05,1.2,false,0,0);for(const k of [-1,1])geo(new T.CylinderGeometry(.03,.03,2.5,6),M.metal,k*1.4,1.27,s*4.5)
+    P(M.grey,0,2.55,s*3.95,3,.05,1.2,true,0,0);for(const k of [-1,1])geo(new T.CylinderGeometry(.03,.03,2.5,6),M.metal,k*1.4,1.27,s*4.5)
     P(M.cable,s*3.43,2.2,1.6,.04,.04,3,false);K.dbev(M.galv,s*3.5,2.4,-2.2,.3,.5,.6,0,.02)}
    dressOutpost()
   }
@@ -466,7 +475,7 @@ const DuelMaps=(()=>{
    container(-4,0,PI/2,M.orange);container(5,0,PI/2,M.blue)
    // A gantry crane over the middle lane: box-section legs on bogies, two
    // trussed girders, the trolley, its cab and the hook block on four falls.
-   for(const s of [-1,1])for(const e of [-1,1]){PB(M.yellow,s*8.6,4.6,e*3.6,.45,9.2,.45,true,0,0,.05);K.bev(M.yellow,s*8.6,.25,e*3.6,1.3,.5,.8,0,.05)
+   for(const s of [-1,1])for(const e of [-1,1]){PB(M.yellow,s*8.6,4.6,e*3.6,.45,9.2,.45,true,0,0,.05);PB(M.yellow,s*8.6,.25,e*3.6,1.3,.5,.8,true,0,0,.05)
     for(const k of [-.4,.4]){const o=K.dec(new T.CylinderGeometry(.22,.22,.18,16).rotateZ(PI/2),M.metal,s*8.6,.22,e*3.6+k);void o}}
    for(const s of [-1,1]){K.sbar([s*8.6,5,-3.4],[s*8.6,8.9,3.4],.07,M.yellow,8);K.sbar([s*8.6,5,3.4],[s*8.6,8.9,-3.4],.07,M.yellow,8);K.bev(M.yellow,s*8.6,9.1,0,.5,.5,7.6,0,.04)}
    for(const e of [-1,1]){for(const y of [9.15,9.75])K.bev(M.yellow,0,y,e*3.6,18,.2,.26,0,.03)
@@ -488,11 +497,11 @@ const DuelMaps=(()=>{
     for(const k of [-1,1]){lightTower(k*14.2,s*18.4,PI/2);solid(k*14.2,.45,s*18.4,1.2,.9,1.8,PI/2,'metal')}
     pallet(-9.4,s*4.4,0,null,'wrap');pallet(-8.2,s*4.4,0,null,'wrap');solid(-8.8,.6,s*4.4,2.4,1.2,1.2)
     drums(0,s*15.2,[M.drumBlue,M.drumBlue,M.drumRed,M.drumBlue]);solid(.1,.45,s*15.4,1.3,.9,1.2)
-    tires(-14.6,s*8.6,4);reel(6.8,s*10.6,.3*s);solid(6.8,.55,s*10.6,1.3,1.1,1.3)
+    tires(-14.6,s*8.6,4);solid(-14.6,.5,s*8.6,.85,1,.85,0,'rubber');reel(6.8,s*10.6,.3*s);solid(6.8,.55,s*10.6,1.3,1.1,1.3)
     stain(-2,s*6,1.3);stain(4.5,s*13,.9);stain(-8,s*16,1.1);stain(13,s*3,.8)
     for(let w=1;w<=17;w+=4)P(M.line,0,.007,s*w,.12,.012,2,false)
    }
-   dressYard()
+   dressYard();propsYard()
   }
   if(id==='ruins'){
    slabs(M.paving,M.ashlar);walls(M.ashlar,M.sandstone,3.6)
@@ -518,6 +527,15 @@ const DuelMaps=(()=>{
     for(const [u,w] of [[-11.5,4.5],[11.2,12],[-6.2,12.6],[5.5,7.2],[-3.5,4.8],[9.2,-.4]])plants(u,s*w,3,.7)
     for(const [u,w,r] of [[-7,2,1.1],[6,10.5,.9],[0,6.6,.8]])K.floor(M.moss,u,s*w,r*2,r*1.6,.4*s,.014)
    }
+   // 2.24.11: a survey team's kit left in the ruins: a generator against the
+   // west wall (solid, low cover), work lights on stands, a grid of string and
+   // pegs over the plaza floor, buckets and a sieve.
+   {const u=-12.45,w=0;K.bev(M.olive,u,.55,w,.9,.9,1.6,0,.05);K.bev(M.metal,u,1.03,w,.7,.06,1.3,0,.01);for(const k of [-.55,.55])K.dec(new T.CylinderGeometry(.18,.18,.12,14).rotateZ(PI/2),M.tire,u+.48,.2,w+k)
+    K.box3(M.metal,u+.46,.7,w-.3,.02,.3,.4);K.wall(M.stencilDark,u+.455,.9,w+.35,.5,.12,PI/2,K.st('7 KVA'));K.pipe([[u-.2,1.06,w-.5],[u-.2,1.4,w-.5]],.03,M.metal,6);solid(u,.55,w,.92,1.1,1.62,0,'metal')
+    K.sag([u+.3,.3,w+.8],[-9.6,.02,2.6],.2,.012,M.cable);K.sag([u+.3,.3,w-.8],[-9.6,.02,-2.6],.2,.012,M.cable)}
+   for(const s of [-1,1]){const u=-9.6,w=s*2.6;for(const a of [0,2.1,4.2])K.bar([u,0,w],[u+.35*cos(a),0,w+.35*sin(a)],.012,M.metal,4);K.bar([u,0,w],[u,1.9,w],.02,M.yellowPaint,6);K.dbev(M.yellowPaint,u,1.95,w,.36,.24,.12,Math.atan2(-u,-w),.02);K.glow('warm',u,1.95,w)
+    for(let i=-3;i<=3;i++){K.bar([i,-.8+.12,s*.1],[i,-.8+.12,s*3.9],.004,M.paper,3);K.bar([-3,-.8+.12,s*(.6+i*.5+1.5)],[3,-.8+.12,s*(.6+i*.5+1.5)],.004,M.paper,3)}
+    K.dec(new T.CylinderGeometry(.16,.13,.28,14),M.drumBlue,2.6,-.8+.14,s*3.1);K.dec(new T.CylinderGeometry(.16,.13,.28,14),M.drumRed,-2.7,-.8+.14,s*2.7);K.dec(new T.CylinderGeometry(.28,.28,.08,16),M.wood,1.9,-.8+.04,s*2.2)}
    dressRuins()
   }
   // ---------- 2.24.4 dressing, per lot. Nothing here has a barrier.
@@ -613,6 +631,38 @@ const DuelMaps=(()=>{
    }
    // Evening damp: a cold grey haze past the walls.
    for(let i=0;i<14;i++){const a=i/14*TAU,d=26+5*(i%3),u=sin(a)*d*.85,w=cos(a)*d*1.1;K.haze(M.hazeCool,u,7+4*(i%2),w,26,14,a+PI)}
+  }
+  // ---------- 2.24.11: more of a working yard. Every solid piece here has a
+  // barrier the size of what you see, so it can be climbed, stood on and
+  // shot past the same way; each is mirrored at both ends.
+  function propsYard(){
+   for(const s of [-1,1]){
+    // A forklift parked against the cross container, forks down.
+    {const u=-4.6,w=s*11.8,a=s>0?0:PI,c=cos(a),q=sin(a),at=(du,dw)=>[u+du*c+dw*q,w-du*q+dw*c]
+     K.bev(M.yellow,u,.62,w,1.16,.84,1.9,a,.06)
+     {const [x,z]=at(0,.78);K.bev(M.metal,x,.98,z,1.1,.5,.45,a,.06)}
+     for(const k of [-.5,.5])for(const e of [-.55,.6]){const [x,z]=at(k,e),g=new T.CylinderGeometry(.27,.27,.22,18).rotateZ(PI/2);geo(g,M.tire,x,.27,z,a)}
+     // The overhead guard: posts at the four corners and a plate on top.
+     for(const k of [-.48,.48]){const [x,z]=at(k,.9),[x2,z2]=at(k,-.85);K.sbar([x,.95,z],[x,2.05,z],.04,M.metal,6);K.sbar([x2,1.1,z2],[x2,2.05,z2],.035,M.metal,6)}
+     {const [x,z]=at(0,0);K.bev(M.metal,x,2.08,z,1.1,.05,1.9,a,.01);solid(x,1.05,z,1.2,2.1,1.95,a,'metal')}
+     for(const k of [-.48,.48]){const [x,z]=at(k,-1.05);K.bar([x,.06,z],[x,2.4,z],.045,M.metal,6)}
+     for(const k of [-.25,.25]){const [x,z]=at(k,-1.6);K.box3(M.metal,x,.05,z,.1,.04,1.1,a)}
+     {const [x,z]=at(0,.25);K.box3(M.rubber,x,1.18,z,.45,.1,.45,a)}
+     {const [x,z]=at(.59,0);K.wall(M.stencilDark,x,.75,z,.8,.2,a+PI/2,K.st('FLT 07'))}}
+    // Two caged water totes against the long container: a step up onto its roof.
+    for(const k of [0,1]){const u=4.65,w=s*(5.6+k*1.25)
+     P(M.liner,u,.6,w,.98,1.0,1.08,false);P(M.mesh,u,.62,w,1.03,1.04,1.13,false);K.box3(M.metal,u,.06,w,1.1,.12,1.2);K.box3(M.blue,u,1.12,w,.3,.08,.3)
+     solid(u,.58,w,1.06,1.16,1.16,0,'metal')}
+    // Pallets three high, wrapped, beside the cross container on the far side.
+    {const u=5.4,w=s*14.6;for(let i=0;i<3;i++)pallet(u,w,0,i*.42,null);P(M.wrap,u,1.02,w,1.05,.5,1.1,false);solid(u,.64,w,1.18,1.28,1.18,0,'wood')}
+    // Hoses coiled on the asphalt, chocks, cones by the dock ramp.
+    for(const [u,w] of [[11.2,16.4],[11.9,16.9],[12.6,16.4]]){geo(new T.ConeGeometry(.17,.55,14),M.orange,u,.275,s*w);geo(new T.CylinderGeometry(.21,.21,.03,14),M.orange,u,.015,s*w)}
+    {const g=new T.TorusGeometry(.38,.035,6,28).rotateX(PI/2);for(let i=0;i<4;i++)geo(g.clone(),M.cable,-1.8+.02*i,.04+i*.06,s*13.6)}
+    for(const k of [-.3,.3])K.box3(M.yellowPaint,-3.6+k,.06,s*9.4,.18,.12,.28)
+    // A barrier arm across the gate road, raised, and a guard post beside it.
+    {const w=s*21.1;PB(M.grey,-9,1,w,1.2,2,1.2,true,0,0,.05);K.bev(M.glass,-9,1.45,w-s*.61,.9,.6,.03,0,.01);K.bev(M.metal,-9,2.04,w,1.4,.08,1.4,0,.02)
+     K.bar([-7.9,.05,w],[-7.9,1.05,w],.08,M.yellowPaint,10);K.bar([-7.9,1.05,w],[-6.2,3.4,w],.045,M.yellowPaint,6)}
+   }
   }
   function dressRuins(){
    const plaza=-.8
