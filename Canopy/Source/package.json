@@ -1,7 +1,7 @@
 {
   "name": "canopy-source",
   "private": true,
-  "version": "2.24.1",
+  "version": "2.24.2",
   "scripts": {
     "build": "node build.cjs",
     "test:portraits": "node portrait-data-qa.cjs",

@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.24.1');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.24.2');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -48,6 +48,7 @@ check('2.22: powers wired into shots, reloads and enemy aim',()=>has('LegendPowe
 check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=27','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
 // 2.24: modern guns, the conversation scene, the loadout screen, crates and PvP maps
 check('2.24.1: 1v1 final kill follows the bullet in slow motion, then pulls back',()=>has('room().size===1&&!s.calm?s.events.filter(e=>e.kind===\'shot\'','function bulletCam(dt)','poseFall(a,dt*slow)','s.cut={...CUT,black:s.t+2.8'))
+check('2.24.2: new loading screen, main menu and mode select look',()=>has('class="ld-steps"','class="ld-tip"','2.24.2 front end: an original Canopy look','#menu .deploy{background:linear-gradient(90deg,#f6be62','2.24.2: mode select and campaign screens'))
 check('2.24.1: PvP maps dressed: earth bastions, blast walls, light towers, props, fluted columns',()=>has('const hesco=(u,w,len,a=0,h=1.4,isSolid=true,lift=0)=>','const tWalls=(u,w,len,a=0,h=3.6)=>','const lightTower=(u,w,a=0)=>','fluted shaft','M.rock=surface(\'rock_face_01\''))
 check('2.24.1: lower holo on the AR-07 and aiming that follows it',()=>has('const SIGHT_Y=.094','g.userData.sightY=GunWorks.SIGHT_Y','mix(-.227,-(rig.userData.sightY??.124),zoom)','function holoSight(','function prongHider(','function can(','function squircle('))
 check('2.24.1: crates have board grain and chipped paint',()=>has('function boards(base,dark,seed','function painted(paintC,under,seed)','board0:boardMat(','dropPanel:std('))

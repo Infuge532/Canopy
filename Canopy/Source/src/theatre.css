@@ -78,3 +78,28 @@
 body:not(.wheelOpen) #hud:not(.wildHold) #nav.missionTracking:not([hidden]){visibility:visible;opacity:1!important}
 #options #missionWaypoint{width:175px}
 @media(max-width:800px){#mapSheet.occupied #mapTitle{font-size:16px}#missionMapTask{font-size:16px;padding:9px 11px}}
+
+/* 2.24.2: mode select and campaign screens in the same front-end look as the
+   menu and the loading screen. */
+#theatre{background:radial-gradient(ellipse at 70% 10%,#22392dd0,transparent 60%),linear-gradient(110deg,#050b09fb,#08110ef5 60%,#0d1712fa);--theatre-gold:#f3b356}
+#theatre:before{content:'';position:fixed;inset:0;background:var(--contour);background-size:640px;opacity:.6;pointer-events:none}
+#theatre:after{content:'';position:fixed;inset:0;background:var(--grain);opacity:.1;mix-blend-mode:overlay;pointer-events:none}
+#theatre .th-shell{position:relative;z-index:1}
+#theatre .th-head{border-bottom:1px solid #dfe8d22e}
+#theatre h1{color:#f3b356;font:700 12px Consolas,monospace;letter-spacing:.32em;border-left:2px solid #f3b356}
+#theatre .th-grid{counter-reset:card}
+#theatre .th-card{counter-increment:card;border:1px solid #e5edcf24;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));box-shadow:none}
+#theatre button.th-card:before{content:'0' counter(card);position:absolute;top:clamp(20px,2.4vw,44px);right:clamp(26px,2.9vw,56px);font:700 12px Consolas,monospace;letter-spacing:.3em;color:#f3b356cc}
+#theatre .th-card:after{background:linear-gradient(0deg,#03080af7,#060d0bd9 22%,#070f0c70 44%,transparent 70%),linear-gradient(90deg,#03080a66,transparent 50%)}
+#theatre .th-title{font-size:clamp(40px,4.4vw,86px)!important;line-height:.9;letter-spacing:.01em;text-transform:uppercase}
+#theatre .th-title em{color:#f3b356;font-style:normal}
+#theatre .th-kind{color:#f3b356;letter-spacing:.3em}
+#theatre .th-kind i{background:#f3b356;box-shadow:0 0 10px #f3b356}
+#theatre .th-note{color:#d2dbd0}
+#theatre button.th-card:is(:hover,:focus-visible),#theatre button.th-card[data-pad-focus]{border-color:#f3b356;box-shadow:inset 0 -3px #f3b356,0 0 40px #f3b35614;scale:1.008}
+#theatre .th-primary{background:linear-gradient(90deg,#f6be62,#e59d3a);color:#140f07;border:0;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));text-transform:uppercase;letter-spacing:.09em}
+#theatre .th-primary:hover:enabled{background:linear-gradient(90deg,#ffd389,#f0ac4c);color:#140f07}
+#theatre .th-secondary{text-transform:uppercase;letter-spacing:.09em;background:#0b1511c4}
+#theatre .th-panel{background:linear-gradient(180deg,#0b1511e6,#0b1511b3);border:1px solid #e5edcf1f;backdrop-filter:blur(6px)}
+#theatre .th-foot{border-top:1px solid #dfe8d22e;padding-top:14px;color:#a9b8aa}
+#theatre kbd{border:1px solid #e9efdf55;padding:1px 7px;color:#f3e7c8;background:#ffffff0d}
