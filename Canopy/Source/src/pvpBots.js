@@ -41,7 +41,7 @@ const Bots=(()=>{
  // {x,z,r,bottom,top}; power(gun,part,metres); bullet(o,d,limit) optional, the
  // same test the player's rounds use; wet(x,z) optional.
  let W=null,grid=null,buckets=null
- function use(world){W=world;grid=null;buckets=null;laneSets=null}
+ function use(world){W=world;grid=null;buckets=null;laneSets=null;atlas=null}
  const local=(o,x,z)=>{const dx=x-o.x,dz=z-o.z;return [dx*o.c-dz*o.s,dx*o.s+dz*o.c]}
  function bucket(){
   if(buckets)return buckets
@@ -136,7 +136,7 @@ const Bots=(()=>{
     if(d%2&&!(some(i+DIRS[d][0]+j*nx,g.h[k])&&some(i+(j+DIRS[d][1])*nx,g.h[k])))continue
     let m=-1
     for(let l=0;l<nl;l++){const q=I+J*nx+l*plan;if(g.ok[q]&&(m<0||abs(g.h[q]-g.h[k])<abs(g.h[m]-g.h[k])))m=q}
-    if(m<0||nl>1&&abs(g.h[m]-g.h[k])>.46||!passable(g,k,m))continue
+    if(m<0||nl>1&&abs(g.h[m]-g.h[k])>.46||!passable(g,k,m)||nl>1&&!(tread(at(k),at(m))&&tread(at(m),at(k))))continue
     g.link[k]|=1<<d;g.to[k*8+d]=m
     // The way back goes to the floor nearest in height, whoever asked last.
     const o=g.to[m*8+d+4];if(o<0||abs(g.h[k]-g.h[m])<abs(g.h[o]-g.h[m])){g.link[m]|=1<<(d+4);g.to[m*8+d+4]=k}
@@ -153,6 +153,18 @@ const Bots=(()=>{
   const d={x:(b.x-a.x)/len,y:0,z:(b.z-a.z)/len}
   for(const y of [max(a.y,b.y)+.5,max(a.y,b.y)+1.3]){const p={x:a.x,y,z:a.z};if(quick(p,d,len+.25)<len+.2)return false}
   return true
+ }
+ // 2.26.1: the same walk a body takes (legs), a few centimetres at a time. The
+ // rays above let a bot aim for the side of a gangway, through its rail.
+ function tread(a,b){
+  let {x,y,z}=a;const n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/.12),limit=n+4
+  for(let i=0;i<limit;i++){
+   const dx=b.x-x,dz=b.z-z,d=hypot(dx,dz);if(d<.14)return abs(b.y-y)<.5
+   const s=min(.12,d);let [u,v]=slide(x+dx/d*s,y,z+dz/d*s)
+   const h=W.floor(u,v,y+.4);if(!Number.isFinite(h)||h-y>.45||h-y<-.9)return false
+   x=u;z=v;y=h
+  }
+  return false
  }
  const at=k=>{const [i,j]=colOf(k);return {x:grid.x0+i*grid.s,y:grid.h[k],z:grid.z0+j*grid.s}}
  // The cell at a spot; with floors above floors, the one at the height given.
@@ -217,7 +229,7 @@ const Bots=(()=>{
   const d={x:(b.x-a.x)/len,y:0,z:(b.z-a.z)/len}
   for(const lift of [.5,1.3])if(quick({x:a.x,y:max(a.y,b.y)+lift,z:a.z},d,len)<len-.05)return false
   for(const side of [-1,1]){const o={x:a.x-d.z*side*RADIUS,y:max(a.y,b.y)+.6,z:a.z+d.x*side*RADIUS};if(quick(o,d,len)<len-.05)return false}
-  return true
+  return grid.nl===1||tread(a,b)
  }
  function corners(list){
   if(!list||!list.length)return []
@@ -289,7 +301,7 @@ const Bots=(()=>{
  }
  function spawnAt(bot,x,z,yaw,now){
   const y=W.floor(x,z)
-  Object.assign(bot,{x,y,z,vx:0,vz:0,yaw,pitch:0,vy:0,vp:0,low:0,wantLow:false,hp:100,alive:true,bornAt:now,lastHurt:-1e9,target:null,visible:[],mode:'roam',plan:null,path:[],dest:null,look:null,peek:null,hold:0,stuck:0,think:0,lastPos:null})
+  Object.assign(bot,{x,y,z,vx:0,vz:0,yaw,pitch:0,vy:0,vp:0,low:0,wantLow:false,hp:100,alive:true,bornAt:now,lastHurt:-1e9,target:null,visible:[],mode:'roam',plan:null,path:[],dest:null,look:null,peek:null,hold:0,stuck:0,think:0,lastPos:null,post:null,cut:null,entry:null})
   bot.life++;bot.kick={y:0,p:0};bot.noise={y:0,p:0};bot.err={y:0,p:0}
   bot.mem.clear();bot.looks.clear();bot.dealt.clear()
  }
@@ -785,6 +797,182 @@ const Bots=(()=>{
   }
   return false
  }
+ // ---------- 2.26.1: knowing the map (botMaps.js)
+ // Places are laid at both ends once, with the ways into each one's view worked
+ // out from the real walls. A bot on such a map holds places, not lanes: it
+ // opens to one, watches its angles in turn, and moves on to another when it
+ // has been seen there, has killed from there, has waited long enough or the
+ // fight has gone elsewhere, going round out of sight.
+ let atlas=null
+ function lore(){
+  if(atlas)return atlas.posts.length?atlas:null
+  atlas={posts:[],areas:[]}
+  const D=typeof BotMaps!=='undefined'&&BotMaps[W?.map];if(!D||!grid)return null
+  const place=(u,h,w)=>({x:W.X+u,y:W.Y+h,z:W.Z+w}),main=new Set(),q=[]
+  // Only ground that joins up with the middle counts.
+  const s0=standAt(W.X,W.Z,W.Y);if(s0>=0){main.add(s0);q.push(s0)}
+  while(q.length){const k=q.pop();for(let d=0;d<8;d++)if(grid.link[k]>>d&1){const m=grid.to[k*8+d];if(!main.has(m)){main.add(m);q.push(m)}}}
+  atlas.areas=D.areas
+  const gates=[];for(const e of [1,-1])for(const [u,h,w] of D.gates)if(w||e>0)gates.push(place(u,h,w*e))
+  for(const e of [1,-1])for(const [name,area,u,h,w,suits,open] of D.posts){
+   const p=place(u,h,w*e),k=standAt(p.x,p.z,p.y),q=k>=0&&at(k)
+   if(!q||!main.has(k)||hypot(q.x-p.x,q.z-p.z)>1.6||abs(q.y-p.y)>.7)continue
+   atlas.posts.push({id:atlas.posts.length,name,area,end:e,suits,open,k,p:q,eye:{x:q.x,y:q.y+EYE,z:q.z}})
+  }
+  for(const o of atlas.posts){
+   o.views=[];const add=(g,v)=>{const d=hypot(g.x-o.p.x,g.z-o.p.z),t={x:g.x,y:g.y+1.35,z:g.z};if(d>3.5&&!o.views.some(b=>abs(wrap(Math.atan2(-(b.x-o.p.x),-(b.z-o.p.z))-Math.atan2(-(t.x-o.p.x),-(t.z-o.p.z))))<.16&&abs(b.y-t.y)<1)&&clearTo(o.eye,t))o.views.push({...t,v})}
+   for(const g of gates)add(g,1);for(const b of atlas.posts)if(b!==o)add(b.p,.6)
+  }
+  return atlas.posts.length?atlas:null
+ }
+ function areaAt(x,y,z){
+  if(!lore())return ''
+  const u=x-W.X,w=z-W.Z,h=y-W.Y;for(const a of atlas.areas)if(u>=a[1]&&u<=a[2]&&w>=a[3]&&w<=a[4]&&h>=a[5]&&h<=a[6])return a[0]
+  return ''
+ }
+ const knows=bot=>bot.know!==false&&!!lore()
+ // Where a rival most likely is: seen or heard lately; else where they come from.
+ // People know a rival comes back at the end away from them, so bots do too.
+ function hunch(bot,ctx){
+  const I=bot.intel,span=ctx.duel?14000:9000
+  if(I.last&&ctx.now-I.last.t<span)return {x:I.last.x,y:I.last.y??bot.y,z:I.last.z,sure:1-(ctx.now-I.last.t)/span*.6}
+  if(ctx.duel){const h=ctx.home[1-bot.team];const t=clamp((ctx.roundAge||0)/22);return {x:mix(h.x,ctx.center.x,t),y:h.y,z:mix(h.z,ctx.center.z,t),sure:.3}}
+  const us=[bot,...ctx.pals],far=h=>min(...us.map(o=>hypot(o.x-h.x,o.z-h.z))),h=far(ctx.home[0])>far(ctx.home[1])?ctx.home[0]:ctx.home[1]
+  return {x:mix(h.x,ctx.center.x,.35),y:h.y,z:mix(h.z,ctx.center.z,.35),sure:.35}
+ }
+ const suit=(bot,o,d)=>{const k=kind(bot.kit[0]),long=k==='sniper'||k==='marksman'||bot.kit.some(g=>['sniper','marksman'].includes(kind(g))),near=k==='smg'||k==='shotgun';return (o.suits==='long'?(long?.9:near?-.5:.4):o.suits==='close'?(near?.8:long?-.7:0):.35)}
+ // The best place to go next. `need`: a spot it must have in view.
+ function choosePost(bot,ctx,{f,opening,need,reach=60}={}){
+  if(!lore())return null
+  const now=ctx.now,mem=MEMORY[bot.lv]??.5,noise=1.5-mem,home=ctx.home[bot.team],recent=bot.beat||(bot.beat=[])
+  const span=hypot(home.x-ctx.center.x,home.z-ctx.center.z)||1,want=RANGE[kind(bot.kit[0])]*.5
+  let best=null
+  for(const o of atlas.posts){
+   const d=hypot(o.p.x-bot.x,o.p.z-bot.z)+abs(o.p.y-bot.y)*2.2;if(d>reach||bot.post&&bot.post.o===o)continue
+   const df=hypot(o.p.x-f.x,o.p.z-f.z),adv=((o.p.x-home.x)*(ctx.center.x-home.x)+(o.p.z-home.z)*(ctx.center.z-home.z))/(span*span)
+   let s=suit(bot,o,df)+gauss()*.45*noise
+   if(opening){if(adv>1.02||o.p.x===home.x)continue;s+=o.open*1.3+adv*(.4+bot.aggro)}
+   else s+=o.open*.3-d*.055
+   const sees=clearTo(o.eye,{x:f.x,y:f.y+1.35,z:f.z})
+   if(need&&!sees)continue
+   s+=(sees?1.5:0)*(opening?.3:f.sure+.25)-abs(df-clamp(want,7,20))*.045
+   if(df<5)s-=1.6*(1.2-bot.aggro)
+   // Nobody waits in the mouth of the other side's spawn.
+   if(abs(o.p.z-W.Z)>17&&hypot(o.p.x-home.x,o.p.z-home.z)>span*1.4)s-=ctx.duel?1:2.2
+   if(o.p.y-f.y>2)s+=.45
+   const i=recent.lastIndexOf(o.id);if(i>=0)s-=1.5/(recent.length-i)
+   for(const v of bot.intel.deaths)if(hypot(v.x-o.p.x,v.z-o.p.z)<4)s-=1.2*mem*fresh(v.t,now,60000)
+   for(const v of bot.intel.kills)if(hypot(v.x-o.p.x,v.z-o.p.z)<4)s+=.5*mem*fresh(v.t,now,60000)
+   for(const p of ctx.pals){
+    // A place of one's own; best of all, the same spot from another side.
+    const at2=p.bot?.post?.o?.p||p,g=hypot(at2.x-o.p.x,at2.z-o.p.z);if(g<6)s-=2.4*(1-g/6)+.6
+    if(p.bot?.post?.o.area===o.area)s-=.6
+    const a=abs(wrap(Math.atan2(o.p.x-f.x,o.p.z-f.z)-Math.atan2(at2.x-f.x,at2.z-f.z)));if(a>.7&&a<2.5&&sees)s+=.7*mem
+   }
+   if(!best||s>best.s)best={s,o}
+  }
+  return best&&best.o
+ }
+ // The freshest trail of anybody, and the look that goes with it: the crosshair
+ // stays on where they were, or on the way they would come from there.
+ const trail=(bot,ctx)=>{let b=null;for(const [id,m] of bot.mem)if(ctx.now-m.t<(m.seen?7000:4500)&&agentOf(ctx,id)?.alive&&(!b||m.t>b.t))b=m;return b}
+ // Where somebody walking here from their last place comes into view first: the
+ // edge a person holds instead of the wall in front of them.
+ function entry(bot,ctx,m){
+  const E=bot.entry;if(E&&ctx.now<E.next&&hypot(E.x-bot.x,E.z-bot.z)<1.2&&hypot(E.mx-m.x,E.mz-m.z)<2)return E.p
+  const eye=eyeOf(bot),list=route(standAt(m.x,m.z,m.y),standAt(bot.x,bot.z,bot.y),null,3500);let p=null
+  if(list)for(let i=0;i<list.length;i++){const q=at(list[i]),t={x:q.x,y:q.y+1.45,z:q.z};if(clearTo(eye,t)){p=t;break}}
+  bot.entry={x:bot.x,z:bot.z,mx:m.x,mz:m.z,next:ctx.now+R(500,900),p};return p
+ }
+ function keepOn(bot,ctx,o){
+  const m=trail(bot,ctx);if(!m)return null
+  if(o&&rng()<MEMORY[bot.lv]){const p=entry(bot,ctx,m);if(p)return p}
+  const t={x:m.x,y:m.y+1.5,z:m.z};if(!o||clearTo(o.eye,t))return t
+  let best=t,score=.5;const a=Math.atan2(-(m.x-o.p.x),-(m.z-o.p.z))
+  for(const v of o.views){const e=abs(wrap(Math.atan2(-(v.x-o.p.x),-(v.z-o.p.z))-a))+hypot(v.x-m.x,v.z-m.z)*.03;if(e<score){score=e;best=v}}
+  return best
+ }
+ function takePost(bot,ctx,o,why){
+  const f=hunch(bot,ctx),eye={x:f.x,y:f.y+EYE,z:f.z}
+  // Round out of sight when it is known where they are; less so when in a hurry.
+  if(!go(bot,o.k,f.sure>.55&&rng()<MEMORY[bot.lv]?[eye]:null)&&!go(bot,o.k))return false
+  bot.post={o,why,at:0,until:0,turn:0,look:null,kills:bot.intel.kills.length,life:bot.life};bot.mode='post';bot.peek=null
+  bot.beat.push(o.id);if(bot.beat.length>5)bot.beat.shift()
+  return true
+ }
+ // Which angle to watch now: toward where they should be first, then the others.
+ function watchFrom(bot,ctx,o){
+  const f=hunch(bot,ctx);if(!o.views.length)return glanceAt(bot,ctx)
+  const a=Math.atan2(-(f.x-o.p.x),-(f.z-o.p.z)),P=bot.post||{}
+  let best=null,score=-Infinity
+  for(const v of o.views){const off=abs(wrap(Math.atan2(-(v.x-o.p.x),-(v.z-o.p.z))-a)),s=v.v-off*.8+(v===P.look?-1.2:0)+(hypot(v.x-f.x,v.z-f.z)<6?.8:0)+R(0,.9);if(s>score){score=s;best=v}}
+  return best
+ }
+ // While walking: the crosshair on the next corner before it opens up.
+ function cornerLook(bot,ctx){
+  const n=bot.path[0],m=bot.path[1];if(n&&m&&hypot(n.x-bot.x,n.z-bot.z)<4.5&&hypot(m.x-n.x,m.z-n.z)>1)return {x:m.x,y:m.y+1.45,z:m.z}
+  return rng()<bot.L.pre?preAim(bot,ctx):null
+ }
+ function patrol(bot,ctx){
+  const now=ctx.now,L=bot.L,old=bot.post
+  if(old&&old.life!==bot.life)bot.post=null
+  let P=bot.post
+  if(!P){
+   const first=bot.beatLife!==bot.life;bot.beatLife=bot.life
+   const o=choosePost(bot,ctx,{f:hunch(bot,ctx),opening:first});return !!o&&takePost(bot,ctx,o,first?'open':'rotate')
+  }
+  const there=hypot(P.o.p.x-bot.x,P.o.p.z-bot.z)<.9&&abs(P.o.p.y-bot.y)<1
+  if(!there){
+   if(bot.mode!=='post'||bot.destK!==P.o.k||!bot.path.length){bot.mode='post';bot.peek=null;if(!go(bot,P.o.k)){bot.post=null;return false}}
+   const f=hunch(bot,ctx),d=hypot(f.x-bot.x,f.z-bot.z)
+   bot.pace=d<13&&f.sure>.5&&L.pre>.6?'walk':d>26&&bot.hp>70&&(!ctx.duel||P.why==='open')?'sprint':'jog'
+   bot.wantLow=false;bot.wantAds=bot.pace==='walk'
+   if(now>bot.glance){bot.glance=now+R(450,1000);const t=trail(bot,ctx);bot.look=t&&hypot(t.x-bot.x,t.z-bot.z)<24?keepOn(bot,ctx):bot.pace==='sprint'?null:cornerLook(bot,ctx)}
+   return true
+  }
+  // Arrived: hold it a while. Aggressive ones are off again soon.
+  const f=hunch(bot,ctx)
+  if(!P.at){P.at=now;P.until=now+1000*R(1.6,4.2)*(.5+bot.patience)*(1.35-bot.aggro*.7)*(P.o.suits==='long'?1.25:1)*(ctx.duel?1.35:1);P.turn=0}
+  if(bot.intel.kills.length>P.kills){P.kills=bot.intel.kills.length;P.until=min(P.until,now+R(500,1500))}
+  if(bot.lastHurt>P.at)P.until=min(P.until,bot.lastHurt+R(600,1600))
+  if(now>=P.until){
+   const o=choosePost(bot,ctx,{f});if(o&&takePost(bot,ctx,o,'rotate'))return true
+   bot.post=null;return false
+  }
+  bot.mode='post';bot.path=[];bot.wantAds=true
+  if(now>P.turn){P.turn=now+R(700,1700);P.look=watchFrom(bot,ctx,P.o);if(rng()<.35)bot.wantLow=rng()<L.crouch}
+  bot.look=keepOn(bot,ctx,P.o)||P.look
+  return true
+ }
+ // Somebody out of sight whose place is known: not down the same line they are
+ // watching, but to where that place can be seen from another side.
+ function cutOff(bot,ctx,m){
+  const now=ctx.now,C=bot.cut
+  if(C&&C.id===m.id&&C.life===bot.life&&hypot(C.x-m.x,C.z-m.z)<7&&now<C.end){
+   const d=hypot(C.o.p.x-bot.x,C.o.p.z-bot.z)
+   if(d>.9){if(bot.destK!==C.o.k||!bot.path.length)if(!go(bot,C.o.k,[{x:m.x,y:m.y+EYE,z:m.z}])){bot.cut=null;return false}}
+   else{if(!C.until)C.until=now+1000*R(1,2.6)*(.6+bot.patience);if(now>C.until){bot.cut=null;bot.cutNo=now+6000;return false}bot.path=[]}
+   bot.mode='cut';bot.peek=null;bot.look={x:m.x,y:m.y+1.5,z:m.z};bot.pace=d>7?'jog':'walk';bot.wantAds=d<5;bot.wantLow=false;return true
+  }
+  bot.cut=null
+  if(now<(bot.cutNo||0))return false
+  const gap=hypot(m.x-bot.x,m.z-bot.z);if(gap<7||rng()>.35+.6*MEMORY[bot.lv]){bot.cutNo=now+2500;return false}
+  const o=choosePost(bot,ctx,{f:{x:m.x,y:m.y,z:m.z,sure:1},need:true,reach:min(26,gap+9)});if(!o){bot.cutNo=now+1500;return false}
+  bot.cut={id:m.id,life:bot.life,x:m.x,z:m.z,o,end:now+12000,until:0}
+  return cutOff(bot,ctx,m)
+ }
+ // The zone in a duel round: one goes in, the other covers it from outside.
+ function overwatch(bot,ctx,z){
+  const pal=ctx.pals[0];if(!pal)return false
+  const mine=hypot(bot.x-z.x,bot.z-z.z)+abs(bot.y-z.y)*3,his=hypot(pal.x-z.x,pal.z-z.z)+abs(pal.y-z.y)*3
+  if(mine<his||mine===his&&bot.id<pal.id)return false
+  const f={x:z.x,y:z.y,z:z.z,sure:1};let P=bot.post
+  if(!P||P.why!=='zone'||P.life!==bot.life){const o=choosePost(bot,ctx,{f,need:true,reach:24});if(!o||!takePost(bot,ctx,o,'zone'))return false;P=bot.post}
+  const d=hypot(P.o.p.x-bot.x,P.o.p.z-bot.z);if(d>.9&&(!bot.path.length||bot.destK!==P.o.k)&&!go(bot,P.o.k)){bot.post=null;return false}
+  bot.mode='post';bot.peek=null;if(d<=.9)bot.path=[];bot.pace='jog';bot.wantAds=d<=.9;bot.wantLow=false
+  if(ctx.now>P.turn){P.turn=ctx.now+R(800,1600);P.look=rng()<.6?{x:z.x,y:z.y+1.3,z:z.z}:watchFrom(bot,ctx,P.o)}
+  bot.look=d<=.9?P.look:cornerLook(bot,ctx);return true
+ }
  // ---------- choosing what to do
  const knownFoes=(bot,ctx)=>[...bot.mem.entries()].filter(([id,m])=>ctx.now-m.t<(m.seen?12000:7000)&&agentOf(ctx,id)?.alive).map(([id,m])=>({id,...m}))
  function go(bot,k,danger,bias){
@@ -844,6 +1032,15 @@ const Bots=(()=>{
    const m=known.sort((a,b)=>b.t-a.t)[0]
    // Just lost sight: a careful player keeps the crosshair on that spot a moment.
    if(bot.mode==='fight'&&m.seen&&now-m.t<900+2600*bot.patience*(1-bot.aggro)){bot.look={x:m.x,y:m.y+1.5,z:m.z};bot.wantAds=hypot(m.x-bot.x,m.z-bot.z)>10;return}
+   // On a map it knows, only a close and fresh trail is run down. Anything
+   // further off is a reason to be somewhere that sees it, not to run at it.
+   if(knows(bot)){
+    const gap=hypot(m.x-bot.x,m.z-bot.z)+abs(m.y-bot.y)*2,age=now-m.t
+    // One hurt and hiding is finished before it mends.
+    const cut=bot.dealt.get(m.id),weak=cut&&cut.life===m.life&&now-cut.at<6000&&cut.n>=45&&!low&&gap<24
+    if(!weak&&cutOff(bot,ctx,m))return
+    if(!weak&&(gap>8+8*bot.aggro||age>(m.seen?5000:2500)+3000*bot.aggro)){if(patrol(bot,ctx))return}
+   }
    if(bot.mode!=='hunt'||!bot.dest||hypot(bot.dest.x-m.x,bot.dest.z-m.z)>3||!bot.path.length){
     // A team-mate already on the way: go round instead.
     const flank=rng()<L.flank+(ctx.pals.length?.25:0)
@@ -857,6 +1054,7 @@ const Bots=(()=>{
    return
   }
   if(ctx.zone){
+   if(knows(bot)&&overwatch(bot,ctx,ctx.zone))return
    const z=ctx.zone,inside=hypot(bot.x-z.x,bot.z-z.z)<z.r-.3
    if(!inside&&(bot.mode!=='zone'||!bot.path.length)){bot.mode='zone';bot.peek=null;const k=standAt(z.x+gauss()*z.r*.4,z.z+gauss()*z.r*.4,z.y);go(bot,k)}
    if(inside){bot.mode='zone';bot.path=[];bot.dest=null}
@@ -864,6 +1062,7 @@ const Bots=(()=>{
    if(inside){const enemy=ctx.home[1-bot.team]||ctx.center;bot.look={x:enemy.x,y:z.y+1.5,z:enemy.z};bot.wantLow=rng()<L.crouch}
    return
   }
+  if(knows(bot)&&patrol(bot,ctx))return
   // Nothing known. Early in a duel round the careful ones hold an angle.
   if(ctx.duel&&ctx.roundAge<9+bot.patience*10&&bot.aggro<.6){
    if(bot.mode!=='hold'){
@@ -916,6 +1115,8 @@ const Bots=(()=>{
    if(pk.state==='hide'){
     bot.wantLow=!pk.full;bot.wantAds=false
     const m=threatEyes(bot,ctx)[0];if(m)bot.look={x:m.x,y:m.y-.1,z:m.z}
+    // 2.26.1: on a map it knows, up and aimed at the way in, not crouched at a wall.
+    if(m&&(pk.ready??=knows(bot)&&rng()<MEMORY[bot.lv])){const t=trail(bot,ctx),p=t&&entry(bot,ctx,t);if(p){bot.look=p;bot.wantAds=true}}
     if(now>pk.until&&bot.reload<=0&&(ctx.duel||bot.hp>45||!m)){
      const spot=m?peekFrom(pk.k,m):null
      if(spot){pk.state='peek';pk.spot=spot;pk.until=now+1000*R(.7,1.6);pk.tries++;bot.wantAds=true}
@@ -1014,6 +1215,7 @@ const Bots=(()=>{
    walls:compound.filter(o=>inArea(o.x,o.z,o.w+o.d)),solids:solids.filter(o=>inArea(o.x,o.z,o.r)&&o.top-o.bottom>.3),
    wet:M?null:(x,z)=>bank(x,z)<.9,
    levels:M?.levelsAt?(x,z)=>M.levelsAt(x-M.X,z-M.Z):null,
+   map:Arena.room.map,X:M?.X,Z:M?.Z,Y:DUEL_LOTS.find(l=>l.id===Arena.room.map)?.y,
    bullet:(p,d,limit)=>surfaceShot(new V(p.x,p.y,p.z),new V(d.x,d.y,d.z),limit).distance}
  }
  // Everybody in the room as the bots see them: where, how fast, crouched or not.
@@ -1031,7 +1233,7 @@ const Bots=(()=>{
  // Every bot in the room gets a body to play. In a duel they all use the round's two guns.
  function begin(){
   const r=Arena.room;if(!r?.isHost)return
-  use(gameWorld());build()
+  use(gameWorld());build();lore()
   last=performance.now();round=null
   for(const id of [...all.keys()])if(!r.players.get(id)?.bot)all.delete(id)
   for(const p of r.players.values())if(p.bot){
@@ -1040,7 +1242,7 @@ const Bots=(()=>{
    arm(s,loadout(s.style,r.map))
   }
  }
- function clear(){all.clear();grid=null;W=null;buckets=null;round=null;laneSets=null}
+ function clear(){all.clear();grid=null;W=null;atlas=null;buckets=null;round=null;laneSets=null}
  function forget(id){all.delete(id)}
  function homes(){
   const r=Arena.room,M=Arena.walled(),out=[]
@@ -1130,5 +1332,5 @@ const Bots=(()=>{
  }
  return {LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
-  _t:{use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
+  _t:{share,areaAt,lore,choosePost,patrol,use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
 })()

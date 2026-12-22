@@ -51,6 +51,7 @@ check('2.24.4: 1v1 final kill plays as it happened, then a side view of the slow
 check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has('const ReloadWorks=(()=>{','ReloadWorks.load(was,at,!reload)'))
 check('2.27.0: recorded footsteps, guns, powers and map sounds, each map with its own rooms',()=>{has('const SoundBank=(()=>{','const MapSound=(()=>{','function powerSound(','"snd_steps":"T2dnUw','"snd_guns":"T2dnUw','"snd_fx":"T2dnUw','"snd_kit":"T2dnUw','"snd_maps":"T2dnUw');assert(!html.includes('__STEPS__'))})
 check('2.26.0: gun motion, rebuilt reloads, long-range footsteps and two big maps in one build',()=>has('const GunMotion=(()=>{','function boltHand(g,turn,pull){','id="pvpMeridian"','id="pvpDrydock"','"amb_meridian":"T2dnUw','"amb_drydock":"T2dnUw'))
+check('2.26.1: bots know The Meridian and Drydock: places, angles, rotations and cut-offs',()=>has('const BotMaps={','function choosePost(bot,ctx','function cutOff(bot,ctx,m){','function tread(a,b){'))
 check('2.25.4: Canopy and PvP Arena have their own screens',()=>has('id="lobbyMaps"','id="arenaName"'))
 check('2.25.3: every magazine and drum feeds per shot, machine guns carry tracers',()=>has('const tracerMat=()=>tracerM??=','function showStack(g,count){','&&g.slots)g.sf=Math.min(1.6,(g.sf||0)+lastAmmo-ammo)'))
 check('2.25.2: belt gun feeds one link per shot with tracers and curved links, throws empty links',()=>has('function beltPose(g,count){','if(g.link)beltShot(g,lastAmmo-ammo)','if(g.link)beltTick(g,dt)','if((count-k)%4===0)g.tracer.setMatrixAt(mt++,tmpM)'))
