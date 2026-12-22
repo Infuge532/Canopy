@@ -18,16 +18,19 @@ const BuildFinish=(()=>{
 
  function shade(s,k){
   uniforms.ageNoise.value??=GunFinish.pattern()
-  Object.assign(s.uniforms,uniforms,{ageLook:{value:new T.Vector4(...k.a)},ageEdge:{value:new T.Vector4(...new T.Color(k.bare).toArray(),k.edge)}})
+  Object.assign(s.uniforms,uniforms,Radiance.uniforms,{ageCurved:{value:k.curved?1:0},ageLook:{value:new T.Vector4(...k.a)},ageEdge:{value:new T.Vector4(...new T.Color(k.bare).toArray(),k.edge)}})
   s.vertexShader='attribute vec4 rim,aged;varying vec4 vRim,vAged;varying vec3 vAgeW,vAgeN;\n'+s.vertexShader.replace('#include <project_vertex>','vRim=rim;vAged=aged;vAgeW=(modelMatrix*vec4(transformed,1.)).xyz;vAgeN=normalize(mat3(modelMatrix)*objectNormal);\n#include <project_vertex>')
-  s.fragmentShader=`precision highp sampler3D;
-   varying vec4 vRim,vAged;varying vec3 vAgeW,vAgeN;uniform sampler3D ageVolume;uniform sampler2D ageNoise;uniform vec4 ageLook,ageEdge;
+  s.fragmentShader=Radiance.head+`
+   varying vec4 vRim,vAged;varying vec3 vAgeW,vAgeN;uniform sampler3D ageVolume;uniform sampler2D ageNoise;uniform vec4 ageLook,ageEdge;uniform float ageCurved;
    float ageOpen(){return vAged.x<0.?1.:texture(ageVolume,vAged.xyz).r;}
    float ageBorder(){return min(min(vRim.x,vRim.z-vRim.x),min(vRim.y,vRim.w-vRim.y));}
    `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float ageWorn=0.,ageWet=0.;
     {vec3 n=normalize(vAgeN);float wall=1.-smoothstep(.35,.8,abs(n.y)),run=vAgeW.x*abs(n.z)+vAgeW.z*abs(n.x),h=vAged.w,open=ageOpen();
+    // On a curved plate a blend by facing swirls: take the nearer axis whole.
+    if(ageCurved>.5)run=abs(n.x)>.5*abs(n.z)?vAgeW.z:vAgeW.x;
     vec2 flat2=mix(vec2(run,vAgeW.y),vAgeW.xz,1.-wall);
+    if(ageCurved>.5)flat2=abs(n.y)>.62?vAgeW.xz:vec2(run,vAgeW.y);
     vec4 big=texture2D(ageNoise,flat2*.17),near=texture2D(ageNoise,flat2*.83+.31);
     // No two boards and no two metres of wall are quite the same tone.
     diffuseColor.rgb*=.93+.42*big.b-.1*near.r;
@@ -59,7 +62,8 @@ const BuildFinish=(()=>{
      }}`)
    .replace('#include <aomap_fragment>',`#include <aomap_fragment>
     {float o=ageOpen(),ao=mix(.56,1.,smoothstep(.08,.66,o));
-    reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.8,1.,ao);}`)
+    reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.8,1.,ao);}
+    `+Radiance.use('vAgeW','normalize(vAgeN)*(gl_FrontFacing?1.:-1.)'))
  }
  function age(mat,name){const k=kinds[name];if(!k)return mat;mat.userData.aged=name;mat.onBeforeCompile=s=>shade(s,k);mat.customProgramCacheKey=()=>'aged';return mat}
  const apply=(s,mat)=>{const k=kinds[mat.userData.aged];if(k)shade(s,k)}

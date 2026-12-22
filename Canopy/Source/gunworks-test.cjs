@@ -30,16 +30,18 @@ const viewRig=new T.Group(),viewModels=[null],overlay=new T.Group(),scene=new T.
 let weapon=2,unarmed=false,ammo=30,zoom=0,state='play',reload=0,fireWait=0,elapsed=0,propIndex=0,now=0,camera=null
 const Warcamps={sites:null},Helidrop={zones:[]},frontierSites=[],toast=()=>{},noise=()=>{},tone=()=>{},clack=()=>{}
 var structures=[],lamps=[],barriers=[],burlap=std(0x827d5c),lumber=std(0xbaa27d),splitWood=std(0xaf9573),blackMetal=std(0x403c34)
+var compound=[];const scanGeo={},scanMat=()=>std(0xffffff),BuildFinish={kinds:{},age:m=>m,shade:m=>m}
 function ground(){return 0}function consolidate(){}function stainable(){}function placard(){}function surface(n,t,r=.83){return std(t,{roughness:r})}
 function barrier(g,x,y,z,w,h,d,angle=0,m='wood'){const o={x:g.position.x+x,y:g.position.y+y,z:g.position.z+z,w,h,d,angle,m};barriers.push(o);return o}
 `
 const camp=src('camp.js'),world=src('world.js')
 const code=[engine,helpers,
  cut(world,'const DUEL_LOTS=','function duelGround'),cut(camp,'function part(','function prop('),cut(camp,'function sandbag(','// Shear each plank'),
- cut(src('viewProps.js'),'const propNames=','function scopedIn'),src('gunFinish.js'),src('arsenal.js'),src('gunWorks.js'),src('kit.js'),src('duelMaps.js'),
+ cut(src('viewProps.js'),'const propNames=','function scopedIn'),src('gunFinish.js'),src('arsenal.js'),src('gunWorks.js'),src('kit.js'),src('mapLevels.js'),src('radiance.js'),src('grandKit.js'),src('meridian.js'),src('drydock.js'),src('duelMaps.js'),
  ';Object.assign(globalThis,{T,Arsenal,GunWorks,DuelMaps,gunCards,gunHold,gunScoped,viewModels,kitRifle,barriers,structures,DUEL_LOTS})'].join('\n')
+const canvasStub=new Proxy({},{get:(o,k)=>k==='getImageData'||k==='createImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray((w||x)*(h||y)*4),width:w||x,height:h||y}):k==='measureText'?()=>({width:10}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):o[k]??(()=>{}),set:(o,k,v)=>{o[k]=v;return true}})
 const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Error,Symbol,Promise,Proxy,Float32Array,Uint32Array,Uint16Array,Uint8Array,Int32Array,Int16Array,Int8Array,Uint8ClampedArray,Float64Array,ArrayBuffer,DataView,WeakMap,WeakSet,TextDecoder,
- Campaign:{active:false},TheatreWorld:{active:false},self:{},window:{},document:undefined}
+ Campaign:{active:false},TheatreWorld:{active:false},self:{},window:{},document:{createElement:()=>({width:0,height:0,getContext:()=>canvasStub})}}
 vm.createContext(ctx);vm.runInContext(code,ctx,{filename:'gunworks.js'})
 const w=ctx,T=w.T,N=w.gunCards.length
 const size=o=>new T.Box3().setFromObject(o).getSize(new T.Vector3())
@@ -76,7 +78,7 @@ check('AR-07 keeps its muzzle, grip, support hand and sight line',()=>{
 })
 check('gunsmith 40-round magazine covers the 30',()=>{const m=w.GunWorks.longMag(),b=new T.Box3().setFromObject(m);assert.ok(b.min.y<.036-.04-.2,'too short '+b.min.y.toFixed(3));assert.ok(b.max.x-b.min.x>.0245,'not wider')})
 // ---------- maps
-for(const id of ['outpost','yard','ruins'])check('PvP map '+id+': builds, spawns are free, floors join up, both ends match',()=>{
+for(const id of ['outpost','yard','ruins','meridian','drydock'])check('PvP map '+id+': builds, spawns are free, floors join up, both ends match',()=>{
  const before=w.barriers.length,m=w.DuelMaps.build(id),L=w.DUEL_LOTS.find(l=>l.id===id),mine=w.barriers.slice(before)
  assert.ok(m.built&&mine.length>12,'cover '+mine.length)
  const inBox=(o,x,z,pad)=>{const dx=x-o.x,dz=z-o.z,c=Math.cos(o.angle),s=Math.sin(o.angle),u=dx*c-dz*s,v=dx*s+dz*c;return Math.abs(u)<o.w/2+pad&&Math.abs(v)<o.d/2+pad&&o.y-o.h/2<L.y+1.6&&o.y+o.h/2>L.y+.2}
@@ -85,20 +87,22 @@ for(const id of ['outpost','yard','ruins'])check('PvP map '+id+': builds, spawns
   for(const o of mine)assert.ok(!inBox(o,sp.x,sp.z,.45),'spawn in cover at '+(sp.x-m.X).toFixed(1)+','+(sp.z-m.Z).toFixed(1))
   const f=new T.Vector3(-Math.sin(sp.yaw),0,-Math.cos(sp.yaw));assert.ok(f.z*end<0,'spawn faces away from the middle')
  }
+ // The big maps have places one above another: grand-qa.cjs walks those.
+ const big=id==='meridian'||id==='drydock'
  // Ramps meet the ground at one end and their deck at the other.
  const fl=(u,v)=>L.floor(u,v)
- for(let u=-L.hw;u<=L.hw;u+=.25)for(let v=-L.hd;v<L.hd;v+=.1){const a=fl(u,v),b=fl(u,v+.1);assert.ok(Math.abs(a-b)<.95,'step of '+(a-b).toFixed(2)+' m at '+u+','+v.toFixed(1))}
+ if(!big)for(let u=-L.hw;u<=L.hw;u+=.25)for(let v=-L.hd;v<L.hd;v+=.1){const a=fl(u,v),b=fl(u,v+.1);assert.ok(Math.abs(a-b)<.95,'step of '+(a-b).toFixed(2)+' m at '+u+','+v.toFixed(1))}
  // Cover is the same at both ends: every barrier has a twin mirrored in w
  // or turned about the middle.
  const key=o=>[Math.round(o.x-L.x),Math.round(Math.abs(o.z-L.z)),Math.round(o.h*10)].join()
  const keyRot=o=>[Math.round(Math.abs(o.x-L.x)),Math.round(Math.abs(o.z-L.z)),Math.round(o.h*10)].join()
  const count=new Map();for(const o of mine)count.set(keyRot(o),(count.get(keyRot(o))||0)+1)
- const odd=[...count].filter(([k,n])=>n%2&&!k.startsWith('0,0')&&!/^-?\d+,0,/.test(k)&&!/^0,/.test(k));assert.ok(odd.length<=2,'unmatched cover '+odd.slice(0,4).join(' | '));void key
+ const odd=[...count].filter(([k,n])=>n%2&&!k.startsWith('0,0')&&!/^-?\d+,0,/.test(k)&&!/^0,/.test(k));assert.ok(big||odd.length<=2,'unmatched cover '+odd.slice(0,4).join(' | '));void key
  const z=m.zone;assert.ok(Math.abs(z.u)<L.hw&&Math.abs(z.w)<L.hd)
 })
 check('new maps are only built by a PvP match, never in the solo world',()=>{
  assert.ok(!src('camp.js').includes('DuelMaps.build'),'camp.js builds them');assert.ok(src('pvp.js').includes('if(DuelMaps.has(b.map))DuelMaps.build(b.map)'))
- assert.ok(src('pvp.js').includes('VERSION=27'))
+ assert.ok(src('pvp.js').includes('VERSION=28'))
 })
 if(failed.length){console.log(failed.length+' failed');process.exit(1)}
 console.log('gunworks checks passed')

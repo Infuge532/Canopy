@@ -45,7 +45,7 @@ check('2.22: co-op turns other versions away',()=>has('m.protocol!==22','protoco
 check('2.22: white weapon bar',()=>has('const GunBar=','id="gunBar"','GunBar.paint()','id="throws"'))
 check('2.22: 14 more guns with powers',()=>has("{name:'Rivet Gun'","{name:'Yellowjacket'","{name:'Storm Crown'","{name:'Starfall'",'const PIN=36,FLARE=37'))
 check('2.22: powers wired into shots, reloads and enemy aim',()=>has('LegendPowers.pierce(from,dir,limit,gun)','LegendPowers.after(from,dir,point','LegendPowers.aim(propIndex','LegendPowers.reloaded()','LegendPowers.lure(a,enemy)','LegendPowers.charging(propIndex)'))
-check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=27','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
+check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=28','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
 // 2.24: modern guns, the conversation scene, the loadout screen, crates and PvP maps
 check('2.24.4: 1v1 final kill plays as it happened, then a side view of the slow round hitting',()=>has('room().size===1&&!s.calm?s.events.filter(e=>e.kind===\'shot\'','function bulletCam(dt)','function rewind(at)','B.phase===\'first\'&&s.clock>s.kill+1000','poseFall(a,dt*slow)','s.cut={...CUT,black:s.t+3.3','bloodHit(vic,60,eye'))
 check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has('const ReloadWorks=(()=>{','ReloadWorks.load(was,at,!reload)'))

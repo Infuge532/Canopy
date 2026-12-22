@@ -109,7 +109,7 @@ function escapePoint(a,threat,cover){
   const dir=away.clone().applyAxisAngle(upAxis,angle)
   const available=min(r,obstacle(from,dir,r+.62)-.57)
   if(available<1.1)continue
-  const q=start.clone().addScaledVector(dir,available);q.y=stairY(q.x,q.z)
+  const q=start.clone().addScaledVector(dir,available);q.y=stairY(q.x,q.z,start.y)
   if(inVillage(q.x,q.z,4)||abs(q.y-start.y)>2.1)continue
   let score=available*(1.1+.47*dir.dot(away))
   if(cover){

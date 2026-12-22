@@ -32,7 +32,10 @@ const DuelMaps=(()=>{
    return 0
   }
  }
- for(const id in lots)lots[id].floor=floorOf(id)
+ // 2.26: the big maps, each in a file of its own, with floors above floors.
+ const GRAND={meridian:Meridian,drydock:Drydock}
+ for(const id in GRAND)INFO[id]=GRAND[id].info
+ for(const id in lots){const G=GRAND[id];lots[id].floor=G?G.levels.at:floorOf(id);if(G)lots[id].levels=G.levels.all}
  const has=id=>!!lots[id]
  const ids=Object.keys(INFO)
 
@@ -45,14 +48,16 @@ const DuelMaps=(()=>{
   const m=made[id]={id,name:I.name,best:I.best,get X(){return L.x},get Z(){return L.z},HALF,EDGE,END:I.end,zone:I.zone,ring:null,built:false,
    inside:(x,z,pad=0)=>abs(x-L.x)<=HALF[0]+pad&&abs(z-L.z)<=HALF[1]+pad,
    bound:(x,z)=>[L.x+clamp(x-L.x,-EDGE[0],EDGE[0]),L.z+clamp(z-L.z,-EDGE[1],EDGE[1])],
-   floorAt:(u,w)=>(L.y||0)+L.floor(u,w),
+   floorAt:(u,w,feet)=>(L.y||0)+L.floor(u,w,feet),
+   levelsAt:L.levels?(u,w)=>L.levels(u,w).map(h=>(L.y||0)+h):null,
    // Two places in each end's pocket; `end` is 1 for the +w end.
    spawns:end=>SPAWNS[id].map(([u,w])=>({x:L.x+u,z:L.z+w*end,yaw:Math.atan2(u*.35,w*end)})),
    showZone(on,ink,part=0){const r=m.ring;if(!r)return;r.visible=on;if(on){r.material.color.set(ink);r.scale.setScalar(1+.02*sin(now*5));r.material.opacity=.55+.4*part}},
-   stage(){const s=I.stage;return {x:L.x+s.u,z:L.z+s.w,yaw:s.yaw,from:s.from,look:s.look}}}
+   stage(){const s=I.stage;return {x:L.x+s.u,y:L.y+.1,z:L.z+s.w,yaw:s.yaw,from:s.from,look:s.look}}}
   return m
  }
  const SPAWNS={outpost:[[-2.6,13.3],[2.6,13.3],[-6.8,13],[6.8,13]],yard:[[-3,20],[3,20],[-9,19.6],[8,19.8]],ruins:[[-2.4,12.3],[2.4,12.3],[-7,12],[7,12]]}
+ for(const id in GRAND)SPAWNS[id]=GRAND[id].spawns
  function hideZones(){for(const m of Object.values(made))if(m.ring)m.ring.visible=false}
  // Footsteps: metal on the dock and the containers' ramps, stone elsewhere.
  function footing(x,z){const L=duelLotAt(x,z);return L?.id==='yard'&&x-L.x>10?'wood':'stone'}
@@ -60,10 +65,10 @@ const DuelMaps=(()=>{
  // blocks right under it (merged by material, so one ray is cheap). Used by
  // Hearing for every step heard on a PvP map. Null when nothing is found.
  let kindsReady=false;const feet={},kinds=new WeakMap(),probe=new T.Raycaster(),downward=new V(0,-1,0)
- const KIND={stone:/^(ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph)$/,
-  metal:/^(steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable)$/,
-  grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravelPatch|litter)$/,
-  water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper)$/,rubber:/^(rubber|tire|tyre)$/}
+ const KIND={stone:/^(ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph|marble\w*|terrazzo|mosaic|brick|rosy|plaster|quay|dockWall|dockFloor|verdigris)$/,
+  metal:/^(steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable|hull\w*|shipWhite|deckPlate|primer|brassOld)$/,
+  grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root|teak|ebony|parquet|timber|thatch)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravelPatch|litter)$/,
+  water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope)$/,rubber:/^(rubber|tire|tyre)$/}
  function kindOf(mat){
   if(!mat)return null
   if(!kindsReady&&M){kindsReady=true;for(const [k,v] of Object.entries(M))for(const [kind,re] of Object.entries(KIND))if(v&&typeof v==='object'&&re.test(k)&&!kinds.has(v))kinds.set(v,kind)}
@@ -180,7 +185,10 @@ const DuelMaps=(()=>{
   // Lights and air: these cost one draw call each for the whole lot.
   const glowT=tex(128,128,(c,W,H)=>{const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,255,255,.55)');g.addColorStop(.5,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)})
   M.glowT=glowT
-  const add=(color,opacity)=>std(0x000000,{emissive:color,emissiveMap:glowT,alphaMap:glowT,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending,roughness:1})
+  // 2.26: the mask is the glow over black. The picture alone is white all
+  // over with only its see-through part fading, which as a mask is a hard disc.
+  const glowMask=tex(128,128,(c,W,H)=>{c.fillStyle='#000';c.fillRect(0,0,W,H);c.drawImage(glowT.image,0,0)})
+  const add=(color,opacity)=>std(0x000000,{emissive:color,emissiveMap:glowMask,alphaMap:glowMask,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending,roughness:1})
   M.pool=add(0xffc98a,.3);M.sodium=add(0xff9a3c,.4);M.coolPool=add(0xcfe2ff,.25)
   M.bulb=std(0x2a2418,{emissive:0xfff1cf,emissiveIntensity:2.2,roughness:.4});M.sodiumBulb=std(0x30200c,{emissive:0xffa04a,emissiveIntensity:2.4,roughness:.4});M.redBulb=std(0x300a08,{emissive:0xff3020,emissiveIntensity:2,roughness:.4})
   const hazeT=tex(256,128,(c,W,H)=>{for(let i=0;i<40;i++){const x=r()*W,y=H*(.35+.4*r()),s=30+r()*60,g=c.createRadialGradient(x,y,0,x,y,s);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}c.globalCompositeOperation='destination-in';const v=c.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.45,'#000');v.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=v;c.fillRect(0,0,W,H);const u=c.createLinearGradient(0,0,W,0);u.addColorStop(0,'rgba(0,0,0,0)');u.addColorStop(.2,'#000');u.addColorStop(.8,'#000');u.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=u;c.fillRect(0,0,W,H)})
@@ -206,7 +214,7 @@ const DuelMaps=(()=>{
  // pass through: decals, fixtures, glows, plants, haze and the backdrop. The
  // decor group is merged by material at the end, so it costs a few draw calls.
  function kit({X,Y,Z,block,floorY,M}){
-  const D=group(scene,X,Y,Z),glows={warm:[],sodium:[],red:[],cool:[]},greens=[]
+  const bulbs=[],D=group(scene,X,Y,Z),glows={warm:[],sodium:[],red:[],cool:[]},greens=[]
   const dec=(geo,mat,u,y,w,a=0)=>{const o=mesh(D,geo,mat,u,y,w);o.rotation.y=a;return o}
   // World-scale box projection: 2.32 m to one repeat of a scan, as part() does.
   const wuv=(g,s=2.32)=>{g=g.index?g.toNonIndexed():g;if(!g.attributes.normal)g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2),ou=rnd(),ov=rnd()
@@ -237,7 +245,7 @@ const DuelMaps=(()=>{
    dbev(M.metal,u+fu*.02,y,w+fq*.02,.16,.24,.04,a,.01)
    bar([u+fu*.03,y+.06,w+fq*.03],[u+fu*.2,y+.13,w+fq*.2],.014,M.metal,6)
    dbev(M.navy,u+fu*.25,y+.14,w+fq*.25,.34,.08,.2,a,.02);dbev(bulb,u+fu*.25,y+.095,w+fq*.25,.28,.02,.14,a,.005)
-   glow(kind,u+fu*.27,y+.05,w+fq*.27);lamps.push(new V(X+u+fu*.25,Y+y,Z+w+fq*.25))
+   glow(kind,u+fu*.27,y+.05,w+fq*.27);lamps.push(new V(X+u+fu*.25,Y+y,Z+w+fq*.25));bulbs.push({x:X+u+fu*.3,y:Y+y,z:Z+w+fq*.3,cool:kind==='cool'})
    if(pool)floor(kind==='sodium'?M.sodium:kind==='cool'?M.coolPool:M.pool,u+fu*(.6+y*.12),w+fq*(.6+y*.12),2.2*pool+y*.5,2.2*pool+y*.5,0,.02)}
   // A floodlight on a pole or a mast head: square lamp head, visor, glow.
   const flood=(u,y,w,a,kind='sodium',big=1)=>{const [fu,fq]=fw(a,1);dbev(M.metal,u,y,w,.42*big,.34*big,.16,a,.02);dbev(kind==='sodium'?M.sodiumBulb:M.bulb,u+fu*.085,y,w+fq*.085,.36*big,.28*big,.01,a,.004)
@@ -280,20 +288,24 @@ const DuelMaps=(()=>{
    D.updateMatrixWorld(true);for(const o of D.children)o.matrixAutoUpdate=false;D.matrixAutoUpdate=false
    if(typeof forts!=='undefined'){D.userData.reach=40;forts.push(D)}
   }
-  return {D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
+  return {bulbs,feet:undefined,D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
  }
  function build(id){
   const m=get(id);if(m.built)return m
   const L=lots[id];if(L.y===null)ground(L.x,L.z)
   m.built=true;materials()
   const keep=seed;seed=51017+id.length*977
-  const Y=L.y,X=L.x,Z=L.z,blocks=new Map()
+  const Y=L.y,X=L.x,Z=L.z,blocks=new Map(),before=GRAND[id]?new Set(scene.children):null
   // Blocks of the lot, each merged on its own so it carries its own shadow.
-  const block=(u,w)=>{const i=u<0?0:1,j=w<-L.hd/3?0:w<L.hd/3?1:2,k=i+j*2;if(!blocks.has(k))blocks.set(k,group(scene,X+(i?L.hw/2:-L.hw/2),Y,Z+(j-1)*L.hd*2/3));return blocks.get(k)}
+  const cells=GRAND[id]?.info.blocks
+  const block=(u,w)=>{
+   // The big maps are cut finer, so every piece is small enough for baked corners.
+   if(cells){const [a,b]=cells,i=clamp(Math.floor((u/L.hw+1)/2*a),0,a-1),j=clamp(Math.floor((w/L.hd+1)/2*b),0,b-1),k=i+j*a;if(!blocks.has(k))blocks.set(k,group(scene,X+((i+.5)/a*2-1)*L.hw,Y,Z+((j+.5)/b*2-1)*L.hd));return blocks.get(k)}
+   const i=u<0?0:1,j=w<-L.hd/3?0:w<L.hd/3?1:2,k=i+j*2;if(!blocks.has(k))blocks.set(k,group(scene,X+(i?L.hw/2:-L.hw/2),Y,Z+(j-1)*L.hd*2/3));return blocks.get(k)}
   const P=(mat,u,y,w,wu,h,d,solid=true,angle=0,roll=0)=>{const g=block(u,w);return part(g,mat,X+u-g.position.x,y,Z+w-g.position.z,wu,h,d,angle,solid,roll)}
   const both=(mat,u,y,w,...r)=>w?[1,-1].map(s=>P(mat,u,y,w*s,...r)):[P(mat,u,y,0,...r)]
   const cyl=(mat,u,y,w,r,h,n=18,solid=true)=>{const g=block(u,w),o=mesh(g,new T.CylinderGeometry(r,r*1.02,h,n),mat,X+u-g.position.x,y,Z+w-g.position.z);if(solid)barrier(g,X+u-g.position.x,y,Z+w-g.position.z,r*1.8,h,r*1.8,0,'stone');return o}
-  const floorY=(u,w)=>L.floor(u,w)
+  const floorY=(u,w,feet)=>L.floor(u,w,feet??K?.feet)
   // Floor slabs in two-metre squares; their joints show.
   const slabs=(mat,alt)=>{for(let w=-L.hd+1;w<L.hd;w+=2)for(let u=-L.hw+1;u<L.hw;u+=2){if(SHAPE[id].ramps.some(([u0,u1,w0,w1])=>u>u0&&u<u1&&w>w0&&w<w1))continue;const f=floorY(u,w),lift=.008*sin(u*7+w*3);P(((u*7+w*3)%5+5)%5===0&&alt?alt:mat,u,f-.15+lift,w,1.985,.3,1.985,false)}}
   const ramp=(mat,[u0,u1,w0,w1,h0,h1])=>{const len=hypot(w1-w0,h1-h0),o=P(mat,(u0+u1)/2,(h0+h1)/2-.16,(w0+w1)/2,u1-u0,.3,len+.06,false);o.rotation.set(-Math.atan2(h1-h0,w1-w0),0,0,'YXZ')}
@@ -718,14 +730,28 @@ const DuelMaps=(()=>{
    for(let i=0;i<14;i++){const a=i/14*TAU,d=17+4*(i%3),u=sin(a)*d,w=cos(a)*d;K.haze(M.mist,u,3.5+3*(i%2),w,20,9,a+PI)}
    for(let i=0;i<7;i++){const u=-8+i*2.7,w=-6+((i*5)%7)*2;const o=K.dec(new T.PlaneGeometry(1.6+(i%3)*.6,14),M.ray,u,5,w,.5+i*.4);o.rotation.x=.35;o.rotation.z=-.42}
   }
+  if(GRAND[id])GRAND[id].build({m,L,X,Y,Z,M,K,P,PB,both,cyl,block,floorY,solid,geo,crates,barrel,drums,pallet,tires,reel,rubble,container,sign,stain,plants,ammo,chainFence,bags,jersey})
   K.done()
   for(const g of blocks.values())consolidate(g)
   feet[id]=[...blocks.values()]
-  m.ring=mesh(scene,new T.RingGeometry(m.zone.r-.12,m.zone.r,64).rotateX(-PI/2),flat(0xffffff,{transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),X+m.zone.u,Y+floorY(m.zone.u,m.zone.w)+.045,Z+m.zone.w);m.ring.visible=false;m.ring.renderOrder=3
+  m.ring=mesh(scene,new T.RingGeometry(m.zone.r-.12,m.zone.r,64).rotateX(-PI/2),flat(0xffffff,{transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}),X+m.zone.u,Y+L.floor(m.zone.u,m.zone.w,m.zone.h)+.045,Z+m.zone.w);m.ring.visible=false;m.ring.renderOrder=3
   // Shots test structures by their bounds, worked out once.
   for(const o of structures)if(!o.userData.extent&&!o.isInstancedMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();o.updateWorldMatrix(true,false);o.userData.extent=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)}
+  if(GRAND[id]){
+   for(const g of blocks.values())for(const o of g.children){const f=o.material?.userData;if(f?.noCast)o.castShadow=false;if(f?.castOnly){o.castShadow=true;o.receiveShadow=false}}
+   // Dirt gathers at the foot of a wall: measure from the floor that each piece
+   // stands on, which here may be upstairs or down in the dock.
+   for(const g of blocks.values())for(const o of g.children){const p=o.geometry?.attributes.position,w=o.geometry?.attributes.aged;if(!p||!w||o.geometry.index)continue
+    for(let i=0;i<p.count;i+=3){let k=i;for(let j=1;j<3;j++)if(p.getY(i+j)<p.getY(k))k=i+j;const cu=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,cw=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,base=L.floor(mix(p.getX(k),cu,.1)+g.position.x-X,mix(p.getZ(k),cw,.1)+g.position.z-Z,p.getY(k)+.05);for(let j=0;j<3;j++)w.setW(i+j,max(0,p.getY(i+j)-base))}}
+   const r=GRAND[id].info.light3,pad=1.5
+   Radiance.bake(id,{x0:X-L.hw-pad,x1:X+L.hw+pad,y0:Y+r[0],y1:Y+r[1],z0:Z-L.hd-pad,z1:Z+L.hd+pad},compound.filter(o=>abs(o.x-X)<L.hw+4&&abs(o.z-Z)<L.hd+4),K.bulbs)
+   for(const g of [K.D,...blocks.values()])g.traverse(o=>{if(o.isMesh)Radiance.light(o.material)})
+  }
+  if(before)m.parts=scene.children.filter(o=>!before.has(o))
   seed=keep
   return m
  }
- return {ids,has,get,build,hideZones,surface:footing,underfoot,INFO,kit,materials,get lots(){return lots}}
+ // The big maps are only drawn while a match is on them.
+ const show=id=>{for(const k of Object.keys(GRAND))for(const o of get(k)?.parts||[])o.visible=k===id}
+ return {ids,has,get,build,show,hideZones,surface:footing,underfoot,INFO,kit,materials,get lots(){return lots}}
 })()

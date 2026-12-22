@@ -84,7 +84,7 @@ function advanceTravel(dt){
  let t=v.phase=clamp(v.age/v.duration),pose=travelSample(v,t),p=pose.p
  player.root.position.copy(p)
  player.vel.set(0,0,0)
- stance=pose.stance;jump=max(.001,p.y-stairY(p.x,p.z));up=0
+ stance=pose.stance;jump=max(.001,p.y-stairY(p.x,p.z,p.y));up=0
  landing=.38*smooth((t-.927)/.073)
  if(t>=.243&&!v.planted){
   v.planted=true;noise(v.label==='Vault window'?345:630,.132,.139,0,-.2)

@@ -19,7 +19,7 @@ const failed=[],check=(n,v)=>{console.log((v?'ok   ':'FAIL ')+n);if(!v)failed.pu
   await p.fill('#arenaName','Juniper');await p.fill('#arenaCode','x');await p.click('#lobbyPvpJoin')
   check('a bad code is explained',(await p.textContent('#lobbyNotice')).includes('room code'))
   await p.fill('#arenaCode','')
-  for(const m of ['ring','sluice','outpost','yard','ruins']){await p.click(`#lobbyMaps [data-map=${m}]`);await p.waitForTimeout(650);await h.shot('lobby-arena-'+m)}
+  for(const m of ['ring','sluice','outpost','yard','meridian','drydock','ruins']){await p.click(`#lobbyMaps [data-map=${m}]`);await p.waitForTimeout(650);await h.shot('lobby-arena-'+m)}
   for(const [w,t] of [[1920,1080],[1280,720],[900,560],[800,520]]){await p.setViewportSize({width:w,height:t});await p.waitForTimeout(500);await h.shot('lobby-arena-'+w);const o=await p.evaluate(()=>{const l=document.getElementById('lobby');return [l.scrollWidth-l.clientWidth,l.scrollHeight-l.clientHeight]});console.log('     arena overflow',w,o);check('no sideways scroll '+w,o[0]<=0)}
   await p.setViewportSize({width:1440,height:900})
   await p.click('#lobbyPvpBots');await h.until("!$('pvpRoom').hidden");await p.waitForTimeout(300)
