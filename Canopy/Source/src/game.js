@@ -4,9 +4,13 @@ patrols=!patrols;setText('mode',patrols?'Patrols on':'Explore only')
 if(state==='menu')setText('brief',patrols?'Explore the cabins, stockades and trenches. Watch for patrols.':'Explore without military patrols. Watch for bears in the woods.')
 else setText('msg','Mode applies on the next reset.')}
 
-const entries=[['Temple Trail',-8.15,15.7,.045,.087],['River Basin',-4,11,-.32,.02],['Field Station',-17,14.4,0,-.072],['West Trench',cutX(ditches[0],12.7),12.7,.06,-.32],['West Stockade',-17,-.71,0,-.08],['Survey Cabin',15,-1.57,0,-.08],['East Stockade',15,14.4,0,-.07],['East Trench',cutX(ditches[1],12.7),12.7,-.14,-.32],['Palm Relay',18,28.34,0,-.01],['Fern Annex',-18,28.34,0,-.01],...wildSites.map(s=>[s.name,s.x,s.z+4.1,0,.035]),...villages.map(t=>[t.name,t.x,t.z+3.6,0,-.036]),['Bear Trail',77,78,0,-.062]]
-const startPos=()=>entries[entrance].slice(1,3)
-function lookStart(){yaw=entries[entrance][3];pitch=entries[entrance][4]}
+// Places to start from. IsleLife.starts() sets each one down on the road into
+// the place once the island is built. The story and arenas use the old trail.
+const valleyStart=['Temple Trail',-8.15,15.7,.045,.087]
+const entries=['Santa Vela','Mango Crossing','Port Calder','Condor Airfield','Coral Bay Hotel','Orchid Flats','Crossroads Fuel','Ironwood Mill','Broadleaf Farm','Pelican Stilts','Redstone Quarry','Halcyon Station','Kestrel Dam','Temple of Ixora','Fort Anselm','Cape Lantern'].map(n=>{const t=[...islePlaces,...villages].find(t=>t.name===n);if(!t)throw Error('No place called '+n);return [n,t.x,t.z,0,0]})
+const startAt=()=>valley()?valleyStart:entries[entrance]||entries[0]
+const startPos=()=>startAt().slice(1,3)
+function lookStart(){yaw=startAt()[3];pitch=startAt()[4]}
 $('entry').onclick=e=>{
 entrance=(entrance+(e?.shiftKey?entries.length-1:1))%entries.length
 refreshWorld=true;setText('entryNo',String(entrance+1).padStart(2,'0')+' / '+entries.length);setText('entry',entries[entrance][0].toUpperCase()+'   ⇄')
@@ -121,7 +125,7 @@ let p=a.root.position;p.set(x,stairY(x,z),z)
 a.closeContact=false;a.root.visible=true;a.shadow.visible=true;a.fall=null;a.reaction=0;a.flinch=0;a.wetStep=0
 if(a.prop){a.prop.visible=true;a.raised=0;a.helmet.rotation.set(0,0,0);a.harness.rotation.set(0,0,0)}
 a.root.rotation.set(0,0,0,'YXZ');a.root.scale.setScalar(1)
-Object.assign(a,{hp:100,flare:0,cool:rand(1.2,2.1),think:0,target:null,strafe:rand(-1,1),wander:rand(0,6.28),roam:0,dead:0})
+Object.assign(a,{hp:100,flare:0,cool:rand(1.2,2.1),think:0,target:null,strafe:rand(-1,1),wander:rand(0,6.28),roam:0,dead:0,perch:false,home:null})
 a.vel.set(0,0,0);CharacterCore.attach(a,a.player?"player":a.partner?"partner":"rival",a.root);animateActor(a,.1,0)}
 function resetRound(){
 clearStride();GunFeel.reset()
@@ -147,7 +151,10 @@ sanitize();inspection=inspectWeight=swayX=swayY=tilt=runWeight=0;lookStart();pro
 for(let a of [...blood,...traces])scene.remove(a.obj)
 blood.length=traces.length=0
 place(player,...startPos())
+IsleLife.reset()
 for(let i=1;i<actors.length;i++){
+// On the island nobody waits at a fixed spot: the drop squad and the places fill up as you go.
+if(!valley()){const a=actors[i];if(a.fall)a.fall=null;a.hp=0;a.post=null;a.roving=a.holdPost=a.dropIn=false;a.target=null;a.root.visible=a.shadow.visible=false;continue}
 let x,z,tries=0
 do{let a=Math.random()*TAU,r=7+Math.random()*17
 x=sin(a)*r;z=cos(a)*r
@@ -158,14 +165,15 @@ if(i>=8)stationGuard(actors[i],i)
 else{place(actors[i],x,z);actors[i].root.rotation.y=PI}
 if(!activePatrols){actors[i].hp=0;actors[i].root.visible=actors[i].shadow.visible=false}}
 if(basin)resetBasinActors()
-else if(!Campaign.active)toast(entries[entrance][0]+(activePatrols?'   /   Patrols active':'   /   Free exploration'));
+else if(!Campaign.active)toast(startAt()[0]+(activePatrols?'   /   Patrols active':'   /   Free exploration'));
 if(typeof resetFrontierPatrols==='function')resetFrontierPatrols()
 if(typeof resetVillagers==='function')resetVillagers()
 updatePlayer(0);hud()}
 function moveActor(a,dt){
 dt*=LegendPowers.slowOf(a)
 let p=a.root.position,x=p.x+dt*a.vel.x,z=p.z+dt*a.vel.z
-if(!a.player&&!a.post&&!basin&&!TheatreWorld.active){
+if(a.perch){x=p.x;z=p.z}
+if(!a.player&&!a.post&&!basin&&!TheatreWorld.active&&!onIsle(p.x)){
 z=max(z,-14.4)
 let r=hypot(x,z)
 if(r>26.4){x*=26.4/r;z*=26.4/r}}
@@ -184,6 +192,7 @@ let nearby=LodgeLand.under(p)?[]:solids
 if(a.player){
  ;[x,z]=gradeMotion(p,x,z,dt)
  if(basin?.pvp)[x,z]=Arena.bound(x,z)
+ else if(onIsle(p.x)&&!valley())[x,z]=IsleLife.offshore(x,z)
  let span=1+hypot(x-p.x,z-p.z)
  nearby=nearby.filter(o=>abs(p.x-o.x)<o.r+span&&abs(p.z-o.z)<o.r+span)
  if(dt>0&&autoTravel(nearby))return false
@@ -220,6 +229,11 @@ if(a.player&&jump>0){
  if(room>-.1&&jump>room){jump=max(0,room);up=min(0,up)}
 }
 let base=stairY(X,Z,p.y)
+if(onIsle(X)&&!valley()){
+ // Deep water carries a swimmer; everyone else stops at the edge of it.
+ if(a.player){if(base<-1.3)base=-1.3}
+ else if(a!==basinPeer&&base<-.95&&base<=p.y)return true
+}
 if(a.player){base=onStep(X,Z,base,jump?p.y-jump:p.y,nearby);base=Mantle.settle(X,Z,base,p.y)}
 if(a.player&&jump>0&&bridgeZone(X,Z,.245)&&base<trenchRim(Z)-.39){
  let clearance=max(0,trenchRim(Z)-.08-1.72*stance-base)
@@ -513,9 +527,9 @@ let p=a.root.position,rad=hypot(p.x,p.z)
 a.think-=dt;a.cool-=dt;a.roam-=dt
 if(a.think<=0||a.target?.hp<=0){
 // Rivals are bolder at night and pick fights from further off.
-a.target=null;let closest=Ambush.active?Ambush.sees:a.ridge?Ridge.sees(a):skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
+a.target=null;let closest=Ambush.active?Ambush.sees:a.ridge?Ridge.sees(a):skill.range*(!Campaign.active&&Economy.night()?1.35:1)*(onIsle(p.x)?a.perch?2.6:1.75:1),origin=eye(a)
 for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):a.ridge?Ridge.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
-if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||unseenBehind(a,b))continue
+if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||a.home&&b.home===a.home||a.dropIn&&b.dropIn||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
 if(fieldHealth.screen(origin,eye(b))<runRules.rivals.dense){a.target=b;closest=d}}
@@ -559,10 +573,11 @@ let mate=nearestSurvivor(a),q=mate.root.position
 if(unseenBehind(a,mate))dest.set(-sin(a.root.rotation.y),0,-cos(a.root.rotation.y));else dest.set(q.x-p.x,0,q.z-p.z).normalize()
 a.navTime=max(0,(a.navTime||0)-dt)
 dest.applyAxisAngle(upAxis,a.navTime>0?a.navTurn:.39*sin(basin.clock*.8+(a.phase||0)))}
-if(!basin&&!a.post&&(rad>25||p.z< -13.7)){dest.set(-p.x,0,-p.z).normalize();dest.applyAxisAngle(upAxis,a.strafe*.69)}
+if(!basin&&!a.post&&!onIsle(p.x)&&(rad>25||p.z< -13.7)){dest.set(-p.x,0,-p.z).normalize();dest.applyAxisAngle(upAxis,a.strafe*.69)}
 if(!enemy&&a.heardPoint&&elapsed-a.heardAt<2.4){dest.copy(a.heardPoint).sub(p);dest.y=0;if(dest.lengthSq()>.6)dest.normalize();else dest.set(0,0,0)}
+if(a.perch)dest.set(0,0,0)
 CharacterCore.steer(a,dest,enemy,dt)
-if(!enemy)angle=Math.atan2(-dest.x,-dest.z)
+if(!enemy)angle=a.perch?a.root.rotation.y+.25*sin(elapsed*.35+(a.phase||0))*dt:Math.atan2(-dest.x,-dest.z)
 a.reaction=max(0,a.reaction-dt)
 a.vel.lerp(dest.multiplyScalar((enemy?2.28*skill.speed:Ambush.fighting?3.3:1.31)*conditionStride(a)*(1-2.6*a.reaction)),min(1,dt*6))
 if(Ambush.fighting){Ambush.hold(a,dt);angle=Ambush.face(a,angle)}
@@ -652,7 +667,7 @@ partnerTakedown(dt);partnerScene(dt)
 stepBits(dt)
 
 LegendKills.step(dt);LegendPowers.step(dt)
-if(!basin&&!cleared&&!Dropzone.armed&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
+if(!basin&&!cleared&&!Dropzone.armed&&!onIsle(player.root.position.x)&&activePatrols&&state=='play'&&player.hp>0&&actors.slice(1).every(a=>a.hp<=0)){
 cleared=true;toast('Area clear   /   '+keyName('KeyN')+' for new patrols')}
 }
 let last=0,due=0,previousState=''
@@ -682,7 +697,7 @@ if(typeof Campaign!=='undefined'&&Campaign.active&&state==='play')Campaign.frame
 else if(talk)TownLife.talkFrame(dt)
 DeathView.watch()
 if(basin?.pvp)Arena.frame()
-if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
+if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);IsleLife.step(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
 openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair()
 }
@@ -692,7 +707,7 @@ let loading=document.querySelector('#load small')
 loading.textContent='Preparing materials'
 await loadTextures;await scans();unpackForest();loading.textContent='Growing the basin'
 await new Promise(requestAnimationFrame)
-seed=25237;terrain();foliage();streams()
+seed=25237;terrain();foliage();IsleWoods.prepare();streams()
 loading.textContent='Fitting the expedition kit'
 await new Promise(requestAnimationFrame)
 const [raw,donor,fox]=await chars,model=fieldCast(raw,donor)
@@ -700,7 +715,7 @@ await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves(
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
 warmGibs();basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
-grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition()
+await campAssets;await construct();IsleView.build();IsleView.buildRoads();IsleLife.starts();place(player,...startPos());grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition()
 if(typeof Flight!=='undefined')await Flight.prepare(model)
 await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()

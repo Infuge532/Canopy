@@ -143,15 +143,15 @@ function restoreSurvivor(d){
 }
 function encodePatrol(a){
  let fall=a.fall&&{time:a.fall.time,close:a.fall.close,nodes:Object.entries(a.fall.nodes).map(([k,n])=>[k,saveVector(n.p),saveVector(n.old)])}
- return {p:saveVector(a.root.position),v:saveVector(a.vel),rotation:a.root.rotation.y,post:saveVector(a.post),woodlandPost:a.woodlandPost,
+ return {p:saveVector(a.root.position),v:saveVector(a.vel),rotation:a.root.rotation.y,post:saveVector(a.post),woodlandPost:a.woodlandPost,home:a.home||null,
   target:a.target===basinPeer?-2:actors.indexOf(a.target),visible:a.root.visible,fall,
-  data:saveFields(a,'hp generation readyAfter cool strafe wander think roam dead roving reaction flinch'),
+  data:saveFields(a,'hp generation readyAfter cool strafe wander think roam dead roving reaction flinch perch holdPost'),
   condition:typeof encodeCondition==='function'?encodeCondition(a):null}
 }
 function restorePatrol(a,d){
  place(a,d.p[0],d.p[2]);a.root.position.fromArray(d.p);a.vel.fromArray(d.v);a.root.rotation.y=d.rotation
  Object.assign(a,d.data);a.root.visible=a.shadow.visible=d.visible
- a.target=d.target===-2?basinPeer:actors[d.target]||null;a.post=d.post&&new V().fromArray(d.post);a.woodlandPost=d.woodlandPost
+ a.target=d.target===-2?basinPeer:actors[d.target]||null;a.post=d.post&&new V().fromArray(d.post);a.woodlandPost=d.woodlandPost;a.home=d.home||null
  if(d.fall){
   a.closeContact=d.fall.close;startFall(a,null)
   for(let [k,p,old] of d.fall.nodes){
@@ -171,7 +171,7 @@ function encodeWorld(){
    expires:o.expires,portions:o.portions,ready:o.ready,
    animal:a&&saveFields(a,'alive speed block phase age wait heading side settled landed'),velocity:saveVector(a?.velocity)})
  }
- return {expedition:expeditionRow(true),elapsed,seed,entrance,patrols,activePatrols,round,cleared,fieldSeq,
+ return {island:1,secured:IsleLife.secured(),expedition:expeditionRow(true),elapsed,seed,entrance,patrols,activePatrols,round,cleared,fieldSeq,
   day:basin?.day||1,survival:basin&&saveFields(basin,'clock day spawned wait team endDelay'),
   npc:actors.slice(1).filter(a=>!a.campGuard).map(encodePatrol),items:gear.map(o=>+o.g.visible),cuts:[...treeHistory],objects,
   doors:shutters.map(d=>[d.open,d.t]),refuge:writeRefuge(),
@@ -210,8 +210,16 @@ function restoreFieldObjects(w){
  if(w.extras&&typeof restoreWorldExtras==='function')restoreWorldExtras(w.extras)
 }
 function restoreCheckpoint(record){
- const w=record.world,d=record.mode==='join'?record.guest:record.host
+ let w=record.world,d=record.mode==='join'?record.guest:record.host
  if(!validSurvivor(d)||w.npc.length<actors.slice(1).filter(a=>!a.campGuard).length||w.items.length!==gear.length&&w.items.length!==gear.length-craftGear().length)throw Error('Incompatible save')
+ // Saves from before the island keep everything carried and earned. The people,
+ // animals and pins of the old valley no longer have anywhere to stand.
+ const moved=!w.island&&!valley()
+ if(moved){
+  record=structuredClone(record);w=record.world;d=record.mode==='join'?record.guest:record.host
+  w.entrance=0;w.npc=w.npc.map(a=>({...a,hp:0,fall:null}));w.locals=[];w.objects=[];w.cuts=[]
+  const e=entries[0];for(const [k,s] of [[0,record.host],[1,record.guest]])if(s?.p){const x=e[1]+k*1.3,z=e[2];s.p=[x,stairY(x,z),z];s.v=[0,0,0];s.yaw=e[3];s.waypoint=0;s.carry='';s.seat=null;s.jump=s.up=0}
+ }
  elapsed=w.elapsed;entrance=w.entrance;round=w.round;patrols=w.patrols;activePatrols=w.activePatrols;cleared=w.cleared
  if(basin&&w.survival){
   Object.assign(basin,w.survival)
@@ -221,7 +229,7 @@ function restoreCheckpoint(record){
  }
  if(!basin){
   setText('entryNo',String(entrance+1).padStart(2,'0')+' / '+entries.length)
-  setText('entry',entries[entrance][0].toUpperCase()+'   ⇄')
+  entrance=clamp(entrance|0,0,entries.length-1);setText('entry',entries[entrance][0].toUpperCase()+'   ⇄')
   setText('mode',patrols?'Patrols on':'Explore only')
   $('stat').hidden=!activePatrols
  }
@@ -236,7 +244,8 @@ function restoreCheckpoint(record){
   if(!basin?.guest)r.remote=null
   if(s.visitor)r.home.visitor=r
  })
- restoreFieldObjects(w)
+ if(moved)fieldSeq=max(fieldSeq,w.fieldSeq||0);else restoreFieldObjects(w)
+ IsleLife.adopt(w.secured)
  restoreSurvivor(d)
  applyExpedition(w.expedition,true)
  if(basin?.duo){
@@ -372,7 +381,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==22||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==23||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

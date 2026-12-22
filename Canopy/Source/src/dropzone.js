@@ -1,10 +1,10 @@
-// Drop-in clearance: after the skydive intro, the valley holds one rival in
-// every building and the rest of the squad scattered outdoors. The player lands
+// Drop-in clearance: after the skydive intro, the nearest places on
+// the island are held by the whole squad, roofs and towers included. The player lands
 // out of their sight and has to clear them all. Survival waves wait until the
 // drop zone is clear; a duo guest reads the same squad through replication.
 const Dropzone=(()=>{
  const SAFE=30          // no rival within this many metres of the landing spot
- const CENTER={x:0,z:8} // middle of the camp valley
+ const CENTER=()=>{const e=entries[entrance]||entries[0],t=[...islePlaces,...villages].find(t=>t.name===e[0]);return t||{x:e[1],z:e[2]}}
  const HEAR=45          // how far a gunshot carries to the drop squad
  let armed=false,done=false,total=0,seen=0,shownLeft=-1,box=null,banner=null,bannerTime=0
 
@@ -30,14 +30,15 @@ const Dropzone=(()=>{
  function landing(){
   const e=entries[entrance]||entries[0]
   if(landCache?.e===e)return landCache.p
-  const far=(x,z)=>camps.every(c=>hypot(c.x-x,c.z-z)>=SAFE+4)
-  const dry=(x,z)=>bank(x,z)>=3&&!reserved(x,z,2)&&!inVillage(x,z,6)&&!solids.some(o=>hypot(x-o.x,z-o.z)<o.r+3)
+  const far=(x,z)=>IsleSites.posts.every(c=>hypot(c.x-x,c.z-z)>=SAFE+4)
+  const open=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const t of IsleWoods.cell(Math.floor(x/26)+i,Math.floor(z/26)+j))if(hypot(t.x-x,t.z-z)<4.6)return false;return true}
+  const dry=(x,z)=>open(x,z)&&bank(x,z)>=3&&!reserved(x,z,2)&&!inVillage(x,z,6)&&!solids.some(o=>hypot(x-o.x,z-o.z)<o.r+3)
   const flat=(x,z)=>abs(ground(x+2,z)-ground(x-2,z))<1.1&&abs(ground(x,z+2)-ground(x,z-2))<1.1
   // The canopy can land a few metres off target, so the ring around it must be dry too.
   const ok=(x,z)=>far(x,z)&&dry(x,z)&&flat(x,z)&&[0,1,2,3,4,5,6,7].every(k=>bank(x+7*cos(k*PI/4),z+7*sin(k*PI/4))>=1.5)
   let best=null,score=1e9
   if(ok(e[1],e[2]))best={x:e[1],z:e[2]}
-  else for(let x=-80;x<=80;x+=2)for(let z=-70;z<=80;z+=2){
+  else for(let x=e[1]-90;x<=e[1]+90;x+=2.5)for(let z=e[2]-90;z<=e[2]+90;z+=2.5){
    const d=hypot(x-e[1],z-e[2])
    if(d<score&&ok(x,z)){best={x,z};score=d}
   }
@@ -45,40 +46,13 @@ const Dropzone=(()=>{
   landCache={e,p:best}
   return best
  }
- // Inside each cabin, stockade and relay, on its floor and clear of furniture.
- function indoor(c){
-  const z=c.z+(c.kind==='station'?.71:c.kind==='cells'?.84:-1.06)
-  return {x:c.x+1.41,z,site:c}
- }
- function outdoor(land,taken,count){
-  const out=[]
-  const ok=(x,z,gap)=>{
-   if(hypot(x-land.x,z-land.z)<SAFE)return false
-   if(bank(x,z)<.8||reserved(x,z,1))return false
-   if(solids.some(o=>hypot(x-o.x,z-o.z)<o.r+.7))return false
-   if(camps.some(c=>abs(x-c.x)<6&&abs(z-c.z)<6.5))return false
-   return [...taken,...out].every(p=>hypot(x-p.x,z-p.z)>=gap)
-  }
-  // One in each trench first, then the open ground between the buildings.
-  for(const d of ditches){
-   if(out.length>=count)break
-   for(let i=0;i<40;i++){
-    const z=d.z+rand(-6,6),x=cutX(d,z)
-    if(ok(x,z,7)){out.push({x,z});break}
-   }
-  }
-  for(let gap of [10,8,6,4.5])for(let i=0;i<400&&out.length<count;i++){
-   const x=rand(-44,44),z=rand(-13,40)
-   if(ok(x,z,gap))out.push({x,z})
-  }
-  return out
- }
  function post(a,p,face){
   if(a.fall)keepFallen(a)
   a.woodlandPost=null;a.roving=false;a.target=null
   place(a,p.x,p.z)
   a.post=new V(p.x,0,p.z);a.dropIn=true;a.holdPost=false;a.bounty=0;a.alerted=false
   a.root.rotation.y=face
+  a.root.position.y=p.up?p.y:stairY(p.x,p.z,p.y+.4);a.perch=!!p.up
   a.root.visible=a.shadow.visible=false
   if(basin){a.generation=++basin.spawned;a.partnerHeld=false;a.readyAfter=0}
  }
@@ -91,18 +65,17 @@ const Dropzone=(()=>{
   place(player,land.x+side*.68,land.z)
   if(basin?.duo){place(basinPeer,land.x-side*.68,land.z);basinPeer.replica=null;basinPeer.partner=true}
   // Face the valley so the plane, the jump and the glide all look at it.
-  const dx=CENTER.x-land.x,dz=CENTER.z-land.z
+  const c=CENTER(),dx=c.x-land.x,dz=c.z-land.z
   if(hypot(dx,dz)>1)yaw=Math.atan2(-dx,-dz)
   armed=true
   if(basin?.guest){total=0;return}
   const pool=actors.slice(1)
-  const inside=camps.map(indoor)
-  const spots=[...inside,...outdoor(land,inside,pool.length-inside.length)]
+  const spots=IsleLife.squad(land,pool.length,SAFE)
   for(const [i,a] of pool.entries()){
    const p=spots[i]
    if(!p){a.hp=0;a.dropIn=false;a.post=null;a.root.visible=a.shadow.visible=false;continue}
    // Indoor rivals watch their door; outdoor ones face the landing side.
-   const face=p.site?PI:Math.atan2(land.x-p.x,land.z-p.z)+PI+rand(-.6,.6)
+   const face=p.face??Math.atan2(land.x-p.x,land.z-p.z)+PI+rand(-.6,.6)
    post(a,p,face)
   }
   total=pool.filter(a=>a.dropIn&&a.hp>0).length
@@ -113,7 +86,7 @@ const Dropzone=(()=>{
   if(!armed||done||basin?.guest||elapsed-lastHeard<.5)return
   lastHeard=elapsed
   for(const a of actors){
-   if(!a.dropIn||a.hp<=0||a.target)continue
+   if(!a.dropIn||a.hp<=0||a.target||a.perch)continue
    const q=a.root.position,d=hypot(q.x-p.x,q.z-p.z)
    if(d>HEAR)continue
    a.alerted=true;a.heardAt=elapsed;a.heardPoint??=new V();a.heardPoint.copy(p)
@@ -151,7 +124,14 @@ const Dropzone=(()=>{
   if(banner){banner.hidden=true;banner.style.opacity=0}
   for(const a of actors)a.dropIn=false
  }
- return {populate,step,reset,heard,
+ // The player walked away from the fight: the men left behind go back to being
+ // ordinary rivals, and nothing is claimed as cleared.
+ function leave(){
+  if(!armed||done)return
+  done=true;if(box)box.hidden=true
+  for(const a of actors)a.dropIn=false
+ }
+ return {populate,step,reset,heard,leave,get spot(){return landing()},
   get armed(){return armed},get done(){return done},get total(){return total},
   // Waves and outpost guards hold back while the drop squad is still up.
   holding(){return armed&&!done},

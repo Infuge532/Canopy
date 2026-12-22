@@ -71,7 +71,7 @@ const CustomCast=(()=>{
   if(Array.isArray(spot.position))return {x:+spot.position[0],z:+spot.position[1]}
   const at=String(spot.at||'Temple Trail').toLowerCase()
   let where=entries.find(e=>e[0].toLowerCase()===at)
-  if(!where){console.warn('Custom character '+id+': no place called "'+spot.at+'". Using Temple Trail.');where=entries[0]}
+  if(!where){console.warn('Custom character '+id+': no place called "'+spot.at+'". Using '+entries[0][0]+'.');where=entries[0]}
   const [ox,oz]=Array.isArray(spot.offset)?spot.offset:[(i%4)*1.6-2.4,-4.5-Math.floor(i/4)*1.6]
   return {x:where[1]+ox,z:where[2]+oz}
  }

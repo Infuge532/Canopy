@@ -1,6 +1,6 @@
 # Permanent development rules for Canopy
 
-Read this file at the start of every Canopy task and update. The 2.0 overhaul started from the deployed 2.2.0 build. It stays on Three.js and Electron. Keep the original map, locations, survival and inventory rules, offline play, co-op, weather, water, graphics presets and Windows and Mac packaging. Use original or licensed assets and track sources in asset_licenses.md. Keep campaign data editable. Do not import Unreal sample content. Gore is allowed, including dismemberment from explosives (owner, December 2026), and follows the Impact effects setting (Clean, Cinematic, Graphic).
+Read this file at the start of every Canopy task and update. The 2.0 overhaul started from the deployed 2.2.0 build. It stays on Three.js and Electron. Free roam and Survival use the island (owner, December 2026: replace the old free roam layout); keep the old valley for the story missions and PvP. Keep survival and inventory rules, offline play, co-op, weather, water, graphics presets and Windows and Mac packaging. Use original or licensed assets and track sources in asset_licenses.md. Keep campaign data editable. Do not import Unreal sample content. Gore is allowed, including dismemberment from explosives (owner, December 2026), and follows the Impact effects setting (Clean, Cinematic, Graphic).
 
 ## Shared character contract • Section 27
 

@@ -18,8 +18,8 @@ const wildSites=[
  {name:'Crown Ridge',x:-9,z:-56,tag:'16',kind:'landmark'}]
 // Waypoint tags never depend on the current level of detail or stream order.
 const villages=[
- {x:-150,z:98,name:'Mango Crossing',tag:'17',kind:'village'},
- {x:143,z:-95,name:'Orchid Flats',tag:'18',kind:'village'}
+ {x:ISLE.x+Isle.towns[0].u,z:ISLE.z+Isle.towns[0].v,name:'Mango Crossing',tag:'17',kind:'village'},
+ {x:ISLE.x+Isle.towns[1].u,z:ISLE.z+Isle.towns[1].v,name:'Orchid Flats',tag:'18',kind:'village'}
 ]
 for(let [i,town] of villages.entries()){
  town.homes=[];town.workshops=[];town.buildings=[]
@@ -56,6 +56,10 @@ const frontierSites=[
  ...lodgeSites.slice(9)
 ].map((c,i)=>Object.assign(c,{tag:String(19+i),variant:c.variant??i,guarded:!!c.guarded}))
 const remoteBuildings=[...frontierSites,...villages.flatMap(t=>t.buildings)]
+// The named places of the island, lettered on the map. `destinations` keeps its
+// order for the story valley; `roamSites` is what Free Roam and Survival use.
+const islePlaces=Isle.places.map((p,i)=>({x:ISLE.x+p.u,z:ISLE.z+p.v,name:p.name,tag:'ABCDEFGHIJKLMNOP'[i],kind:'landmark',isle:p.id}))
+const roamSites=[...islePlaces,...villages,...frontierSites.filter(c=>c.lodge)]
 const destinations=[...camps,...ditches,...wildSites,...villages,...frontierSites]
 
 function cutX(t,z){return t.x+1.15*sin((z+t.x)*.31)+.35*sin(.67*z)}
@@ -64,6 +68,7 @@ function trenchDepth(z){return 1.96*smooth((14-abs(z))/4.6)}
 function trenchRim(z){return 2.83+.085*sin(z*.47)}
 function trenchFloor(z){return trenchRim(z)-trenchDepth(z)}
 function reserved(x,z,r=0){
+if(x<-600)return IsleView.busy(x,z,r)||outpostReady&&lotClear(x,z,r)
 if(ridgeLand?.clear(x,z,r))return true
 if(sluiceNear(x,z,2.4+r))return true
 if(duelLotAt(x,z,2.4+r))return true
@@ -99,6 +104,7 @@ function bridgeZone(x,z,pad=0){
  return abs(x)>20&&abs(x)<31&&onSpan(z,pad)&&abs(x-cutX(ditches[x>0?1:0],z))<=2.19+pad
 }
 function deckHeight(x,z,feet=-Infinity){
+if(x<-600){const y=IsleView.floor(x,z,feet);if(y!==undefined)return y}
 if(sluiceNear(x,z)&&SLUICE.y)return SLUICE.y+sluiceFloor(x-SLUICE.x,z-SLUICE.z)
 {const m=duelLotAt(x,z);if(m&&m.y)return m.y+(m.floor?m.floor(x-m.x,z-m.z,feet-m.y):0)}
 if(ridgeLand){const y=ridgeLand.deck(x,z,feet);if(y!==undefined)return y}
@@ -106,7 +112,7 @@ if(outpostReady){
  const y=LodgeLand.floor(x,z,feet);if(y!==undefined)return y
  const b=lotBuilding(x,z);if(b)return b.lodge?b.fl:b.h
  const s=lodgeSteps(x,z);if(s!==undefined)return s}
-if(abs(x)<10||abs(z)>31)return
+if(x<-600||abs(x)<10||abs(z)>31)return
 for(let c of camps)if(abs(x-c.x)<3.92&&z-c.z>=-3.05&&z-c.z<=4.21)return c.h
 if(abs(z)>14.3||abs(x)<20||abs(x)>31)return
 let d=abs(x-cutX(ditches[x>0?1:0],z))
@@ -176,6 +182,7 @@ x+=du*o.c+dv*o.s;z+=dv*o.c-du*o.s}
 return [x,z]}
 function wallRay(p,dir,limit){
 for(let o of wallsNear(p.x,p.z,limit)){
+if(o.see)continue // chain link, glass houses and rope rails
 if(abs(p.x-o.x)>limit+o.w+o.d||abs(p.z-o.z)>limit+o.w+o.d)continue
 let [x,z]=localWall(o,p.x,p.z),dx=dir.x*o.c-dir.z*o.s,dz=dir.x*o.s+dir.z*o.c
 let a=(-o.w-x)/(dx||1e-9),b=(o.w-x)/(dx||1e-9),c=(-o.d-z)/(dz||1e-9),d=(o.d-z)/(dz||1e-9)
@@ -316,6 +323,7 @@ for(let mat of [splitWood,cement,canvasCloth,lumber,plaster])stainable(mat,true)
 for(let c of camps)c.kind==='station'?wayhouse(c):quarters(c)
 for(let t of ditches)dig(t)
 if(typeof buildOutposts==='function')buildOutposts()
+IsleSites.build()
 Sluice.build()
 for(let m of structures){
 if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()

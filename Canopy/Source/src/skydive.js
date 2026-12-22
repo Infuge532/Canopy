@@ -474,7 +474,7 @@ const Skydive=(()=>{
   }
   stepPeer(dt)
   if(floor){
-   floor.visible=!!(s||air)&&altitude>10
+   floor.visible=!!(s||air)&&altitude>10&&!onIsle(camera.position.x)
    if(floor.visible)floor.position.set(Math.round(camera.position.x/TILE)*TILE,floorY,Math.round(camera.position.z/TILE)*TILE)
   }
   // Lift the sky dome and thin the haze so the ground reads from altitude.
@@ -484,16 +484,16 @@ const Skydive=(()=>{
    if(fog.density!==fogSet)fogBase=fog.density
    if(!fogTint.set||!fog.color.equals(fogTint.set))fogTint.base.copy(fog.color)
    if(high>0){
-    fog.density=fogSet=mix(fogBase,min(fogBase,.0034),ease(high))
+    fog.density=fogSet=mix(fogBase,min(fogBase,onIsle(camera.position.x)?.0019:.0034),ease(high))
     fogTint.set=fog.color.copy(fogTint.base).lerp(haze,.55*ease(high)).clone()
    }else if(fogSet>=0){fog.density=fogBase;fogSet=-1;fog.color.copy(fogTint.base);fogTint.set=null}
   }
   // The dome is centred on the camera, so growing it only uncovers the
   // distant floor; it looks the same.
   const aloft=!!(s||air)&&altitude>8
-  const lift=aloft?16:1
+  const isle=onIsle(camera.position.x),lift=aloft?16:isle?8:1;isleSky.value=isle?1:0
   skyGroup.scale.setScalar(lift)
-  const far=aloft?1900:baseFar
+  const far=aloft?1900:isle?IsleView.far:baseFar
   if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
  }
  // The partner's own canopy, read from its replicated height and sink rate.
@@ -548,8 +548,8 @@ const Skydive=(()=>{
   if(player&&!Campaign.active)player.root.visible=true
   if(fogSet>=0&&scene.fog){scene.fog.density=fogBase;fogSet=-1}
   if(fogTint.set&&scene.fog){scene.fog.color.copy(fogTint.base);fogTint.set=null}
-  if(skyGroup)skyGroup.scale.setScalar(1)
-  if(camera.far!==baseFar){camera.far=baseFar;camera.updateProjectionMatrix()}
+  if(skyGroup)skyGroup.scale.setScalar(onIsle(camera.position.x)?8:1)
+  const far=onIsle(camera.position.x)?IsleView.far:baseFar;if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
  }
  return {prepare,arm,frame,fly,render,input,reset,skip,
   get cinema(){return !!s},get air(){return !!air},get mode(){return air?.mode||null},get ready(){return ready},

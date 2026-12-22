@@ -13,31 +13,9 @@ const Helidrop=(()=>{
  // Fixed clearings, worked out the same way on every machine, that the jungle
  // cells keep free of trees and brush.
  const rawReserved=reserved
+ // Sixteen level clearings spread over the island, fixed like the lodges.
  function findZones(){
-  if(zones)return zones
-  const camps=()=>typeof Warcamps!=='undefined'&&Warcamps.sites||[]
-  const ok=(x,z)=>{
-   if(abs(x)>165||abs(z)>165)return false
-   if(abs(x)<48&&abs(z)<44)return false
-   if(x< -40&&z> -30&&z<160)return false
-   if(inVillage(x,z,24))return false
-   if(frontierSites.some(c=>hypot(c.x-x,c.z-z)<22))return false
-   if(camps().some(c=>hypot(c.x-x,c.z-z)<45))return false
-   if(bank(x,z)<3||rawReserved(x,z,3))return false
-   const h=ground(x,z)
-   for(let k=0;k<10;k++){
-    const u=x+8*cos(k*TAU/10),v=z+8*sin(k*TAU/10)
-    if(bank(u,v)<1.5||abs(ground(u,v)-h)>1.7)return false
-    if(abs(ground(x+4*cos(k*TAU/10),z+4*sin(k*TAU/10))-h)>.85)return false
-   }
-   return true
-  }
-  const all=[]
-  for(let x=-162;x<=162;x+=6)for(let z=-162;z<=162;z+=6)if(ok(x,z))all.push({x,z,s:abs(ground(x,z)-ground(x+4,z))+abs(ground(x,z)-ground(x,z+4))})
-  all.sort((a,b)=>a.s-b.s)
-  zones=[]
-  for(const p of all)if(zones.length<16&&zones.every(q=>hypot(q.x-p.x,q.z-p.z)>=55))zones.push({x:p.x,z:p.z})
-  return zones
+  return zones??=[[-1315.5,290.9],[-1138.6,287.7],[-1203.8,8.8],[-1349.6,129],[-1006.4,-67.8],[-1154.1,-136.8],[-973.4,76.1],[-1240.2,274.2],[-1071.7,-126.4],[-1195.5,141.2],[-910.9,165.4],[-1091,-20.5],[-1523.9,-34.6],[-1061.7,117.2],[-877.6,-74],[-1517.8,155]].map(([x,z])=>({x,z}))
  }
  reserved=function(x,z,r=0){
   if(rawReserved(x,z,r))return true
@@ -151,7 +129,7 @@ const Helidrop=(()=>{
 
  // ---------- the event
  function pick(){
-  const p=player.root.position,list=findZones().filter(z=>{const d=hypot(z.x-p.x,z.z-p.z);return d>=60&&d<=200})
+  const p=player.root.position,list=findZones().filter(z=>{const d=hypot(z.x-p.x,z.z-p.z);return d>=60&&d<=230})
   if(!list.length)return null
   const z=list[Math.floor(rnd()*list.length)]
   return {x:z.x,z:z.z,y:ground(z.x,z.z),face:rand(0,TAU)}

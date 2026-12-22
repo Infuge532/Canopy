@@ -27,6 +27,9 @@ if(kind==='plant')fieldHealth.plant(x,y,z,min(1.6,s*.59),h*1.09,tile)
 if(!items.has(b))items.set(b,{kind,list:[]})
 dummy.position.set(x-cx,y,z-cz);dummy.rotation.set(0,angle,0);dummy.scale.set(s,h,depth);dummy.updateMatrix()
 items.get(b).list.push([dummy.matrix.clone(),c])}
+const isle=cx<-600
+if(isle)isleGrowth(tile,add,catalog,i,j)
+else{
 for(let k=0;k<36;k++){
 let x=cx-13+(k%6+rand(.14,.86))*26/6,z=cz-13+(Math.floor(k/6)+rand(.14,.86))*26/6
 if(lotRoad(x,z)<1.69||highlandClear(x,z)||highlandTrail(x,z)<2.05||reserved(x,z,.7)||hypot(x,z)<40||bank(x,z)<1.55||rnd()<.21)continue
@@ -50,6 +53,7 @@ add(catalog.grass,x,y-.04,z,s,s,rnd()*TAU,0xffffff,'grass')}
 makeFormations(tile,add,catalog)
 rockGardens(tile,add,catalog)
 gladeFlowers(tile,add,catalog)
+}
 lotGardens(tile,add,catalog)
 // Story: close jungle west of the strip. Trunks every three metres or so, with
 // tall brush between them. Brush hides soldiers from people but does not block
@@ -161,7 +165,8 @@ function compactUnderstory(m,tile,x,z,range){
  }
 }
 function openForest(){
-let {x,z}=player.root.position,key=Math.floor(x/4)+','+Math.floor(z/4)+','+ultra+','+prefs.detail
+IsleView.frame()
+let {x,z}=player.root.position,tile0=onIsle(x),key=Math.floor(x/4)+','+Math.floor(z/4)+','+ultra+','+prefs.detail
 let peer=basin?.host&&basinPeer?.hp>0?basinPeer.root.position:null
 if(peer)key+=','+Math.floor(peer.x/4)+','+Math.floor(peer.z/4)
 if(lastCell===key)return
@@ -202,18 +207,18 @@ for(let m of t.root.children)if(m.isInstancedMesh&&!m.userData.nearTree){
 let {kind,hi,lo,bounds}=m.userData
 let range=hypot(x-clamp(x,bounds.min.x,bounds.max.x),z-clamp(z,bounds.min.z,bounds.max.z))
 if(kind==='grass'||kind==='plant'){compactUnderstory(m,t,x,z,range);continue}
-m.visible=range<({brush:41,wood:42+(Ambush.reach||Ridge.reach),stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
+m.visible=range<({brush:41,wood:tile0?56:42+(Ambush.reach||Ridge.reach),stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
 m.geometry=kind==='wood'?lo:range<(kind==='landmark'?6:3)?hi:lo
 if(kind==='wood'){
  let near=m.userData.near,visible=m.visible
- let close=[4.8,8.5,13][prefs.detail],far=[23,27,33][prefs.detail]+(Ambush.reach||Ridge.reach)
+ let close=[4.8,8.5,13][prefs.detail],far=tile0?[24,30,38][prefs.detail]:[23,27,33][prefs.detail]+(Ambush.reach||Ridge.reach)
  m.count=0
  if(near)near.count=0
  for(let [mat,c,part] of m.userData.trees){
   part.index=-1
   if(!visible)continue
   let tree=part.tree
-  let distance=hypot(tree.position.x-x,tree.position.z-z)
+  let distance=tile0?hypot(mat.elements[12]+t.cx-x,mat.elements[14]+t.cz-z):hypot(tree.position.x-x,tree.position.z-z)
   if(distance>far)continue
   let dest=near&&distance<close?near:m
   part.mesh=dest;part.index=dest.count++
@@ -228,6 +233,7 @@ if(kind==='wood'){
  }
 }
 }}
+if(tile0)IsleWoods.cut.value.set(x,z,[24,30,38][prefs.detail],0)
 let target=sun.target.position
 if(hypot(x-target.x,z-target.z)>18||hypot(x,z)<14&&target.length()>0){
 if(hypot(x,z)<14)target.set(0,0,0)
@@ -315,4 +321,44 @@ function lotGardens(tile,add,catalog){
    }
   }
  }
+}
+
+// What grows on one square of the island. Trees come from the fixed list in
+// isleWoods.js; the rest is worked out here from the ground cover.
+function isleGrowth(tile,add,catalog,i,j){
+ const {cx,cz}=tile
+ for(const t of IsleWoods.cell(i,j)){
+  const k=IsleWoods.kinds[t.n],y=foundation(t.x,t.z,t.s*.145,t.s*.145)-.2,shade=t.shade
+  for(const [n,b] of k.set.entries())add(b,t.x,y,t.z,t.s,t.h,t.a,color(k.tints[n]??0xa7a58b).multiplyScalar(shade*(n?1+.1*t.warm:1)),'wood')
+ }
+ const at=()=>[cx+rand(-13,13),cz+rand(-13,13)]
+ for(let k=0;k<330;k++){
+  const [x,z]=at(),rock=k<16,y=ground(x,z)
+  if(y<.75||Isle.roadGap(x,z)<(rock?1.6:.7)||lotRoad(x,z)<.994||reserved(x,z,.3))continue
+  const wild=Isle.trees(x,z),sand=Isle.sand(x,z),stone=Isle.stone(x,z)
+  if(rock){
+   if(rnd()>.25+stone)continue
+   const s=rand(.26,.9)*(1+1.5*stone*rnd())
+   add(choose(catalog.rocks),x,skinY(x,z)-.12*s,z,s,s*rand(.5,.8),rnd()*TAU,Isle.red(x,z)>.2?0xd8936a:sand>.4?0xd9cdb2:0xbdb69f,'stone')
+   if(s>.55){const o={x,z,r:s*.79,bottom:y-.4,top:y+s*.6};solids.push(o);tile.barriers.push(o)}
+   continue
+  }
+  if(rnd()>(.16+1.05*wild)*(1-.9*sand)*(1-.85*stone))continue
+  const s=rand(.43,1.36)*(.8+.4*wild)
+  add(choose(catalog.plants),x,skinY(x,z)-.055,z,s,s,rnd()*TAU,choose([0xadc98a,0xa0bb79,0x8a9a52,0xc0cf86]),'plant')
+ }
+ for(let k=0,most=3300+Math.round(1700*Isle.meadow(cx,cz));k<most;k++){
+  const [x,z]=at(),y=ground(x,z)
+  if(y<.9||rnd()<Isle.sand(x,z)*1.7-.1||rnd()<Isle.stone(x,z)*1.1||Isle.roadGap(x,z)<.35||lotRoad(x,z)<.54||reserved(x,z))continue
+  const s=rand(.42,1.35)*(1.08+.42*sin(x*.31+z*.4))*(1+.35*Isle.meadow(x,z))
+  add(catalog.grass,x,skinY(x,z)-.04,z,s,s,rnd()*TAU,0xffffff,'grass')
+ }
+ const cliffs=Math.round(5*Isle.stone(cx,cz))
+ for(let k=0;k<cliffs+2;k++){
+  const [x,z]=at(),y=ground(x,z),stone=Isle.stone(x,z)
+  if(y<-.4||stone<.35&&!(y<1.2&&rnd()<.25)||Isle.roadGap(x,z)<3.4||reserved(x,z,2.4))continue
+  const s=rand(1.1,2.7),h=s*rand(.55,1.05);add(choose(catalog.formations),x,y-h*.35,z,s,h,rnd()*TAU,Isle.red(x,z)>.2?0xe0a07a:0xbbb092,'landmark',s*rand(.75,1.1))
+  const o={x,z,r:s*.86,bottom:y-h,top:y+h*.55};solids.push(o);tile.barriers.push(o)
+ }
+ lotGardens(tile,add,catalog)
 }

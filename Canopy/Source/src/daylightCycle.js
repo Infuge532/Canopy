@@ -1,5 +1,6 @@
 // Survival uses the existing sky dome, fog and light rig. Keep the shadow
 // projector fixed relative to streamed terrain so its map can stay cached.
+const isleSky={value:0}
 let basinLighting=null
 function makeBasinLighting(){
 const dome=skyGroup.children.find(o=>o.material.map===maps.sky)
@@ -8,7 +9,7 @@ const dir=new V(),tint=new T.Color(),horizon=new T.Color()
 const sky=new T.ShaderMaterial({
 side:T.BackSide,depthWrite:false,
 uniforms:{panorama:{value:maps.sky},sunDirection:{value:dir},mist:{value:horizon},
-day:{value:1},amber:{value:0},night:{value:0}},
+day:{value:1},amber:{value:0},night:{value:0},isle:isleSky},
 vertexShader:`
 varying vec2 skyUV;
 varying vec3 skyRay;
@@ -20,7 +21,7 @@ void main(){
 fragmentShader:`
 uniform sampler2D panorama;
 uniform vec3 sunDirection,mist;
-uniform float day,amber,night;
+uniform float day,amber,night,isle;
 varying vec2 skyUV;
 varying vec3 skyRay;
 void main(){
@@ -47,7 +48,7 @@ void main(){
  col+=up*night*vec3(.57,.74,1.)*(lunarDisc*(.81+.43*maria)+.16*exp(-moon*16.)+.27*exp(-moon*62.));
  // Two ridgelines soften the streaming horizon. Directional coordinates keep
  // silhouettes continuous through camera turns and the panorama seam.
- if(ray.y<.3){
+ if(ray.y<.3&&isle<.5){
   vec2 d=normalize(ray.xz+vec2(.00001));
   float spine=.124+.066*sin(d.x*11.+d.y*6.)+.052*sin(d.y*19.-3.*d.x);
   float angle=atan(d.x,d.y);
@@ -60,6 +61,14 @@ void main(){
   col=mix(col,mist*vec3(.79,.86,.89),farRange*.93);
   col=mix(col,mist*vec3(.48,.62,.68),foot*.73);
   col=mix(mist,col,.25+.75*fade);
+ }
+ if(isle>.5){
+  // Open sea all round: a clean horizon with two far islands on it.
+  vec2 d=normalize(ray.xz+vec2(.00001));float a=atan(d.x,d.y);
+  float hills=max(.030*exp(-pow((a-1.1)*5.,2.))+.012*exp(-pow((a-1.42)*9.,2.)),.041*exp(-pow((a+2.2)*6.,2.))+.017*exp(-pow((a+1.8)*8.,2.)));
+  hills+=(.004*sin(a*60.)+.002*sin(a*141.))*step(.004,hills);
+  col=mix(col,mist*vec3(.80,.87,.93),(1.-smoothstep(hills-.0015,hills+.0015,ray.y))*step(.003,hills)*.75);
+  col=mix(mist,col,smoothstep(-.012,.05,ray.y));
  }
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -96,7 +105,7 @@ const sheets=scene.children.filter(o=>o.geometry===fall.geometry).map(o=>[o.mate
 const mist=foam.children[0].material
 return {active:false,dome,originalSky:dome.material,sunArt,sky,stars,dir,horizon,tint,
 riverMat,riverSky,lights,leaves,sheets,mist,spray:mist.color.clone(),
-fog:scene.fog.color.clone(),density:scene.fog.density,ambient:scene.environmentIntensity,
+fog:scene.fog.color.clone(),density:.023,ambient:scene.environmentIntensity,
 foreground:overlay.environmentIntensity,dust:air.material.color.clone(),dustAlpha:air.material.opacity,
 gold:color(0xffa663),dusk:color(0xd48569),dawn:color(0xf1bb8d),twilight:color(0x9293be),
 blue:color(0x92bafb),ground:color(0x64769f),nightFog:color(0x344a6b),
@@ -121,7 +130,7 @@ light.stars.material.opacity=night*.86
 light.stars.visible=night>.005
 light.horizon.copy(light.nightFog).lerp(light.fog,day).lerp(gold,warmth*.83)
 scene.fog.color.copy(light.horizon)
-scene.fog.density=light.density+.005*night+.007*warmth
+scene.fog.density=IsleView.clear(night,warmth)??light.density+.005*night+.007*warmth
 scene.environmentIntensity=light.ambient*(.23+.77*day+.2*warmth)
 overlay.environmentIntensity=light.foreground*(.5+.5*day+.12*warmth)
 for(let {light:l,base,original,ground,indirect} of light.lights){
@@ -144,7 +153,7 @@ light.active=false
 light.dome.material=light.originalSky;water.material=light.riverMat
 for(let [o,visible] of light.sunArt)o.visible=visible
 skyGroup.remove(light.stars)
-scene.fog.color.copy(light.fog);scene.fog.density=light.density
+scene.fog.color.copy(light.fog);scene.fog.density=IsleView.clear()??light.density
 scene.environmentIntensity=light.ambient;overlay.environmentIntensity=light.foreground
 for(let {light:l,base,original,ground} of light.lights){
 l.color.copy(original);l.intensity=base

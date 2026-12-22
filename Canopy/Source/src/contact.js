@@ -11,14 +11,14 @@ return (x,z,k)=>{
 let u=(x+52)/104*k,v=(z+52)/104*k
 let col=Math.floor((u-Math.floor(u))*w),row=Math.floor((v-Math.floor(v))*h)
 return pixels[(row*w+col)*4]/255}}
-function altitude(x,z,y,coverage){
+function altitude(x,z,y,coverage,rough=1){
 let detail=mix(reliefMaps[0](x,z,38),reliefMaps[1](x,z,46),coverage)
 let relief=.026*sin(x*5.7-z*3.7)*cos(z*4.3+x)*smooth(bank(x,z)+.55)+clamp((detail-.47)*.125,-.036,.034)
 if(abs(z)<15&&abs(x)>20&&abs(x)<31){
  let d=abs(x-cutX(ditches[x>0?1:0],z))
  relief*=max(smooth((d-1.73)/.65),smooth(abs(z)-14))
 }
-return y+relief}
+return y+relief*rough}
 function skinY(x,z){
 if(!valleyGrid)return ground(x,z)
 let grid=valleyGrid,u=(x+52)*gridRate,v=(z+52)*gridRate,n=352

@@ -67,7 +67,7 @@ function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.
 const lam=(c,o={})=>new T.MeshLambertMaterial({color:c,...o}),flat=(c,o={})=>new T.MeshBasicMaterial({color:c,...o})
 function line(g,a,b,r,r2=r,n=8){let d=b.clone().sub(a),v=new T.CylinderGeometry(r2,r,d.length(),n);v.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.normalize()));v.translate(...a.clone().lerp(b,.5).toArray());g.push(v)}
 function merge(gs){return U.mergeGeometries(gs.map(g=>g.index?g.toNonIndexed():g))}
-const river=z=>sin(z*.2)*2.65+1.9*cos(z*.09),width=z=>2.3+.5*sin(z*.38)+2.2*Math.exp(-(((z+13)/5)**2))+1.45*Math.exp(-(((z-62)/8.2)**2)),bank=(x,z)=>abs(x-river(z))-width(z)
+const river=z=>sin(z*.2)*2.65+1.9*cos(z*.09),width=z=>2.3+.5*sin(z*.38)+2.2*Math.exp(-(((z+13)/5)**2))+1.45*Math.exp(-(((z-62)/8.2)**2)),bank=(x,z)=>x<-600?Isle.shore(x,z):abs(x-river(z))-width(z)
 // Broad weathered ridges beyond the original expedition sites. All shape
 // functions operate in world space so adjacent 26 m cells sample the same field.
 function highlandHeight(x,z,r,b,h){
@@ -113,6 +113,7 @@ function highlandClear(x,z){
  return abs(z-62)<10.4&&abs(x)<10.5
 }
 function ground(x,z){
+if(x<-600){const h=Isle.height(x,z);return outpostReady?lotSurface(x,z,h):h}
 let b=bank(x,z),r=hypot(x,z)
 let waves=.65*sin(.28*x+.3*z)+.52*cos(x*.32-z*.24)+.32*sin(.65*x+.23*z)+.09*sin(x*1.8-z*.7)
 let raw= -.58+.94*smooth((b+1.45)/2.8)+(.95+waves)*smooth((b-.35)/7)+.07*sin(2*z+x)*smooth(b)+.07*cos(x*.86+z*.4)+min(11,max(0,r-26))**1.25*.165*smooth((b+.85)/8)+smooth((-z-16)/5)*4.7
@@ -169,6 +170,7 @@ renderer.shadowMap.needsUpdate=true
 }
 let soilMaterial,valleyFloor
 function landSurface(cx,cz,span,n){
+if(cx<-600)return IsleView.surface(cx,cz,span,n)
 let g=new T.PlaneGeometry(span,span,n,n).rotateX(-PI/2),p=g.attributes.position,cc=[]
 for(let i=0;i<p.count;i++){
 let x=p.getX(i)+cx,z=p.getZ(i)+cz,b=bank(x,z),y=ground(x,z)
@@ -211,9 +213,9 @@ function valleyChunks(g,mat){
  return root
 }
 function terrain(){
-indexOutposts()
+Isle.build();indexOutposts()
 reliefMaps=[maps.forest_ground_06_Displacement,maps.forest_leaves_04_Displacement].map(sampleRelief)
-const sky=mesh(skyGroup,new T.SphereGeometry(109,48,24),flat(0xffffff,{map:maps.sky,side:T.BackSide,fog:false}));sky.rotation.y=2.7
+const sky=mesh(skyGroup,new T.SphereGeometry(109,48,24),flat(0xffffff,{map:maps.sky,side:T.BackSide,fog:false,depthWrite:false}));sky.rotation.y=2.7;sky.renderOrder=-10
 const flare=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff2be,blending:T.AdditiveBlending,fog:false,transparent:true,depthWrite:false}))
 flare.position.set(-20.5,45,-72);flare.scale.setScalar(66);skyGroup.add(flare)
 mesh(skyGroup,new T.SphereGeometry(2.2,20,16),flat(0xffffec,{fog:false}),-20.5,45,-72)
@@ -224,15 +226,16 @@ wireCanopy(s)
 s.uniforms.fireAt={value:fireLight.position};s.uniforms.firePower=fireFlux
 s.uniforms.scuffs={value:scuffMap};s.uniforms.patchAt={value:patchAt}
 s.uniforms.loamN={value:maps.forest_leaves_04_nor_gl};s.uniforms.soil={value:maps.forest_leaves_04_Diffuse};s.uniforms.grass={value:maps.leafy_grass}
-s.uniforms.earth={value:maps.forest_ground_06_Displacement};s.uniforms.leafDepth={value:maps.forest_leaves_04_Displacement}
-s.vertexShader='uniform sampler2D scuffs;uniform vec2 patchAt;varying vec2 soilXZ;varying float soilHeight;uniform sampler2D earth,leafDepth;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+s.uniforms.crag={value:maps.rock_pitted_mossy};s.uniforms.earth={value:maps.forest_ground_06_Displacement};s.uniforms.leafDepth={value:maps.forest_leaves_04_Displacement}
+s.vertexShader='uniform sampler2D scuffs;uniform vec2 patchAt;attribute vec4 biome;varying vec4 land;varying vec3 soilUp;varying vec2 soilXZ;varying float soilHeight;uniform sampler2D earth,leafDepth;\n'+s.vertexShader.replace('#include <begin_vertex>',`
 #include <begin_vertex>
+land=biome;soilUp=normal;
 soilXZ=(modelMatrix*vec4(position,1.)).xz;
 soilHeight=(modelMatrix*vec4(position,1.)).y;
 vec2 traceUV=(soilXZ-patchAt)/32.+.5;
 transformed.y-=.038*texture2D(scuffs,traceUV).r;
 `)
-s.fragmentShader='uniform vec3 fireAt;uniform float firePower;uniform sampler2D scuffs;uniform vec2 patchAt;varying vec2 soilXZ;varying float soilHeight;uniform sampler2D soil,grass,loamN,earth,leafDepth;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+s.fragmentShader='uniform vec3 fireAt;uniform float firePower;uniform sampler2D scuffs;uniform vec2 patchAt;varying vec4 land;varying vec3 soilUp;varying vec2 soilXZ;varying float soilHeight;uniform sampler2D soil,grass,loamN,earth,leafDepth,crag;\n'+s.fragmentShader.replace('#include <map_fragment>',`
 vec2 uv0=vMapUv*38.;
 vec2 uv1=vMapUv*46.;
 vec3 base=texture2D(map,uv0).rgb;
@@ -259,6 +262,32 @@ float scatteredLeaves=highland*(1.-vColor.r)*smoothstep(.63,.84,leavesH+.24*grit
 diffuseColor.rgb=mix(diffuseColor.rgb,loam*.65,scatteredLeaves*.44);
 diffuseColor.rgb*=mix(vec3(1.),vec3(.47,.77,.44),shadeBand);
 diffuseColor.rgb*=mix(vec3(.94,.932,.88),vec3(1.08,1.047,1.01),smoothstep(-.18,.24,grit))*(1.-damp*.33);
+// The island carries its own cover: sand, bare rock and open meadow.
+if(soilXZ.x<-600.){
+ float macro=texture2D(earth,soilXZ*.0093).r,mid=texture2D(leafDepth,soilXZ*.047).r;
+ float mott=macro*.62+mid*.38;
+ float away=smoothstep(22.,120.,length(vViewPosition));
+ vec3 blades=mix(texture2D(grass,uv0*.78).rgb,textureLod(grass,uv0*.05,9.).rgb,away*.9);
+ diffuseColor.rgb=mix(diffuseColor.rgb,textureLod(soil,uv0*.05,9.).rgb*vec3(1.02,.98,.9)*mix(vec3(1.),vec3(.52,.74,.44),clamp(vColor.r,0.,1.)*.7),away*.8);
+ vec3 lawn=blades*mix(vec3(.44,.70,.25),vec3(.78,.84,.33),smoothstep(.34,.7,mott))*(.58+.5*dirtH)*vColor.b;
+ float open=smoothstep(.16,.62,land.z+.35*(mid-.5))*smoothstep(.12,.5,vColor.g+.2*grit);
+ diffuseColor.rgb=mix(diffuseColor.rgb,lawn,open*.9);
+ float dry=smoothstep(.25,1.15,soilHeight);
+ float sandy=smoothstep(.3,.66,land.x+.42*(mid-.5)+.16*grit);
+ vec3 dune=mix(vec3(.80,.655,.44),vec3(.93,.80,.58),mott)*(.80+.26*dirtH);
+ diffuseColor.rgb=mix(diffuseColor.rgb,dune*mix(.46,1.,dry),sandy);
+ float bare=smoothstep(.32,.68,land.y+.34*(mid-.5)+.12*grit);
+ if(bare>.01){
+  vec3 side=abs(soilUp);
+  vec2 face=side.y>.72?soilXZ:side.x>side.z?vec2(soilXZ.y,soilHeight):vec2(soilXZ.x,soilHeight);
+  vec3 stone=texture2D(crag,face*.21).rgb*.62+texture2D(crag,face*.047+.3).rgb*.55;
+  float grey=dot(stone,vec3(.35,.5,.15));
+  float strata=.86+.17*sin(soilHeight*2.3+mid*5.+macro*7.);
+  vec3 cliff=mix(mix(vec3(grey),stone,.4)*vec3(.56,.51,.43),vec3(grey)*mix(vec3(.98,.40,.22),vec3(1.12,.62,.40),step(0.,sin(soilHeight*2.7+mid*1.6)))+vec3(.02,.004,0.),land.w)*strata*1.05;
+  diffuseColor.rgb=mix(diffuseColor.rgb,cliff*vColor.b,bare);
+ }
+ diffuseColor.rgb*=.82+.42*macro;
+}
 vec2 fromFire=soilXZ-fireAt.xz;
 if(firePower>.01&&dot(fromFire,fromFire)<2.25){
  // Short moving ground shadows from the pit stones, no cube-map pass.
@@ -270,7 +299,7 @@ vec3 ns=mix(texture2D(normalMap,uv0).xyz,texture2D(loamN,uv1).xyz,cover)*2.-1.;
 normal=normalize(tbn*ns);
 roughnessFactor=mix(roughnessFactor,.29,damp*.92);
 `);stainShader(s,true)}
-soilMaterial=mat;valleyFloor=valleyChunks(g,mat)
+mat.customProgramCacheKey=()=>'soil';soilMaterial=mat;valleyFloor=valleyChunks(g,mat)
 }
 function botanicalBatch(name,cast=true){
 let b=batch(null,null,cast);b.plant=name;return b

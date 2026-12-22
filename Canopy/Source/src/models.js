@@ -310,7 +310,13 @@ function wildlife(model,aviary){
   fauna.push((t,dt)=>{
    if(!b.alive)return
    let a=t*.34+i*1.93,x=12*cos(a)+i%3,z=-4+10*sin(a)
-   bird.position.set(x,4.1+i*.43+sin(a*3),z);bird.rotation.y=PI-a
+   if(player&&onIsle(player.root.position.x)){
+    // Over the island the flock keeps to the sky above whoever is out there.
+    const p=player.root.position,c=b.over??=new V(p.x,0,p.z)
+    if(hypot(c.x-p.x,c.z-p.z)>120){const q=i*2.4;c.set(p.x+60*cos(q),0,p.z+60*sin(q))}
+    const k=2.1+i%4;bird.position.set(c.x+x*k,max(1,ground(c.x+x*k,c.z+z*k))*.35+max(1,ground(c.x,c.z))*.65+15+i*1.4+sin(a*3),c.z+z*k)
+   }else bird.position.set(x,4.1+i*.43+sin(a*3),z)
+   bird.rotation.y=PI-a
    if(dt>0)fieldRig.step(b,dt)
    mixer.setTime((t+i*.125)%take.duration)
   })

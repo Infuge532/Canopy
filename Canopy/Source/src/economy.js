@@ -227,11 +227,11 @@ const Economy=(()=>{
  function makeOffers(t){
   const base=town(t),list=[]
   let site=null,count=0
-  const held=destinations.filter(c=>c.name&&!villages.includes(c)&&!inVillage(c.x,c.z,8))
-   .map(c=>({c,n:crewAt(c).length,d:hypot(c.x-base.x,c.z-base.z)})).filter(o=>o.n>=2).sort((a,b)=>a.d-b.d)
+  const held=roamSites.filter(c=>c.name&&!villages.includes(c)&&!inVillage(c.x,c.z,8))
+   .map(c=>({c,n:crewAt(c,c.isle?46:10).length,d:hypot(c.x-base.x,c.z-base.z)})).filter(o=>o.n>=2).sort((a,b)=>a.d-b.d)
   if(held.length){site=held[0].c;count=held[0].n}
   else{
-   const sites=frontierSites.filter(c=>{const d=hypot(c.x-base.x,c.z-base.z);return d>35&&d<120&&!inVillage(c.x,c.z,8)})
+   const sites=frontierSites.filter(c=>{const d=hypot(c.x-base.x,c.z-base.z);return c.lodge&&d>35&&d<190&&!inVillage(c.x,c.z,8)})
     .sort((a,b)=>hypot(a.x-base.x,a.z-base.z)-hypot(b.x-base.x,b.z-base.z))
    site=sites[(jobSeq+t)%max(1,sites.length)];count=3
   }
@@ -269,7 +269,7 @@ const Economy=(()=>{
    if(basin?.guest){toast('Only the host can take a clearing job in Duo');return}
    const id=++jobSeq
    if(o.held){
-    const crew=crewAt(o.site,12)
+    const crew=crewAt(o.site,o.site.isle?46:12)
     if(!crew.length){toast('Nobody is left at '+o.site.name+'   /   Check the board again');makeOffers(t);return}
     for(const a of crew){a.bounty=id;a.holdPost=true}
     o.count=crew.length

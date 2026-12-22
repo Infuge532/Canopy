@@ -50,7 +50,7 @@ function strideButton(a){
 function strideUpdate(dt,dx,dz){
  const p=player.root.position,s=stride,walkKey=keys.has('AltLeft')
  const idle=rolling||traversal||restingAt||collapse
- s.swim=!idle&&!carrying&&abs(p.x)<12&&abs(p.z-3)<49&&p.y<(s.swim?-.37:-.49)&&!jump
+ s.swim=!idle&&!carrying&&(p.x<-600||abs(p.x)<12&&abs(p.z-3)<49)&&p.y<(s.swim?-.37:-.49)&&!jump
  if(s.swim){if(heldToken)holsterToken();shoot=aim=false;inspection=0;reload=0;s.stroke=(s.stroke+dt*(dx||dz?.83:.41))%1;s.low=false;s.dash=s.waiting=s.slide=0}
  s.deep=!!(s.swim&&crouching()&&s.breath>.015&&!s.gasp)
  s.gasp=max(0,s.gasp-dt)

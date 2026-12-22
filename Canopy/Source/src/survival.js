@@ -31,8 +31,8 @@ function toBasinMenu(message='',classic=false){
   $('hud').hidden=$('inventory').hidden=$('help').hidden=true
   $('menu').hidden=false;overlay.visible=classic
   setText('title','CANOPY');setText('eyebrow','Jungle skirmish')
-  setText('brief','Explore the cabins, stockades and trenches. Watch for patrols.')
-  setText('action','Deploy');setText('msg','');setText('entry','TEMPLE TRAIL   ⇄')
+  setText('brief','Sixteen places to start from. Press the place name to change it.')
+  setText('action','Deploy');setText('msg','');setText('entry',entries[0][0].toUpperCase()+'   ⇄')
   setText('entryNo','01 / '+entries.length);setText('mode','Patrols on')
   refreshWorld=true
   if(classic)lobbyHide();else lobbyShow(message)
@@ -65,7 +65,7 @@ function startBasin(mode,code,nickname,checkpoint=null){
        if(ticket===roomTicket){b.code=id;lobbyStatus(checkpoint?'Give your teammate the original room code.':'Share this code with your teammate.',id)}
       },
       onOpen:()=>{
-       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:22,name:b.name,host,
+       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:23,name:b.name,host,
         ...(host&&checkpoint?{checkpoint:checkpoint.id,nonce:b.nonce}:{})})
       },
       onClose:msg=>{
@@ -150,10 +150,12 @@ function spawnBasinActor(){
     if(actors.some(q=>q.hp>0&&hypot(x-q.root.position.x,z-q.root.position.z)<(q.player?10:2.3)))continue
     if(b.duo&&hypot(basinPeer.root.position.x-x,basinPeer.root.position.z-z)<10)continue
     if(!fieldHealth.validSpawn(x,z))continue
-    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
+    if(a.fall)keepFallen(a);a.post=a.woodlandPost=null;a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0;a.home=null;a.perch=false;place(a,x,z);a.generation=++b.spawned;a.target=null;a.partnerHeld=false
     a.root.visible=a.shadow.visible=false;a.root.rotation.y=Math.atan2(x-p.x,z-p.z);return
   }
 }
+// The men holding a place on the island stay there, so they are not part of the hunt.
+function basinHunters(){return actors.slice(1).filter(a=>a.hp>0&&!a.camp&&!a.home).length}
 function basinOpponents(){return actors.slice(1).filter(a=>a.hp>0&&!a.camp).length}
 function nearestSurvivor(a){
   if(!basin?.duo||basinPeer.hp<=0)return player
@@ -201,7 +203,7 @@ function stepBasin(dt){
     if(b.wait<=0){
       for(let a of actors.slice(1))if(a.hp>0&&!a.dropIn&&!a.holdPost&&dist(a,nearestSurvivor(a))>runRules.spawn.maxDistance+28){
         a.hp=0;releaseRagdoll(a);a.fall=null;a.readyAfter=0;a.root.visible=a.shadow.visible=false}
-      if(basinOpponents()<cap&&!Dropzone.holding())spawnBasinActor()
+      if(basinHunters()<cap&&!Dropzone.holding())spawnBasinActor()
       b.wait=dark?max(3.2,8-.43*day):max(6,16-.84*day)
     }
   }

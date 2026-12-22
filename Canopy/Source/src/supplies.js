@@ -201,6 +201,9 @@ for(let g of forts){
  // Long trench geometry extends fourteen metres to either side.
  if(g.position.z===0)limit+=10
  limit+=g.userData.reach||0
+ // On the island the villages and lodges are seen from much further off.
+ if(!g.userData.isle&&g.position.x<-600)limit+=([46,78,104][prefs.detail]??60)+clamp((camera.position.y-28)*3.2,0,250)
+ if(g.userData.isle&&prefs.detail===0)limit*=.8
  g.visible=dx*dx+dz*dz<limit*limit
 }}
 function campChart(c){

@@ -1,6 +1,6 @@
 // Brown bears are streamed by territory. The host owns their state and the
 // floating-point timeline. The guest interpolates the same Blender actions.
-const territories=[[77,68],[-66,61],[62,-58],[-65,-62],[-126,44],[121,-131],[-69,-156],[86,162]]
+const territories=[[-1527.5,137.3],[-1412.9,14.7],[-990.2,-217.1],[-1369.7,307.5],[-1132.9,-135.3],[-1231,16.8],[-1113.4,-277.7],[-981.3,29.7]]
 const forestBears=[],wildTakes=['Idle','Walk','Charge','Pounce','Maul','FlinchL','FlinchR','Fall']
 let bearGrip=null,wildModel=null
 function spawnBear(i){

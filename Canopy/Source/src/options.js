@@ -2,7 +2,8 @@ const profiles={
 eco:{cap:30,scale:720,detail:0,shade:1024,mirrorOn:false,cinematic:false},
 balanced:{cap:60,scale:900,detail:1,shade:2048,mirrorOn:true,cinematic:false},
 ultra:{cap:60,scale:1440,detail:2,shade:4096,mirrorOn:true,cinematic:true}}
-const chartSites=[...destinations].sort((a,b)=>Number(a.tag)-Number(b.tag))
+const chartSites=roamSites
+const oldSites=[...camps,...ditches,...wildSites,...frontierSites.filter(c=>!c.lodge)].sort((a,b)=>Number(a.tag)-Number(b.tag))
 for(let [index,site] of chartSites.entries())$('waypoint').add(new Option(site.tag+' · '+site.name,index+1))
 const prefs={...profiles.eco,immortal:false,endlessSticky:false,difficulty:1,toggleCrouch:true,autoMantle:1,deathScene:matchMedia('(prefers-reduced-motion: reduce)').matches?2:0,effects:2,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?0.5:1,mapRange:16,waypoint:0,fov:80,adsSensitivity:1,headBob:!matchMedia('(prefers-reduced-motion: reduce)').matches,blur:false,hudScale:1,hudOpacity:1,colorblind:0,miniSize:1,fullHud:false,cameraStyle:1,cameraNumbers:false,recording:false},prefsKey='canopy.graphics.v1'
 const refreshMirror={value:0}
