@@ -126,7 +126,7 @@ const Arena=(()=>{
   leaveBasin();state='menu'
   me=0;life=0;items=[]
   skew=null;nextPing=0
-  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,practice,level:1,time:0,code,name,players:new Map(),size:1,map:'ring',mode:'ten',phase:'lobby',score:[0,0],
+  basin=b={pvp:true,duo:false,host:false,guest:false,isHost,practice,level:1,time:0,code,name,players:new Map(),size:1,map:isHost?lobbyMap():'ring',mode:'ten',phase:'lobby',score:[0,0],
    clock:0,day:1,team:0,spawned:0,wait:0,ready:true,paused:false,ended:false,last:performance.now(),lastLight:0,endDelay:0}
   const mineRoom=b,here=()=>basin===mineRoom&&roomTicket>ticket
   const fail=msg=>{if(here())toBasinMenu(msg)}

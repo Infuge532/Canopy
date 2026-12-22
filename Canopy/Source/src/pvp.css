@@ -164,6 +164,5 @@
 #pvpRoom .pvpKick{flex:none;width:26px;height:26px;padding:0;line-height:26px;font-size:18px;background:#ffffff14}#pvpRoom .pvpKick:hover{background:#ff6a3d55}
 #pvpRoom .pvpAddBot{flex:none;padding:4px 10px;font-size:16px;background:#93eeb426;color:#dff7e8}#pvpRoom .pvpAddBot:hover{background:#93eeb44d}
 .pvpLevels{grid-template-columns:1fr 1fr}
-#lobby #lobbyPvpBots{width:100%;margin:0 0 13px}
 /* 2.24.7: time of day (two to a row from 2.24.8, so each name fits a narrow side bar) */
 .pvpTimes{grid-template-columns:1fr 1fr}

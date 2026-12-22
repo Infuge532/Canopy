@@ -3,7 +3,7 @@
    stacked menu and a cinematic loading screen. All original Canopy art: the
    key art is rendered from Canopy's own AR-07 and marksman rifle models.
    Only Canopy's own crest, name and Barlow are used. */
-:root{--art-menu:url(data:image/jpeg;base64,__MENUART__);--art-modes:url(data:image/jpeg;base64,__MODEART__);--art-arena:url(data:image/jpeg;base64,__ARENAART__);--art-load:url(data:image/jpeg;base64,__LOADART__);--fe-hi:#f3b356;--fe-plate:#eef0e6}
+:root{--art-menu:url(data:image/jpeg;base64,__MENUART__);--art-modes:url(data:image/jpeg;base64,__MODEART__);--art-arena:url(data:image/jpeg;base64,__ARENAART__);--art-ring:url(data:image/jpeg;base64,__MAP_ring__);--art-sluice:url(data:image/jpeg;base64,__MAP_sluice__);--art-outpost:url(data:image/jpeg;base64,__MAP_outpost__);--art-yard:url(data:image/jpeg;base64,__MAP_yard__);--art-ruins:url(data:image/jpeg;base64,__MAP_ruins__);--art-load:url(data:image/jpeg;base64,__LOADART__);--fe-hi:#f3b356;--fe-plate:#eef0e6}
 @keyframes feIn{from{opacity:0;translate:-28px 0}to{opacity:1;translate:0}}
 @keyframes feFade{from{opacity:0}to{opacity:1}}
 @keyframes feDrop{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0}}

@@ -5,6 +5,8 @@ const Theatre=(()=>{
  const list=$('missionList'),options=$('missionOptions'),japan=$('previewJapan')
  let page='home',selected=null,ready=false
  const choose=(id)=>$(id)?.focus({preventScroll:true})
+ // Pointing at a card selects it, so only one card is ever open.
+ for(const card of choices.children)card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')card.focus({preventScroll:true})})
  function show(next){
   page=next
   const home=page==='home',brief=page==='mission'
@@ -48,9 +50,9 @@ const Theatre=(()=>{
   }
   home()
  }
- function home(){
+ function home(card='chooseCanopy'){
   show('home')
-  choose('chooseCanopy')
+  choose(card)
  }
  function missions(){
   show('missions')
@@ -78,10 +80,9 @@ const Theatre=(()=>{
   if(page==='mission')missions()
   else if(page==='missions'){home();choose('chooseJapan')}
  }
- $('chooseCanopy').onclick=()=>{hide();lobbyShow()}
+ $('chooseCanopy').onclick=()=>{hide();lobbyShow('','canopy')}
  $('chooseJapan').onclick=missions
- // 2.24.8: straight to the PvP arena screen of the lobby.
- $('chooseArena').onclick=()=>{hide();lobbyShow();if($('lobbyModes')&&!$('lobbyModes').hidden)$('lobbyPvp')?.click()}
+ $('chooseArena').onclick=()=>{hide();lobbyShow('','arena')}
  $('theatreSettings').onclick=()=>{$('options').showModal();$('options').scrollTop=0}
  $('theatreBack').onclick=back
  $('missionDifficulty').onchange=()=>{

@@ -1096,19 +1096,6 @@ const Bots=(()=>{
   const now=performance.now()
   for(const s of all.values())if(s.alive&&s.team!==e.team)heard(s,e,now)
  }
- // ---------- a practice room, from the arena screen in the lobby
- {
-  const pair=typeof document!=='undefined'&&document.querySelector?.('#lobbyPvpModes .lb-pair')
-  if(pair){
-   const b=document.createElement('button');b.type='button';b.id='lobbyPvpBots';b.className='lb-sub pvpPractice';b.textContent='Practice with bots'
-   b.title='A room of your own, with bots, no connection needed'
-   pair.after(b)
-   b.onclick=()=>{
-    const raw=(typeof saveProfile!=='undefined'&&saveProfile?.name)||document.getElementById('lobbyPlayer')?.textContent||'',name=/^[A-Za-z0-9_-]{2,16}$/.test(raw)?raw:'Player'
-    Arena.open('pvp-practice','',name)
-   }
-  }
- }
  return {LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
   _t:{use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}

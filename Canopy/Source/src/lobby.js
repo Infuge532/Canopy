@@ -1,13 +1,15 @@
 // Authentication stays in the renderer. The game only receives the nickname.
-const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
+// One dialog, two lobbies: Canopy (profile, survival, saves) and the PvP arena
+// (a name and a map, no profile needed).
+const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
   const byId=id=>document.getElementById(id)
   const root=byId('lobby'), loading=byId('load'), menu=byId('menu')
   const panel=root.querySelector('.lb-panel')
   const modeBack=document.createElement('button')
-  modeBack.className='lb-sub';modeBack.id='lobbyModeBack';modeBack.type='button'
+  modeBack.className='lb-tool';modeBack.id='lobbyModeBack';modeBack.type='button'
   modeBack.textContent='←  Modes'
   byId('lobbyUpdates').prepend(modeBack)
-  modeBack.onclick=()=>{if(!busy)Theatre.home()}
+  modeBack.onclick=()=>{if(!busy)Theatre.home(realm==='arena'?'chooseArena':'chooseCanopy')}
   const previous=byId('saveShelf'),previousButton=byId('previousGames')
   const auth=byId('lobbyAuth'), modes=byId('lobbyModes'), pvpModes=byId('lobbyPvpModes'), join=byId('lobbyJoinForm')
   const waiting=byId('lobbyWaiting')
@@ -16,10 +18,37 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   const keyFor=name=>'canopy.profile.v1:'+name.toLowerCase()
   const lastKey='canopy.recentProfile.v1', validName=/^[a-zA-Z0-9_-]{2,16}$/
   const validCode=/^[A-Z0-9]{6,8}$/
-  modes.insertBefore(previousButton,byId('lobbyClassic'))
+  modes.insertBefore(previousButton,modes.querySelector('.lb-profile'))
   previousButton.hidden=false;panel.insertBefore(previous,join)
   waiting.append(byId('saveInvite'))
-  let name='',create=true,busy=false,screen=auth,attempt=0
+  let name='',create=true,busy=false,screen=auth,attempt=0,realm='canopy'
+  const arenaName=byId('arenaName'),arenaCode=byId('arenaCode')
+  const nameKey='canopy.arenaName.v1',mapKey='canopy.arenaMap.v1'
+  const mapButtons=[...root.querySelectorAll('.lb-maps [data-map]')]
+  const recall=key=>{try{return localStorage.getItem(key)||''}catch{return ''}}
+  const keep=(key,value)=>{try{localStorage.setItem(key,value)}catch{}}
+  let map='ring'
+  function pickMap(id){
+    if(!mapButtons.some(b=>b.dataset.map===id))return
+    map=id
+    for(const b of mapButtons)b.setAttribute('aria-pressed',String(b.dataset.map===id))
+    for(const i of root.querySelectorAll('.lb-photos i'))i.classList.toggle('on',i.dataset.map===id)
+  }
+  const lobbyMap=()=>map
+  pickMap('ring');pickMap(recall(mapKey))
+  for(const b of mapButtons)b.onclick=()=>{pickMap(b.dataset.map);keep(mapKey,map)}
+  byId('lobbyNights').querySelector('.lb-run').append(...Array.from({length:10},(_,i)=>{
+    const day=document.createElement('span');day.dataset.n=i+1;return day
+  }))
+  function setRealm(next){
+    realm=root.dataset.realm=next
+    const arena=realm==='arena'
+    byId('lobbyTitle').textContent=arena?'PvP Arena':'Canopy'
+    byId('lobbyLead').textContent=arena?'1v1 or 2v2, against friends or bots. Three guns each, first to 10 kills or a round by round duel.':
+      'Gather supplies by day and keep the fire burning after dark, alone or with a friend.'
+    byId('lobbyNights').hidden=arena
+    if(arena&&!arenaName.value){const known=name||recall(nameKey)||recall(lastKey);if(validName.test(known))arenaName.value=known}
+  }
 
   function say(message='',error=false){
     notice.toggleAttribute('data-error',error)
@@ -46,7 +75,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   }
   function focusFirst(){
     if(root.hidden||root.inert)return
-    const target=screen===auth?(nick.value?pass:nick):screen===modes?byId('lobbySolo'):screen===pvpModes?byId('lobbyPvpHost'):
+    const target=screen===auth?(nick.value?pass:nick):screen===modes?byId('lobbySolo'):screen===pvpModes?(arenaName.value?byId('lobbyPvpHost'):arenaName):
       screen===previous?(byId('savedList').querySelector('button')||byId('previousBack')):screen===waiting?byId('lobbyCancel'):room
     target.focus({preventScroll:true})
     if(root.scrollHeight>root.clientHeight&&target.getBoundingClientRect().bottom>innerHeight)
@@ -58,7 +87,8 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     screen=next;byId('saveInvite').hidden=true
     for(const el of [auth,modes,pvpModes,join,waiting,previous])el.hidden=el!==next
     byId('lobbyCancel').hidden=next!==waiting
-    modeBack.hidden=next!==auth&&next!==modes
+    modeBack.hidden=next!==auth&&next!==modes&&next!==pvpModes
+    byId('lobbyMaps').hidden=next!==pvpModes
     byId('lobbyUpdates').hidden=next===waiting
     say(message)
     focusFirst()
@@ -79,12 +109,13 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     showScreen(auth)
   }
   function lobbyIsOpen(){return !root.hidden}
-  function lobbyShow(message=''){
+  function lobbyShow(message='',next=realm){
     attempt++
+    setRealm(next)
     root.hidden=false
     menu.inert=true
     room.value=roomCode.textContent=''
-    showScreen(name?modes:auth,message)
+    showScreen(realm==='arena'?pvpModes:name?modes:auth,message)
   }
   function lobbyHide(){
     attempt++
@@ -160,10 +191,10 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     authMode(false)
   }
   async function start(mode,code='',checkpoint=null){
-    if(busy||!name||screen===waiting)return
+    const pvp=mode==='pvp-host'||mode==='pvp-join',playing=pvp?arenaName.value:name
+    if(busy||!playing||screen===waiting)return
     const ticket=++attempt
-    const pvp=mode==='pvp-host'||mode==='pvp-join',duo=mode==='host'||mode==='join'||pvp
-    byId('lobbyWaitLabel').textContent=pvp?'PvP arena':duo?'Private duo':'Solo'
+    const duo=mode==='host'||mode==='join'||pvp
     byId('lobbyWaitTitle').textContent=duo?'Room lobby':'Entering the basin'
     byId('lobbyWaitNote').hidden=!duo
     byId('lobbyInvitation').hidden=true
@@ -171,7 +202,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     roomCode.textContent=''
     showScreen(waiting,mode==='host'||mode==='pvp-host'?'Creating a room…':duo?'Connecting to room…':'Starting…')
     try{
-      await startBasin(mode,code,name,checkpoint)
+      await startBasin(mode,code,playing,checkpoint)
     }catch{
       if(ticket===attempt&&lobbyIsOpen())say('Could not start this session. Cancel and try again.',true)
     }
@@ -187,19 +218,34 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
   }
   byId('previousBack').onclick=()=>{attempt++;showScreen(modes)}
   byId('lobbySolo').onclick=()=>start('solo')
-  byId('lobbyPvp').onclick=()=>{pvpModes.dataset.join='false';showScreen(pvpModes)}
-  byId('lobbyPvpHost').onclick=()=>start('pvp-host')
-  byId('lobbyPvpJoin').onclick=()=>{pvpModes.dataset.join='true';room.value='';byId('lobbyJoinTag').textContent='PvP arena';byId('lobbyJoinTitle').textContent='Join an arena';byId('lobbyJoinNote').textContent='Enter the eight character room code from your friend.';showScreen(join)}
-  byId('lobbyPvpBack').onclick=()=>showScreen(modes)
+  // The arena asks for a name only. Nothing there is saved to a profile.
+  function arenaReady(){
+    if(busy||screen!==pvpModes)return false
+    clearErrors()
+    const entered=arenaName.value.trim()
+    if(!validName.test(entered)){invalid(arenaName,'Use 2–16 letters, digits, hyphens or underscores.');return false}
+    arenaName.value=entered;keep(nameKey,entered)
+    return true
+  }
+  arenaName.onkeydown=e=>{if(e.key==='Enter')byId('lobbyPvpHost').click()}
+  byId('lobbyPvpHost').onclick=()=>{if(arenaReady())start('pvp-host')}
+  byId('lobbyPvpBots').onclick=()=>{if(arenaReady())Arena.open('pvp-practice','',arenaName.value)}
+  byId('arenaJoin').onsubmit=e=>{
+    e.preventDefault()
+    if(!arenaReady())return
+    const code=arenaCode.value.trim().toUpperCase()
+    if(!validCode.test(code))return invalid(arenaCode,'Enter the room code your friend sent you.')
+    start('pvp-join',code)
+  }
   byId('lobbyClassic').onclick=()=>start('classic')
   byId('lobbyHost').onclick=()=>start('host')
-  byId('lobbyJoin').onclick=()=>{pvpModes.dataset.join='false';room.value='';byId('lobbyJoinTag').textContent='Two players vs AI';byId('lobbyJoinTitle').textContent='Join a duo';byId('lobbyJoinNote').textContent='Ask your friend for the private code shown in their lobby.';showScreen(join)}
+  byId('lobbyJoin').onclick=()=>{room.value='';showScreen(join)}
   byId('lobbyBack').onclick=()=>showScreen(modes)
   join.onsubmit=e=>{
     e.preventDefault()
     const code=room.value.trim().toUpperCase()
     if(!validCode.test(code))return invalid(room,'Enter the 6–8 letters or digits in the room code.')
-    start(pvpModes.dataset.join==='true'?'pvp-join':'join',code)
+    start('join',code)
   }
   byId('lobbyCopy').onclick=async()=>{
     try{
@@ -245,7 +291,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     // Keep game shortcuts out of the profile and room inputs.
     e.stopPropagation()
     if(e.key==='Escape'&&!busy){
-      if(screen===auth||screen===modes)modeBack.click()
+      if(screen===auth||screen===modes||screen===pvpModes)modeBack.click()
       else if(screen===join)byId('lobbyBack').click()
         if(screen===previous)byId('previousBack').click()
       if(screen===waiting)byId('lobbyCancel').click()
@@ -268,6 +314,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     }
   }catch{}
   menu.inert=true
+  setRealm('canopy')
   authMode(create)
   function ready(){
     root.inert=false
@@ -289,5 +336,5 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}=(()=>{
     toBasinMenu()
     if(name)start(host?'host':'join',code)
   }
-  return {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry}
+  return {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}
 })()

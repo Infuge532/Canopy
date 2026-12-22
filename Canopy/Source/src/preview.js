@@ -101,9 +101,9 @@ const locationPreview=(()=>{
   const ratio=clamp(canvas.clientWidth/max(1,canvas.clientHeight),.6,2.75)
   const w=clamp(Math.round(canvas.clientWidth*1.13),320,prefs.detail?800:648),h=min(816,Math.round(w/ratio))
   if(slot.w!==w||slot.h!==h){
-   canvas.width=slot.w=w;canvas.height=slot.h=h
+   slot.w=w;slot.h=h
    slot.img=new ImageData(w,h);slot.pixels=new Uint8Array(slot.img.data.buffer)
-   slot.ctx=canvas.getContext('2d',{alpha:false})
+   slot.ctx??=canvas.getContext('2d',{alpha:false})
   }
   const original=renderer.getRenderTarget(),oldSky=skyGroup.position.clone()
   const fields=scene.fog,oldMist=fields.color.clone(),oldDensity=fields.density
@@ -142,6 +142,8 @@ const locationPreview=(()=>{
    renderer.render(resolve,flatCam)
    slot.busy=true
    renderer.readRenderTargetPixelsAsync(display,0,0,w,h,slot.pixels).then(()=>{
+    // Resizing a canvas blanks it to black, so it waits for the new picture.
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     slot.ctx.putImageData(slot.img,0,0);slot.frames=(slot.frames||0)+1
    }).finally(()=>slot.busy=false)
   }finally{
