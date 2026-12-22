@@ -41,7 +41,7 @@ limiter.threshold.value=-12;limiter.knee.value=6;limiter.ratio.value=5
 limiter.attack.value=.003;limiter.release.value=.18
 muffle=audio.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=19000;muffle.Q.value=.001
 master.connect(muffle).connect(limiter).connect(audio.destination);volume()
-ambBus=audio.createGain();ambBus.connect(master);menuMusic();mapAmbience()
+SoundBank.load();ambBus=audio.createGain();ambBus.connect(master);menuMusic();mapAmbience();setInterval(MapSound.step,120)
 noiseBuf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate)
 let v=noiseBuf.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
 noise(430,.105,0,0,0,true);noise(8100,.021,0,0,0,true,2)
@@ -88,7 +88,7 @@ function menuMusic(){
 const AMB_LOOP=32
 function mapAmbience(){
  const gains={}
- for(const k of ['outpost','yard','ruins','sluice','meridian','drydock','night']){
+ for(const k of ['outpost','yard','ruins','sluice','night']){
   if(!DATA['amb_'+k])continue
   const g=audio.createGain();g.gain.value=0;g.connect(master);gains[k]=g
   audio.decodeAudioData(Uint8Array.from(atob(DATA['amb_'+k]),c=>c.charCodeAt(0)).buffer).then(buf=>{const s=audio.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(AMB_LOOP,buf.duration);s.connect(g);s.start()}).catch(()=>{})
@@ -97,7 +97,8 @@ function mapAmbience(){
  setInterval(()=>{
   if(!audio||audio.state==='closed')return
   const map=typeof basin!=='undefined'&&basin?.pvp&&state==='play'&&!menuOn&&typeof Arena!=='undefined'?Arena.room?.map:null
-  const bed=map&&gains[map]?map:null,dark=!!bed&&pvpPhase>.505&&pvpPhase<.985
+  // The Meridian and Drydock have theirs from MapSound.
+  const own=!!map&&!!MapSound.MAPS[map],bed=map&&(gains[map]||own)?map:null,dark=!!bed&&pvpPhase>.505&&pvpPhase<.985
   const key=bed+':'+dark;if(key===was)return;was=key;bedOn=!!bed
   const t=audio.currentTime
   for(const k in gains){const g=gains[k];g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(k===bed?(dark?.36:.6):k==='night'&&dark?.6:0,t,bed?1.1:.5)}
@@ -112,11 +113,15 @@ if(!bot){GunSound.play({gun:kind??propIndex,pan,level:.62*gunLoud[kind??propInde
 // from it, and let the shared mix do the fading.
 const far=vol<1?(1/max(.05,vol)-1)/.09:0
 GunSound.play({gun:kind??7,pan,level:.34*max(1,vol),dist:far,inside,works:false})}
-function clack(){noise(2250,.29,.093);tone(390,178,.13,.087,0,0,'triangle');noise(1860,.27,.095,.125)}
-function foot(wet){noise(wet?1550:470,.22,.19);noise(wet?3620:2800,wet?.2:.067,.23,.018);tone(rand(82,115),42,.13,.14);if(!wet)noise(rand(3210,4810),.062,.17,.075,rand(-.31,.31))}
+function clack(){if(SoundBank.has('magIn')){const g=audio.createGain();g.connect(master);SoundBank.play('magIn',g,{gain:.55});SoundBank.play('bolt',g,{gain:.4,at:audio.currentTime+.12});return}
+noise(2250,.29,.093);tone(390,178,.13,.087,0,0,'triangle');noise(1860,.27,.095,.125)}
+// A landing or a single heavy step: the recorded one for whatever is underfoot.
+function foot(wet){if(SoundBank.has('dirt')&&player){const p=player.root.position;Hearing.ownLand(wet?'water':Hearing.surfaceAt(p.x,p.y,p.z));return}
+noise(wet?1550:470,.22,.19);noise(wet?3620:2800,wet?.2:.067,.23,.018);tone(rand(82,115),42,.13,.14);if(!wet)noise(rand(3210,4810),.062,.17,.075,rand(-.31,.31))}
 
 
 function stepSound(p){
+if(SoundBank.has('dirt')){Hearing.ownLand(p.y<.025?'water':Hearing.surfaceAt(p.x,p.y,p.z),.6);return}
 if(deckHeight(p.x,p.z)===undefined){foot(p.y<.025);return}
 let stone=camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<3.9&&abs(c.z-p.z)<4.2)
 let pressure=stance<.84?.53:1

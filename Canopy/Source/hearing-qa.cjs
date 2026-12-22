@@ -30,7 +30,10 @@ const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){fa
   check('a practice match starts',()=>assert.ok(playing))
   await p.waitForTimeout(16000)
   // Walk our own player forward for a few seconds so our steps play.
-  await p.keyboard.down('KeyW');await p.waitForTimeout(2500);await p.keyboard.up('KeyW')
+  // The bot may drop us first, which lets go of the keys: press again until we have really walked 4 m.
+  const at=()=>j('[camera.position.x,camera.position.z]');let walked=0,was=await at()
+  for(let i=0;i<50&&walked<4;i++){await p.keyboard.up('KeyW');await p.keyboard.down(i%8<4?'KeyW':'KeyS');await p.waitForTimeout(500);const now=await at(),d=Math.hypot(now[0]-was[0],now[1]-was[1]);if(d<6)walked+=d;was=now;await p.keyboard.up('KeyS')}
+  await p.keyboard.up('KeyW');check('our player walks',()=>assert.ok(walked>=4,'walked '+walked))
   await q('fxShot(false);0');const ducked=await q('Hearing.ducked')
   const r=await j(`({tracked,voices:Hearing.voices,steps:heard.steps.length,surfaces:[...new Set(heard.steps.map(s=>s[1]))],gaits:[...new Set(heard.steps.map(s=>s[0]))],far:Math.max(0,...heard.steps.map(s=>s[3])),occl:Math.max(0,...heard.steps.map(s=>s[4])),own:[...new Set(heard.own)],ownN:heard.own.length,ducks:heard.ducks,ctx:audio?.state,map:Arena.room.map})`)
   console.log('    ',JSON.stringify(r))

@@ -65,9 +65,9 @@ const DuelMaps=(()=>{
  // blocks right under it (merged by material, so one ray is cheap). Used by
  // Hearing for every step heard on a PvP map. Null when nothing is found.
  let kindsReady=false;const feet={},kinds=new WeakMap(),probe=new T.Raycaster(),downward=new V(0,-1,0)
- const KIND={stone:/^(ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph|marble\w*|terrazzo|mosaic|brick|rosy|plaster|quay|dockWall|dockFloor|verdigris)$/,
+ const KIND={stone:/^(ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph|brick|rosy|plaster|quay|dockWall|dockFloor|verdigris)$/,
   metal:/^(steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable|hull\w*|shipWhite|deckPlate|primer|brassOld)$/,
-  grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root|teak|ebony|parquet|timber|thatch)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravelPatch|litter)$/,
+  tile:/^(marble\w*|terrazzo|mosaic)$/,grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root|teak|ebony|parquet|timber|thatch)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravelPatch|litter)$/,
   water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope)$/,rubber:/^(rubber|tire|tyre)$/}
  function kindOf(mat){
   if(!mat)return null
