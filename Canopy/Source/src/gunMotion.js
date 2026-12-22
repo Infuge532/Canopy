@@ -238,5 +238,5 @@ const GunMotion=(()=>{
   }
  }
  function reset(){at.fill(0);vel.fill(0);goal.fill(0);count=0;puff=0;wasSwap=wasZoom=wasLanding=wasHurt=0;lastGun=-1;if(smokes)for(const o of smokes)o.s.visible=false}
- return {step,pose,aimHand,parts,rightHand,shot,tap,effects,reset,bolt,family,classes,BOLT,AK,get springs(){return at}}
+ return {step,pose,aimHand,parts,rightHand,shot,tap,effects,reset,bolt,knob,family,classes,BOLT,AK,get springs(){return at}}
 })()

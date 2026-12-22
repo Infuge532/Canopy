@@ -240,7 +240,7 @@ function variantFrame(dt){
   palm.rotation.set(-1.18+.63*r,support?-.29-.43*r:.26,side*.24-.22*r,'YXZ')
   let weights=palm.children[0].morphTargetInfluences
   if(weights){weights[0]=.12+(support?.091:0)+r*.54;weights[1]=.06+.23*r;weights[2]=.12+.027*sin(3*now)}
-  if(!support)GunMotion.rightHand(selected,palm)
+  if(!support&&!RW)GunMotion.rightHand(selected,palm)
   tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
  if(RW)ReloadWorks.compact(selected,dt)
