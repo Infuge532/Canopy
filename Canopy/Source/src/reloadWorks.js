@@ -322,7 +322,7 @@ const ReloadWorks=(()=>{
  }
  const pace=()=>plan&&reload>0?plan.pace||1:1
  // When the rounds count, per style.
- const FILL={mag:.585,bolt:.585,belt:.6,pistol:.56,revolver:.55,break:.56,single:.56}
+ const FILL={mag:.585,bolt:.585,belt:.6,pistol:.548,revolver:.55,break:.556,single:.56}
  const window_=[.12,.84]
  function shellAt(k,n){return window_[0]+(window_[1]-window_[0])*(k+.72)/n}
  // GunFeel calls this as the timer runs. It decides when rounds go in.
@@ -352,145 +352,326 @@ const ReloadWorks=(()=>{
  function sounds(g,t){
   if(!plan)return
   const p=plan.last,hit=x=>p<x&&t>=x,s=plan.style
+  // Each noise lands on the moment the hand does it (see choreo).
   if(s==='mag'||s==='bolt'||s==='belt'){
-   if(hit(.1)){noise(2600,.14,.03);noise(900,.06,.1,.02)}
-   if(hit(.32))noise(420,.05,.16)
-   if(hit(.5))noise(1250,.07,.06)
-   if(hit(.585)){noise(2250,.28,.05);tone(390,178,.08,.09)}
-   if(plan.empty&&s!=='belt'){if(hit(.72))noise(1700,.17,.07);if(hit(.77)){noise(2100,.3,.08);tone(240,120,.1,.12)}}
-   if(s==='belt'&&hit(.66))noise(1400,.09,.12)
+   const how=s==='belt'?'none':chargeOf(g),work=(plan.empty||s==='bolt')&&how!=='none',big=s==='belt'||g.drum?.72:1
+   if(hit(.09))noise(1100,.05,.07)
+   if(hit(.128)){noise(2600*big,.17,.03);noise(900*big,.09,.1,.02)}
+   if(hit(.31))noise(420,.05,.16)
+   if(hit(.5))noise(1250*big,.09,.06)
+   if(hit(.568)){noise(2250*big,.3,.05);noise(700*big,.14,.05);tone(390*big,178*big,.09,.09)}
+   if(work&&how==='catch'&&hit(.712)){noise(2300,.32,.07);tone(250,120,.11,.12)}
+   if(work&&how==='right'){
+    if(s==='bolt'&&hit(.67))noise(2300,.12,.03)
+    if(hit(.69))noise(1700,.2,.07)
+    if(hit(s==='bolt'?.758:.75)){noise(2100,.3,.08);tone(240,120,.1,.12)}
+   }
+   if(work&&how==='left'){if(hit(.667))noise(1700,.2,.07);if(hit(.724)){noise(2100,.3,.08);tone(240,120,.1,.12)}}
+   if(!work&&s!=='belt'&&hit(.653))noise(800,.12,.05)
+   if(s==='belt'){if(hit(.64))noise(1400,.09,.12);if(hit(.73)){noise(1500,.26,.07);tone(210,110,.1,.12)}}
   }
   if(s==='pistol'){
-   if(hit(.1))noise(2700,.13,.03)
-   if(hit(.28))noise(420,.05,.14)
-   if(hit(.48))noise(1250,.07,.05)
-   if(hit(.56)){noise(2300,.24,.05);tone(420,200,.07,.08)}
-   if(plan.empty&&hit(.67)){noise(2400,.32,.06);tone(300,140,.08,.1)}
+   if(hit(.072))noise(2700,.15,.03)
+   if(hit(.29))noise(420,.05,.14)
+   if(hit(.475))noise(1250,.08,.05)
+   if(hit(.542)){noise(2300,.26,.05);tone(420,200,.07,.08)}
+   if(plan.empty&&hit(.637)){noise(2400,.32,.06);tone(300,140,.08,.1)}
   }
   if(s==='revolver'){
-   if(hit(.1))noise(2400,.14,.04)
-   if(hit(.25)){noise(1900,.12,.05);for(let k=0;k<6;k++)tone(3300+k*140,3100,.03,.04,.12+k*.045)}
-   if(hit(.55))noise(1600,.12,.05)
-   if(hit(.7)){noise(2600,.22,.05);tone(500,260,.05,.07)}
+   if(hit(.075))noise(2400,.14,.04)
+   if(hit(.2)){noise(1900,.12,.05);for(let k=0;k<6;k++)tone(3300+k*140,3100,.03,.04,.12+k*.045)}
+   if(hit(.545))noise(1600,.14,.05)
+   if(hit(.688)){noise(2600,.24,.05);tone(500,260,.05,.07)}
   }
   if(s==='break'){
-   if(hit(.1)){noise(1800,.16,.06);tone(300,150,.06,.08)}
-   if(hit(.25)){noise(900,.08,.06);tone(2200,2000,.04,.05,.35)}
-   if(hit(.56))noise(1500,.1,.05)
+   if(hit(.09)){noise(1800,.17,.06);tone(300,150,.06,.08)}
+   if(hit(.18)){noise(900,.08,.06);tone(2200,2000,.04,.05,.35)}
+   if(hit(.548))noise(1500,.12,.05)
    if(hit(.68)){noise(2100,.3,.07);tone(260,130,.08,.12)}
   }
   if((s==='tube'||s==='lever')&&plan.empty){if(hit(.9))noise(1500,.18,.07);if(hit(.95)){noise(1900,.25,.07);tone(260,130,.07,.1)}}
-  if(s==='single'){if(hit(.14))noise(1700,.15,.06);if(hit(.56))noise(1500,.1,.05);if(hit(.66)){noise(2100,.25,.06)}}
-  if(s==='bolt'&&!plan.empty){if(hit(.72))noise(1600,.14,.05);if(hit(.8))noise(2000,.22,.06)}
+  if(s==='single'){if(hit(.1))noise(1700,.17,.06);if(hit(.553))noise(1500,.1,.05);if(hit(.65)){noise(2100,.26,.06)}}
  }
 
  // ---------------------------------------------------------------- choreography
- const S=x=>smooth(clamp(x))
- function track(t,keys){
-  if(t<=keys[0][0])return keys[0][1]
-  for(let k=1;k<keys.length;k++)if(t<=keys[k][0]){const [t0,a]=keys[k-1],[t1,b]=keys[k];return a.clone().lerp(b,S((t-t0)/max(1e-4,t1-t0)))}
-  return keys.at(-1)[1]
+ // 2.26: the whole reload is one continuous performance. The gun rides smooth
+ // curves between working positions and is knocked about by what happens to it
+ // (the magazine torn out, the new one driven home, the bolt slamming shut).
+ // The magazine is carried by the hand, with its own turn and tilt. Hands are
+ // placed by what they touch: a point, the way the fingers go, and the way the
+ // back of the hand faces, fitted to each gun's own shape.
+ const S=x=>smooth(clamp(x)),GLOVE=.79
+ const v3=(x,y,z)=>new V(x,y,z)
+ // Smooth curve through keys [t, a, b, c...]: passes through every one, never
+ // overshoots it, and does not stop dead in between.
+ function curve(keys,t,ch){
+  const n=keys.length
+  if(t<=keys[0][0])return keys[0][ch]
+  if(t>=keys[n-1][0])return keys[n-1][ch]
+  let k=1;while(t>keys[k][0])k++
+  const a=keys[k-1],b=keys[k],h=b[0]-a[0],d=(b[ch]-a[ch])/h
+  const side=(p,q,r)=>{const u=(q[ch]-p[ch])/(q[0]-p[0]),w=(r[ch]-q[ch])/(r[0]-q[0]);if(u*w<=0)return 0;const hu=q[0]-p[0],hw=r[0]-q[0];return 3*(hu+hw)/((2*hw+hu)/u+(hw+2*hu)/w)}
+  const m0=k>1?side(keys[k-2],a,b):0,m1=k<n-1?side(a,b,keys[k+1]):0
+  const s=(t-a[0])/h,s2=s*s,s3=s2*s
+  return a[ch]+h*(m0*(s3-2*s2+s)+m1*(s3-s2))+(b[ch]-a[ch])*(3*s2-2*s3)
  }
- const POUCH=new V(-.2,-.34,.16),SHELL_GRIP=new V(.03,.03,-.012)
- // Returns {hand (model space), grip 0..1 (closed), pose offsets, mag offset}
- function choreo(g,t){
-  const s=g.style,out={hand:g.hold.clone(),grip:0,reach:0,pos:new V(),rot:new V(),mag:null,magShow:true,bolt:0,boltTurn:0,pump:0,right:null,fresh:false}
-  const w=S(t/.12)*(1-S((t-.86)/.14))
-  const grabAt=g.grab?g.grab.clone().add(new V(-.036,-.026,.008)):g.hold.clone()
-  const down=g.axis?g.axis.clone().multiplyScalar(-1):new V(0,-1,0)
-  const boltHand=g.boltAt.clone().add(new V(-.03,-.02,.02))
+ // A knock: rings and dies away, in real seconds whatever the reload's length.
+ function knock(t,at,dur,freq=26,damp=11){
+  const s=(t-at)*dur
+  return s<=0||s>.7?0:Math.exp(-damp*s)*sin(freq*s)
+ }
+ // ---- hands. Glove space: fingers +y, back of the hand +x, little finger +z.
+ // Points of the glove that do the touching, for a left hand.
+ // Where the elbows are, in view: low and left, low and right, and out to the
+ // side or underneath when the arm would otherwise cover the work.
+ const ELBOW_L=v3(-.36,-.5,-.02),ELBOW_R=v3(.381,-.428,-.03),ELBOW_OUT=v3(-.4,-.72,-.3),ELBOW_LOW=v3(-.2,-.68,-.16)
+ const FIST=v3(-.044,.112,-.012),PALM=v3(-.024,.095,-.008),TIPS=v3(-.078,.142,-.058)
+ const R_SIDE=[v3(.35,0,-.94),v3(-1,0,-.35)],  // palm right, little finger down: round a magazine
+  R_UNDER=[v3(.72,.12,-.68),v3(-.3,-.95,0)],   // palm up: under a fore-end
+  R_HEEL=[v3(.3,.42,-.86),v3(-.45,-.85,-.25)], // heel of the hand under a pistol magazine
+  R_PUSH=[v3(.1,.16,-.98),v3(-1,.1,-.1)],     // flat hand against the left side
+  R_FEED=[v3(.5,.42,-.76),v3(-.5,-.85,0)],     // thumbing a shell up into a port
+  R_POUCH=[v3(.15,-.55,-.8),v3(-.9,.1,-.3)],
+  R_LAY=[v3(.6,.52,-.6),v3(-.62,.76,.02),ELBOW_OUT],    // palm down, laying a belt in
+  R_HOOK=[v3(.42,.66,-.62),v3(-.86,.2,-.45),ELBOW_OUT]      // fingers round a charging handle on the left
+ const OPEN={open:.55,pinch:0,flat:.1},HOLD={open:.3,pinch:0,flat:0},SNUG={open:.12,pinch:0,flat:0},FLAT={open:.1,pinch:0,flat:.8},PINCH={open:.05,pinch:.75,flat:0}
+ const hx=new V(),hy=new V(),hz=new V(),hm=new T.Matrix4()
+ function grasp(at,[F,D,E],left,f=HOLD,c=FIST){
+  hy.copy(F).normalize();hx.copy(D).addScaledVector(hy,-D.dot(hy)).normalize();if(!left)hx.negate()
+  hz.crossVectors(hx,hy)
+  const q=new T.Quaternion().setFromRotationMatrix(hm.makeBasis(hx,hy,hz))
+  return {p:at.clone().sub(v3(left?c.x:-c.x,c.y,c.z).multiplyScalar(GLOVE).applyQuaternion(q)),q,f,e:E||(left?ELBOW_L:ELBOW_R)}
+ }
+ function shift(h,x,y,z){return {...h,p:h.p.clone().add(v3(x,y,z))}}
+ // keys: [[t, hand], ...]
+ function reachTo(keys,t){
+  const n=keys.length
+  if(t<=keys[0][0])return keys[0][1]
+  if(t>=keys[n-1][0])return keys[n-1][1]
+  let k=1;while(t>keys[k][0])k++
+  const flatKeys=keys.slice(max(0,k-2),k+2).map(([at,h])=>[at,h.p.x,h.p.y,h.p.z])
+  const [t0,a]=keys[k-1],[t1,b]=keys[k],s=S((t-t0)/(t1-t0))
+  return {p:v3(curve(flatKeys,t,1),curve(flatKeys,t,2),curve(flatKeys,t,3)),q:a.q.clone().slerp(b.q,s),e:a.e.clone().lerp(b.e,s),
+   f:{open:mix(a.f.open,b.f.open,s),pinch:mix(a.f.pinch,b.f.pinch,s),flat:mix(a.f.flat,b.f.flat,s)}}
+ }
+ // Where the hands rest, measured on the gun itself so any shape is held.
+ function solidParts(g){
+  const out=[],mag=g.u.mag
+  g.model.traverse(o=>{
+   if(!o.isMesh||o.isInstancedMesh||o.userData.reload||o.isSprite)return
+   for(let p=o;p&&p!==g.model;p=p.parent)if(p===mag)return
+   out.push(o)
+  })
+  return out
+ }
+ function feel(g,parts,from,dir,far){
+  const q=g.model.getWorldQuaternion(new T.Quaternion())
+  ray.set(g.model.localToWorld(from.clone()),dir.clone().applyQuaternion(q));ray.near=0;ray.far=far
+  const h=ray.intersectObjects(parts,false)[0]
+  return h?g.model.worldToLocal(h.point.clone()):null
+ }
+ function fitHands(g){
+  g.model.updateWorldMatrix(true,true)
+  const parts=solidParts(g),hand=gunHold[g.i],long=hand?!!hand.long:g.i!==1
+  const back=v3(0,0,-1),ahead=v3(0,0,1),upward=v3(0,1,0)
+  // Two slices through the grip give its middle and its rake.
+  const slice=(y,z0,z1)=>{const a=feel(g,parts,v3(0,y,z1),back,z1-z0),b=feel(g,parts,v3(0,y,z0),ahead,z1-z0);return a&&b&&a.z-b.z>.015&&a.z-b.z<.09?v3(0,y,(a.z+b.z)/2):null}
+  const [z0,z1]=long?[.1,.3]:[.045,.2],hi=slice(g.boreY-.1,z0,z1),lo=slice(g.boreY-(long?.135:.13),z0,z1)
+  let at,down
+  if(hi&&lo){down=lo.clone().sub(hi).normalize();at=hi.clone().addScaledVector(down,-.004)}
+  else if(long){at=v3(0,g.boreY-.068,.2);down=v3(0,-.62,.78)} // the wrist of a straight stock
+  else{at=v3(0,g.boreY-.1,.085);down=v3(0,-.97,.24)}
+  const fore=v3(0,down.z,-down.y).normalize() // forward, square to the grip
+  fore.z=-abs(fore.z);if(fore.y*down.y+fore.z*down.z>.01)fore.y*=-1
+  g.gripAt=at;g.gripDown=down
+  g.restR=grasp(at.clone().add(v3(.004,0,.004)),[fore.clone().add(v3(-.22,0,0)),v3(1,0,-.22)],false,{open:.2,pinch:.1,flat:0})
+  if(g.i===0){ // the issued rifle's own support glove, so the change-over is not seen
+   g.restL={p:v3(-.016,-.028,-.129),q:new T.Quaternion().setFromEuler(new T.Euler(-.15,0,-.48)),f:SNUG,e:ELBOW_L}
+   g.restL.p.sub(FIST.clone().multiplyScalar(.84).applyQuaternion(g.restL.q))
+  }else if(!long){
+   // Cupped round the front of the other hand.
+   g.restL=grasp(at.clone().add(v3(-.014,-.006,-.026)),[v3(.42,.1,-.9),v3(-1,-.1,-.42)],true,{open:.42,pinch:0,flat:0})
+  }else{
+   const z=(hand?.l||[0,0,-.13])[2],under=(q)=>feel(g,parts,v3(0,-.3,q),upward,.5)?.y
+   const y=under(z)??g.boreY-.05,near=[under(z-.045),under(z+.045)].filter(n=>n!==undefined&&n>y+.03)
+   if(near.length){ // a vertical foregrip
+    g.restL=grasp(v3(0,mix(y,max(...near),.5),z),R_SIDE,true,SNUG)
+   }else g.restL=grasp(v3(-.004,y-.002,z),R_UNDER,true,HOLD,PALM)
+  }
+  // Round the magazine.
+  if(g.grab){
+   const wide=g.drum?.03:g.magKind==='beltbox'?.03:0
+   if(g.magKind==='grip')g.magHand=grasp(v3(0,g.boreY-.152,.1),R_HEEL,true,{open:.5,pinch:0,flat:0},PALM)
+   // Low on it, so the rounds show above the hand.
+   else g.magHand=grasp(g.grab.clone().addScaledVector(g.axis,g.prof?-min(.034,g.prof.length*.24):0).add(v3(-wide,0,0)),R_SIDE,true,wide?OPEN:{open:.34,pinch:0,flat:0})
+  }
+ }
+ // How the action is closed from empty: 'catch' slaps the bolt release, 'left'
+ // pulls a handle on the left, 'right' takes the firing hand off to do it.
+ function chargeOf(g){
+  if(g.style==='bolt')return 'right'
+  if(g.style!=='mag'||!g.bolt)return 'none'
+  if(g.magKind==='stanag')return 'catch'
+  return g.boltAt.x<0?'left':'right'
+ }
+ const POUCH=v3(-.25,-.38,.1)
+ // Gun poses: [x, y, z, pitch, yaw, roll] added to where it is held.
+ const REST=[0,0,0,0,0,0]
+ function poseOf(out,keys,t){
+  const g=ch=>curve(keys,t,ch)
+  out.pos.set(g(1),g(2),g(3));out.rot.set(g(4),g(5),g(6))
+ }
+ function bump(out,k,x,y,z,rx,ry,rz){out.pos.x+=k*x;out.pos.y+=k*y;out.pos.z+=k*z;out.rot.x+=k*rx;out.rot.y+=k*ry;out.rot.z+=k*rz}
+ function choreo(g,at){
+  if(!g.restL)fitHands(g)
+  const s=g.style,t=at,dur=SPAN/((gunReload[g.i]||1)*(plan?.pace||1)),empty=!!plan?.empty
+  const out={pos:new V(),rot:new V(),left:g.restL,right:g.restR,mag:null,magShow:true,bolt:0,boltTurn:0,pump:0,fresh:false,t}
+  const K=(when,f,d)=>knock(t,when,dur,f,d)
+  // Never quite still: breath and the weight of the gun on one hand.
+  const w=S(t/.1)*(1-S((t-.86)/.14)),clock=at*dur
+  const drop=g.axis?g.axis.clone().negate():v3(0,-1,0)
+  // The magazine: [t, x, y, z, turn x, turn z] from its home in the well.
+  const carried=(keys)=>{out.mag={at:v3(curve(keys,t,1),curve(keys,t,2),curve(keys,t,3)),turn:new T.Quaternion().setFromEuler(new T.Euler(curve(keys,t,4),0,curve(keys,t,5)))}}
+  const withMag=m=>{ // the hand, moved exactly as the magazine is
+   const o=g.magHand.p.clone().sub(g.grab).applyQuaternion(m.turn).add(g.grab).add(m.at)
+   return {p:o,q:m.turn.clone().multiply(g.magHand.q),f:g.magHand.f,e:g.magHand.e}
+  }
+  const magAt=(x,y,z,rx,rz)=>({at:v3(x,y,z),turn:new T.Quaternion().setFromEuler(new T.Euler(rx,0,rz))})
   if(s==='mag'||s==='bolt'||s==='belt'){
-   out.rot.set(.3*w,.4*w,-.85*w);out.pos.set(-.1*w,.14*w,.02*w)
-   const out1=grabAt.clone().addScaledVector(down,.11).add(new V(-.03,0,.02))
-   const below=grabAt.clone().addScaledVector(down,.075).add(new V(-.012,0,.01))
-   const keys=[[0,g.hold],[.09,grabAt],[.13,grabAt],[.22,out1],[.3,POUCH],[.4,POUCH],[.5,below],[.565,grabAt],[.6,grabAt.clone().add(new V(0,-.006,0))]]
-   const empty=plan?.empty&&s!=='belt'
-   if(empty||s==='bolt')keys.push([.68,boltHand],[.74,boltHand.clone().add(new V(0,0,.05))],[.77,boltHand.clone().add(new V(0,.01,.06))],[.88,g.hold],[1,g.hold])
-   else keys.push([.72,g.hold.clone().add(new V(-.01,-.02,.03))],[.88,g.hold],[1,g.hold])
-   out.hand=track(t,keys)
-   out.grip=t<.09?S(t/.09)*.3:t<.24?1:t<.3?1-S((t-.24)/.06):t<.6?1:t<.66?1-S((t-.6)/.06):0
-   out.reach=t<.06?S(t/.06):t>.88?1-S((t-.88)/.12):1
-   // The magazine rides in the hand while it is out.
-   if(t>=.13&&t<.24){out.mag=out.hand.clone().sub(grabAt)}
-   else if(t>=.24&&t<.38){out.magShow=false}
-   else if(t>=.38&&t<.565){out.mag=out.hand.clone().sub(grabAt);out.fresh=true}
-   const seat=S((t-.565)/.03)*(1-S((t-.6)/.08))
-   out.pos.y+=.012*seat;out.rot.x+=.06*seat
-   if(empty||s==='bolt'){
-    const back=S((t-.7)/.04)*(1-S((t-.77)/.025))
-    out.bolt=back
-    if(s==='bolt')out.boltTurn=S((t-.68)/.03)*(1-S((t-.8)/.04))
-    out.pos.z+=.006*back
+   const heavy=s==='belt'||g.drum?1.5:1,box=s==='belt',how=box?'none':chargeOf(g),work=(empty||s==='bolt')&&how!=='none'
+   const rock=['curve','ak'].includes(g.magKind)?.42:0
+   const up=g.i===0?.062:.03,look=[-.056,.078+up,.004,.2,.3,-.46],low=[-.036,.05+up*.7,.012,.1,.2,-.3],meet=[-.062,.092+up,0,.25,.32,-.52]
+   const keys=[[0,...REST],[.085,...look],[.14,...look],[.21,-.05,.07+up,.014,.17,.27,-.4],[.34,...low],[.47,...meet],[.6,...meet]]
+   if(work&&how==='right')keys.push([.69,-.075,.07,.006,.16,.06,.2],[.76,-.075,.066,.01,.15,.07,.22])
+   else if(work&&how==='left'||box)keys.push([.67,-.02,.035,.0,.13,.24,-.24],[.75,-.018,.03,.004,.11,.22,-.2])
+   else if(work)keys.push([.67,-.055,.07+up,.01,.17,.3,-.36],[.74,-.052,.064+up,.012,.15,.28,-.32])
+   else keys.push([.68,-.04,.055+up*.8,.018,.13,.2,-.3])
+   keys.push([.9,.002,-.006,.004,-.016,-.01,.02],[1,...REST])
+   if(g.grab.z>.15)for(const k of keys)if(k[0]>.05&&k[0]<.62){k[1]-=.05;k[2]+=.055;k[3]-=.2;k[4]+=.1} // a magazine behind the grip: held out to see it
+   poseOf(out,keys,t)
+   // Out: down the well, clear, and flung away to the left. In: up from the
+   // belt at a slant, find the well, rock it straight, drive it home.
+   const D=n=>drop.clone().multiplyScalar(n),a=D(.035),b=D(.115),c=D(.17),e=D(.15),f=D(.07),h=D(.05),pouch=POUCH.clone().sub(g.grab)
+   const OUT=[[.125,0,0,0,0,0],[.15,...a.toArray(),rock*.7,0],[.18,b.x-.02,b.y,b.z+.004,rock*.6+.08,.1],[.215,c.x-.13,c.y-.03,c.z+.05,.5,.75],[.24,c.x-.18,c.y-.1,c.z+.07,.7,1]]
+   const IN=[[.36,pouch.x,pouch.y,pouch.z,-.5,.55],[.45,e.x-.07,e.y,e.z+.03,-.12+rock,.3],[.505,f.x-.006,f.y,f.z,rock*.8,.05],[.54,...h.toArray(),rock*.55,.012],[.578,0,0,0,0,0]]
+   const at1=(K,i)=>magAt(...K[i].slice(1,4),K[i][4],K[i][5])
+   if(t>=.125&&t<.205)carried(OUT);else if(t>=.205&&t<.36)out.magShow=false;else if(t>=.36&&t<.578){carried(IN);out.fresh=true}
+   const pouchHand=grasp(POUCH.clone(),R_POUCH,true,OPEN)
+   if(t>=.125&&t<.205||t>=.36&&t<.578)out.left=withMag(out.mag)
+   else if(t<.125)out.left=reachTo([[0,g.restL],[.012,g.restL],[.085,shift(g.magHand,-.022,-.012,.004)],[.108,g.magHand],[.125,g.magHand]],t)
+   else if(t<.36)out.left=reachTo([[.205,withMag((()=>{const m={};const o=out.mag;m.at=v3(curve(OUT,.205,1),curve(OUT,.205,2),curve(OUT,.205,3));m.turn=new T.Quaternion().setFromEuler(new T.Euler(curve(OUT,.205,4),0,curve(OUT,.205,5)));out.mag=o;return m})())],[.235,shift(withMag(at1(OUT,3)),-.03,-.03,.01)],[.31,pouchHand],[.36,withMag(at1(IN,0))]],t)
+   else{
+    const seated=g.magHand
+    let k=[[.578,seated],[.6,seated]]
+    if(work&&how==='catch'){
+     const y=g.boreY-.03,z=.062
+     k.push([.655,grasp(v3(-.068,y,z+.01),R_PUSH,true,FLAT,PALM)],[.69,grasp(v3(-.082,y+.004,z+.012),R_PUSH,true,FLAT,PALM)],[.715,grasp(v3(-.021,y,z),R_PUSH,true,FLAT,PALM)],[.735,grasp(v3(-.03,y,z),R_PUSH,true,FLAT,PALM)],[.88,g.restL])
+    }else if(work&&how==='left'){
+     const n=g.boltAt.clone().add(v3(-.012,.004,0)),hook=(dx,dy,dz)=>grasp(n.clone().add(v3(dx,dy-.014,dz)),R_HOOK,true,SNUG)
+     k.push([.645,hook(-.02,.012,-.012)],[.665,hook(0,0,0)],[.695,hook(0,0,.052)],[.715,hook(-.004,.002,.054)],[.75,hook(-.045,.02,.07)],[.89,g.restL])
+    }else if(work)k.push([.68,g.restL])
+    else if(box)k=[[.578,seated],[.6,seated],[.635,grasp(v3(-.055,g.boreY+.03,0),R_LAY,true,OPEN)],[.69,grasp(v3(-.012,g.boreY+.034,0),R_LAY,true,FLAT,PALM)],[.74,grasp(v3(-.012,g.boreY+.024,0),R_LAY,true,FLAT,PALM)],[.9,g.restL]]
+    else k.push([.632,shift(seated,-.012,-.045,.008)],[.655,shift(seated,-.004,-.004,0)],[.675,shift(seated,-.01,-.02,.004)],[.88,g.restL])
+    k.push([1,g.restL]);out.left=reachTo(k,t)
    }
+   if(work&&how==='right'){
+    const bolt=s==='bolt',n=g.boltAt.clone().add(v3(.012,.002,0)),turn=bolt?.022:0
+    const R=[v3(-.5,.05,-.86),v3(.72,.68,-.3)],hook=(dx,dy,dz)=>grasp(n.clone().add(v3(dx,dy,dz)),R,false,SNUG)
+    out.right=reachTo([[0,g.restR],[.6,g.restR],[.655,hook(.016,0,.012)],[.67,hook(0,0,0)],[.688,hook(.004,turn,0)],[.72,hook(.004,turn,.054)],[.74,hook(.004,turn,.054)],
+     bolt?[.765,hook(.002,turn,0)]:[.765,hook(.03,.012,.075)],bolt?[.785,hook(0,0,0)]:[.79,hook(.03,.004,.08)],[.86,g.restR],[1,g.restR]],t)
+    if(bolt)out.boltTurn=S((t-.67)/.018)*(1-S((t-.765)/.02))
+    out.bolt=S((t-.688)/.032)*(1-S((t-.742)/(bolt?.023:.01)))
+    bump(out,K(.688,20,12),0,-.004,.014,.05,.02,-.03);bump(out,K(bolt?.765:.752,30,13),0,.004,-.018,-.06,0,.05)
+   }else if(work&&how==='left'){
+    out.bolt=S((t-.665)/.03)*(1-S((t-.718)/.01))
+    bump(out,K(.665,20,12),0,-.004,.016,.05,.04,.02);bump(out,K(.728,30,13),0,.004,-.02,-.07,-.02,-.03)
+   }else if(work){ // the bolt has been locked back since the last shot
+    out.bolt=1-S((t-.715)/.012)
+    bump(out,K(.715,30,12),.014,.003,-.016,-.05,-.06,.07)
+   }
+   // Torn out, driven home, and (from full) the slap underneath.
+   bump(out,K(.13,22,10)*heavy,-.006,-.016,.004,-.05,.03,-.06)
+   bump(out,K(.505,34,20),-.002,.004,0,.015,0,-.02)
+   bump(out,K(.572,27,10)*heavy,-.004,.026,.004,.075,.02,.045)
+   if(!work&&!box)bump(out,K(.655,30,13),0,.013,0,.04,0,.02)
+   if(box)bump(out,K(.73,26,12),0,-.016,0,-.06,0,.03)
   }
   if(s==='pistol'){
-   out.rot.set(.5*w,.38*w,-.55*w);out.pos.set(-.09*w,.16*w,.02*w)
-   const base=g.grab.clone().add(new V(-.01,-.03,.012)),under=base.clone().addScaledVector(down,.08)
-   const slide=g.boltAt.clone().add(new V(-.012,.03,.03))
-   const keys=[[0,g.hold],[.1,g.hold.clone().add(new V(-.04,-.04,.04))],[.2,POUCH],[.3,POUCH],[.44,under],[.53,base],[.58,base.clone().add(new V(0,-.006,0))]]
-   if(plan?.empty)keys.push([.63,slide],[.66,slide.clone().add(new V(0,0,.03))],[.7,slide.clone().add(new V(-.01,.01,.035))],[.84,g.hold],[1,g.hold])
-   else keys.push([.72,g.hold.clone().add(new V(-.02,-.02,.03))],[.86,g.hold],[1,g.hold])
-   out.hand=track(t,keys)
-   out.grip=t>=.28&&t<.56?1:t>=.63&&t<.68?.8:0;out.reach=t<.06?S(t/.06):t>.86?1-S((t-.86)/.14):1
-   // Dropped free by the thumb, then a fresh one up the grip.
-   if(t>=.1&&t<.12)out.mag=down.clone().multiplyScalar(.12*S((t-.1)/.02))
-   else if(t>=.12&&t<.34)out.magShow=false
-   else if(t>=.34&&t<.56){out.mag=out.hand.clone().sub(base);out.fresh=true}
-   const seat=S((t-.56)/.02)*(1-S((t-.58)/.08));out.pos.y+=.01*seat;out.rot.x+=.05*seat
-   // The slide stays back until the release.
-   out.slideLock=plan?.empty?(t<.665?1:1-S((t-.665)/.015)):0
+   poseOf(out,[[0,...REST],[.08,-.045,.085,.02,.3,.24,-.34],[.15,-.045,.09,.02,.3,.25,-.36],[.3,-.034,.07,.022,.2,.18,-.24],[.45,-.05,.1,.016,.34,.26,-.4],[.58,-.05,.1,.016,.33,.26,-.38],[.68,-.03,.06,.012,.16,.14,-.18],[.88,.001,-.005,.002,-.02,-.01,.02],[1,...REST]],t)
+   // Dropped free by its own weight; the hand is already going for the next.
+   const fall=(t-.085)*dur,gone=.14
+   if(fall>=0&&t<.36){const d=min(gone,.4*fall+4.9*fall*fall);if(d<gone&&!plan?.dropped)out.mag={at:drop.clone().multiplyScalar(d),turn:new T.Quaternion()};else out.magShow=false}
+   const pouch=POUCH.clone().sub(g.grab),e=drop.clone().multiplyScalar(.13),f=drop.clone().multiplyScalar(.075),h=drop.clone().multiplyScalar(.05)
+   const IN=[[.33,pouch.x,pouch.y,pouch.z,-.5,.6],[.435,e.x-.05,e.y,e.z+.03,-.24,.3],[.48,f.x-.004,f.y,f.z,-.04,.04],[.51,...h.toArray(),0,0],[.548,0,0,0,0,0]]
+   if(t>=.33&&t<.548){out.magShow=true;carried(IN);out.fresh=true;out.left=withMag(out.mag)}
+   else if(t<.33)out.left=reachTo([[0,g.restL],[.02,g.restL],[.09,shift(g.restL,-.07,-.05,.05)],[.24,grasp(POUCH.clone(),R_POUCH,true,OPEN)],[.29,grasp(POUCH.clone(),R_POUCH,true,OPEN)],[.33,withMag(magAt(pouch.x,pouch.y,pouch.z,-.5,.6))]],t)
+   else out.left=reachTo([[.548,g.magHand],[.575,shift(g.magHand,0,-.004,0)],[.65,shift(g.restL,-.04,-.045,.01)],[.8,g.restL],[1,g.restL]],t)
+   out.slideLock=empty?1-S((t-.64)/.012):0
+   bump(out,K(.075,24,14),0,-.006,.002,.05,0,.04);bump(out,K(.542,28,11),0,.026,.002,.09,0,.04)
+   if(empty)bump(out,K(.64,34,13),0,.006,-.018,-.13,0,.05)
   }
   if(s==='revolver'){
-   const swing=S((t-.06)/.08)*(1-S((t-.66)/.06))
-   const up=S((t-.16)/.06)*(1-S((t-.3)/.08)),low=S((t-.32)/.08)*(1-S((t-.7)/.1))
-   out.rot.set(.3*w+.95*up-.25*low,.2*w,-.55*w);out.pos.set(-.04*w,.05*w-.02*up,.03*w)
-   const cyl=new V(-.06,g.boreY-.02,-.008)
-   out.cylinder=swing
-   const rear=cyl.clone().add(new V(-.004,-.012,.075))
-   const keys=[[0,g.hold],[.08,cyl.clone().add(new V(-.01,-.03,.02))],[.18,cyl.clone().add(new V(-.012,-.035,.02))],[.26,cyl.clone().add(new V(-.02,-.03,.0))],[.32,POUCH],[.4,POUCH],[.5,rear.clone().add(new V(0,-.01,.05))],[.55,rear],[.6,rear.clone().add(new V(-.02,-.04,.04))],[.66,cyl.clone().add(new V(-.02,-.03,.02))],[.74,cyl.clone().add(new V(.012,-.03,.02))],[.86,g.hold],[1,g.hold]]
-   out.hand=track(t,keys);out.grip=t>=.38&&t<.56?1:t<.3&&t>.06?.6:0;out.reach=t<.06?S(t/.06):t>.86?1-S((t-.86)/.14):1
-   out.eject=S((t-.21)/.04)
-   out.speed=t>=.38&&t<.58
+   out.cylinder=S((t-.06)/.07)*(1-S((t-.655)/.045))
+   // Muzzle up to throw the empties, then down to feed.
+   poseOf(out,[[0,...REST],[.1,-.035,.05,.03,.26,.22,-.42],[.2,-.045,.085,.05,1.02,.12,-.3],[.27,-.045,.08,.05,1,.12,-.3],[.4,-.05,.075,.03,-.02,.3,-.5],[.6,-.05,.08,.03,.02,.3,-.5],[.7,-.03,.05,.02,.12,.12,-.1],[.88,.001,-.005,.002,-.02,-.01,.02],[1,...REST]],t)
+   const cyl=v3(-.05,g.boreY-.012,-.002),rear=v3(-.05,g.boreY-.01,.07),tips=[v3(.4,.62,-.68),v3(-.85,.1,-.45),ELBOW_LOW],feed=[v3(.3,.8,-.52),v3(-.62,-.1,-.75),ELBOW_LOW]
+   const kh=[[0,g.restL],[.06,grasp(cyl.clone().add(v3(-.004,0,0)),tips,true,HOLD)],[.14,grasp(cyl,tips,true,HOLD)],[.2,grasp(cyl.clone().add(v3(-.006,-.004,-.05)),R_PUSH,true,FLAT,PALM)],[.235,grasp(cyl.clone().add(v3(-.006,-.004,-.032)),R_PUSH,true,FLAT,PALM)],[.33,grasp(POUCH.clone(),R_POUCH,true,OPEN)],[.38,grasp(POUCH.clone(),R_POUCH,true,HOLD)],[.48,grasp(rear.clone().add(v3(-.02,.01,.05)),feed,true,PINCH,TIPS)],[.55,grasp(rear,feed,true,PINCH,TIPS)],[.59,grasp(rear.clone().add(v3(-.03,-.03,.03)),feed,true,OPEN,TIPS)],[.645,grasp(cyl.clone().add(v3(-.03,0,0)),R_PUSH,true,FLAT,PALM)],[.7,grasp(v3(-.026,g.boreY-.01,-.002),R_PUSH,true,FLAT,PALM)],[.84,g.restL],[1,g.restL]]
+   out.left=reachTo(kh,t);out.at=curve3([[.36,POUCH],[.48,rear.clone().add(v3(-.02,.01,.05))],[.55,rear]],t)
+   out.eject=S((t-.2)/.03);out.speed=t>=.38&&t<.56
+   bump(out,K(.2,26,12),0,.01,.012,.09,0,0);bump(out,K(.548,30,14),0,-.008,-.01,-.06,0,.03);bump(out,K(.69,30,12),.012,.004,0,-.04,-.05,.1)
   }
   if(s==='break'){
-   const open=S((t-.06)/.06)*(1-S((t-.64)/.06))
-   out.open=open
-   out.rot.set(-.18*w+.12*S((t-.62)/.06)*(1-S((t-.72)/.08)),.22*w,-.45*w);out.pos.set(-.04*w,.04*w,.03*w)
-   const breech=new V(-.01,g.boreY+.02,.03)
-   const keys=[[0,g.hold],[.06,g.hold],[.2,g.hold.clone().add(new V(-.02,-.02,.04))],[.3,POUCH],[.38,POUCH],[.48,breech.clone().add(new V(-.02,.03,.08))],[.56,breech.clone().add(new V(-.02,.0,.03))],[.62,g.hold.clone().add(new V(0,-.03,.04))],[.74,g.hold],[1,g.hold]]
-   out.hand=track(t,keys);out.grip=t>=.36&&t<.56?1:0;out.reach=t>.18&&t<.66?1:0
-   out.eject=S((t-.18)/.05)
-   out.carry=t>=.38&&t<.56
+   out.open=S((t-.07)/.05)*(1-S((t-.655)/.03))
+   poseOf(out,[[0,...REST],[.07,-.03,.03,.02,.06,.16,-.2],[.13,-.045,.05,.03,.26,.22,-.34],[.24,-.045,.07,.045,.34,.22,-.36],[.42,-.05,.075,.03,.2,.26,-.42],[.58,-.05,.075,.03,.2,.26,-.42],[.65,-.04,.05,.02,-.04,.16,-.24],[.72,-.03,.045,.015,.12,.12,-.14],[.88,.001,-.006,.002,-.02,-.01,.02],[1,...REST]],t)
+   const breech=v3(-.002,g.boreY+.03,.03),feed=[v3(.6,.55,-.58),v3(-.74,.2,-.62),ELBOW_OUT],tilt=out.open*.05
+   const held=shift(g.restL,0,-tilt,0)
+   out.left=reachTo([[0,g.restL],[.07,g.restL],[.12,shift(g.restL,0,-.05,.004)],[.17,shift(g.restL,-.01,-.05,.01)],[.29,grasp(POUCH.clone(),R_POUCH,true,OPEN)],[.36,grasp(POUCH.clone(),R_POUCH,true,PINCH)],[.47,grasp(breech.clone().add(v3(-.02,.05,.07)),feed,true,PINCH,TIPS)],[.53,grasp(breech.clone().add(v3(0,.012,.026)),feed,true,PINCH,TIPS)],[.558,grasp(breech,feed,true,PINCH,TIPS)],[.6,shift(held,-.03,-.03,.03)],[.64,shift(g.restL,0,-.05,.004)],[.685,g.restL],[1,g.restL]],t)
+   out.at=curve3([[.36,POUCH],[.47,breech.clone().add(v3(-.02,.05,.07))],[.53,breech.clone().add(v3(0,.012,.026))],[.558,breech]],t)
+   out.eject=S((t-.18)/.05);out.carry=t>=.38&&t<.556
+   bump(out,K(.11,24,10),0,-.012,.008,.08,0,-.05);bump(out,K(.18,26,14),0,.008,.004,.05,0,0);bump(out,K(.55,30,14),0,-.008,0,-.05,0,0);bump(out,K(.682,30,11),0,.016,-.006,.1,0,.08)
   }
   if(s==='tube'||s==='lever'){
-   out.rot.set(.18*w,.34*w,-1.05*w);out.pos.set(-.09*w,.13*w,.02*w)
-   const n=max(1,plan?.missing||1),a=window_[0],span=(window_[1]-a)/n,port=g.loadPort
+   const n=max(1,plan?.missing||1),a=window_[0],b=window_[1],span=(b-a)/n,port=g.loadPort,rack=empty
+   const work=[-.055,.085,.02,.16,.3,-.62]
+   poseOf(out,[[0,...REST],[a*.8,...work],[b,...work],...(rack?[[b+.045,-.02,.03,.01,.08,.1,-.16],[.955,-.018,.026,.012,.07,.09,-.14]]:[[.93,-.004,0,.002,0,0,-.02]]),[1,...REST]],t)
+   const below=port.clone().add(v3(-.035,-.075,.055)),mouth=port.clone().add(v3(-.002,-.02,.034)),home=port.clone().add(v3(0,.004,-.05))
+   // The shell sits in the fingertips; the thumb follows it into the port.
+   const held=p=>grasp(p,R_FEED,true,PINCH,TIPS)
    const k=Math.floor(clamp((t-a)/span,0,n-1e-6)),u=(t-a)/span-k
-   // The shell is what is placed: up to the port, then thumbed in forward.
-   const below=port.clone().add(new V(-.03,-.07,.06)),mouth=port.clone().add(new V(0,-.016,.03)),home=port.clone().add(new V(0,.002,-.045))
-   if(t<a){out.hand=track(t,[[0,g.hold],[a,below.clone().sub(SHELL_GRIP)]]);out.reach=S(t/.06)}
-   else if(t<window_[1]){
-    const p=u<.4?below.clone().lerp(mouth,S(u/.4)):u<.68?mouth.clone().lerp(home,S((u-.4)/.28)):home.clone().lerp(below,S((u-.68)/.32))
-    out.shell=u<.68?p:null
-    out.hand=p.clone().sub(SHELL_GRIP)
-    out.grip=u<.68?1:0;out.reach=1;out.carry=u<.68
+   if(t<a)out.left=reachTo([[0,g.restL],[.015,g.restL],[a*.6,grasp(v3(-.13,-.2,.1),R_FEED,true,OPEN)],[a,held(below)]],t)
+   else if(t<b){
+    const P=[[0,...below.toArray()],[.38,...mouth.toArray()],[.46,...mouth.toArray()],[.7,...home.toArray()],[.84,port.x-.05,port.y-.07,port.z],[1,...below.toArray()]]
+    const p=v3(curve(P,u,1),curve(P,u,2),curve(P,u,3))
+    out.shell=u<.7?p:null;out.carry=u<.7;out.left=held(p)
+    // Dip to the belt between shells is off screen: the hand only shows the feed.
+    for(const j of [k-1,k])if(j>=0){bump(out,K(a+(j+.4)*span,30,18),0,.004,.002,.014,0,.01);bump(out,K(a+(j+.7)*span,28,14),-.002,.011,-.008,.04,.01,.03)}
    }else{
-    const pump=g.pumpAt?g.pumpAt.clone().add(new V(-.035,-.03,0)):g.hold
-    const keys=plan?.empty?[[window_[1],POUCH],[.89,pump],[.93,pump.clone().add(new V(0,0,.085))],[.96,pump],[1,g.hold]]:[[window_[1],POUCH],[1,g.hold]]
-    out.hand=track(t,keys);out.reach=1-S((t-.92)/.08)
-    if(plan?.empty)out.pump=S((t-.89)/.04)*(1-S((t-.93)/.03))
+    const drag=v3(0,0,.085)
+    out.left=rack?reachTo([[b,held(below)],[.892,g.restL],[.925,shift(g.restL,...(g.u.pump?drag.toArray():[0,0,0]))],[.932,shift(g.restL,...(g.u.pump?drag.toArray():[0,0,0]))],[.955,g.restL],[1,g.restL]],t):reachTo([[b,held(below)],[.93,g.restL],[1,g.restL]],t)
+    if(rack){
+     out.pump=S((t-.895)/.03)*(1-S((t-.932)/.023))
+     if(!g.u.pump)out.bolt=out.pump
+     bump(out,K(.895,24,12),0,-.004,.022,.05,0,-.02);bump(out,K(.95,30,12),0,.004,-.024,-.05,0,.04)
+    }
    }
   }
   if(s==='single'){
-   out.rot.set(.15*w,.24*w,-.5*w);out.pos.set(-.05*w,.04*w,.03*w)
-   const port=g.port.clone().add(new V(-.05,.0,.0))
-   const keys=[[0,g.hold],[.1,boltHand],[.14,boltHand.clone().add(new V(0,0,.05))],[.24,POUCH],[.34,POUCH],[.48,port.clone().add(new V(-.02,.03,.04))],[.56,port],[.6,boltHand.clone().add(new V(0,0,.05))],[.66,boltHand],[.8,g.hold],[1,g.hold]]
-   out.hand=track(t,keys);out.grip=t>=.32&&t<.56?1:t>.1&&t<.16||t>.6&&t<.66?.8:0;out.reach=t<.06?S(t/.06):t>.8?1-S((t-.8)/.2):1
-   out.bolt=S((t-.1)/.04)*(1-S((t-.62)/.04));out.carry=t>=.34&&t<.56
+   poseOf(out,[[0,...REST],[.09,-.05,.06,.02,.14,.22,-.3],[.2,-.045,.06,.024,.14,.2,-.26],[.45,-.055,.08,.02,.18,.28,-.36],[.58,-.055,.078,.02,.17,.27,-.34],[.7,-.06,.06,.01,.13,.06,.12],[.88,.001,-.005,.002,-.02,-.01,.02],[1,...REST]],t)
+   const port=g.port.clone().add(v3(-.02,.012,0)),R=[v3(-.5,.05,-.86),v3(.72,.68,-.3)],n=g.boltAt.clone().add(v3(.012,.002,0)),hook=(x,y,z)=>grasp(n.clone().add(v3(x,y,z)),R,false,SNUG),feed=[v3(.6,.55,-.58),v3(-.74,.2,-.62),ELBOW_OUT]
+   out.right=reachTo([[0,g.restR],[.03,g.restR],[.08,hook(0,0,0)],[.1,hook(0,.01,0)],[.14,hook(0,.01,.054)],[.24,g.restR],[.58,g.restR],[.63,hook(0,.01,.054)],[.66,hook(0,.01,0)],[.68,hook(0,0,0)],[.8,g.restR],[1,g.restR]],t)
+   const far=port.clone().add(v3(-.05,.05,.1)),pr=grasp(port,feed,true,PINCH,TIPS)
+   out.left=reachTo([[0,g.restL],[.14,g.restL],[.27,grasp(POUCH.clone(),R_POUCH,true,OPEN)],[.34,grasp(POUCH.clone(),R_POUCH,true,PINCH)],[.46,grasp(far,feed,true,PINCH,TIPS)],[.56,pr],[.59,shift(pr,-.03,.02,.01)],[.72,g.restL],[1,g.restL]],t)
+   out.at=curve3([[.34,POUCH],[.46,far],[.56,port]],t)
+   out.bolt=S((t-.1)/.04)*(1-S((t-.63)/.03));out.boltTurn=S((t-.08)/.02)*(1-S((t-.66)/.02));out.carry=t>=.34&&t<.56
+   bump(out,K(.12,22,12),0,-.004,.014,.05,0,-.03);bump(out,K(.555,30,15),0,-.006,-.006,-.04,0,0);bump(out,K(.655,30,12),0,.004,-.02,-.06,0,.05)
   }
+  // The butt comes back into the shoulder.
+  bump(out,K(.93,20,12),0,-.004,.005,-.012,0,.012)
+  out.pos.x+=w*.0022*sin(clock*2.7);out.pos.y+=w*.0026*sin(clock*3.9+1);out.rot.z+=w*.012*sin(clock*2.3+.6);out.rot.x+=w*.007*sin(clock*3.3)
   out.w=w
   return out
  }
+ function curve3(keys,t){const k=keys.map(([at,p])=>[at,p.x,p.y,p.z]);return v3(curve(k,t,1),curve(k,t,2),curve(k,t,3))}
 
  // ---------------------------------------------------------------- per frame
  const tmpM=new T.Matrix4(),tmpQ=new T.Quaternion(),tmpV=new V()
@@ -548,6 +729,8 @@ const ReloadWorks=(()=>{
   const u=g.u
   if(g.mag){const h=g.mag.userData.home;if(h){g.mag.position.copy(h.p);g.mag.quaternion.copy(h.q)}g.mag.visible=true}
   if(g.rounds)showStack(g,shown(g))
+  // Run dry, the action stays open, as it does when the reload starts.
+  if(shown(g)===0&&g.bolt?.userData.home&&(g.style==='pistol'||g.style==='mag'&&g.magKind==='stanag'))g.bolt.position.copy(g.bolt.userData.home.p).z+=.05
   if(g.hand)g.hand.show(0)
   if(g.loader)g.loader.visible=false
   if(g.cyl){
@@ -584,20 +767,37 @@ const ReloadWorks=(()=>{
   for(let k=live;k<2;k++){const c=g.chambers[k];g.brlSpent.set(k-live,tmpM.makeTranslation(c.x,c.y,c.z+dz))}
   g.brlSpent.show(showSpent?2-live:0)
  }
- // Place the support hand at a point in the gun's own frame.
- function placeHand(g,palm,arm,shoulder,c,mirror){
-  g.model.updateWorldMatrix(true,false)
-  const world=g.model.localToWorld(c.hand.clone())
-  palm.parent.updateWorldMatrix(true,false)
-  palm.position.copy(palm.parent.worldToLocal(world.clone()))
-  const r=c.reach,grip=c.grip
-  const e=new T.Euler(-1.18+.63*r-.35*grip,-.29-.43*r,-.24-.22*r+.25*grip,'YXZ')
-  const q=new T.Quaternion().setFromEuler(e)
-  if(mirror){const mq=g.model.getWorldQuaternion(new T.Quaternion()),pq=palm.parent.getWorldQuaternion(new T.Quaternion()).invert();q.premultiply(mq).premultiply(pq)}
-  palm.quaternion.copy(q)
-  const weights=palm.children[0]?.morphTargetInfluences
-  if(weights){weights[0]=.12+.5*r*(1-grip);weights[1]=.06+.23*r+.55*grip;weights[2]=.12+.1*grip}
-  if(arm)tether(arm,palm.getWorldPosition(new V()),shoulder)
+ // Put a glove where the performance wants it, in the gun's own frame.
+ const mq=new T.Quaternion(),pq=new T.Quaternion()
+ // A wrist inside the glove's open cuff, so a bent hand never shows a hole.
+ function wristOf(palm,arm){
+  palm.userData.wrist=true
+  const hand=palm.children[0],P=hand?.geometry?.attributes.position;if(!P||!arm)return
+  let cloth=null;arm.traverse(o=>{if(o.isMesh&&!cloth)cloth=o.material})
+  // The glove shares its points with the whole suit: only the drawn ones count.
+  hand.updateMatrix();const I=hand.geometry.index,n=I?I.count:P.count,box=new T.Box3(),low=new T.Box3(),p=new V()
+  const at=i=>p.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(hand.matrix)
+  for(let i=0;i<n;i++)box.expandByPoint(at(i))
+  const cut=box.min.y+(box.max.y-box.min.y)*.1
+  for(let i=0;i<n;i++)if(at(i).y<cut)low.expandByPoint(p)
+  const c=low.getCenter(new V()),d=low.getSize(new V()),m=new T.Mesh(new T.SphereGeometry(1,14,10),Array.isArray(cloth)?cloth[0]:cloth)
+  m.name='wrist';m.position.set(c.x,low.min.y+d.x*.18,c.z);m.scale.set(d.x*.57,d.x*.48,d.z*.57);m.frustumCulled=false;m.layers.mask=hand.layers.mask;m.renderOrder=hand.renderOrder;palm.add(m)
+ }
+ function placeHand(g,palm,arm,elbow,h,left,size=GLOVE){
+  if(!palm.userData.wrist)wristOf(palm,arm)
+  g.model.updateWorldMatrix(true,false);palm.parent.updateWorldMatrix(true,false)
+  palm.position.copy(palm.parent.worldToLocal(g.model.localToWorld(tmpV.copy(h.p))))
+  palm.quaternion.copy(palm.parent.getWorldQuaternion(pq).invert()).multiply(g.model.getWorldQuaternion(mq)).multiply(h.q)
+  palm.scale.set(left?size:-size,size,size)
+  const m=palm.children[0]?.morphTargetInfluences
+  if(m){m[0]=h.f.open;m[1]=h.f.pinch;m[2]=h.f.flat}
+  if(!arm)return
+  // The forearm follows the hand part of the way, so the wrist never folds
+  // flat, and the cuff goes well up over the glove's edge.
+  const at=palm.getWorldPosition(new V()),along=v3(0,1,0).applyQuaternion(palm.getWorldQuaternion(pq)),d=elbow.clone().sub(at),n=max(.42,d.length())
+  d.normalize().addScaledVector(along,-.85).normalize()
+  tether(arm,at.addScaledVector(along,.03),d.multiplyScalar(n).add(at))
+  arm.scale.x=arm.scale.z=.73
  }
  function partsFor(g,c,t){
   const u=g.u,set=(p,x=0,y=0,z=0)=>{const h=p.userData.home;if(h)p.position.copy(h.p).add(new V(x,y,z))}
@@ -605,7 +805,11 @@ const ReloadWorks=(()=>{
   if(g.mag){
    g.mag.visible=c.magShow
    const h=g.mag.userData.home
-   if(h){g.mag.position.copy(h.p);g.mag.quaternion.copy(h.q);if(c.mag)g.mag.position.add(c.mag)}
+   if(h){
+    g.mag.position.copy(h.p);g.mag.quaternion.copy(h.q)
+    // Turned about the place it is held, so it swings from the hand.
+    if(c.mag){g.mag.position.sub(g.grab).applyQuaternion(c.mag.turn).add(g.grab).add(c.mag.at);g.mag.quaternion.premultiply(c.mag.turn)}
+   }
    if(g.rounds)showStack(g,c.fresh?propCapacity[g.i]:shown(g))
   }
   if(g.bolt&&(c.bolt||c.boltTurn)){
@@ -617,15 +821,14 @@ const ReloadWorks=(()=>{
   if(g.cyl){
    set(u.drum,-.05*c.cylinder,-.01*c.cylinder,0)
    const live=c.speed||t>=.55&&t<1?6:shown(g)
-   if(t<.25)orderCylinder(g,shown(g),.03*c.eject,true)
+   if(t<.23)orderCylinder(g,shown(g),.03*c.eject,true)
    else if(t<.55)orderCylinder(g,0,0,false)
    else orderCylinder(g,t>=.55?6:shown(g),0,true)
    if(c.speed){
     // The speedloader: six rounds round a black hub, held at the rear.
-    const hub=c.hand.clone().add(new V(.036,.026,-.008)).sub(u.drum.position)
-    g.loader.visible=true;g.loader.position.copy(c.hand.clone().add(new V(.036,.026,.0)))
+    g.loader.visible=true;g.loader.position.copy(c.at)
     g.hand.show(0)
-   }else g.loader.visible=false
+   }else{g.loader.visible=false;g.hand.show(0)}
    if(c.speed){g.cylHand=true;for(let k=0;k<6;k++){const a=(k+.5)*TAU/6;g.hand.n>=6&&g.hand.set(k,tmpM.makeTranslation(g.loader.position.x+.0205*cos(a),g.loader.position.y+.0205*sin(a),g.loader.position.z-g.cal.L/2))}g.hand.show(6)}
   }
   if(g.brl){
@@ -633,11 +836,11 @@ const ReloadWorks=(()=>{
    if(t<.18)orderBarrels(g,shown(g),.0,true)
    else if(t<.56)orderBarrels(g,0,.02*c.eject,t<.24)
    else orderBarrels(g,2,0,false)
-   if(c.carry){for(let k=0;k<2;k++)g.hand.set(k,tmpM.makeTranslation(c.hand.x+.03+(k?.02:0),c.hand.y+.03,c.hand.z-.01));g.hand.show(2)}else g.hand.show(0)
+   if(c.carry){for(let k=0;k<2;k++)g.hand.set(k,tmpM.makeTranslation(c.at.x+(k?.0172:-.0172),c.at.y-.012,c.at.z-.02));g.hand.show(2)}else g.hand.show(0)
   }
   if((g.style==='tube'||g.style==='lever'||g.style==='single')&&g.hand){
    if(c.carry){
-    const p=c.shell||c.hand.clone().add(SHELL_GRIP)
+    const p=c.shell||c.at
     g.hand.set(0,tmpM.compose(p,tmpQ.identity(),tmpV.set(1,1,1)));g.hand.show(1)
    }else g.hand.show(0)
   }
@@ -655,53 +858,62 @@ const ReloadWorks=(()=>{
   if(!plan)return
   const p=plan.last,hit=x=>p<x&&t>=x
   const s=g.style
-  if((s==='mag'||s==='bolt'||s==='belt')&&hit(.24))dropMag(g,new V(-.6,-.7,-1.5))
-  if(s==='pistol'&&hit(.12))dropMag(g,g.axis.clone().multiplyScalar(-1.1).add(new V(-.2,0,-1.3)))
+  if((s==='mag'||s==='bolt'||s==='belt')&&hit(.203))dropMag(g,new V(-1.5,-.5,-.7))
+  if(s==='pistol'&&!plan.dropped&&t>.085&&t<.33&&!c.mag){plan.dropped=true;dropMag(g,g.axis.clone().multiplyScalar(-1.7).add(new V(-.1,0,-.3)))}
   if(s==='revolver'){
-   if(hit(.26))for(let k=0;k<6;k++){const ch=g.chambers[k],o=g.u.drum.localToWorld(new V(ch.x,ch.y,ch.z+.04));throwCase(g,overlayPoint(o),new V((Math.random()-.5)*.6,-1.4-Math.random()*.6,.3),true)}
-   if(hit(.58))dropObject(g.loader,new V(-.3,-.8,-1.2),.012)
+   if(hit(.225))for(let k=0;k<6;k++){const ch=g.chambers[k],o=g.u.drum.localToWorld(new V(ch.x,ch.y,ch.z+.04));throwCase(g,overlayPoint(o),new V((Math.random()-.5)*.6,-1.4-Math.random()*.6,.3),true)}
+   if(hit(.56))dropObject(g.loader,new V(-.3,-.8,-1.2),.012)
   }
-  if(s==='break'&&hit(.24))for(let k=0;k<2;k++){const ch=g.chambers[k],o=g.u.barrels.localToWorld(new V(ch.x,ch.y,ch.z+.05));throwCase(g,overlayPoint(o),new V(k?.5:-.3,1.4,1.6),true)}
+  if(s==='break'&&hit(.24))for(let k=0;k<2;k++){const ch=g.chambers[k],o=g.u.barrels.localToWorld(new V(ch.x,ch.y,ch.z+.05));throwCase(g,overlayPoint(o),new V(k?.55:-.25,1.15,.75),true)}
  }
  function overlayPoint(world){return world.clone()}
 
  // ---------------------------------------------------------------- run every frame
  // compact: the found guns in viewRig. Rifle: the issued AR-07 in rig.
- function frameGun(g,dt,palm,arm,shoulder,mirror){
-  if(!g)return null
-  const t=reload>0&&plan&&plan.i===g.i?1-reload/SPAN:-1
+ // A reload cut short (a sprint, a swap) eases out of its pose.
+ const tail={i:-1,s:0,k:0,pos:new V(),rot:new V(),left:null,right:null}
+ const running=g=>reload>0&&!!plan&&plan.i===g.i
+ function settle(g,rigNow,c,dt){
+  if(c){tail.i=g.i;tail.s=tail.k=1;tail.pos.copy(c.pos);tail.rot.copy(c.rot);tail.left=c.left;tail.right=c.right}
+  else if(tail.i!==g.i)tail.s=tail.k=0
+  else if(tail.s){tail.s=max(0,tail.s-dt/.27);tail.k=S(tail.s)}
+  if(!tail.k)return
+  rigNow.position.addScaledVector(tail.pos,tail.k)
+  rigNow.rotation.x+=tail.rot.x*tail.k;rigNow.rotation.y+=tail.rot.y*tail.k;rigNow.rotation.z+=tail.rot.z*tail.k
+ }
+ const easeHand=(rest,last)=>!tail.k||!last?rest:{p:rest.p.clone().lerp(last.p,tail.k),q:rest.q.clone().slerp(last.q,tail.k),f:rest.f,e:rest.e.clone().lerp(last.e,tail.k)}
+ function frameGun(g,dt,c){
   casings(g,dt)
-  if(t<0){if(plan&&!(reload>0))plan=null;idle(g);return null}
-  const c=choreo(g,t)
-  partsFor(g,c,t)
-  events(g,c,t)
-  sounds(g,t)
-  plan.last=t
-  if(palm)placeHand(g,palm,arm,shoulder,c,mirror)
-  return c
+  if(!c){if(plan&&!(reload>0))plan=null;idle(g);return}
+  partsFor(g,c,c.t)
+  events(g,c,c.t)
+  sounds(g,c.t)
+  plan.last=c.t
  }
  function compact(i,dt){
   const g=gunFor(i)
   if(!g)return
-  if(plan&&reload>0&&plan.i===i){
-   // Pose first, then the hand follows the gun.
-   const t=1-reload/SPAN,c=choreo(g,t)
-   viewRig.position.add(c.pos);viewRig.rotation.x+=c.rot.x;viewRig.rotation.y+=c.rot.y;viewRig.rotation.z+=c.rot.z
+  if(!g.restL)fitHands(g)
+  const c=running(g)?choreo(g,1-reload/SPAN):null
+  settle(g,viewRig,c,dt)
+  frameGun(g,dt,c)
+  // Both hands, always: on the gun at rest, or doing the work.
+  const pump=g.u.pump,slide=!c&&pump?pump.position.z-pump.userData.home.p.z:0
+  for(const {side,palm,arm} of viewHands){
+   const left=side<0
+   let h=c?left?c.left:c.right:easeHand(left?g.restL:g.restR,left?tail.left:tail.right)
+   if(left&&slide)h=shift(h,0,0,slide)
+   placeHand(g,palm,arm,h.e,h,left)
   }
-  const sup=viewHands.find(h=>h.side<0)
-  frameGun(g,dt,plan&&reload>0?sup?.palm:null,sup?.arm,new V(-.381,-.428,-.03),false)
  }
  function rifle(dt,hand){
   const g=gunFor(0)
   if(!g)return false
-  const on=plan&&reload>0&&plan.i===0
-  // The rifle's support glove is where the hand starts and ends.
-  if(!on&&hand?.support){g.model.updateWorldMatrix(true,false);g.hold=g.model.worldToLocal(hand.support.getWorldPosition(new V()))}
-  if(on){
-   const t=1-reload/SPAN,c=choreo(g,t)
-   rig.position.add(c.pos);rig.rotation.x+=c.rot.x;rig.rotation.y+=c.rot.y;rig.rotation.z+=c.rot.z
-  }
-  frameGun(g,dt,on?hand?.palm:null,hand?.arm,new V(-.397,-.432,-.08),true)
+  if(!g.restL)fitHands(g)
+  const c=running(g)?choreo(g,1-reload/SPAN):null
+  settle(g,rig,c,dt)
+  frameGun(g,dt,c)
+  if(c&&hand?.palm)placeHand(g,hand.palm,hand.arm,c.left.e,c.left,true,.84)
   return true
  }
 
@@ -829,5 +1041,5 @@ const ReloadWorks=(()=>{
  }
  function reset(){for(const d of dropped)if(d.g){d.g.visible=false;scene.remove(d.g)}for(const f of flying)f.m.visible=false;pending.length=0;plan=null}
 
- return {prepare,begin,load,pace,cancelForFire,compact,rifle,world,reset,gunFor,get plan(){return plan},styleOf,guns,dropped,flying}
+ return {fitHands,choreo,prepare,begin,load,pace,cancelForFire,compact,rifle,world,reset,gunFor,get plan(){return plan},styleOf,guns,dropped,flying}
 })()

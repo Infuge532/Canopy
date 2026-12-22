@@ -100,7 +100,7 @@ function mapAmbience(){
   const bed=map&&gains[map]?map:null,dark=!!bed&&pvpPhase>.505&&pvpPhase<.985
   const key=bed+':'+dark;if(key===was)return;was=key;bedOn=!!bed
   const t=audio.currentTime
-  for(const k in gains){const g=gains[k];g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(k===bed?(dark?.45:.85):k==='night'&&dark?.8:0,t,bed?1.1:.5)}
+  for(const k in gains){const g=gains[k];g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(k===bed?(dark?.36:.6):k==='night'&&dark?.6:0,t,bed?1.1:.5)}
   if(!menuOn){ambBus.gain.cancelScheduledValues(t);ambBus.gain.setTargetAtTime(bedOn?0:1,t,bedOn?.6:1.2)}
  },300)
 }

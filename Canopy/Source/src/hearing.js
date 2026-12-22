@@ -2,22 +2,30 @@
 // Every character other than you is heard through one shared path (it is
 // called from CharacterCore.step, so players, bots, soldiers, partners and
 // villagers all use it):
-//  - Footsteps carry by how you move: sprint ~30 m, jog ~24 m, walk ~16 m,
-//    crouch-walk ~6 m, prone ~2.5 m. Standing still is silent.
+//  - Footsteps carry a long way: sprint 75 m, jog 65 m, walk 50 m, which is
+//    right across every PvP map. They get quieter and duller with distance, so
+//    you can tell how near somebody is. Crouching or lying down is silent, and
+//    so is standing still: that is how you sneak up on somebody.
 //  - Every step sounds like what it lands on: dirt, leaves, stone, wood, metal,
 //    grates, gravel, cloth, rubber, water.
 //  - Sounds are placed in 3D (HRTF), so front/back and above/below read.
-//  - Walls and floors in between muffle a sound and take its top end away,
-//    but you still hear it, as in Siege.
+//  - Walls and floors in between dull a sound, but never hide it.
 //  - Loud sounds near you (gunfire) duck the quiet ones for a moment.
 //  - Team-mates' steps are quieter than enemies' so the enemy stands out.
 //  - Landings, vaults, reloads (mag out, mag in), weapon swaps and gear rattle
 //    on a sprint are heard too.
 // Your own steps use the same surface sounds, quieter and centred.
 const Hearing=(()=>{
- const RANGE={sprint:30,run:24,walk:16,crouch:6.5,prone:2.6,land:32,reload:11,swap:7.5,gear:12}
- const LEVEL={sprint:1.25,run:1,walk:.72,crouch:.34,prone:.18}
- const MAX_VOICES=26
+ const RANGE={sprint:75,run:65,walk:50,crouch:0,prone:0,land:60,reload:24,swap:10,gear:22}
+ const LEVEL={sprint:1.2,run:1,walk:.82,crouch:.34,prone:.18}
+ // How loud a step at your side is. OWN is your own, kept well under it so
+ // your feet never cover theirs.
+ const STEP=2.3,OWN=.26
+ // Past NEAR_VOICES sounds at once only the closer steps still get one.
+ const MAX_VOICES=44,NEAR_VOICES=26
+ // What 0, 1, 2 and 3 walls or floors leave of a sound: the pitch it is cut at,
+ // and how much of it.
+ const WALL_CUT=[17000,5200,3400,2500],WALL_GAIN=[1,.84,.72,.62]
  let bus=null,duck=null,voices=0,duckUntil=0,listenerAt=-1
  function ready(){
   if(!audio||audio.state==='closed'||muted)return false
@@ -43,9 +51,9 @@ const Hearing=(()=>{
   if(!ready())return
   const near=clamp(1-dist/22)*clamp(level*1.6)
   if(near<.08)return
-  const t=audio.currentTime,floor=1-.62*near
+  const t=audio.currentTime,floor=1-.38*near
   duck.gain.cancelScheduledValues(t);duck.gain.setTargetAtTime(min(floor,duck.gain.value),t,.012)
-  duck.gain.setTargetAtTime(1,t+.18+.35*near,.32)
+  duck.gain.setTargetAtTime(1,t+.1+.15*near,.16)
   duckUntil=t+.6
  }
  // ---------- what lies between: walls (box colliders) and floors
@@ -67,11 +75,11 @@ const Hearing=(()=>{
   return min(n,3)
  }
  // ---------- one placed sound: source(s) -> muffle -> gain -> 3D panner -> bus
- function place(pos,gain,occl){
-  if(voices>=MAX_VOICES)return null
+ function place(pos,gain,occl,d=0){
+  if(voices>=(d>18?NEAR_VOICES:MAX_VOICES))return null
   const t=audio.currentTime,muf=audio.createBiquadFilter(),g=audio.createGain(),pan=audio.createPanner()
-  muf.type='lowpass';muf.Q.value=.4;muf.frequency.value=[17000,2300,1050,560][occl]
-  g.gain.value=gain*[1,.62,.42,.28][occl]
+  muf.type='lowpass';muf.Q.value=.4;muf.frequency.value=WALL_CUT[occl]*(.45+.55*Math.exp(-d/45)) // air takes the top off far sounds
+  g.gain.value=gain*WALL_GAIN[occl]
   pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=1e4;pan.rolloffFactor=0 // we shape distance ourselves
   pan.positionX?(pan.positionX.value=pos.x,pan.positionY.value=pos.y,pan.positionZ.value=pos.z):pan.setPosition(pos.x,pos.y,pos.z)
   muf.connect(g).connect(pan).connect(bus)
@@ -111,6 +119,9 @@ const Hearing=(()=>{
   rubber(v,h,gap){ring(v,0,120,62,.26*h,.08);hiss(v,0,420,.24*h,.06,1.4);hiss(v,gap,1900,.05*h,.05,2.5)},
   water(v,h,gap){hiss(v,0,1250,.36*h,.2,.7);hiss(v,.012,3500,.22*h,.26,.6);hiss(v,gap,780,.18*h,.18);ring(v,.02,420,180,.04*h,.12)},
  }
+ // Boot sole and heel strike: the mid tones that tell you it is a person, and
+ // that small speakers can play. On every surface, under its own sound.
+ const BOOT=(v,h,gap)=>{hiss(v,0,620,.62*h,.07,1.1);hiss(v,.003,1350,.4*h,.045,1.2);hiss(v,gap,980,.34*h,.06,1.1);ring(v,0,310,165,.17*h,.06,'triangle')}
  const GEAR=(v,h)=>{for(let i=0;i<3;i++)hiss(v,.03+i*.024+Math.random()*.01,4100+Math.random()*1800,.05*h,.03,6);hiss(v,.01,1350,.05*h,.12,.6)}
  // ---------- what is underfoot
  function surfaceAt(x,y,z){
@@ -125,40 +136,43 @@ const Hearing=(()=>{
   if(low>.5)return 'crouch'
   return speed>5.6?'sprint':speed>3.9?'run':'walk'
  }
+ // Loud close by, falling steadily the whole way out so distance can be judged,
+ // and only fading to nothing over the last stretch.
+ const carry=(d,range)=>1/(1+d*.042)*clamp((range-d)/(range*.35))
  function step(pos,how,surface,friend,s){
   if(!ready())return
-  const d=pos.distanceTo(camera.position),range=RANGE[how]
-  if(d>range)return
+  // A fox's feet do not carry like a man's, and a friend's matter less.
+  const foot=s?.profile?clamp(s.profile.stats.foot/.75,.2,1.5):1
+  const d=pos.distanceTo(camera.position),range=RANGE[how]*min(1,foot)*(friend?.6:1)
+  if(!(d<range))return
   listen()
   const occl=between(camera.position,new V(pos.x,pos.y+.4,pos.z))
-  // Siege-style curve: clear up close, then a long, readable tail.
-  const fall=Math.pow(1-d/range,1.35)*(1/(1+d*.05))
-  const g=.55*LEVEL[how]*fall*(friend?.5:1)*(s?.profile?clamp(s.profile.stats.foot/.75,.2,1.5):1)
+  const g=STEP*LEVEL[how]*carry(d,range)*(friend?.4:1)*foot
   if(g<.004)return
-  const v=place(new V(pos.x,pos.y+.1,pos.z),g,occl);if(!v)return
+  const v=place(new V(pos.x,pos.y+.1,pos.z),g,occl,d);if(!v)return
   const h=LEVEL[how],gap=how==='sprint'?.05:how==='run'?.065:how==='walk'?.09:.12
-  ;(SURFACE[surface]||SURFACE.dirt)(v,h,gap)
+  ;(SURFACE[surface]||SURFACE.dirt)(v,h,gap);if(foot>=.6)BOOT(v,h,gap)
   if((how==='sprint'||how==='run')&&s){s.gearStep=(s.gearStep||0)+1;if(s.gearStep%2===0&&d<RANGE.gear)GEAR(v,h)}
  }
  // Your own steps: the same sounds, centred and softer, as in Siege.
  function own(p,speed,low,prone,surface){
   if(!ready())return
   const how=gait(speed,low,prone),h=LEVEL[how],gap=how==='sprint'?.05:how==='run'?.065:how==='walk'?.09:.12
-  const v=flat(.42*h);(SURFACE[surface]||SURFACE.dirt)(v,h,gap)
+  const v=flat(OWN*h);(SURFACE[surface]||SURFACE.dirt)(v,h,gap)
  }
  function land(pos,force,surface,friend){
   if(!ready())return
   const d=pos.distanceTo(camera.position);if(d>RANGE.land)return
   listen()
-  const g=.8*clamp(force,.3,1.3)*Math.pow(1-d/RANGE.land,1.2)*(friend?.55:1)
-  const v=place(pos,g,between(camera.position,new V(pos.x,pos.y+.4,pos.z)));if(!v)return
-  ring(v,0,82,38,.5,.22);hiss(v,0,260,.45,.16);(SURFACE[surface]||SURFACE.dirt)(v,1.3,.03);GEAR(v,1)
+  const g=1.7*clamp(force,.3,1.3)*carry(d,RANGE.land)*(friend?.4:1)
+  const v=place(pos,g,between(camera.position,new V(pos.x,pos.y+.4,pos.z)),d);if(!v)return
+  ring(v,0,82,38,.5,.22);hiss(v,0,260,.45,.16);(SURFACE[surface]||SURFACE.dirt)(v,1.3,.03);BOOT(v,1.2,.03);GEAR(v,1)
  }
  function reload(pos,stage,friend){
   if(!ready())return
   const d=pos.distanceTo(camera.position);if(d>RANGE.reload)return
   listen()
-  const g=.5*Math.pow(1-d/RANGE.reload,1.3)*(friend?.6:1),v=place(new V(pos.x,pos.y+1.2,pos.z),g,between(camera.position,new V(pos.x,pos.y+1.2,pos.z)));if(!v)return
+  const g=.8*Math.pow(1-d/RANGE.reload,1.2)*(friend?.5:1),v=place(new V(pos.x,pos.y+1.2,pos.z),g,between(camera.position,new V(pos.x,pos.y+1.2,pos.z)));if(!v)return
   if(stage==='out'){hiss(v,0,2600,.3,.03,3);ring(v,.005,1800,1600,.08,.05,'square');hiss(v,.06,700,.18,.08)}
   else if(stage==='in'){hiss(v,0,900,.32,.05,2);ring(v,.004,1250,1100,.12,.05,'square');hiss(v,.012,3300,.2,.03,4)}
   else{hiss(v,0,1900,.3,.04,3);ring(v,.03,950,800,.1,.06,'square');hiss(v,.07,2600,.28,.03,4)}
@@ -179,7 +193,7 @@ const Hearing=(()=>{
  function track(a,s,stepped,dt){
   if(a.player||!a.root.visible||!(a.hp>0))return
   const p=a.root.position
-  if(s.dist>RANGE.land+2){s.hy=p.y;s.vy=0;s.reloadWas=a.reloadPose||0;s.gunWas=a.viewIndex;return}
+  if(s.dist>RANGE.sprint+2){s.hy=p.y;s.vy=0;s.reloadWas=a.reloadPose||0;s.gunWas=a.viewIndex;return}
   const friend=friendly(a)
   // A landing: falling fast last frame, stopped now.
   const vy=dt>0&&s.hy!==undefined?(p.y-s.hy)/dt:0
@@ -195,6 +209,6 @@ const Hearing=(()=>{
   if(s.gunWas!==undefined&&a.viewIndex!==undefined&&a.viewIndex!==s.gunWas)swap(p,friend)
   s.gunWas=a.viewIndex
  }
- const api={track,own,step,land,reload,swap,loud,listen,surfaceAt,gait,between,RANGE,get voices(){return voices},get ducked(){return audio?audio.currentTime<duckUntil:false}}
+ const api={track,own,step,land,reload,swap,loud,listen,surfaceAt,gait,between,RANGE,carry,get voices(){return voices},get ducked(){return audio?audio.currentTime<duckUntil:false}}
  return api
 })()
