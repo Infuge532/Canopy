@@ -490,7 +490,7 @@ const Arena=(()=>{
   for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);if(to.distanceTo(camera.position)<3)fieldHearing.flyby(from,to)}
   const d=from.distanceTo(camera.position),right=new V(1,0,0).applyQuaternion(camera.quaternion)
   const way=from.clone().sub(camera.position).normalize()
-  GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9})
+  GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9,pos:from})
  }
 
  // ---------- shooting each other

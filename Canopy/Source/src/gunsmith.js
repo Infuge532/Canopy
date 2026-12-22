@@ -99,10 +99,11 @@ const Gunsmith=(()=>{
   for(const k in TUNES)have+=level(g,k)
   return [have,fits.length+Object.keys(TUNES).length*MAX]
  }
- // Muffled crack used in place of the full report.
+ // The same gun through a suppressor, in place of the full report: its own
+ // voice with the top gone, and the puff of gas out of the can.
  function shotSound(){
-  const gun=gunTone[propIndex]
-  noise(2900*gun,.2,.07);noise(700*gun,.16,.12,.008);tone(240*gun,90,.12,.08,0,0,'triangle');noise(5200,.05,.05,.03)
+  GunSound.play({gun:propIndex,level:.62*gunLoud[propIndex],inside:fieldHearing.inside,hush:true})
+  const gun=gunTone[propIndex];noise(2900*gun,.13,.07);noise(5200,.05,.05,.02)
  }
 
  // ---------- parts drawn on the first-person guns

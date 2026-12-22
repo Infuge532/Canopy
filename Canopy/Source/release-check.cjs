@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.25.4');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.27.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -49,6 +49,7 @@ check('2.22: duel hits pin and pull, co-op protocol 22, arena 26',()=>has('Legen
 // 2.24: modern guns, the conversation scene, the loadout screen, crates and PvP maps
 check('2.24.4: 1v1 final kill plays as it happened, then a side view of the slow round hitting',()=>has('room().size===1&&!s.calm?s.events.filter(e=>e.kind===\'shot\'','function bulletCam(dt)','function rewind(at)','B.phase===\'first\'&&s.clock>s.kill+1000','poseFall(a,dt*slow)','s.cut={...CUT,black:s.t+3.3','bloodHit(vic,60,eye'))
 check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has('const ReloadWorks=(()=>{','ReloadWorks.load(was,at,!reload)'))
+check('2.27.0: recorded footsteps, guns, powers and map sounds, each map with its own rooms',()=>{has('const SoundBank=(()=>{','const MapSound=(()=>{','function powerSound(','"snd_steps":"T2dnUw','"snd_guns":"T2dnUw','"snd_fx":"T2dnUw','"snd_kit":"T2dnUw','"snd_maps":"T2dnUw');assert(!html.includes('__STEPS__'))})
 check('2.26.0: gun motion, rebuilt reloads, long-range footsteps and two big maps in one build',()=>has('const GunMotion=(()=>{','function boltHand(g,turn,pull){','id="pvpMeridian"','id="pvpDrydock"','"amb_meridian":"T2dnUw','"amb_drydock":"T2dnUw'))
 check('2.25.4: Canopy and PvP Arena have their own screens',()=>has('id="lobbyMaps"','id="arenaName"'))
 check('2.25.3: every magazine and drum feeds per shot, machine guns carry tracers',()=>has('const tracerMat=()=>tracerM??=','function showStack(g,count){','&&g.slots)g.sf=Math.min(1.6,(g.sf||0)+lastAmmo-ammo)'))

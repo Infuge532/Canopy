@@ -54,12 +54,12 @@ const kit=`window.fq={
   check('every gun has a flash of about 30 ms',()=>flash.forEach((f,i)=>assert.ok(i===STAR||f[0][0]>.015&&f[0][0]<.036,want[i].name+' '+f[0])))
   check('the flash is half the size when aiming',()=>flash.forEach((f,i)=>assert.ok(!f[1][0]||Math.abs(f[1][1]/f[0][1]-.5)<.06,want[i].name+' '+f[1])))
   // Sound.
-  const sound=await run(`startAudio();for(let i=0;i<80;i++)GunSound.step();const ear=b=>{const d=b.getChannelData(0);let e=0,z=0,p=0,bad=0;for(let i=0;i<d.length;i++){if(!Number.isFinite(d[i]))bad++;e+=d[i]*d[i];p=Math.max(p,Math.abs(d[i]));if(i&&d[i]*d[i-1]<0)z++}return [Math.sqrt(e/d.length),z/d.length*audio.sampleRate/2,p,bad]};
-   const out={};for(const [l,ks] of [['crack',['rifle','light','heavy']],['thump',['rifle','light','heavy']],['works',['auto','bolt','pump','wheel','break']],['tail',['open','closed']]])for(const k of ks)out[l+' '+k]=Array.from({length:5},(_,n)=>ear(GunSound.buffer(l,k,n)));return out`)
-  for(const [k,v] of Object.entries(sound))console.log('     '+k.padEnd(12),'loudness',v.map(x=>x[0].toFixed(3)).join(' '),' pitch',v.map(x=>Math.round(x[1])).join(' '))
-  check('all sound layers are clean, and their five versions differ',()=>{for(const [k,v] of Object.entries(sound)){assert.ok(v.every(x=>!x[3]&&x[2]<=1.01&&x[0]>.004),k);assert.equal(new Set(v.map(x=>x[0].toFixed(5))).size,5,k)}})
+  // 2.27: recordings, checked one by one in sound-qa.cjs. Here: they load, and each gun has its takes.
+  await run('startAudio();return 1');await h.p.waitForFunction(()=>window.inspectWorld("SoundBank.banks.includes('guns')"),null,{timeout:60000})
+  const takes=await run("return gunCards.map((_,i)=>[SoundBank.index['g'+i]?.cuts.length,SoundBank.index['g'+i+'f']?.cuts.length])")
+  check('every gun has three close recordings and a far one',()=>takes.forEach((t,i)=>assert.deepEqual(t,[3,1],want[i].name)))
   const mix=await run("return [0,5,15,30,60].map(d=>GunSound.levels(d,false,false)).concat(GunSound.levels(15,false,true),GunSound.levels(0,true,false))")
-  check('distance and walls dull the sound',()=>{for(let i=1;i<5;i++){assert.ok(mix[i].cutoff<mix[i-1].cutoff&&mix[i].crack<mix[i-1].crack)}assert.ok(mix[5].cutoff<mix[2].cutoff*.4);assert.ok(mix[4].tail/mix[4].crack>mix[0].tail/mix[0].crack*2)})
+  check('distance and walls dull the sound',()=>{for(let i=1;i<5;i++){assert.ok(mix[i].cutoff<mix[i-1].cutoff&&mix[i].near<mix[i-1].near)}assert.ok(mix[5].cutoff<mix[2].cutoff*.4);assert.ok(mix[4].far>mix[4].near*5&&mix[0].far===0)})
   await run("for(let i=0;i<gunCards.length;i++)for(const d of [0,20])GunSound.play({gun:i,dist:d,blocked:d>0});return 1")
   // How fast each gun kills in a duel, at 8 m, hitting the body every time.
   const table=await run("return gunCards.map((c,i)=>{const p=gunPellets[i]?.[0]||1,n=Arena.power(i,41,8)*p,k=n>0?Math.ceil(100/n-1e-9):0;return [c.name,GunFeel.kinds[i],Math.round(n),k,k?Math.round((k-1)*gunWait[i]*1000):null,gunAuto.has(i),gunTier[i]]})")

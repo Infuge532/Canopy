@@ -70,8 +70,7 @@ const LegendPowers=(()=>{
   }
   for(let i=0;i<40;i++)puff(p.clone().addScaledVector(d,1),d.clone().multiplyScalar(rand(6,22)).add(new V(rand(-4,4),rand(-1,4),rand(-4,4))),rand(.8,1.7),.05,.02,'fire',-3,rand(0,.2))
   lamp.color.setHex(0xff8a3a);lamp.position.copy(p).addScaledVector(d,3);glare=1
-  const far=1/(1+camera.position.distanceTo(p)*.08)
-  noise(310,.75*far,1.1);noise(1300,.32*far,.8,.04);tone(95,38,.4*far,.8)
+  powerSound('flame',p,1)
  }
  // Full damage up close, less at the tip, nothing through a wall.
  function heat(p,d,target,near=FIRE.near,far=FIRE.far){
@@ -198,7 +197,7 @@ const LegendPowers=(()=>{
   const art=group(scene,p.x,p.y,p.z);mesh(art,holeShape,holePaint)
   const rim=new T.Sprite(new T.SpriteMaterial({map:glow,color:0x8a3dff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));rim.scale.setScalar(4.6);art.add(rim)
   art.scale.setScalar(.01);holes.push({p:p.clone(),side,live,foe,t:0,tick:.3,art})
-  const v=1/(1+camera.position.distanceTo(p)*.07);tone(60,30,.4*v,HOLE.life);noise(140,.3*v,HOLE.life*.8)
+  powerSound('hole',p,1.1,{reach:.045})
  }
  // Drags one body toward the hole through the normal collision code.
  const vel=new V()
@@ -230,7 +229,7 @@ const LegendPowers=(()=>{
    scene.remove(h.art);holes.splice(i,1)
    for(let k=0;k<46;k++)puff(h.p,new V(rand(-9,9),rand(-2,7),rand(-9,9)),rand(.3,.8),.5,.05,'void')
    lamp.color.setHex(0x8a3dff);lamp.position.copy(h.p);glare=.9
-   const v=1/(1+camera.position.distanceTo(h.p)*.07);tone(120,28,.5*v,.7);noise(240,.5*v,.6)
+   powerSound('blow',h.p,1.3,{reach:.04})
    if(!h.live)continue
    if(duel())around(h.p,DUEL.collapse,1.2,3.4,VOID)
    else burstAt(h.p.clone(),h.side,null,{power:HOLE.collapse,core:1.4,reach:4.5,safe:true})
@@ -249,7 +248,7 @@ const LegendPowers=(()=>{
   }
   for(let i=0;i<30;i++)puff(p,new V(rand(-5,5),rand(0,5),rand(-5,5)),rand(.2,.5),.2,.04,'bolt')
   lamp.color.setHex(0x7db8ff);lamp.position.copy(p).y+=1.2;glare=1
-  const v=1/(1+camera.position.distanceTo(p)*.05);noise(3400,.5*v,.16);noise(260,.7*v,.9,.05);tone(90,34,.35*v,.8,.04)
+  powerSound('lightning',p,1.1,{reach:.04,rate:.95+Math.random()*.1})
  }
  const feet=a=>a.root.position.clone().addScaledVector(upAxis,.9)
  // A hit by one of these guns, on the machine that decides the damage.
@@ -288,7 +287,7 @@ const LegendPowers=(()=>{
  function chill(a){
   const c=cold.get(a);if(c){c.until=elapsed+CHILL;return}
   cold.set(a,{until:elapsed+CHILL,worn:new Map()})
-  if(a===player)noise(4300,.16,.3)
+  powerSound('frost',a===player?null:a.root.position,a===player?.9:.6)
  }
  const slowOf=a=>{
   if(pushing)return 1
@@ -320,14 +319,14 @@ const LegendPowers=(()=>{
  const ownWorn=new Map(),peerWorn=new Map()
  function ghostOn(){
   if(off()||player.hp<=0)return
-  if(!(ghost>0)){since=0;tone(880,330,.1,.5);noise(760,.1,.6)}
+  if(!(ghost>0)){since=0;powerSound('ghostOn',null,.9)}
   ghost=GHOST
   for(const a of actors)if(a.target===player&&dist(a,player)>3.5){a.target=null;a.think=rand(.15,.35)}
   share('ghost',{on:true})
  }
  function ghostOff(){
   if(!(ghost>0))return
-  ghost=0;tone(300,620,.06,.25)
+  ghost=0;powerSound('ghostOff',null,.8)
   share('ghost',{on:false})
  }
  function undress(worn){for(const [m,{was,now}] of worn)if(m.material===now)m.material=was;worn.clear()}
@@ -408,7 +407,7 @@ const LegendPowers=(()=>{
  function nail(p,d){
   const n=mesh(scene,nailShape,nailPaint);n.position.copy(p);n.lookAt(p.clone().add(d));nails.push({n,until:elapsed+8})
   if(nails.length>12){scene.remove(nails[0].n);nails.shift()}
-  noise(3200,.12/(1+camera.position.distanceTo(p)*.07),.05);tone(1400,900,.05,.05)
+  powerSound('nail',p,.8)
  }
  function pin(a,source){
   if(!movable(a)||!(a.hp>0))return
@@ -437,7 +436,7 @@ const LegendPowers=(()=>{
  function hook(a,source,stop=HOOKED.stop){
   if(!(a.hp>0)||a!==player&&!movable(a))return
   pulls.set(a,{to:source,t:0,stop});rope(source,a,min(HOOKED.life,max(0,dist(a,source)-stop)/HOOKED.speed+.15))
-  noise(900,.2/(1+camera.position.distanceTo(a.root.position)*.06),.25);tone(220,520,.08,.25)
+  powerSound('hook',a.root.position.clone().addScaledVector(upAxis,1),.9)
  }
  function stepPulls(dt){
   for(const [a,p] of pulls){
@@ -456,7 +455,7 @@ const LegendPowers=(()=>{
  function flare(p){
   flareAt=p.clone().addScaledVector(upAxis,.4);flareLeft=FLARED.life;flareLight.position.copy(flareAt)
   for(let i=0;i<40;i++)puff(p,new V(rand(-3,3),rand(1,5),rand(-3,3)),rand(.3,.8),.18,.03,'fire',-4)
-  const v=1/(1+camera.position.distanceTo(p)*.06);noise(1800,.25*v,.5);tone(700,240,.1*v,.6)
+  powerSound('flare',p,.9)
  }
  function stepFlare(dt){
   if(flareLeft<=0){flareLight.intensity=0;return}
@@ -527,7 +526,7 @@ const LegendPowers=(()=>{
   if(gun===RICO&&onSurface&&depth<BOUNCES&&left>1&&contact?.n){
    const n=contact.n.clone(),r=reflect(dir,n),start=point.clone().addScaledVector(n,.03)
    for(let i=0;i<8;i++)puff(point,n.clone().multiplyScalar(rand(1,3)).add(new V(rand(-1,1),rand(0,1.5),rand(-1,1))),.25,.05,.015,'spark')
-   const v=1/(1+camera.position.distanceTo(point)*.08);tone(2600,1700,.05*v,.08)
+   powerSound('whine',point,.8,{rate:.92+Math.random()*.16})
    depth++;resolveAttack(false,start,r,left,gun);depth--
    trace(start,lastEnd)
   }
@@ -563,7 +562,7 @@ const LegendPowers=(()=>{
   LegendKills.paint(a.root,LegendKills.MIRAGE,a.worn)
   decoys.push({a,owner,until:elapsed+MIRAGE.life,live})
   for(let i=0;i<24;i++)puff(a.root.position.clone().add(new V(rand(-.4,.4),rand(.1,1.8),rand(-.4,.4))),new V(0,rand(.2,.8),0),.6,.12,.03,'mirage')
-  const v=1/(1+camera.position.distanceTo(p)*.07);tone(520,1040,.07*v,.4);noise(2600,.06*v,.4)
+  powerSound('decoy',p,.9)
  }
  function drop(i){
   const d=decoys[i];decoys.splice(i,1)
@@ -615,7 +614,7 @@ const LegendPowers=(()=>{
    puff(p.clone().addScaledVector(d,.8).addScaledVector(upAxis,-.4),dir.multiplyScalar(rand(14,22)),rand(.4,.75),.22,rand(.6,1.3),'tide',-2,rand(0,.12))
   }
   lamp.color.setHex(0x3ee0c8);lamp.position.copy(p).addScaledVector(d,4);glare=max(glare,.5)
-  const v=1/(1+camera.position.distanceTo(p)*.07);noise(420,.5*v,.9);noise(160,.4*v,1.1,.05);tone(70,40,.3*v,.8)
+  powerSound('tide',p,1)
  }
  function knock(a,d,send=true){
   knocked.set(a,{t:0,d:d.clone().setY(0).normalize(),life:TIDE.knock})
@@ -676,7 +675,7 @@ const LegendPowers=(()=>{
   g.scale.set(1,.01,1)
   patches.push({p,g,side,live,until:elapsed+THORNS.life,tick:THORNS.every,t:0})
   if(side===1)share('thorn',{p:p.toArray()})
-  noise(1100,.08/(1+camera.position.distanceTo(p)*.07),.3)
+  powerSound('thorn',p,.7,{rate:.9+Math.random()*.25})
  }
  function wither(i){scene.remove(patches[i].g);patches.splice(i,1)}
  function stepThorns(dt){
@@ -732,19 +731,20 @@ const LegendPowers=(()=>{
  const meteors=[],rock=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff0b8,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  const ring=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xfff0b8,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}))
  ring.visible=false;scene.add(ring)
- let charge=0,free=false,chargeTone=0
+ let charge=0,free=false,chargeSound=null
  // True while the trigger only charges the Starfall.
  const hold_=g=>g===STAR&&!free&&!off()
  function stepCharge(dt){
   const on=weapon===2&&!unarmed&&!carrying&&propIndex===STAR&&ammo>0&&!reload&&fireWait<=0&&state==='play'&&player.hp>0&&!off()&&!(basin?.pvp&&Arena.locked())
   if(on&&shoot){
    charge=min(1,charge+dt/STARS.charge)
-   if((chargeTone-=dt)<=0){chargeTone=.2;tone(200+500*charge,220+520*charge,.04,.18)}
+   chargeSound??=powerSound('charge',null,.9)
    const c=surfaceShot(camera.position,forward(),gunReachOf(STAR)),p=camera.position.clone().addScaledVector(forward(),c.distance)
    ring.visible=true;ring.position.copy(p).addScaledVector(upAxis,.2);ring.scale.setScalar(1+3*charge);ring.material.opacity=.25+.55*charge
    return
   }
   ring.visible=false
+  if(chargeSound){try{chargeSound.level.setTargetAtTime(0,audio.currentTime,.03);chargeSound.stop(audio.currentTime+.2)}catch(e){}chargeSound=null}
   if(on&&charge>=1){free=true;attack();free=false}
   charge=0
  }
@@ -752,7 +752,7 @@ const LegendPowers=(()=>{
   const m=rock.clone();m.material=rock.material;m.scale.setScalar(2.4);scene.add(m)
   const from=p.clone().add(new V(rand(-12,12),46,rand(-12,12)))
   meteors.push({p:p.clone(),from,m,t:0,side,live})
-  const v=1/(1+camera.position.distanceTo(p)*.04);tone(1600,180,.12*v,STARS.fall)
+  powerSound('fall',p,.9,{reach:.04})
  }
  function stepMeteors(dt){
   for(let i=meteors.length-1;i>=0;i--){
@@ -763,7 +763,7 @@ const LegendPowers=(()=>{
    scene.remove(m.m);meteors.splice(i,1)
    for(let k=0;k<90;k++)puff(m.p,new V(rand(-12,12),rand(1,12),rand(-12,12)),rand(.4,1.1),.8,.1,k%3?'fire':'star',-6)
    lamp.color.setHex(0xfff0b8);lamp.position.copy(m.p).addScaledVector(upAxis,2);glare=1
-   const d=camera.position.distanceTo(m.p),v=1/(1+d*.04);noise(110,.9*v,1.6);noise(900,.5*v,.7);tone(55,25,.6*v,1.4)
+   const d=camera.position.distanceTo(m.p);powerSound('star',m.p,1.4,{reach:.035})
    shake=max(shake,.08/(1+d*.05)*(prefs.motion===0?.2:1))
    if(!m.live)continue
    if(duel())around(m.p,DUEL.star,DUEL.starCore,DUEL.starReach,STAR)
