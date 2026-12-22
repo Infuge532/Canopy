@@ -21,7 +21,7 @@ const camera=new T.PerspectiveCamera();camera.position.set(0,1.6,0)
 const forward=()=>camera.getWorldDirection(new V())
 let elapsed=0,zoom=0,weapon=2,unarmed=false,carrying=null,propIndex=0,ammo=10,reload=0,state='play',shoot=false,fireWait=0,yaw=0,shake=0
 let basin=null,basinPeer=null,meleeFX=null,traversal=null,restingAt=null,rolling=false
-const prefs={motion:1},noise=()=>{},tone=()=>{},lightBloom=()=>{},scorchBody=()=>{},dismember=()=>{},woundBear=()=>{}
+const prefs={motion:1},noise=()=>{},tone=()=>{},powerSound=()=>{},lightBloom=()=>{},scorchBody=()=>{},dismember=()=>{},woundBear=()=>{}
 const forestBears=[],fieldObjects=new Map(),bodyId=a=>'body/'+a.id,bodyCenter=o=>o.position.clone()
 function trailVector(p){return Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&abs(n)<1e6)}
 function actor(id,x,z,o={}){const root=new T.Group();root.position.set(x,0,z);const chest=new T.Object3D();chest.position.y=1.25;root.add(chest)

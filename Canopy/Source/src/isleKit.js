@@ -272,5 +272,36 @@ const IsleKit=(()=>{
   const p=K.world(g,.4,0,0);IsleView.claim(p.x,p.z,2.6,4,g.a)
  }
  function pole(f,x,z,a=0,h=8){const g=sub(f,x,0,z,a);stick(g,'plank',[0,-.4,0],[0,h,0],.13,7);box(g,'plank',0,h-.5,0,2,.12,.13);box(g,'plank',0,h-1.25,0,1.5,.11,.12);for(const s of [-.9,-.35,.35,.9])can(g,'white',s,h-.44,0,.05,.16,8);solid(g,0,1.5,0,.26,3,.26)}
- return {...K,mat,box,stick,can,deck,plate,sheet,flight,railing,block,plaque,roadSign,hall,container,pallet,barrels,jersey,sandbags,hesco,fence,lampPost,tank,mast,dish,wheel,truck,car,boat,plane,heli,hay,umbrella,rubble,watch,pole,twin,PAINT,get M(){return materials()}}
+ // ---------- what a foot lands on here, for Hearing: roads and paving, then
+ // whatever was built, read from the piece itself. Each square metre is looked at
+ // once and remembered, so a crowd of guards costs nothing.
+ const KIND={stone:/^(concrete|raw|plaster|sun|rose|sky|mint|white|ochre|slabs|tar|stone|paving|clay|tile|glaze|sign)$/,metal:/^(tin\w*|steel|iron|rust|yellow|red|blue|olive|dark|brass)$/,grate:/^mesh$/,
+  wood:/^(wood|plank|bamboo|cream|teal|green)$/,leaves:/^(thatch|fringe|crop|hedge|leaf)$/,dirt:/^soil$/,cloth:/^(sack|canvas|sail|linen|crimson|mustard|indigo|jade|plum)$/,rubber:/^rubber$/}
+ const kinds=new Map(),walked=new Map(),probe=new T.Raycaster(),down=new V(0,-1,0)
+ function named(m){
+  if(!kinds.size){const town=TownKit.kit.mats(),isle=materials();for(const [from,wooden] of [[isle,false],[town,true]])for(const k in from){if(kinds.has(from[k]))continue
+   // The villages' red, blue and dark are painted boards; the island's are painted steel.
+   const boards=wooden&&/^(red|blue|dark)$/.test(k),kind=boards?'wood':Object.keys(KIND).find(n=>KIND[n].test(k));if(kind)kinds.set(from[k],kind)}}
+  return kinds.get(m)
+ }
+ function built(x,y,z){
+  const key=Math.floor(x)+','+Math.floor(z)+','+Math.round(y*2);let kind=walked.get(key)
+  if(kind===undefined){
+   const near=structures.filter(m=>{const b=m.userData.extent;return b&&x>b.min.x-.1&&x<b.max.x+.1&&z>b.min.z-.1&&z<b.max.z+.1&&y>b.min.y-.6&&y<b.max.y+.8})
+   probe.set(new V(x,y+.5,z),down);probe.far=.95;kind=null
+   for(const h of probe.intersectObjects(near,false)){kind=named(Array.isArray(h.object.material)?h.object.material[0]:h.object.material);if(kind)break}
+   if(walked.size>6000)walked.clear()
+   walked.set(key,kind||null)
+  }
+  return kind
+ }
+ function underfoot(x,y,z){
+  const floor=IsleView.floor(x,z,y+.2),raised=floor!==undefined&&floor>ground(x,z)-.02
+  if(!raised&&y<.025)return 'water'
+  if(raised||IsleView.paved(x,z)>.4){const k=built(x,y,z);if(k)return k;if(raised)return 'wood'}
+  const r=Isle.road(x,z);if(r&&r.d<0)return r.s.kind==='tar'?'stone':'gravel'
+  if(Isle.stone(x,z)>.55)return 'stone'
+  return Isle.trees(x,z)>.45||fieldHealth.shrubs.has(Math.floor(x/4)+','+Math.floor(z/4))?'leaves':'dirt'
+ }
+ return {...K,underfoot,mat,box,stick,can,deck,plate,sheet,flight,railing,block,plaque,roadSign,hall,container,pallet,barrels,jersey,sandbags,hesco,fence,lampPost,tank,mast,dish,wheel,truck,car,boat,plane,heli,hay,umbrella,rubble,watch,pole,twin,PAINT,get M(){return materials()}}
 })()
