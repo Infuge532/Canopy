@@ -205,7 +205,7 @@ function variantFrame(dt){
  const RW=typeof ReloadWorks!=='undefined',cycle=reload>0&&!RW?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
  let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)
  viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
-    mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.16*sin(PI*swap/.34)-.035*arc-.048*landing+.08*w,
+    mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.035*arc-.048*landing+.08*w,
     (long?-.476:-.49)+.046*kick*GunFeel.back()+.073*zoom-.04*w+.03*arc)
  if(glass&&gunScoped.has(propIndex))viewRig.position.y-=shade*.136
  Arsenal.frame(selected,cycle)
@@ -223,6 +223,7 @@ function variantFrame(dt){
   viewRig.position.y+=frameBlend*(.135-compactFrame.position.y)
   viewRig.rotation.x-=frameBlend*.043
  }
+ GunMotion.pose(viewRig,selected)
  for(let {side,palm,arm} of viewHands){
   const support=side<0
   let r=support?reach:0
@@ -239,6 +240,7 @@ function variantFrame(dt){
   palm.rotation.set(-1.18+.63*r,support?-.29-.43*r:.26,side*.24-.22*r,'YXZ')
   let weights=palm.children[0].morphTargetInfluences
   if(weights){weights[0]=.12+(support?.091:0)+r*.54;weights[1]=.06+.23*r;weights[2]=.12+.027*sin(3*now)}
+  if(!support)GunMotion.rightHand(selected,palm)
   tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
  if(RW)ReloadWorks.compact(selected,dt)

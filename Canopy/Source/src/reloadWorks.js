@@ -331,7 +331,7 @@ const ReloadWorks=(()=>{
   const cap=propCapacity[propIndex]
   if(plan.style==='tube'||plan.style==='lever'){
    const n=max(1,plan.missing)
-   for(let k=0;k<n;k++){const s=shellAt(k,n);if(was<s&&at>=s&&ammo<cap){ammo++;plan.shells++;noise(1500,.12,.05);tone(620,300,.04,.05)}}
+   for(let k=0;k<n;k++){const s=shellAt(k,n);if(was<s&&at>=s&&ammo<cap){ammo++;plan.shells++;if(typeof GunMotion!=='undefined')GunMotion.tap(.8);noise(1500,.12,.05);tone(620,300,.04,.05)}}
    if(done){while(plan.shells<plan.missing&&ammo<cap){ammo++;plan.shells++}}
   }else{
    const f=FILL[plan.style]??.6
@@ -349,6 +349,7 @@ const ReloadWorks=(()=>{
 
  // ---------------------------------------------------------------- sounds
  function cue(t,a,b,f){if(plan&&plan.last<t&&a<=t&&plan.last<a||false)f()}
+ const TAPS={mag:[[.13,.5],[.585,1.25],[.72,.6],[.77,1.1]],bolt:[[.13,.5],[.585,1.1],[.72,.7],[.8,1]],belt:[[.13,.6],[.6,1.2],[.66,.7]],pistol:[[.1,.5],[.56,1.3],[.67,1.1]],revolver:[[.1,.6],[.25,1],[.55,.7],[.7,1.4]],break:[[.1,1.2],[.56,.6],[.68,1.5]],single:[[.14,.7],[.56,.6],[.66,1]]}
  function sounds(g,t){
   if(!plan)return
   const p=plan.last,hit=x=>p<x&&t>=x,s=plan.style
@@ -381,6 +382,8 @@ const ReloadWorks=(()=>{
   }
   if((s==='tube'||s==='lever')&&plan.empty){if(hit(.9))noise(1500,.18,.07);if(hit(.95)){noise(1900,.25,.07);tone(260,130,.07,.1)}}
   if(s==='single'){if(hit(.14))noise(1700,.15,.06);if(hit(.56))noise(1500,.1,.05);if(hit(.66)){noise(2100,.25,.06)}}
+  // The same moments are felt: the gun jolts as each part goes home.
+  if(typeof GunMotion!=='undefined')for(const [x,k] of TAPS[s]||[])if((x<.62||s!=='mag'&&s!=='pistol'||plan.empty)&&hit(x))GunMotion.tap(k)
   if(s==='bolt'&&!plan.empty){if(hit(.72))noise(1600,.14,.05);if(hit(.8))noise(2000,.22,.06)}
  }
 
@@ -610,8 +613,12 @@ const ReloadWorks=(()=>{
   }
   if(g.bolt&&(c.bolt||c.boltTurn)){
    if(u.slide)set(g.bolt,0,0,.05*c.bolt)
-   else set(g.bolt,0,.004*c.boltTurn,.05*c.bolt)
+   else if(g.style==='bolt'){const a=1.02*c.boltTurn;g.bolt.rotation.z=a;set(g.bolt,.038*sin(a),.038-.038*cos(a),.072*c.bolt)}
+   else set(g.bolt,0,0,.05*c.bolt)
   }
+  // An automatic that ran dry stays open until the handle is worked.
+  const shut=typeof GunMotion!=='undefined'&&!GunMotion.AK.has(g.i)&&g.style==='mag'&&plan?.empty&&u.bolt===g.bolt&&g.bolt&&!u.pump?t<.745?1:1-S((t-.755)/.02):0
+  if(shut>0)set(g.bolt,0,0,.05*shut)
   if(u.slide&&c.slideLock!==undefined&&!(c.bolt>0))set(u.slide,0,0,.05*c.slideLock)
   if(u.pump&&c.pump)set(u.pump,0,0,.085*c.pump)
   if(g.cyl){

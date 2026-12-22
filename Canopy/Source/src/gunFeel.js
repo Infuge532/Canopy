@@ -38,7 +38,7 @@ const GunFeel=(()=>{
   if(since>.35)count=0
   const n=count++,f=()=>1+(random()-.5)*.25
   goalUp+=climb(i,n)*RAD*f();goalSide+=.3*climb(i,n)*path(i,n)*RAD*f()
-  since=0;want=-1
+  since=0;want=-1;if(typeof GunMotion!=='undefined')GunMotion.shot(i)
  }
  function recoil(dt){
   since+=dt
@@ -115,19 +115,20 @@ const GunFeel=(()=>{
   for(const p of near)at.add(p)
   return tips[i]=at.multiplyScalar(1/max(1,near.length)).setZ(front-.03)
  }
- function frame(){
-  GunSound.step();GunFinish.step();BuildFinish.step()
+ function frame(dt=1/60){
+  GunSound.step();GunFinish.step();GunFinish.light();BuildFinish.step()
   Sluice.step(1/60)
   const quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet(),on=since<FLASH&&armed()&&!quiet&&state==='play'&&prefs.effects>=0
   if(!spark&&viewRig){spark=flash.clone();spark.material=flash.material.clone();viewRig.add(spark)}
-  const size=(.27+.1*gunLoud[propIndex])*(1-.5*zoom),dim=1-.5*zoom
+  const size=(.3+.13*gunLoud[propIndex])*(1-.5*zoom),dim=1-.5*zoom
   flash.visible=on&&!compactActive&&rig.visible;flash.scale.setScalar(size);flash.material.opacity=dim
   if(!spark)return
   spark.visible=on&&compactActive&&viewRig.visible
   if(spark.visible){spark.position.copy(muzzle(propIndex));spark.scale.setScalar(size);spark.material.opacity=dim;spark.material.rotation=flash.material.rotation}
+  GunMotion.effects(dt,[flash,spark])
  }
  const lit=()=>since<FLASH&&armed()
- function reset(){up=side=goalUp=goalSide=count=late=0;since=9;want=-1;markKind=''}
+ function reset(){up=side=goalUp=goalSide=count=late=0;since=9;want=-1;markKind='';if(typeof GunMotion!=='undefined')GunMotion.reset()}
  return {aimStep,runRate,sprintBlock,press,wanted,forget(){want=-1},cool,cycle,shot,recoil,pull,kickNow,back:()=>jump2(propIndex),tip,reloadStep,mark,drawMark,frame,lit,reset,muzzle,
   aimTime,sprintTime,climb,path,kinds,LOADED,FLASH,get up(){return up},get side(){return side},get since(){return since}}
 })()
