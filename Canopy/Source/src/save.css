@@ -1,5 +1,4 @@
 #saveLeave{padding:0 clamp(10px,1.2vw,22px);color:var(--hot)}
-#lobby #previousGames{width:100%;margin-top:14px;justify-content:space-between;padding:0 17px}
 #savedList{display:grid;gap:9px;max-height:min(43vh,420px);overflow-y:auto;scrollbar-color:#c5995e #142620;padding:3px}
 #savedList button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;text-align:left;padding:13px;background:#0a17139c;border:1px solid #d4f1d22e}
 #savedList button:hover,#savedList button:focus-visible{border-color:#efbd70;background:#434330}

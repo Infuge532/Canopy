@@ -37,16 +37,12 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
   const lobbyMap=()=>map
   pickMap('ring');pickMap(recall(mapKey))
   for(const b of mapButtons)b.onclick=()=>{pickMap(b.dataset.map);keep(mapKey,map)}
-  byId('lobbyNights').querySelector('.lb-run').append(...Array.from({length:10},(_,i)=>{
-    const day=document.createElement('span');day.dataset.n=i+1;return day
-  }))
   function setRealm(next){
     realm=root.dataset.realm=next
     const arena=realm==='arena'
     byId('lobbyTitle').textContent=arena?'PvP Arena':'Canopy'
     byId('lobbyLead').textContent=arena?'1v1 or 2v2, against friends or bots. Three guns each, first to 10 kills or a round by round duel.':
       'Gather supplies by day and keep the fire burning after dark, alone or with a friend.'
-    byId('lobbyNights').hidden=arena
     if(arena&&!arenaName.value){const known=name||recall(nameKey)||recall(lastKey);if(validName.test(known))arenaName.value=known}
   }
 

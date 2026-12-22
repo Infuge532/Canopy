@@ -14,7 +14,7 @@ const failed=[],check=(n,v)=>{console.log((v?'ok   ':'FAIL ')+n);if(!v)failed.pu
   await p.hover('#chooseJapan');await p.waitForTimeout(700);await h.shot('lobby-cards')
   check('one card open at a time',await p.evaluate(()=>[...document.querySelectorAll('#theatreChoices .th-card')].filter(c=>getComputedStyle(c).flexGrow>1.5).length)===1)
   await p.click('#chooseArena');await p.waitForTimeout(900)
-  check('arena opens its own screen with no sign-in',await shown('lobbyPvpModes')&&await shown('lobbyMaps')&&!await shown('lobbyAuth')&&!await shown('lobbyNights'))
+  check('arena opens its own screen with no sign-in',await shown('lobbyPvpModes')&&await shown('lobbyMaps')&&!await shown('lobbyAuth'))
   await p.click('#lobbyPvpHost');check('arena asks for a name',(await p.textContent('#lobbyNotice')).includes('2–16'))
   await p.fill('#arenaName','Juniper');await p.fill('#arenaCode','x');await p.click('#lobbyPvpJoin')
   check('a bad code is explained',(await p.textContent('#lobbyNotice')).includes('room code'))
@@ -29,7 +29,7 @@ const failed=[],check=(n,v)=>{console.log((v?'ok   ':'FAIL ')+n);if(!v)failed.pu
   check('a room can be created',await h.q("Arena.room.isHost&&Arena.room.map==='ruins'"))
   await p.click('#pvpLeave');await p.waitForTimeout(300)
   await p.click('#lobbyModeBack');check('Modes goes back to the arena card',await p.evaluate(()=>document.activeElement.id)==='chooseArena')
-  await p.click('#chooseCanopy');await p.waitForTimeout(900);check('canopy signs in',await shown('lobbyAuth')&&await shown('lobbyNights')&&!await shown('lobbyMaps'));await h.shot('lobby-canopy-auth')
+  await p.click('#chooseCanopy');await p.waitForTimeout(900);check('canopy signs in',await shown('lobbyAuth')&&!await shown('lobbyMaps'));await h.shot('lobby-canopy-auth')
   await p.fill('#lobbyNick','TestPilot');await p.fill('#lobbyPass','river-test-only');await p.click('#lobbyAuthSubmit');await h.until("!$('lobbyModes').hidden");await p.waitForTimeout(500);await h.shot('lobby-canopy')
   for(const [w,t] of [[1920,1080],[1280,720],[900,560],[800,520]]){await p.setViewportSize({width:w,height:t});await p.waitForTimeout(500);await h.shot('lobby-canopy-'+w);const o=await p.evaluate(()=>{const l=document.getElementById('lobby');return [l.scrollWidth-l.clientWidth,l.scrollHeight-l.clientHeight]});console.log('     canopy overflow',w,o);check('no sideways scroll '+w,o[0]<=0)}
   await p.setViewportSize({width:1440,height:900})
