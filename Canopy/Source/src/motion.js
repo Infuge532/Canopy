@@ -91,8 +91,8 @@ function report(){
 let at=new V(.18*(1-zoom),-.12,-1.17).applyQuaternion(camera.quaternion).add(camera.position)
 flareLamp.position.copy(at);flareLamp.intensity=6
 for(let i=0;i<4;i++){
-let m=new T.SpriteMaterial({map:glow,color:0xb1b6ae,transparent:true,depthWrite:false,opacity:.17})
-let s=new T.Sprite(m);scene.add(s);s.position.copy(at)
+let m=new T.SpriteMaterial({map:glow,color:0xb1b6ae,transparent:true,depthWrite:false,opacity:.12*(1-.65*zoom)})
+let s=new T.Sprite(m);scene.add(s);s.position.copy(at);s.scale.setScalar(.17) // or it fills the view for one frame
 steam.push({s,time:0,v:new V(rand(-.15,.15),rand(.26,.57),rand(-.12,.12)).addScaledVector(forward(),rand(.4,1.35))})}}
 function updateSteam(dt){
 flareLamp.intensity*=Math.exp(-dt*67)

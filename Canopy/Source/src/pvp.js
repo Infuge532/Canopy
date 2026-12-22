@@ -812,8 +812,8 @@ const Arena=(()=>{
   if(bay.studio)return !!bay.ctx
   const s=new T.Scene(),light=(c,p,x,y,z)=>{const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);s.add(l)}
   bay.studio=s;bay.c=make('canvas','pvpBay');bay.ctx=bay.c.getContext('2d')
-  s.environment=scene.environment;s.environmentIntensity=1.5
-  s.add(new T.HemisphereLight(0xe4f2ff,0xd6ba99,2.5));light(0xffe3bc,6.9,-3,5,4);light(0x99d8ff,8.4,3,3,-2);light(0xfff4e6,2.2,0,1.5,6)
+  s.environment=GunFinish.sky()||scene.environment;s.environmentIntensity=1.2
+  s.add(new T.HemisphereLight(0xeef5ff,0xd9cbb8,1.2));light(0xfff3e2,3.6,-3,5,4);light(0xcfe6ff,4.6,3,3,-2);light(0xfff8ee,1.3,0,1.5,6)
   bay.lens=new T.PerspectiveCamera(24,2,.02,60);bay.pivot=new T.Group();s.add(bay.pivot)
   return !!bay.ctx
  }

@@ -205,7 +205,9 @@ mat.normalMap=maps.fabric_leather_01_norm
 mat.normalScale.set(.77,.77)}
 camo.normalMap=maps.denim_fabric_norm;camo.normalScale.set(.74,.74)
 let light=new T.DirectionalLight(0xfff2e1,2.94);light.position.set(-3,5,1)
-overlay.add(light,new T.HemisphereLight(0xdbeaff,0xb6b08e,2.16))
+overlay.add(light,new T.HemisphereLight(0xdbeaff,0xb6b08e,1.75))
+// 2.26: a cool rim from behind the shoulder; gunFinish.js moves the key light with the sun.
+let rim=new T.DirectionalLight(0xcfe2ff,1.5);rim.position.set(4,2.2,-3.2);rim.userData.rim=true;overlay.add(rim)
 kitRifle(rig)
 rig.userData.gunParts=rig.children.length
 const support=group(rig)

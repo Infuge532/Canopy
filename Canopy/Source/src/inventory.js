@@ -91,7 +91,11 @@ function prepareKitIcons(one){
   renderer.shadowMap.enabled=false
   if(!one)for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
   // Dark metal on coloured tiles needs more light than the supplies do.
-  studio.environmentIntensity=1.5;for(const l of studio.children)if(l.isLight)l.intensity*=2.1
+  // 2.26: the guns have their own bright panels to reflect, turned so the long
+  // one runs down the side the camera sees.
+  if(typeof GunFinish!=='undefined'&&GunFinish.sky()){studio.environment=GunFinish.sky();studio.environmentRotation.set(-.32,1.05,0)}
+  studio.environmentIntensity=1.15;for(const l of studio.children)if(l.isLight){l.intensity*=l.isHemisphereLight?1.1:1.15;l.color.lerp(new T.Color(0xffffff),.65)}
+  if(typeof GunFinish!=='undefined')GunFinish.studio()
   if(one){const hold=new T.Group();hold.add(one.g);shoot(one.id,hold,one.angle??[.1,-PI/2,.12],one.w,one.h,1.86)}
   else for(let i=0;i<gunCards.length;i++){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
  }finally{
