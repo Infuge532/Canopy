@@ -19,7 +19,9 @@ function sluiceNear(x,z,pad=0){return abs(x-SLUICE.x)<=13+pad&&abs(z-SLUICE.z)<=
 // its own. Their floor heights come from duelMaps.js; the lot is levelled here
 // so the ground under them never shows. Nothing is built until a match is
 // played on one, and the solo game never goes there.
-const DUEL_LOTS=[{id:'outpost',x:540,z:-60,hw:11,hd:15,y:null},{id:'yard',x:420,z:70,hw:16,hd:22,y:null},{id:'ruins',x:540,z:70,hw:14,hd:14,y:null}]
+const DUEL_LOTS=[{id:'outpost',x:540,z:-60,hw:11,hd:15,y:null},{id:'yard',x:420,z:70,hw:16,hd:22,y:null},{id:'ruins',x:540,z:70,hw:14,hd:14,y:null},
+ // 2.26: two big ones with floors above floors. `dig` is how far the soil goes down.
+ {id:'meridian',x:660,z:-70,hw:18,hd:26,y:null,dig:2.6},{id:'drydock',x:660,z:80,hw:18,hd:28,y:null,dig:3.7}]
 function duelLotAt(x,z,pad=0){if(x<380)return null;for(const m of DUEL_LOTS)if(abs(x-m.x)<=m.hw+pad&&abs(z-m.z)<=m.hd+pad)return m;return null}
 function duelGround(x,z,level){
  for(const m of DUEL_LOTS){
@@ -27,7 +29,7 @@ function duelGround(x,z,level){
   const out=hypot(max(0,abs(x-m.x)-m.hw-.4),max(0,abs(z-m.z)-m.hd-.4))
   if(out>16)continue
   if(m.y===null){m.y=0;m.y=ground(m.x,m.z)}
-  return out?mix(m.y+.35+1.5*smooth(out/5),level,smooth((out-5)/11)):m.y-1.9
+  return out?mix(m.y+.35+1.5*smooth(out/5),level,smooth((out-5)/11)):m.y-(m.dig||1.9)
  }
  return level
 }

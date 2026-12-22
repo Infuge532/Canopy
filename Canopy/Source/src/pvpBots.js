@@ -104,27 +104,42 @@ const Bots=(()=>{
  }
 
  // ---------- the map as a grid of places to stand, with the steps between
+ // 2.26: maps with floors above floors give every height at a spot (W.levels).
+ // The grid then has layers: cell k is i + j*nx in layer (k / plan) and `to`
+ // holds the cell each step leads to, which may be in another layer (stairs).
+ // On a map with one floor there is one layer and all is as it was.
  const DIRS=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]
+ const colOf=k=>{const c=k%grid.plan,i=c%grid.nx;return [i,(c-i)/grid.nx]}
  function build(){
-  const A=W.area(),s=A.step||.5,nx=Math.ceil((A.x1-A.x0)/s)+1,nz=Math.ceil((A.z1-A.z0)/s)+1,n=nx*nz
-  const g=grid={x0:A.x0,z0:A.z0,s,nx,nz,n,h:new Float32Array(n),ok:new Uint8Array(n),link:new Uint8Array(n),wet:new Uint8Array(n),edge:new Uint8Array(n),A}
+  const A=W.area(),s=A.step||.5,nx=Math.ceil((A.x1-A.x0)/s)+1,nz=Math.ceil((A.z1-A.z0)/s)+1,plan=nx*nz
+  const rows=new Array(plan);let nl=1
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-   const k=i+j*nx,x=A.x0+i*s,z=A.z0+j*s
-   if(!A.inside(x,z,-.4))continue
-   const y=W.floor(x,z);if(!Number.isFinite(y))continue
-   g.h[k]=y
-   const [u,v]=slide(x,y,z,.3);if(hypot(u-x,v-z)>.04)continue
-   g.ok[k]=1;if(W.wet?.(x,z))g.wet[k]=1
+   const x=A.x0+i*s,z=A.z0+j*s;if(!A.inside(x,z,-.4))continue
+   const l=rows[i+j*nx]=W.levels?W.levels(x,z):[W.floor(x,z)];nl=max(nl,l.length)
   }
+  const n=plan*nl
+  const g=grid={x0:A.x0,z0:A.z0,s,nx,nz,nl,plan,n,h:new Float32Array(n),ok:new Uint8Array(n),link:new Uint8Array(n),to:new Int32Array(n*8).fill(-1),wet:new Uint8Array(n),edge:new Uint8Array(n),A}
+  for(let c=0;c<plan;c++)if(rows[c])rows[c].forEach((y,l)=>{
+   // A floor close over this one leaves no room to stand: the foot of a stair.
+   if(!Number.isFinite(y)||rows[c].some(h=>h>y+.01&&h<y+1.5))return
+   const k=c+l*plan,i=c%nx,x=A.x0+i*s,z=A.z0+(c-i)/nx*s
+   g.h[k]=y
+   const [u,v]=slide(x,y,z,.3);if(hypot(u-x,v-z)>.04)return
+   g.ok[k]=1;if(W.wet?.(x,z))g.wet[k]=1
+  })
+  const some=(c,y)=>{for(let l=0;l<nl;l++)if(g.ok[c+l*plan]&&(nl===1||abs(g.h[c+l*plan]-y)<1.2))return true;return false}
   for(let k=0;k<n;k++){
    if(!g.ok[k])continue
-   const i=k%nx,j=(k-i)/nx
+   const [i,j]=colOf(k)
    for(let d=0;d<4;d++){
     const I=i+DIRS[d][0],J=j+DIRS[d][1];if(I<0||J<0||I>=nx||J>=nz)continue
-    const m=I+J*nx;if(!g.ok[m])continue
-    if(d%2&&!(g.ok[i+DIRS[d][0]+j*nx]&&g.ok[i+(j+DIRS[d][1])*nx]))continue
-    if(!passable(g,k,m))continue
-    g.link[k]|=1<<d;g.link[m]|=1<<(d+4)
+    if(d%2&&!(some(i+DIRS[d][0]+j*nx,g.h[k])&&some(i+(j+DIRS[d][1])*nx,g.h[k])))continue
+    let m=-1
+    for(let l=0;l<nl;l++){const q=I+J*nx+l*plan;if(g.ok[q]&&(m<0||abs(g.h[q]-g.h[k])<abs(g.h[m]-g.h[k])))m=q}
+    if(m<0||nl>1&&abs(g.h[m]-g.h[k])>.46||!passable(g,k,m))continue
+    g.link[k]|=1<<d;g.to[k*8+d]=m
+    // The way back goes to the floor nearest in height, whoever asked last.
+    const o=g.to[m*8+d+4];if(o<0||abs(g.h[k]-g.h[m])<abs(g.h[o]-g.h[m])){g.link[m]|=1<<(d+4);g.to[m*8+d+4]=k}
    }
   }
   // Cells beside a wall or a step are where cover is.
@@ -139,44 +154,53 @@ const Bots=(()=>{
   for(const y of [max(a.y,b.y)+.5,max(a.y,b.y)+1.3]){const p={x:a.x,y,z:a.z};if(quick(p,d,len+.25)<len+.2)return false}
   return true
  }
- const at=k=>{const i=k%grid.nx,j=(k-i)/grid.nx;return {x:grid.x0+i*grid.s,y:grid.h[k],z:grid.z0+j*grid.s}}
- function cell(x,z){
+ const at=k=>{const [i,j]=colOf(k);return {x:grid.x0+i*grid.s,y:grid.h[k],z:grid.z0+j*grid.s}}
+ // The cell at a spot; with floors above floors, the one at the height given.
+ function cell(x,z,y){
   const g=grid,i=Math.round((x-g.x0)/g.s),j=Math.round((z-g.z0)/g.s)
   if(i<0||j<0||i>=g.nx||j>=g.nz)return -1
-  return i+j*g.nx
+  const c=i+j*g.nx;if(g.nl===1||y===undefined)return c
+  let best=c;for(let l=1;l<g.nl;l++){const k=c+l*g.plan;if(g.ok[k]&&(!g.ok[best]||abs(g.h[k]-y)<abs(g.h[best]-y)))best=k}
+  return best
  }
  // The nearest cell anybody could stand in.
  function standAt(x,z,y){
-  const g=grid,c=cell(x,z)
+  const g=grid,c=cell(x,z,y)
   if(c>=0&&g.ok[c]&&(y===undefined||abs(g.h[c]-y)<1.2))return c
-  let best=-1,score=Infinity
+  let best=-1,score=Infinity,far=-1,farScore=Infinity
   const i0=Math.round((x-g.x0)/g.s),j0=Math.round((z-g.z0)/g.s)
   for(let r=1;r<=8&&best<0;r++)for(let j=j0-r;j<=j0+r;j++)for(let i=i0-r;i<=i0+r;i++){
    if(i<0||j<0||i>=g.nx||j>=g.nz)continue
-   const k=i+j*g.nx;if(!g.ok[k])continue
-   const p=at(k),s=hypot(p.x-x,p.z-z)+(y===undefined?0:abs(p.y-y)*2)
-   if(s<score){score=s;best=k}
+   for(let l=0;l<g.nl;l++){
+    const k=i+j*g.nx+l*g.plan;if(!g.ok[k])continue
+    const p=at(k),s=hypot(p.x-x,p.z-z)+(y===undefined?0:abs(p.y-y)*2)
+    if(y!==undefined&&g.nl>1&&abs(p.y-y)>=1.2){if(s<farScore){farScore=s;far=k}continue}
+    if(s<score){score=s;best=k}
+   }
   }
-  return best
+  return best<0?far:best
  }
  // A* over the cells. `extra(k)` adds a cost, for routes out of a rival's view.
- let stamp=0,seen=null,cost=null,from=null
+ let stamp=0,seen=null,cost=null,from,shut=null
  function route(a,b,extra,most=9000){
   const g=grid;if(a<0||b<0)return null
-  if(!seen||seen.length!==g.n){seen=new Uint32Array(g.n);cost=new Float32Array(g.n);from=new Int32Array(g.n)}
+  if(!seen||seen.length!==g.n){seen=new Uint32Array(g.n);cost=new Float32Array(g.n);from=new Int32Array(g.n);shut=new Uint32Array(g.n)}
   stamp++;const heap=[],push=(k,f)=>{heap.push([f,k]);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}}
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top}
-  const bx=b%g.nx,bz=(b-bx)/g.nx,hint=k=>{const i=k%g.nx,j=(k-i)/g.nx,x=abs(i-bx),z=abs(j-bz);return g.s*(max(x,z)+.414*min(x,z))}
+  const [bx,bz]=colOf(b),hint=k=>{const [i,j]=colOf(k),x=abs(i-bx),z=abs(j-bz);return g.s*(max(x,z)+.414*min(x,z))}
   seen[a]=stamp;cost[a]=0;from[a]=-1;push(a,hint(a))
   let n=0
   while(heap.length&&n++<most){
    const [,k]=pop()
+   // Each square is opened once: equal costs rounded to 32 bits would otherwise
+   // put the same square back for ever.
+   if(shut[k]===stamp){n--;continue}shut[k]=stamp
    if(k===b){const list=[];for(let c=b;c>=0;c=from[c])list.push(c);return list.reverse()}
-   const i=k%g.nx,j=(k-i)/g.nx,l=g.link[k]
+   const l=g.link[k]
    for(let d=0;d<8;d++){
     if(!(l>>d&1))continue
-    const m=i+DIRS[d][0]+(j+DIRS[d][1])*g.nx,c=cost[k]+g.s*(d%2?1.414:1)*(g.wet[m]?2.5:1)*(g.edge[m]?1:1.04)+(extra?extra(m):0)
-    if(seen[m]===stamp&&c>=cost[m])continue
+    const m=g.to[k*8+d],c=cost[k]+g.s*(d%2?1.414:1)*(g.wet[m]?2.5:1)*(g.edge[m]?1:1.04)+(extra?extra(m):0)
+    if(shut[m]===stamp||seen[m]===stamp&&c>=cost[m])continue
     seen[m]=stamp;cost[m]=c;from[m]=k;push(m,c+hint(m))
    }
   }
@@ -187,8 +211,9 @@ const Bots=(()=>{
   const len=hypot(b.x-a.x,b.z-a.z);if(len<.05)return true
   let y=a.y
   for(let t=.25;t<len;t+=.25){
-   const c=cell(a.x+(b.x-a.x)*t/len,a.z+(b.z-a.z)*t/len);if(c<0||!grid.ok[c]||grid.h[c]-y>.32||grid.h[c]-y<-.6)return false;y=grid.h[c]
+   const c=cell(a.x+(b.x-a.x)*t/len,a.z+(b.z-a.z)*t/len,y);if(c<0||!grid.ok[c]||grid.h[c]-y>.32||grid.h[c]-y<-.6)return false;y=grid.h[c]
   }
+  if(grid.nl>1&&abs(b.y-y)>.5)return false
   const d={x:(b.x-a.x)/len,y:0,z:(b.z-a.z)/len}
   for(const lift of [.5,1.3])if(quick({x:a.x,y:max(a.y,b.y)+lift,z:a.z},d,len)<len-.05)return false
   for(const side of [-1,1]){const o={x:a.x-d.z*side*RADIUS,y:max(a.y,b.y)+.6,z:a.z+d.x*side*RADIUS};if(quick(o,d,len)<len-.05)return false}
@@ -301,14 +326,14 @@ const Bots=(()=>{
     if(look.vis>=1||m?.seen&&now-m.t<1500){
      look.vis=max(look.vis,1)
      bot.mem.set(e.id,{x:e.x,y:e.y,z:e.z,vx:e.vx||0,vz:e.vz||0,t:now,seen:true,life:e.life,reload:!!e.reload});bot.visible.push(e);bot.seenAt=now
-     if(now-(bot.noted||0)>600){bot.noted=now;note(bot,e.x,e.z,now,1)}
+     if(now-(bot.noted||0)>600){bot.noted=now;note(bot,e.x,e.z,now,1,e.y)}
     }
    }else{
     look.vis=max(0,look.vis-dt*.9)
     // Running, not crouched, close enough to hear.
     if(speed>3.3&&(e.low||0)<.5&&d<15*L.hear&&(!m||now-m.t>500)){
      const f=.8+d*.06,h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
-     if(now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.5)}
+     if(now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.5,h.y)}
     }
    }
   }
@@ -320,7 +345,7 @@ const Bots=(()=>{
   const d=hypot(e.x-bot.x,e.z-bot.z),f=fuzz??(.5+d*.05)
   if(d>85)return
   const h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
-  if(bot.intel&&now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.4)}
+  if(bot.intel&&now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.4,h.y)}
  }
  // Team-mates who are bots call out what they see.
  function share(bot,ctx,all){
@@ -476,11 +501,11 @@ const Bots=(()=>{
  function findCover(bot,ctx,threats,radius=11){
   const g=grid,here=standAt(bot.x,bot.z,bot.y);if(here<0||!threats.length)return null
   const want=RANGE[kind(bot.gun)]*.45,list=[]
-  const i0=here%g.nx,j0=(here-i0)/g.nx,r=Math.ceil(radius/g.s)
-  for(let j=j0-r;j<=j0+r;j+=1)for(let i=i0-r;i<=i0+r;i+=1){
+  const [i0,j0]=colOf(here),r=Math.ceil(radius/g.s)
+  for(let l=0;l<g.nl;l++)for(let j=j0-r;j<=j0+r;j+=1)for(let i=i0-r;i<=i0+r;i+=1){
    if(i<0||j<0||i>=g.nx||j>=g.nz)continue
-   const k=i+j*g.nx;if(!g.ok[k]||!g.edge[k])continue
-   const p=at(k),d=hypot(p.x-bot.x,p.z-bot.z);if(d>radius)continue
+   const k=i+j*g.nx+l*g.plan;if(!g.ok[k]||!g.edge[k])continue
+   const p=at(k),d=hypot(p.x-bot.x,p.z-bot.z)+(l||g.nl>1?abs(p.y-bot.y)*2:0);if(d>radius)continue
    list.push({k,p,d})
   }
   list.sort((a,b)=>a.d-b.d)
@@ -508,11 +533,11 @@ const Bots=(()=>{
   return best
  }
  function peekFrom(k,t){
-  const g=grid,p=at(k),i0=k%g.nx,j0=(k-i0)/g.nx,r=Math.ceil(1.6/g.s)
+  const g=grid,p=at(k),[i0,j0]=colOf(k),r=Math.ceil(1.6/g.s)
   let best=null
   for(let j=j0-r;j<=j0+r;j++)for(let i=i0-r;i<=i0+r;i++){
    if(i<0||j<0||i>=g.nx||j>=g.nz)continue
-   const m=i+j*g.nx;if(!g.ok[m]||m===k)continue
+   const m=cell(g.x0+i*g.s,g.z0+j*g.s,p.y);if(!g.ok[m]||m===k)continue
    const q=at(m),d=hypot(q.x-p.x,q.z-p.z);if(d>1.6||abs(q.y-p.y)>.4)continue
    if(!clearTo(t,{x:q.x,y:q.y+1.5,z:q.z}))continue
    if(!best||d<best.d)best={k:m,p:q,d}
@@ -524,11 +549,11 @@ const Bots=(()=>{
  // A place to watch `focus` from: some cover, a clear view, not too close.
  function holdSpot(bot,ctx,focus,radius=9){
   const g=grid,here=standAt(bot.x,bot.z,bot.y);if(here<0)return null
-  const i0=here%g.nx,j0=(here-i0)/g.nx,r=Math.ceil(radius/g.s),f={x:focus.x,y:focus.y+1.3,z:focus.z}
+  const [i0,j0]=colOf(here),r=Math.ceil(radius/g.s),f={x:focus.x,y:focus.y+1.3,z:focus.z}
   let best=null,tries=0
   for(let n=0;n<90&&tries<26;n++){
    const i=i0+Math.round(R(-r,r)),j=j0+Math.round(R(-r,r));if(i<0||j<0||i>=g.nx||j>=g.nz)continue
-   const k=i+j*g.nx;if(!g.ok[k]||!g.edge[k])continue
+   const k=i+j*g.nx+(g.nl>1?Math.floor(rng()*g.nl)*g.plan:0);if(!g.ok[k]||!g.edge[k])continue
    const p=at(k),d=hypot(p.x-focus.x,p.z-focus.z);if(d<6)continue
    tries++
    if(!clearTo({x:p.x,y:p.y+1.55,z:p.z},f))continue
@@ -545,7 +570,7 @@ const Bots=(()=>{
   if(lanes.length>1)for(let n=0;n<12;n++){
    const l=pickOne(lanes),t=R(.35,.85)*(.6+bot.aggro*.5),F=l.F
    const x=F.a.x+F.ax.x*F.L*t,z=F.a.z+F.ax.z*F.L*t,off=laneAt(l,t)-across(F,x,z)
-   const k=standAt(x+F.p.x*off+gauss(),z+F.p.z*off+gauss());if(k<0)continue
+   const k=standAt(x+F.p.x*off+gauss(),z+F.p.z*off+gauss(),l.high);if(k<0)continue
    const p=at(k);if(ctx.pals.some(o=>hypot(o.x-p.x,o.z-p.z)<5))continue
    return k
   }
@@ -555,7 +580,7 @@ const Bots=(()=>{
    const p=at(k);if(ctx.pals.some(o=>hypot(o.x-p.x,o.z-p.z)<5))continue
    return k
   }
-  return standAt(c.x,c.z)
+  return standAt(c.x,c.z,g.nl>1?c.y:undefined)
  }
  // A long look somewhere to the front, the way a person checks an angle.
  function glanceAt(bot,ctx){
@@ -594,20 +619,26 @@ const Bots=(()=>{
   const reach=s=>{let r=0;for(let d=.5;d<60;d+=.5){if(!A.inside(F.m.x+F.p.x*d*s,F.m.z+F.p.z*d*s,-.4))break;r=d}return r}
   const lo=-reach(-1),hi=reach(1),from=standAt(a.x,a.z),to=standAt(b.x,b.z)
   if(from<0||to<0)return []
-  const out=[]
-  for(let n=0;n<9;n++){
-   const o=mix(lo,hi,(n+.5)/9)*.92
-   const extra=m=>{const p=at(m),t=clamp(along(F,p.x,p.z)),w=sin(PI*t)**.6;return 1.8*w*max(0,abs(across(F,p.x,p.z)-o)-1.4)}
+  const out=[],tall=grid.nl>1
+  for(let n=0;n<(tall?18:9);n++){
+   // Where there is an upstairs, half the tries keep to it.
+   const o=mix(lo,hi,(n%9+.5)/9)*.92,lift=n>8,low=a.y||0
+   const extra=m=>{const p=at(m),t=clamp(along(F,p.x,p.z)),w=sin(PI*t)**.6,off=max(0,abs(across(F,p.x,p.z)-o)-1.4)
+    // Upstairs the middle stretch is what counts: how it gets there is its own affair.
+    if(lift)return abs(t-.5)<.12?30*clamp((low+2.6-p.y)/2.6)+.9*off:0
+    return 1.8*w*off}
    const list=route(from,to,extra,80000);if(!list)continue
    const near=t=>{let best=list[0],d=9;for(const k of list){const p=at(k),e=abs(along(F,p.x,p.z)-t);if(e<d){d=e;best=k}}return best}
-   const sig=[.3,.5,.7].map(t=>{const p=at(near(t));return across(F,p.x,p.z)})
-   if(out.some(l=>l.sig.every((s,i)=>abs(s-sig[i])<2.6)))continue
+   const sig=[.3,.5,.7].map(t=>{const p=at(near(t));return across(F,p.x,p.z)}),high=at(near(.5)).y
+   if(out.some(l=>l.sig.every((s,i)=>abs(s-sig[i])<2.6)&&(!tall||abs(l.high-high)<1.5)))continue
    let len=0;for(let i=1;i<list.length;i++){const p=at(list[i-1]),q=at(list[i]);len+=hypot(q.x-p.x,q.z-p.z)}
-   out.push({o,sig,len,cells:list,way:[.24,.44,.62,.8].map(near),F})
+   out.push({o,sig,high:tall?high:undefined,len,cells:list,way:[.24,.44,.62,.8].map(near),F})
   }
   out.sort((p,q)=>p.sig[1]-q.sig[1])
   // At most four: drop the one closest to its neighbours.
-  while(out.length>4){let worst=1,gap=Infinity;for(let i=1;i<out.length-1;i++){const d=min(out[i].sig[1]-out[i-1].sig[1],out[i+1].sig[1]-out[i].sig[1]);if(d<gap){gap=d;worst=i}}out.splice(worst,1)}
+  // The ways upstairs are few: they stay while others can go.
+  const upper=l=>tall&&l.high-(a.y||0)>2
+  while(out.length>(tall?7:4)){let worst=1,gap=Infinity;for(let i=1;i<out.length-1;i++){if(upper(out[i])&&out.filter(upper).length<3)continue;const d=min(out[i].sig[1]-out[i-1].sig[1],out[i+1].sig[1]-out[i].sig[1]);if(d<gap){gap=d;worst=i}}out.splice(worst,1)}
   out.forEach((l,i)=>{l.id=i;l.spot=strongSpot(F,l,a.y||0)})
   return out
  }
@@ -625,22 +656,22 @@ const Bots=(()=>{
   }
   return best?best.k:-1
  }
- function laneOf(lanes,x,z){
+ function laneOf(lanes,x,z,y){
   let best=-1,d=Infinity
-  for(const l of lanes){const t=along(l.F,x,z),e=abs(across(l.F,x,z)-laneAt(l,t));if(e<d){d=e;best=l.id}}
+  for(const l of lanes){const t=along(l.F,x,z),e=abs(across(l.F,x,z)-laneAt(l,t))+(y===undefined||l.high===undefined?0:abs(y-l.high)*1.5);if(e<d){d=e;best=l.id}}
   return best
  }
- const laneBias=l=>m=>{const p=at(m),t=clamp(along(l.F,p.x,p.z)),w=sin(PI*t)**.6;return 1.4*w*max(0,abs(across(l.F,p.x,p.z)-laneAt(l,t))-1.6)}
+ const laneBias=l=>m=>{const p=at(m),t=clamp(along(l.F,p.x,p.z)),w=sin(PI*t)**.6;return 1.4*w*max(0,abs(across(l.F,p.x,p.z)-laneAt(l,t))-1.6)+(l.high===undefined?0:.8*w*max(0,abs(p.y-l.high)-1))}
  // What a bot remembers of the match: where rivals were seen or heard (merged
  // into spots that fade over a minute and a half), the last place, and where
  // it died and where it got kills, with the lane it was on.
  const newIntel=()=>({spots:[],last:null,deaths:[],kills:[],used:[]})
  const fresh=(t,now,span)=>Math.exp(-max(0,now-t)/span)
- function note(bot,x,z,now,w){
-  const I=bot.intel;I.last={x,z,t:now,w}
-  const s=I.spots.find(s=>hypot(s.x-x,s.z-z)<4)
+ function note(bot,x,z,now,w,y){
+  const I=bot.intel;I.last={x,z,y,t:now,w}
+  const s=I.spots.find(s=>hypot(s.x-x,s.z-z)<4&&(y===undefined||s.y===undefined||abs(s.y-y)<1.6))
   if(s){s.n=s.n*fresh(s.t,now,90000)+w;s.x=mix(s.x,x,.3);s.z=mix(s.z,z,.3);s.t=now}
-  else{I.spots.push({x,z,n:w,t:now});if(I.spots.length>24){I.spots.sort((p,q)=>q.n*fresh(q.t,now,90000)-p.n*fresh(p.t,now,90000));I.spots.length=24}}
+  else{I.spots.push({x,z,y,n:w,t:now});if(I.spots.length>24){I.spots.sort((p,q)=>q.n*fresh(q.t,now,90000)-p.n*fresh(p.t,now,90000));I.spots.length=24}}
  }
  // The likeliest place for a rival, away from `not`.
  function hotSpot(bot,now,not,far=6){
@@ -655,7 +686,7 @@ const Bots=(()=>{
   const now=ctx.now,I=bot.intel,mem=MEMORY[bot.lv]??.5,slip=rng()<(SLIP[bot.lv]??.2)
   const short=min(...lanes.map(l=>l.len)),used=I.used.slice(-2)
   const last=I.last&&now-I.last.t<35000?I.last:null,hot=hotSpot(bot,now),where=slip?null:last||hot
-  const foe=where?laneOf(lanes,where.x,where.z):-1,flank=rng()<bot.L.flank*.8+.1
+  const foe=where?laneOf(lanes,where.x,where.z,where.y):-1,flank=rng()<bot.L.flank*.8+.1
   const w=lanes.map(l=>{
    let v=1
    if(bot.style==='rush')v*=max(.45,(short/l.len)**3)
@@ -673,7 +704,7 @@ const Bots=(()=>{
   while(id<w.length-1&&(r-=w[id])>0)id++
   const l=lanes[id];I.used.push(id);if(I.used.length>6)I.used.shift()
   // Heading for where a rival was, a little off: memory is not exact.
-  const target=where&&rng()<mem+.1?{x:where.x+gauss()*(3.5-2*mem),z:where.z+gauss()*(3.5-2*mem)}:null
+  const target=where&&rng()<mem+.1?{x:where.x+gauss()*(3.5-2*mem),z:where.z+gauss()*(3.5-2*mem),y:grid.nl>1?where.y:undefined}:null
   // Holding a strong spot is for when nothing is known; a remembered rival is gone after.
   const hold=!target&&l.spot>=0&&rng()<(1-bot.aggro)*bot.patience*(HOLD[bot.lv]??.3)+(bot.style==='marksman'?.15:0)
   let way=l.way.slice()
@@ -690,7 +721,7 @@ const Bots=(()=>{
    const off=abs(wrap(Math.atan2(-(s.x-bot.x),-(s.z-bot.z))-ahead));if(off>1.75)continue
    const val=s.n*fresh(s.t,ctx.now,90000)*(1.2-off/2)/(1+d/20);if(val>score){score=val;best=s}
   }
-  if(best&&rng()<MEMORY[bot.lv])return {x:best.x,y:W.floor(best.x,best.z)+1.45,z:best.z}
+  if(best&&rng()<MEMORY[bot.lv])return {x:best.x,y:W.floor(best.x,best.z,best.y)+1.45,z:best.z}
   return glanceAt(bot,ctx)
  }
  // Following the plan. False when there is nothing left to do but roam.
@@ -711,7 +742,7 @@ const Bots=(()=>{
       if(now<P.holdUntil){
        bot.path=[];bot.mode='lane'
        const h=hotSpot(bot,now),f=h||ctx.home[1-bot.team]||ctx.center
-       bot.look={x:f.x,y:W.floor(f.x,f.z)+1.45,z:f.z};bot.wantAds=true;bot.wantLow=rng()<L.crouch*1.5
+       bot.look={x:f.x,y:W.floor(f.x,f.z,f.y)+1.45,z:f.z};bot.wantAds=true;bot.wantLow=rng()<L.crouch*1.5
        return true
       }
       continue
@@ -728,7 +759,7 @@ const Bots=(()=>{
    }
   }
   if(P.stage==='check'){
-   const g=P.target,k=standAt(g.x,g.z)
+   const g=P.target,k=standAt(g.x,g.z,g.y)
    if(k<0||hypot(g.x-bot.x,g.z-bot.z)<2.6){
     // There: a few seconds checking the corners around it before moving on.
     if(k>=0&&!P.at){P.at=now+1000*R(1.5,4)*(.6+bot.patience)}
@@ -739,7 +770,7 @@ const Bots=(()=>{
     if(bot.mode!=='check'||bot.destK!==k||!bot.path.length){bot.mode='check';bot.peek=null;if(!go(bot,k)){P.stage='sweep';return true}}
     const d=hypot(g.x-bot.x,g.z-bot.z)
     bot.pace=d<14&&L.pre>.6?'walk':'jog';bot.wantAds=d<18&&L.pre>.5
-    if(now>bot.glance){bot.glance=now+R(700,1500);bot.look=rng()<.6+.3*MEMORY[bot.lv]?{x:g.x,y:W.floor(g.x,g.z)+1.45,z:g.z}:glanceAt(bot,ctx)}
+    if(now>bot.glance){bot.glance=now+R(700,1500);bot.look=rng()<.6+.3*MEMORY[bot.lv]?{x:g.x,y:W.floor(g.x,g.z,g.y)+1.45,z:g.z}:glanceAt(bot,ctx)}
     return true
    }
   }
@@ -748,7 +779,7 @@ const Bots=(()=>{
    if(P.sweeps>2)return false
    if(bot.mode!=='sweep'||!bot.path.length){
     const s=hotSpot(bot,now,bot,8);if(!s)return false
-    P.sweeps++;bot.mode='sweep';bot.peek=null;if(!go(bot,standAt(s.x,s.z)))return false
+    P.sweeps++;bot.mode='sweep';bot.peek=null;if(!go(bot,standAt(s.x,s.z,grid.nl>1?s.y:undefined)))return false
    }
    bot.pace='jog';lookAbout();return true
   }
@@ -914,7 +945,7 @@ const Bots=(()=>{
     if(settle){wx*=.1;wz*=.1}
     speed=bot.wantLow?SPEED.crouch:bot.wantAds?SPEED.ads:SPEED.jog
     // Do not walk off the walkable map while strafing.
-    const k=cell(bot.x+wx*.8,bot.z+wz*.8);if(k<0||!grid.ok[k]){bot.strafe*=-1;bot.strafeAt=now+400;wx=-wx;wz=-wz}
+    const k=cell(bot.x+wx*.8,bot.z+wz*.8,bot.y);if(k<0||!grid.ok[k]){bot.strafe*=-1;bot.strafeAt=now+400;wx=-wx;wz=-wz}
    }
   }else if(bot.path.length){
    const n=bot.path[0],dx=n.x-bot.x,dz=n.z-bot.z,d=hypot(dx,dz)
@@ -949,7 +980,7 @@ const Bots=(()=>{
  // kill feed and the death view show that much to a person too).
  function died(bot,by,now){
   bot.intel.deaths.push({x:bot.x,z:bot.z,lane:bot.plan?.lane,t:now});if(bot.intel.deaths.length>12)bot.intel.deaths.shift()
-  if(by)note(bot,by.x,by.z,now,1.5)
+  if(by)note(bot,by.x,by.z,now,1.5,by.y)
  }
  function tick(bot,ctx,dt){
   if(!bot.alive)return
@@ -982,6 +1013,7 @@ const Bots=(()=>{
   return {area:()=>area,floor:(x,z,feet)=>stairY(x,z,feet),bound:(x,z)=>Arena.bound(x,z),power:(g,part,d)=>Arena.power(g,part,d),
    walls:compound.filter(o=>inArea(o.x,o.z,o.w+o.d)),solids:solids.filter(o=>inArea(o.x,o.z,o.r)&&o.top-o.bottom>.3),
    wet:M?null:(x,z)=>bank(x,z)<.9,
+   levels:M?.levelsAt?(x,z)=>M.levelsAt(x-M.X,z-M.Z):null,
    bullet:(p,d,limit)=>surfaceShot(new V(p.x,p.y,p.z),new V(d.x,d.y,d.z),limit).distance}
  }
  // Everybody in the room as the bots see them: where, how fast, crouched or not.
@@ -1038,7 +1070,7 @@ const Bots=(()=>{
   if(duel&&rd&&rd!==round){round=rd;for(const s of all.values()){s.alive=false;s.spawnDue=0}}
   const list=agents(),zoneOn=duel&&rd?.phase==='zone',z=zoneOn||duel?Match.zoneSpot():null
   const ctx={now,agents:list,duel,rooted:duel&&rd?.phase==='done',noFire:Arena.locked4bots(),zone:zoneOn?z:null,zoneAt:z,
-   center:z||{x:Arena.walled()?.X??Arena.C.x,y:0,z:Arena.walled()?.Z??Arena.C.z},home:homes(),roundAge:rd?(Arena.hostNow()-rd.at-Match.FREEZE)/1000:99,
+   center:z||{x:Arena.walled()?.X??Arena.C.x,y:Arena.walled()?.levelsAt?Match.zoneSpot().y:0,z:Arena.walled()?.Z??Arena.C.z},home:homes(),roundAge:rd?(Arena.hostNow()-rd.at-Match.FREEZE)/1000:99,
    emit:(s,m)=>Arena.botSay(s.id,m),door:s=>Arena.botDoor(s)}
   if(!ctx.center.y)ctx.center.y=W.floor(ctx.center.x,ctx.center.z)
   for(const s of all.values()){

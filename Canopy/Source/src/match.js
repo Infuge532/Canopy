@@ -61,7 +61,7 @@ const Match=(()=>{
  }
  function zoneSpot(){
   if(room()?.map==='sluice'){const z=Sluice.zone;return {x:Sluice.X+z.u,z:Sluice.Z+z.w,y:SLUICE.y-1,r:z.r}}
-  if(DuelMaps.has(room()?.map)){const m=DuelMaps.get(room().map),z=m.zone;return {x:m.X+z.u,z:m.Z+z.w,y:m.floorAt(z.u,z.w),r:z.r}}
+  if(DuelMaps.has(room()?.map)){const m=DuelMaps.get(room().map),z=m.zone;return {x:m.X+z.u,z:m.Z+z.w,y:m.floorAt(z.u,z.w,z.h),r:z.r}}
   return {x:Arena.C.x,z:Arena.C.z,y:stairY(Arena.C.x,Arena.C.z),r:3}
  }
 
@@ -104,7 +104,7 @@ const Match=(()=>{
   $m('Clock').hidden=!on;$m('Kit').hidden=!on||since()>=FREEZE+400;$m('Note').hidden=!(on&&(elapsed-noteAt<2.4||r.phase==='zone'))
   if(on){
    const s=left()/1000;setText('matchClock',r.phase==='done'?'':s>=10?String(Math.ceil(s)):s.toFixed(1));$m('Clock').classList.toggle('hot',s<10)
-   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':b.map==='outpost'?'bunker':b.map==='ruins'?'altar':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
+   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':b.map==='outpost'?'bunker':b.map==='ruins'?'altar':b.map==='meridian'?'chandelier':b.map==='drydock'?'cargo hold':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
    const ink=r.who<0||r.who===2?0xffffff:Arena.ink(r.who);if(b.map==='sluice')Sluice.showZone(r.phase==='zone',ink,r.part);else if(DuelMaps.has(b.map))DuelMaps.get(b.map).showZone(r.phase==='zone',ink,r.part)
   }else{if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
   $m('Layer').classList.toggle('on',showing())
@@ -384,7 +384,7 @@ const Match=(()=>{
   const s=show,u=s.t-cut().win,{at,f,side}=s
   for(const a of s.cast){a.aimPose=.75*smooth((u-.5)/.5)*(1-smooth((u-2.2)/.8));animateActor(a,dt,0);remoteVariant(a,a.viewIndex||0)}
   // A slow push in from low and to one side.
-  const push=s.calm?.6:smooth(u/7),y=stairY(at.x,at.z)+.95,c=new V(at.x,y+.18,at.z),eye=c.clone().addScaledVector(f,mix(3.5,2.35,push)).addScaledVector(side,mix(1.5,.75,push));eye.y=y+mix(-.12,.2,push)
+  const push=s.calm?.6:smooth(u/7),y=stairY(at.x,at.z,at.y)+.95,c=new V(at.x,y+.18,at.z),eye=c.clone().addScaledVector(f,mix(3.5,2.35,push)).addScaledVector(side,mix(1.5,.75,push));eye.y=y+mix(-.12,.2,push)
   camera.position.copy(cameraSweep(c,eye));camera.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(camera.position,c.clone().addScaledVector(side,-.55),upAxis));camera.fov=46;camera.updateProjectionMatrix()
  }
  function finalCard(){

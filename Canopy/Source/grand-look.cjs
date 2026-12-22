@@ -1,0 +1,14 @@
+// Stills of the big maps: node grand-look.cjs <build> <map> [name...]
+const {openArena}=require('./arena-harness.cjs'),T0=Date.now(),lap=n=>console.log(((Date.now()-T0)/1000).toFixed(1)+'s',n)
+const VIEWS={
+ meridian:{photo:[.9,2.7,5.6,-.5,2.3,-9],lobby:[0,1.7,-17.5,0,1.6,0],lobby2:[-3.6,1.65,-5.2,2,1.6,4],stair:[1.5,1.7,1.5,0,2.4,-10],balcony:[5.6,4.9,-9,-2,2.2,3],roof:[0,1.6,4,0,8,-8],corridor:[-8.8,1.6,16,-8.8,1.3,2],room:[-12,1.6,5,-16.5,1.1,8.6],room0:[-11.2,1.6,-2.9,-15.6,1.6,1],ruin:[-9,4.9,-17,-15,3.6,-2],terrace:[9,1.7,-16,12,1,4],pool:[13,.1,4.6,13,-.4,-6],bar:[9,1.7,1.5,17,1.4,0],hall:[-14,1.7,24.6,4,1.6,21],desk:[1.2,1.6,13.2,-2.4,1.2,19],facade:[17,1.8,-9,7,4,2]},
+ drydock:{photo:[-12.9,3.4,19.5,-1.2,2.2,0],hold:[0,1.6,-11,0,1.6,0],quay:[-14,1.7,-19,-6,2,0],under:[-3.8,-1,-13,.5,-1.5,0],deck:[2.9,4.9,-13.6,-1,3.9,4],side:[14,2,14,0,2,-2],bow:[5.2,1.7,21.4,-1,1.8,8],basin:[7.4,-1,-14,2,0,6],crane:[-12.4,1.7,11,-2,5,0],hole:[-10.6,1.6,11.4,-3,1.1,7.4],holdmid:[3.9,1.6,-4.6,-2,1.2,4],apron:[-13.5,1.7,25.4,2,1.5,23.4],gang:[12.9,1.7,-2.4,4,2.6,.6],bridge:[0,7.6,-9,3,3,8]}}
+;(async()=>{const [file,map,...only]=process.argv.slice(2),{browser,all,errors}=await openArena({file,names:['Juniper'],width:+(process.env.W||1440),height:+(process.env.H||810)})
+try{const c=all[0];lap('loaded');await c.q("prefs.shade=4096;prefs.detail=2;0").catch(()=>{});await c.q("startBasin('solo');0");await c.until("state==='play'&&player.hp>0",20000);lap('playing')
+ const t=await c.q(`(()=>{const a=performance.now();DuelMaps.build('${map}');Radiance.show('${map}');DuelMaps.show('${map}');setBasinLight(DuelMaps.INFO['${map}'].light);window.__hold=1;DuelMaps.hideZones();const st=document.createElement('style');st.textContent='body *{visibility:hidden!important}#view{visibility:visible!important}';document.head.append(st);return Math.round(performance.now()-a)})()`);console.log('build ms',t);lap('built')
+ await c.q(`(()=>{const m=DuelMaps.get('${map}');player.root.position.set(m.X,m.floorAt(0,14,0),m.Z+14);return 0})()`)
+ for(const [n,v] of Object.entries(VIEWS[map])){if(only.length&&!only.includes(n))continue
+  await c.q(`(()=>{const m=DuelMaps.get('${map}'),v=${JSON.stringify(v)},Y=m.floorAt(0,0,0);state='map';if(typeof player!=='undefined')player.root.position.set(m.X+v[0],Y+v[1]-1.6,m.Z+v[2]);camera.position.set(m.X+v[0],Y+v[1],m.Z+v[2]);camera.lookAt(m.X+v[3],Y+v[4],m.Z+v[5]);camera.fov=78;overlay.visible=false;player.root.visible=player.shadow.visible=false;camera.updateProjectionMatrix();return 0})()`)
+  await c.p.waitForTimeout(700);lap('waited '+n);await c.shot(map+'-'+n);lap('shot '+n)}
+ console.log('errors',errors.slice(0,6))
+}finally{await Promise.race([browser.close(),new Promise(r=>setTimeout(r,1500))]);process.exit(process.exitCode||0)}})().catch(e=>{console.error(e);process.exit(1)})

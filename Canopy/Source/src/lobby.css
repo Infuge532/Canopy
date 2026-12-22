@@ -16,7 +16,7 @@
 .lb-photos i{position:absolute;inset:0;background:var(--art-map) 50% 50%/cover no-repeat;opacity:0;scale:1.05;transition:opacity .5s ease,scale 1.4s var(--lb-ease)}
 .lb-photos i.on{opacity:1;scale:1}
 .lb-photos:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07090bf2 0,#07090bdb 28%,#07090b66 50%,transparent 70%),linear-gradient(0deg,#07090bf2 0,#07090b99 22%,transparent 42%),linear-gradient(180deg,#07090bb8,transparent 18%)}
-#lobby [data-map=ring]{--art-map:var(--art-ring)}#lobby [data-map=sluice]{--art-map:var(--art-sluice)}#lobby [data-map=outpost]{--art-map:var(--art-outpost)}#lobby [data-map=yard]{--art-map:var(--art-yard)}#lobby [data-map=ruins]{--art-map:var(--art-ruins)}
+#lobby [data-map=ring]{--art-map:var(--art-ring)}#lobby [data-map=sluice]{--art-map:var(--art-sluice)}#lobby [data-map=outpost]{--art-map:var(--art-outpost)}#lobby [data-map=yard]{--art-map:var(--art-yard)}#lobby [data-map=ruins]{--art-map:var(--art-ruins)}#lobby [data-map=meridian]{--art-map:var(--art-meridian)}#lobby [data-map=drydock]{--art-map:var(--art-drydock)}
 
 /* frame */
 #lobby .lb-shell{position:relative;display:flex;flex-direction:column;min-height:100%;width:min(94vw,1680px);margin:auto;padding:clamp(14px,3vh,34px) 0 clamp(16px,3.4vh,38px)}
@@ -102,7 +102,7 @@
 
 /* arena: the maps */
 #lobby .lb-maps p{margin:0 0 9px;font-size:16px}
-#lobby .lb-maps>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,.8vw,14px)}
+#lobby .lb-maps>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,.7vw,14px)}
 #lobby .lb-maps button{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;height:clamp(76px,15vh,150px);padding:9px 13px;text-align:left;text-transform:none;letter-spacing:0;box-shadow:inset 0 0 0 1px #ffffff40}
 #lobby .lb-maps button:before{content:"";position:absolute;inset:0;z-index:-2;background:var(--art-map) 50% 50%/cover;filter:brightness(.72);transition:filter .25s,scale .7s var(--lb-ease)}
 #lobby .lb-maps button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#07090be0,transparent 75%)}
@@ -110,7 +110,7 @@
 #lobby .lb-maps button[aria-pressed=true]:before{filter:none}
 #lobby .lb-maps button[aria-pressed=true]:after{border:4px solid var(--lb-gold)}
 #lobby .lb-maps button[aria-pressed=true] b{color:#ffd08a}
-#lobby .lb-maps b{font:clamp(19px,1.6vw,26px)/1.1 Barlow;text-transform:uppercase}
+#lobby .lb-maps b{font:clamp(17px,1.3vw,25px)/1.05 Barlow;text-transform:uppercase}
 #lobby .lb-maps span{font:14px/1.3 "Segoe UI",Arial,sans-serif;color:#e3e8de}
 
 @media(max-height:700px){
@@ -126,5 +126,6 @@
   #lobby .lb-primary{height:44px;margin-top:12px}
 }
 @media(max-height:590px){#lobby .lb-nights{display:none}#lobby .lb-main{padding-block:8px}#lobby .lb-row>span{font-size:14px}}
+@media(max-width:1100px){#lobby .lb-maps>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){#lobby .lb-tool{padding:0 9px;font-size:16px}#lobby .lb-brand small{display:none}#lobby .lb-maps>div{grid-template-columns:1fr 1fr}#lobby .lb-fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html body *{animation-duration:1ms!important;transition-duration:1ms!important}}

@@ -5,12 +5,12 @@
 // 2.24.4: the host can also fill places with bots (pvpBots.js), or open a
 // practice room with no connection at all. Bots are players with `bot` set,
 // ids from 100 up, run on the host and heard of through the same messages.
-// VERSION stays 27: the room message only gained an optional `level` and a
+// VERSION is 28 since the two big maps: the room message only gained an optional `level` and a
 // `bot` flag on a player, which a 2.24.3 machine ignores (it shows the bot
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=27,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=28,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -291,6 +291,7 @@ const Arena=(()=>{
   lobbyHide();state='menu';entrance=0;picks=loadPicks()
   // The 2.24 maps are built the first time a match is played on one.
   if(DuelMaps.has(b.map))DuelMaps.build(b.map)
+  Radiance.show(b.map);DuelMaps.show(b.map)
   // Own figure too: the replay and the winner shot need to show this player.
   for(const p of b.players.values())dress(p)
   requestPlay(true)
@@ -907,7 +908,7 @@ const Arena=(()=>{
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Pick a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
   const people=[...b.players.values()].filter(p=>!p.bot).length
-  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
+  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpOutpost',b.map==='outpost'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],['pvpMeridian',b.map==='meridian'],['pvpDrydock',b.map==='drydock'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
    const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
@@ -1026,7 +1027,7 @@ const Arena=(()=>{
   if(n===1){for(const p of [...b.players.values()].reverse())if(b.players.size>2&&p.bot)dropBot(p.id,true);const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
   pushRoom()
  }
- for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpOutpost','map','outpost'],['pvpYard','map','yard'],['pvpRuins','map','ruins']])$(id).onclick=()=>{
+ for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpOutpost','map','outpost'],['pvpYard','map','yard'],['pvpRuins','map','ruins'],['pvpMeridian','map','meridian'],['pvpDrydock','map','drydock']])$(id).onclick=()=>{
   if(!b?.isHost||b.phase==='play'||b[key]===v)return
   b[key]=v;unready()
   pushRoom()
