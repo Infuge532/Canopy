@@ -641,10 +641,20 @@ const Crates=(()=>{
  // ---------- stashes: nine small chests hidden off the paths
  const NOOK=1.15,rawReserved=reserved
  let spots=null,stashes=[],plan=[]
- // Picked once over the whole island: level, dry, well off the roads and far
- // from each other. Fixed here so both Duo players dig in the same places.
  function findSpots(){
-  return spots??=[[-1105.2,195.9,3.98],[-1068.2,-20.7,2.88],[-1117.6,-285.5,4.33],[-1016.7,115.7,2.84],[-945.7,-171.1,2.99],[-1529.2,37.7,3.17],[-1408,70.8,3.91],[-1165.3,-164.3,2.48],[-1237,20.6,4.2]].map(([x,z,a])=>({x,z,a}))
+  if(spots)return spots
+  spots=[] // set first: ground checks below ask `reserved` too
+  let s=90417;const r=()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
+  const keep=[...(Warcamps.sites||[]),...Helidrop.zones]
+  const found=[]
+  for(let i=0;i<9000&&found.length<9;i++){
+   const x=-152+304*r(),z=-152+304*r()
+   if(hypot(x,z)<46||x<-40&&z>-34&&z<164||inVillage(x,z,16)||bank(x,z)<2.6||rawReserved(x,z,2.2)||lotRoad(x,z)<4||highlandTrail(x,z)<3.2||highlandClear(x,z))continue
+   if(keep.some(c=>hypot(c.x-x,c.z-z)<19)||frontierSites.some(c=>hypot(c.x-x,c.z-z)<13)||found.some(c=>hypot(c.x-x,c.z-z)<42))continue
+   const h=ground(x,z);if(h<.5||[0,1,2,3].some(k=>abs(ground(x+.8*cos(k*PI/2),z+.8*sin(k*PI/2))-h)>.26))continue
+   found.push({x,z,a:r()*TAU})
+  }
+  return spots=found
  }
  reserved=function(x,z,r=0){
   if(rawReserved(x,z,r))return true

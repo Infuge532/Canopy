@@ -280,7 +280,7 @@ function guardBuilding(a,c){
  let {x,z}=c.lodge?c.entry:{x:c.x+2.29,z:c.z+5.03}
  a.post=new V(x,0,z);a.roving=false;a.dropIn=false;a.holdPost=false;a.bounty=0
  place(a,x,z);a.root.rotation.y=PI
- a.root.visible=a.shadow.visible=dist(a,nearestSurvivor(a))<(onIsle(x)?88:33)
+ a.root.visible=a.shadow.visible=dist(a,nearestSurvivor(a))<33
  if(basin){a.generation=++basin.spawned;a.partnerHeld=false}
  a.woodlandPost={site:c.tag,generation:a.generation}
  visitedPosts.add(c.tag)
@@ -289,7 +289,6 @@ function resetFrontierPatrols(){
  visitedPosts.clear();nextPostCheck=0
  for(let a of actors)if(a.woodlandPost){a.post=null;a.woodlandPost=null}
  if(!activePatrols||basin)return
- if(!valley())return // the island's own garrisons do this (isleLife.js)
  // Keep the original ten station staff. Five of the open forest patrols
  // now start at fixed outposts instead of crowding the initial clearing.
  woodlandPosts.forEach((c,i)=>guardBuilding(actors[i+3],c))

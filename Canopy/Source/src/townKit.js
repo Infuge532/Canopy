@@ -126,7 +126,7 @@ const TownKit=(()=>{
   const g=group(f.g,x,y,z);g.rotation.y=a
   const p=world(f,x,y,z);return {g,X:p.x,Y:p.y,Z:p.z,a:f.a+a}
  }
- function solid(f,x,y,z,w,h,d,a=0,m='wood'){const p=world(f,x,y,z);return barrier(ZERO,p.x,p.y,p.z,w,h,d,f.a+a,m)}
+ function solid(f,x,y,z,w,h,d,a=0,m='wood'){const p=world(f,x,y,z);barrier(ZERO,p.x,p.y,p.z,w,h,d,f.a+a,m)}
  function box(f,m,x,y,z,w,h,d,hard=false,a=0){
   const o=part(f.g,typeof m==='string'?mat(m):m,x,y,z,w,h,d,a);if(hard)solid(f,x,y,z,w,h,d,a);return o
  }
@@ -640,6 +640,6 @@ const TownKit=(()=>{
   }
  }
  // The bandit camps are put together with the same pieces.
- const kit={mats:()=>materials(),add(o){const m=materials();for(const k in o)m[k]??=o[k]},frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt,shelves,crate,pot,table,chimney,props:PROPS}
+ const kit={frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt,shelves,crate,pot,table,chimney,props:PROPS}
  return {build,step,crown,looks,mat,flowerBox,kit,get chimneys(){return chimneys.length}}
 })()

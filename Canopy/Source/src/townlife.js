@@ -203,7 +203,7 @@ const TownLife=(()=>{
  // ---------- a hidden cache that a resident sells the location of
  function makeCache(t){
   const base=villages[t]
-  const free=frontierSites.filter(c=>{const d=hypot(c.x-base.x,c.z-base.z);return c.lodge&&d>40&&d<190&&!actors.some(a=>a.hp>0&&!a.player&&hypot(a.root.position.x-c.x,a.root.position.z-c.z)<14)})
+  const free=frontierSites.filter(c=>{const d=hypot(c.x-base.x,c.z-base.z);return d>40&&d<140&&!actors.some(a=>a.hp>0&&!a.player&&hypot(a.root.position.x-c.x,a.root.position.z-c.z)<14)})
   const site=free[Math.floor(rnd()*free.length)]
   if(!site)return null
   for(let i=0;i<40;i++){
@@ -224,9 +224,9 @@ const TownLife=(()=>{
  function rumor(t){
   const base=villages[t]
   let best=null,bd=Infinity
-  for(const c of roamSites){
+  for(const c of destinations){
    if(!c.name||villages.includes(c))continue
-   const n=actors.filter(a=>!a.player&&a!==basinPeer&&a.hp>0&&hypot(a.root.position.x-c.x,a.root.position.z-c.z)<(c.isle?46:10)).length
+   const n=actors.filter(a=>!a.player&&a!==basinPeer&&a.hp>0&&hypot(a.root.position.x-c.x,a.root.position.z-c.z)<10).length
    const d=hypot(c.x-base.x,c.z-base.z)
    if(n>=2&&d<bd){bd=d;best={c,n}}
   }

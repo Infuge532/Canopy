@@ -213,7 +213,7 @@ let dx=p.x-player.root.position.x,dz=p.z-player.root.position.z,dist=hypot(dx,dz
 f.wait-=dt;f.block=max(0,(f.block||0)-dt)
 let flee=dist<3.05||dist<12&&(shoot||behavior?.suppression>.32)
 if(flee&&!f.block||f.wait<=0){
-f.heading=flee?Math.atan2(dx,dz):hypot(p.x,p.z)>22&&!onIsle(p.x)?Math.atan2(-p.x,-p.z):rand(-PI,PI)
+f.heading=flee?Math.atan2(dx,dz):hypot(p.x,p.z)>22?Math.atan2(-p.x,-p.z):rand(-PI,PI)
 f.speed=flee?3.45:rnd()<.31?0:rand(.85,1.85);f.wait=rand(1.25,3.3)}
 let turn=fieldRig.turn(f,f.heading,dt,8.5,8.6)
 let pace=fieldRig.pace(f,f.speed*(1-.69*smooth((abs(turn)-.56)/1.78)),dt)

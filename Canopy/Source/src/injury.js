@@ -17,11 +17,11 @@ a.post=new V(x,0,z);place(a,x,z);a.roving=true}
 function outerPatrol(a,dt){
 let u=player.root.position,d=dist(nearestSurvivor(a),a)
 const sight=patrolSight()
-if(a.roving&&!onIsle(u.x)&&hypot(u.x,u.z)>32&&d>max(48,sight)){
+if(a.roving&&hypot(u.x,u.z)>32&&d>max(48,sight)){
 let angle=actors.indexOf(a)*1.571+round*.74
 patrolBeyond(a,u.x+cos(angle)*23,u.z+sin(angle)*23)
 return}
-const reach=Ambush.active?70:Ridge.active?80:onIsle(u.x)?a.perch?120:88:33
+const reach=Ambush.active?70:Ridge.active?80:33
 a.root.visible=a.shadow.visible=d<max(sight,reach)
 if(d>=reach){
  a.target=null;fieldHealth.focus(a,null)

@@ -53,7 +53,7 @@ const Mantle=(()=>{
    if(!jump){falling=false;landing=stride.land=clamp(-up/5.5);up=0;foot(false)}
   }else falling=false
   // Off the bank's edge in Sluice is a fall too.
-  if(!falling&&!(jump>0)&&feet-base>.45&&(onIsle(x)||sluiceNear(x,z)||duelLotAt(x,z))){up=0;jump=feet-base;falling=true;ground=base;floor=null;return base}
+  if(!falling&&!(jump>0)&&feet-base>.45&&(sluiceNear(x,z)||duelLotAt(x,z))){up=0;jump=feet-base;falling=true;ground=base;floor=null;return base}
   const top=support(x,z,feet+(jump>0?.05:bootStep),.08,jump>0?0:bootStep-.06)
   if(top>base+.02){
    if(jump>0){

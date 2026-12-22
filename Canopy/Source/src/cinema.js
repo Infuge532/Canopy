@@ -183,7 +183,7 @@ pixel.set(1/pixel.x,1/pixel.y)
 // river could be in view. The static sky reflection fades in at the edge.
 camera.updateMatrixWorld(true)
 prepareCanopy()
-let margin=onIsle(camera.position.x)?99:bank(camera.position.x,camera.position.z)
+let margin=bank(camera.position.x,camera.position.z)
 let toward=(river(camera.position.z)-camera.position.x)*(-camera.matrixWorld.elements[8])
 let shouldReflect=prefs.mirrorOn&&camera.position.y>.014&&margin<17&&!(margin>4&&toward<-.72*(margin+2))
 if(shouldReflect&&(refreshMirror.value===0||renderIndex++%(ultra?4:8)==0)){

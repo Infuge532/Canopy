@@ -116,7 +116,6 @@ const Hearing=(()=>{
   if(typeof duelLotAt==='function'&&duelLotAt(x,z)&&typeof DuelMaps!=='undefined'){
    const s=DuelMaps.underfoot?.(x,y,z);if(s)return s
   }
-  if(x<-600&&onIsle(x))return IsleKit.underfoot(x,y,z)
   return typeof groundSurface==='function'?groundSurface({x,y,z}):'dirt'
  }
  // ---------- movement class from speed and stance

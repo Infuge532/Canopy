@@ -42,7 +42,7 @@ require('./mission-qa.cjs')(async({p,q})=>{
  await q("TheatreWorld.enable(false);if(globalThis.Campaign)delete globalThis.Campaign")
  await p.keyboard.press('m')
  await wait("state==='survey'&&!surveyJob&&!!surveyTerrain")
- report.sandbox=await q("!$('mapSheet').classList.contains('occupied')&&$('mapTitle').textContent==='Field map'&&roamSites.some(t=>t.name===storyMap.current().name)&&!$('mapList').textContent.includes('Bamboo Prison')")
+ report.sandbox=await q("!$('mapSheet').classList.contains('occupied')&&$('mapTitle').textContent==='Field map'&&storyMap.current().name==='Pine Stores'&&!$('mapList').textContent.includes('Bamboo Prison')")
  assert(report.sandbox)
  await photo('sandbox-restore')
  report.passed=true

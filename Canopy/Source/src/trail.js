@@ -2,14 +2,12 @@
 // Keep the last sheet visible while generating the next one in small slices.
 let chartX=0,chartZ=0,atlas,zoneName='',lastNav=-1,chartJob=null
 function bakeMap(cx,cz,async=false,span=80,output=null){
- const size=output?span>300?880:416:async?224:160,step=span/size
+ const size=output?416:async?224:160,step=span/size
  let surface=document.createElement('canvas')
  surface.width=surface.height=size
  const c=surface.getContext('2d'),img=c.createImageData(size,size),row=new Float32Array(size)
  let j=0,i=0
- const isle=onIsle(cx)
  function draw(until){
-  if(isle){drawIsle(until);return}
   for(;j<until;j++){
    let prev=0,z=cz+(j+.5)*step-span/2
    for(let k=0;k<size;k++,i+=4){
@@ -26,49 +24,13 @@ function bakeMap(cx,cz,async=false,span=80,output=null){
    }
   }
  }
- // The island sheet: painted from the ground cover, lit from the north west.
- function drawIsle(until){
-  for(;j<until;j++){
-   let prev=0,z=cz+(j+.5)*step-span/2
-   for(let k=0;k<size;k++,i+=4){
-    const x=cx+(k+.5)*step-span/2,h=Isle.height(x,z)
-    const shade=j&&k?clamp((row[k]+prev-h*2)/step,-1,1):0
-    row[k]=prev=h
-    let r,g,b
-    if(h<.02){const d=smooth((-h)/7),foam=h>-.5?18:0;r=74-46*d+foam;g=156-70*d+foam;b=164-54*d+foam}
-    else{
-     const wood=Isle.trees(x,z),sand=Isle.sand(x,z),stone=Isle.stone(x,z),red=Isle.red(x,z),top=clamp(h/62)
-     r=132-62*wood+22*top;g=146-42*wood+6*top;b=82-26*wood+22*top
-     r=mix(r,224,sand);g=mix(g,205,sand);b=mix(b,156,sand)
-     r=mix(r,mix(150,188,red),stone*.85);g=mix(g,mix(146,112,red),stone*.85);b=mix(b,mix(134,78,red),stone*.85)
-     const line=span>300?10:2,ridge=abs(h/line-Math.round(h/line))<.03*step/line+.02?-15:0,t=shade*(span>300?64:30)+ridge;r+=t;g+=t;b+=t
-    }
-    img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255
-   }
-  }
- }
- // Roads, yards and buildings are drawn as shapes so they stay sharp.
- function inkIsle(){
-  c.lineCap=c.lineJoin='round'
-  const wide=span>300?1.75:1
-  for(const pass of [0,1])for(const r of Isle.lanes){
-   const tar=r.kind==='tar';c.beginPath();for(const [u,v] of r.line)c.lineTo(ISLE.x+u,ISLE.z+v)
-   c.strokeStyle=pass?tar?'#f1e6c6':'#c7a273':'#2a3027aa';c.lineWidth=(r.w*2*(tar?1:.8)+(pass?0:1.6))*wide;c.stroke()
-  }
-  for(const m of IsleView.marks){
-   if(abs(m.x-cx)>span/2+70||abs(m.z-cz)>span/2+70||m.kind==='grass'||m.kind==='clear')continue
-   const open=m.kind==='open';if(!open&&min(m.w,m.d)<(span>300?1.6:.5))continue
-   c.save();c.translate(m.x,m.z);c.rotate(-m.a);c.fillStyle=open?'#c9c6b6':'#5b4a3c';c.fillRect(-m.w,-m.d,m.w*2,m.d*2)
-   if(!open){c.strokeStyle='#efe0b9';c.lineWidth=span>300?.7:.3;c.strokeRect(-m.w,-m.d,m.w*2,m.d*2)}c.restore()
-  }
- }
  function finish(){
   c.putImageData(img,0,0)
   c.translate(size/2,size/2);c.scale(size/span,size/span);c.translate(-cx,-cz)
   c.fillStyle='#12241f68'
   for(let o of solids)if(o.top>-100&&abs(o.x-cx)<span/2+2&&abs(o.z-cz)<span/2+2){
    c.beginPath();c.arc(o.x,o.z,min(o.r,1.8),0,TAU);c.fill()}
-  if(isle)inkIsle();else campChart(c)
+  campChart(c)
  for(let b of remoteBuildings){
   if(abs(b.x-cx)>span/2+5||abs(b.z-cz)>span/2+5)continue
   if(b.lodge){
@@ -90,10 +52,10 @@ function bakeMap(cx,cz,async=false,span=80,output=null){
    c.fillStyle=s.type==='field'?'#7d8a45':s.sign?'#a8673c':'#6c6a58';c.fillRect(-s.w/2,-s.d/2,s.w,s.d)
    c.strokeStyle=s.sign?'#ffd79a':'#d8d2b4';c.lineWidth=.28;c.strokeRect(-s.w/2,-s.d/2,s.w,s.d);c.restore()
   }
-  if(!isle){c.fillStyle='#f1e7cead'
+  c.fillStyle='#f1e7cead'
   for(let i=0;i<16;i++)c.fillRect(templeX-1.53,3.48+i*.5,3.06,.15)
   for(let s of [-1,1])c.fillRect(templeX+1.96*s-.42,2,.84,2.18)
-  c.fillStyle='#c6eee7';c.fillRect(river(-17)-1.73,-14.43,3.46,.45)}
+  c.fillStyle='#c6eee7';c.fillRect(river(-17)-1.73,-14.43,3.46,.45)
   if(output)output(surface);else{atlas=surface;chartX=cx;chartZ=cz}
  }
  if(!async){draw(size);finish();return}
@@ -150,7 +112,7 @@ const storyMap=(()=>{
   const added=TheatreWorld.landmarks||[]
   if(!chart||stamp!==added){
    stamp=added
-   chart=oldSites.map(t=>({...t,name:rename(t),sign:tags[t.tag]}))
+   chart=chartSites.map(t=>({...t,name:rename(t),sign:tags[t.tag]}))
    for(const t of [...added,{name:'Temple Trail',x:-8.15,z:15.7},{name:'River Basin',x:-4,z:11}] ){
     if(!t?.name||!Number.isFinite(t.x+t.z))continue
     const found=chart.find(x=>x.name===t.name||hypot(t.x-x.x,t.z-x.z)<1.5)
@@ -278,7 +240,7 @@ function updateTrail(){
  if(chartJob)chartJob()
  if(now-lastNav<1/(prefs.detail?45:26))return
  lastNav=now
- let area=onIsle(x)?IsleLife.area(x,z):hypot(x,z)>32?(z< -21?'High Forest':bank(x,z)<2.6?'Lower River':x<0?'Western Canopy':'Eastern Canopy'):z< -8&&abs(x)<8?'Upper Falls':onTrail(x,z)?(z<4.5?'Stone Gate':'Temple Trail'):bank(x,z)<2.6||hypot(x+4,z-11)<2?'River Basin':x>6?'East Ridge':x< -11?'West Grove':z>14?'South Bend':'Lowland Forest'
+ let area=hypot(x,z)>32?(z< -21?'High Forest':bank(x,z)<2.6?'Lower River':x<0?'Western Canopy':'Eastern Canopy'):z< -8&&abs(x)<8?'Upper Falls':onTrail(x,z)?(z<4.5?'Stone Gate':'Temple Trail'):bank(x,z)<2.6||hypot(x+4,z-11)<2?'River Basin':x>6?'East Ridge':x< -11?'West Grove':z>14?'South Bend':'Lowland Forest'
  area=storyMap.area(player.root.position,outpostArea(x,z)||locationName(x,z)||area)
  if(area!==zoneName){zoneName=area;setText('area',area);$('area').animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:265})}
  let c=$('topo').getContext('2d')
@@ -378,7 +340,7 @@ function openSurvey(){
  storyMap.sync()
  $('mapSheet').classList.toggle('occupied',storyMap.active())
  setText('mapTitle',storyMap.active()?'Japan · Field map':'Field map')
- setText('mapPlace',storyMap.area(player.root.position,outpostArea(player.root.position.x,player.root.position.z)||locationName(player.root.position.x,player.root.position.z)||onIsle(player.root.position.x)&&IsleLife.area(player.root.position.x,player.root.position.z)||zoneName||'Jungle basin'))
+ setText('mapPlace',storyMap.area(player.root.position,outpostArea(player.root.position.x,player.root.position.z)||locationName(player.root.position.x,player.root.position.z)||zoneName||'Jungle basin'))
  setText('mapMini',$('nav').hidden?'Minimap off':'Minimap on')
  mapMode(false);mapListView();survey()
 }
@@ -430,10 +392,10 @@ addEventListener('keydown',e=>{
  }
 },true)
 function surveyFrame(p,X=515,Z=282){
- let region=surveyRegion,isle=onIsle(p.x),x=region?isle?ISLE.x:0:p.x-clamp(p.x,-9,9),z=region?0:p.z-clamp(p.z-5,-14,14)
- let s=region?isle?min(X/392,Z/376):min(X/194,Z/186):min(X/42,Z/24)
+ let region=surveyRegion,x=region?0:p.x-clamp(p.x,-9,9),z=region?0:p.z-clamp(p.z-5,-14,14)
+ let s=region?min(X/194,Z/186):min(X/42,Z/24)
  // Quantize the background tile only. Icons use exact world coordinates.
- let xx=region?isle?ISLE.x:0:24*Math.round(x/24),zz=region?0:24*Math.round(z/24)
+ let xx=region?0:24*Math.round(x/24),zz=region?0:24*Math.round(z/24)
  let span=region?max(400,Math.ceil(2*max(X,Z)/s)):max(120,Math.ceil(2*max(X,Z)/s)+28)
  let map=region?surveyIndex:surveyTerrain
  if(!map||map.x!==xx||map.z!==zz||map.span!==span){
@@ -461,7 +423,7 @@ function renderSurvey(c){
  surveyHits=[]
  const clickable=(u,v,a,b,id)=>surveyHits.push({x:(u+X)*scale,y:(v+Z)*scale,w:a*scale,h:b*scale,id})
  const fill=(ink,x,y,w,h)=>{c.fillStyle=ink;c.fillRect(x,y,w,h)}
- const label=(value,x,y,color='#f8f2db',align='center',font='600 17px Barlow,Consolas,sans-serif')=>{
+ const label=(value,x,y,color='#f8f2db',align='center',font='bold 17px Consolas')=>{
   c.fillStyle=color;c.textAlign=align;c.font=font;c.fillText(value,x,y)
  }
  c.save()
@@ -470,10 +432,10 @@ function renderSurvey(c){
  fill('#234333',-X,-Z,2*X,2*Z)
  if(map)c.drawImage(map.image,(map.x-x-map.span/2)*s,(map.z-z-map.span/2)*s,s*map.span,s*map.span)
  fill('#13211f33',-X,-Z,X*2,Z*2)
- let grid=region?onIsle(p.x)?100:40:5
+ let grid=region?40:5
  for(let u=-X-(X+x*s)%(grid*s);u<=X;u+=grid*s)fill('#ffeebb32',u,-Z,1,Z*2)
  for(let v=-Z-(Z+z*s)%(grid*s);v<=Z;v+=grid*s)fill('#ffeebb32',-X,v,X*2,1)
- if(!onIsle(p.x))for(let t of ditches){
+ for(let t of ditches){
   c.lineCap='round'
   for(let [stroke,w] of [['#201d15',25],['#b99363',19],['#49351d',9]]){
    c.beginPath();c.lineWidth=w*s/13;c.strokeStyle=stroke
@@ -481,7 +443,7 @@ function renderSurvey(c){
    c.stroke()
   }
  }
- if(!onIsle(p.x))for(let t of ditches)for(let u of [-5.5,5.5]){
+ for(let t of ditches)for(let u of [-5.5,5.5]){
   const px=(cutX(t,u)-x)*s,pz=(u-z)*s
   fill('#d2b581',px-2.19*s,pz-1.48*s,4.38*s,2.96*s)
   for(let j of [-1,1])fill('#392d22',px-2.19*s,pz+j*1.4*s,4.38*s,max(1,.14*s))
@@ -535,7 +497,7 @@ function renderSurvey(c){
    c.strokeStyle='#182816';c.lineWidth=1.7
    c.beginPath();c.arc(u,v,r,0,TAU);c.fill();c.stroke()
    clickable(u,v,r+6,r+6,index+1)
-   label(t.tag,u,v+(region?5:6),'#101f18','center',region?'600 14px Barlow,Consolas,sans-serif':'600 18px Barlow,Consolas,sans-serif')
+   label(t.tag,u,v+(region?5:6),'#101f18','center',region?'bold 14px Consolas':'bold 18px Consolas')
   }
   avoid(u,v,b&&!region?48:r,b&&!region?39:r)
   if(abs(u)<X+5&&abs(v)<Z+5)labels.push([t.name,u,v,region?31:b?60:39,t===site,index+1])
@@ -577,7 +539,7 @@ function renderSurvey(c){
    let [u,v]=location(o.g.position)
    if(free(u,v,9,9)){mapSymbol(c,u,v,'✚','#f4ffeb',9);avoid(u,v,9,9)}
   }
-  if(!onIsle(p.x))for(let [name,u,v] of [['Stone Gate',-8,1],['Falls',0,-14.5],['Temple Trail',-8.3,18.2]]){
+  for(let [name,u,v] of [['Stone Gate',-8,1],['Falls',0,-14.5],['Temple Trail',-8.3,18.2]]){
    if(name==='Temple Trail'&&storyMap.active())continue
    if(abs((u-x)*s)<X-48&&abs((v-z)*s)<Z-16)labels.push([name,(u-x)*s,(v-z)*s,0,false])
   }
@@ -585,15 +547,14 @@ function renderSurvey(c){
  labels.sort((a,b)=>Number(b[4])-Number(a[4]))
  for(let [name,u,v,h,selected,id] of labels){
    let text=name.toUpperCase()
-   const tight=region&&onIsle(p.x),H=tight?11:14,face='600 '+(tight?14:17)+'px Barlow,Consolas,sans-serif'
-   c.font=face
-   let w=c.measureText(text).width/2+(tight?7:10),tx=clamp(u,-X+w+5,X-w-5)
-   for(let [a,b] of (tight?[[tx,v+h-6],[tx,v-h+6],[tx+w+17,v],[tx-w-17,v],[tx,v+h+18],[tx,v-h-18]]:[[tx,v+h],[tx,v-h],[tx,v+h+34],[tx,v-h-34],[tx+w+53,v],[tx-w-53,v]])){
-    if(!free(a,b,w,H))continue
-    fill(selected?'#f9c971':'#101f1dee',a-w,b-H,2*w,2*H)
-    label(text,a,b+(tight?5:6),selected?'#132419':'#fff2d6','center',face)
-    if(id)clickable(a,b,w,H,id)
-    avoid(a,b,w,H);break
+   c.font='bold 17px Consolas'
+   let w=c.measureText(text).width/2+10,tx=clamp(u,-X+w+5,X-w-5)
+   for(let [a,b] of [[tx,v+h],[tx,v-h],[tx,v+h+34],[tx,v-h-34],[tx+w+53,v],[tx-w-53,v]]){
+    if(!free(a,b,w,14))continue
+    fill(selected?'#f9c971':'#101f1dee',a-w,b-14,2*w,28)
+    label(text,a,b+6,selected?'#132419':'#fff2d6')
+    if(id)clickable(a,b,w,14,id)
+    avoid(a,b,w,14);break
    }
   }
  c.save();c.translate(px,pz);c.rotate(-yaw)
@@ -604,8 +565,7 @@ function renderSurvey(c){
  const meters=region?(s*scale<1.1?100:50):10
  $('mapScale').style.width=max(48,meters*s*scale)+'px'
  setText('mapScale',meters+' M')
- const east=onIsle(p.x)?p.x-ISLE.x:p.x
- setText('mapCoords',Math.round(abs(east))+' M '+(east<0?'W':'E')+'   ·   '+Math.round(abs(p.z))+' M '+(p.z<0?'N':'S')+(far?'  /  OUTSIDE REGION':''))
+ setText('mapCoords',Math.round(abs(p.x))+' M '+(p.x<0?'W':'E')+'   ·   '+Math.round(abs(p.z))+' M '+(p.z<0?'N':'S')+(far?'  /  OUTSIDE REGION':''))
 }
 function drawCompass(c,angle){
  c.clearRect(0,0,780,104);c.save()

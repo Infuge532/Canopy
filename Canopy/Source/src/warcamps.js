@@ -15,7 +15,7 @@ const Warcamps=(()=>{
   if(sites)return sites
   // Picked once as the best open ground, well apart and clear of the villages,
   // then fixed here so moving lodges about never moves a camp.
-  sites=Isle.camps.map(({u,v},i)=>({x:ISLE.x+u,z:ISLE.z+v,name:NAMES[i],crew:[],leader:null,clearedAt:-1e9,manned:false,face:Math.atan2(-u,-v)}))
+  sites=[[76,-80],[80,68],[-12,136]].map(([x,z],i)=>({x,z,name:NAMES[i],crew:[],leader:null,clearedAt:-1e9,manned:false,face:Math.atan2(-x,-z)}))
   return sites
  }
 
