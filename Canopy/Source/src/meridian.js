@@ -41,10 +41,10 @@ const Meridian=(()=>{
 
   // ---------- the lobby's long walls, in two storeys
   const LW=20,doorsW=[3,12,28,37].map((s,i)=>({s,w:i%3?1.7:1.25,h:i%3?2.55:2.3,kind:'door'}))
-  const west0=wallRun({a:[-7.2,-LW],b:[-7.2,LW],y1:UP-.1,t:.36,front:M.paperWall,back:M.plaster,holes:doorsW})
-  const west1=wallRun({a:[-7.2,-LW],b:[-7.2,LW],y0:UP-.1,y1:8,t:.36,front:M.rosy,back:M.plaster,holes:[{s:5,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:10.3,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:14.8,w:2.3,h:2.7,kind:'break'},{s:25.2,w:2.3,h:2.7,kind:'break'},{s:29.7,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:35,w:1.5,h:2.2,y:1.05,kind:'arch'}].map(h=>h.y?h:{...h})})
-  const east0=wallRun({a:[7.2,-LW],b:[7.2,LW],y1:UP-.1,t:.36,front:M.plaster,back:M.rosy,holes:[9,16,24,31].map((s,i)=>({s,w:i%3?2.1:1.6,h:i%3?2.8:2.5,kind:'arch'}))})
-  const east1=wallRun({a:[7.2,-LW],b:[7.2,LW],y0:UP-.1,y1:8,t:.36,front:M.plaster,back:M.rosy,holes:[{s:4.4,w:1.5,h:2.3,y:.95,kind:'arch'},{s:8.6,w:1.5,h:2.3,y:.95,kind:'arch'},{s:13,w:2,h:2.6,kind:'break'},{s:17.4,w:1.6,h:2.4,y:.95,kind:'arch'},{s:22.6,w:1.6,h:2.4,y:.95,kind:'arch'},{s:27,w:2,h:2.6,kind:'break'},{s:31.4,w:1.5,h:2.3,y:.95,kind:'arch'},{s:35.6,w:1.5,h:2.3,y:.95,kind:'arch'}]})
+  const west0=wallRun({blast:{color:0x8f8573},a:[-7.2,-LW],b:[-7.2,LW],y1:UP-.1,t:.36,front:M.paperWall,back:M.plaster,holes:doorsW})
+  const west1=wallRun({blast:{color:0x8f8573},a:[-7.2,-LW],b:[-7.2,LW],y0:UP-.1,y1:8,t:.36,front:M.rosy,back:M.plaster,holes:[{s:5,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:10.3,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:14.8,w:2.3,h:2.7,kind:'break'},{s:25.2,w:2.3,h:2.7,kind:'break'},{s:29.7,w:1.5,h:2.2,y:1.05,kind:'arch'},{s:35,w:1.5,h:2.2,y:1.05,kind:'arch'}].map(h=>h.y?h:{...h})})
+  const east0=wallRun({blast:{color:0x8f8573},a:[7.2,-LW],b:[7.2,LW],y1:UP-.1,t:.36,front:M.plaster,back:M.rosy,holes:[9,16,24,31].map((s,i)=>({s,w:i%3?2.1:1.6,h:i%3?2.8:2.5,kind:'arch'}))})
+  const east1=wallRun({blast:{color:0x8f8573},a:[7.2,-LW],b:[7.2,LW],y0:UP-.1,y1:8,t:.36,front:M.plaster,back:M.rosy,holes:[{s:4.4,w:1.5,h:2.3,y:.95,kind:'arch'},{s:8.6,w:1.5,h:2.3,y:.95,kind:'arch'},{s:13,w:2,h:2.6,kind:'break'},{s:17.4,w:1.6,h:2.4,y:.95,kind:'arch'},{s:22.6,w:1.6,h:2.4,y:.95,kind:'arch'},{s:27,w:2,h:2.6,kind:'break'},{s:31.4,w:1.5,h:2.3,y:.95,kind:'arch'},{s:35.6,w:1.5,h:2.3,y:.95,kind:'arch'}]})
   // Panelling, skirting and cornices.
   for(const [run,side] of [[west0,-1],[east0,1]])dado(run,side)
   for(const [run,side] of [[west1,-1],[east1,1]]){trim(run,M.ebony,UP+.09,.18,.05,side,{y0:UP-.1});trim(run,M.marblePale,6.6,.1,.07,side,{y0:UP-.1});trim(run,M.marblePale,7.7,.26,.16,side,{y0:UP-.1,r:.05})}
@@ -65,7 +65,7 @@ const Meridian=(()=>{
 
   // ---------- end walls and the halls people come in by
   for(const s of ends){
-   const flip=s<0,aa=[-18,s*20],bb=[18,s*20],inside=flip?'front':'back',R0={a:aa,b:bb,y1:UP-.1,t:.36,front:M.plaster,back:M.plaster,holes:[{s:4,w:1.45,h:2.4,kind:'door'},{s:18,w:2.8,h:2.85,kind:'arch'},{s:31,w:1.9,h:2.7,kind:'arch'}]}
+   const flip=s<0,aa=[-18,s*20],bb=[18,s*20],inside=flip?'front':'back',R0={blast:{color:0x8f8573},a:aa,b:bb,y1:UP-.1,t:.36,front:M.plaster,back:M.plaster,holes:[{s:4,w:1.45,h:2.4,kind:'door'},{s:18,w:2.8,h:2.85,kind:'arch'},{s:31,w:1.9,h:2.7,kind:'arch'}]}
    void inside
    const low=wallRun(R0);for(const side of [-1,1]){if(side===s)dado(low,side);else trim(low,M.ebony,.08,.16,.055,side)}
    archFrame(low,18,0,2.8,2.85,M.brassOld,{door:true});archFrame(low,31,0,1.9,2.7,M.verdigris,{door:true})
@@ -91,6 +91,7 @@ const Meridian=(()=>{
    // Benches, a fallen planter, luggage nobody came back for.
    for(const k of ends){const u=k*5.6;K.bev(M.teak,u,.42,s*21.1,1.9,.08,.5,0,.02);for(const e of ends)K.bev(M.teak,u+e*.82,.2,s*21.1,.09,.4,.46,0,.015);K.bev(M.velvet,u,.49,s*21.1,1.8,.09,.44,0,.04);solid(u,.27,s*21.1,1.9,.54,.5,0,'wood')}
    for(const [u,w] of [[-12.6,24.9],[12.6,24.9]]){pot(u,s*w,.42,.62);patch(u,s*w,.6,5,.22,[['fern_02',2],['calathea_orbifolia_01',3]],1.5)}
+   crates(-9.4,s*24.7,3,.2*s);crates(14.8,s*21.7,3,-.2*s)
    luggage(6.6,s*24.8,.4*s);luggage(-15.9,s*22,-.5*s)
    K.floor(M.runner,0,s*23,2.3,5.8,0,.014);K.floor(M.dust,-6,s*23,5,5,1);K.floor(M.dust,8,s*22.6,6,5,2);K.floor(M.drift,3.4,s*25,2.6,1.6,.4,.016);K.floor(M.drift,-10,s*25.1,3,1.5,2.2,.016);K.floor(M.puddle,-4.2,s*22.6,2.4,1.9,.7,.016)
   }
@@ -151,8 +152,8 @@ const Meridian=(()=>{
 
   // ---------- the floor with no roof: broken partitions for cover, all green
   for(const s of ends){
-   for(const [w,lo,hi] of [[3.6,.7,1.5],[9.8,.9,2.1],[16,.8,1.9]])wallRun({a:[-18,s*w],b:[-13.6,s*w],y0:UP,y1:UP+hi,t:.2,front:M.paperWall,back:M.paperWall,top:ragged(UP+lo*.6,UP+hi,w+s)})
-   wallRun({a:[-CW,s*5.6],b:[-CW,s*11.4],y0:UP,y1:UP+1.6,t:.2,front:M.paperWall,back:M.paperWall,top:x=>ragged(UP+.8,UP+1.6,3)(s>0?x:x)})
+   for(const [w,lo,hi] of [[3.6,.7,1.5],[9.8,.9,2.1],[16,.8,1.9]])wallRun({blast:{color:0x8f8573},a:[-18,s*w],b:[-13.6,s*w],y0:UP,y1:UP+hi,t:.2,front:M.paperWall,back:M.paperWall,top:ragged(UP+lo*.6,UP+hi,w+s)})
+   wallRun({blast:{color:0x8f8573},a:[-CW,s*5.6],b:[-CW,s*11.4],y0:UP,y1:UP+1.6,t:.2,front:M.paperWall,back:M.paperWall,top:x=>ragged(UP+.8,UP+1.6,3)(s>0?x:x)})
    onFloor(UP+.1,()=>{K.floor(M.litter,-14,s*7,7,6,.2,.014);K.floor(M.litter,-12,s*14.6,8,5,1.9,.014);K.floor(M.puddle,-13.4,s*12.2,3,2.3,.4,.017);K.floor(M.puddle,-9.2,s*4.2,2,1.7,1.4,.017)
     for(const [u,w,z] of [[-16.6,5.6,2.6],[-11.4,8.2,2.4],[-16.4,17.8,2.8],[-9,17.6,2.4],[-15.8,11.8,2]]){K.floor(M.moss,u,s*w,z,z*.8,u*w,.02);K.floor(M.moss,u+.7,s*w+.5,z*.7,z*.6,w,.023)}})
    patch(-16.9,s*5,UP,12,1.1,[['fern_02',4],['grass_medium_01',6],['anthurium_botany_01',4]],1.3);patch(-17,s*17.6,UP,14,1.2,[['fern_02',4],['calathea_orbifolia_01',5],['grass_medium_01',6]],1.4);patch(-11.2,s*18.4,UP,9,1,[['fern_02',4],['anthurium_botany_01',4]],1.2);patch(-11.6,s*8.6,UP,8,.7,[['fern_02',4],['grass_medium_01',6]],1)

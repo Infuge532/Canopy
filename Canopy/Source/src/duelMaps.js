@@ -318,12 +318,37 @@ const DuelMaps=(()=>{
    D.updateMatrixWorld(true);for(const o of D.children)o.matrixAutoUpdate=false;D.matrixAutoUpdate=false
    if(typeof forts!=='undefined'){D.userData.reach=40;forts.push(D)}
   }
+  // A wall that breaks, from a to b: plaster on studs, or planks, or (`thick`)
+  // brick that takes a blast. Openings can be filled with glass or boards.
+  const clearPane=()=>M.clearPane??=std(0xa9c4bb,{transparent:true,opacity:.3,roughness:.08,metalness:.1,depthWrite:false,envMapIntensity:1.8,side:T.DoubleSide})
+  function partition(a,b,{h=2.4,t=.14,mat=M.plasterMoss||M.pale,wood=false,thick=false,holes=[]}={}){
+   const len=hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),c=cos(ang),q=-sin(ang),at=s=>[a[0]+c*s,a[1]+q*s],[mu,mw]=at(len/2),y=floorY(mu,mw),g=block(mu,mw)
+   if(wood){t=.07;mat=M.planks}
+   const box=(m,s,yy,wd,hh,d,solid=false)=>{const [u,w]=at(s);return part(g,m,X+u-g.position.x,y+yy,Z+w-g.position.z,wd,hh,d,ang,solid)}
+   if(thick){
+    const p=Smash.panel(g,{x:X+a[0]-g.position.x,z:Z+a[1]-g.position.z,ang,L:len,y0:y,y1:y+h,t,color:0x75604f});let s=0
+    const put=(l,r,lo,hi)=>{if(r-l>.03&&hi-lo>.03)p.take(()=>box(mat,(l+r)/2,(lo+hi)/2,r-l,hi-lo,t,true))}
+    for(const o of holes){const l=o.s-o.w/2,r=o.s+o.w/2;put(s,l,0,h);put(l,r,0,o.y||0);put(l,r,(o.y||0)+o.h,h);s=r}
+    put(s,len,0,h);p.done(M.plasterBrick||mat)
+    const n=Math.round(len/.7);for(let i=0;i<n;i++)box(M.concrete,(i+.5)*len/n,h+.05,len/n-.012,.1,t+.12)
+   }else{
+    const geo=(G,m,u,yy,w,r)=>{const o=mesh(g,G,m,X+u-g.position.x,yy+y,Z+w-g.position.z);o.rotation.y=r;return o}
+    Smash.wall({a,b,y0:0,y1:h,t,front:mat,soft:{free:true,skin:wood?'wood':'plaster',color:wood?0xa88a62:0xa39c8c},core:wood?M.wood:null,holes},{at,len,ang,holes,th:t},{X,Y:Y+y,Z,geo,lay:G=>wuv(G),M:{plaster:M.pale}})
+    // Posts hold it up, and stay when the sheets between them have gone.
+    for(const s of [0,len])box(wood?M.wood:M.metal,s,h/2+.02,.09,h+.04,t+.05)
+   }
+   for(const o of holes){const lo=o.y||0,mid=lo+o.h/2
+    for(const e of [-1,1])box(M.wood,o.s+e*(o.w/2+.03),mid,.07,o.h+.12,t+.05);for(const e of [lo-.03,lo+o.h+.03])box(M.wood,o.s,e,o.w+.12,.07,t+.07)
+    if(o.fill==='glass')Smash.soft('pane',()=>{box(clearPane(),o.s,mid,o.w,o.h,.02);const [u,w]=at(o.s);barrier(g,X+u-g.position.x,y+mid,Z+w-g.position.z,o.w,o.h,.06,ang,'glass')},'glass')
+    else if(o.fill==='boards')Smash.soft('boards',()=>{const n=max(2,Math.round(o.h/.24));for(let i=0;i<n;i++){const m=box(M.planks,o.s+.03*sin(i*3),lo+(i+.5)*o.h/n,o.w+.2,.17,.03);m.position.x+=sin(ang)*(t/2+.03);m.position.z+=cos(ang)*(t/2+.03);m.rotation.z=.05*sin(i*2.7+len)}
+     const [u,w]=at(o.s);barrier(g,X+u-g.position.x,y+mid,Z+w-g.position.z,o.w,o.h,.06,ang,'wood')})}
+  }
   // Empty bottles left standing in a row; they burst when shot.
   const bottleGeo=[[.034,.17,.013,.09],[.041,.14,.015,.11],[.03,.2,.012,.07]].map(([r,h,n,k])=>new T.LatheGeometry([[0,0],[r,0],[r,h],[n,h+k*.45],[n,h+k]].map(p=>new T.Vector2(...p)),9))
   const glassy=['#33502c','#5b3a1c','#7d9a94'].map(c=>M['bottle'+c]??=std(new T.Color(c),{roughness:.12,metalness:.1,envMapIntensity:1.6,transparent:true,opacity:.82}))
   let bottleAt=0
   const bottles=(u,y,w,n=3,gap=.17,a=0)=>{for(let i=0;i<n;i++){const k=bottleAt++,t=(i-(n-1)/2)*gap+.03*sin(k*5.1),b=block(u,w);Smash.soft('bottle',()=>{const o=mesh(b,bottleGeo[k%3],glassy[(k*2+(k>>2))%3],X+u+t*cos(a)-b.position.x,y,Z+w-t*sin(a)+.035*sin(k*2.7)-b.position.z);o.rotation.y=k},'glass')}}
-  return {bottles,bulbs,feet:undefined,put,real:typeof Real!=='undefined'&&!!Real.pack,D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
+  return {partition,bottles,bulbs,feet:undefined,put,real:typeof Real!=='undefined'&&!!Real.pack,D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
  }
  function build(id){
   const m=get(id);if(m.built)return m
@@ -405,13 +430,15 @@ const DuelMaps=(()=>{
   }
   // A broken stone wall: blocks laid in courses, the top knocked down unevenly.
   const ruinWall=(u0,w0,u1,w1,h,seedOff=0)=>{
-   const len=hypot(u1-u0,w1-w0),a=Math.atan2(u1-u0,w1-w0),n=Math.max(2,Math.round(len/.9)),y0=floorY((u0+u1)/2,(w0+w1)/2)
-   for(let i=0;i<n;i++){const t=(i+.5)/n,u=u0+(u1-u0)*t,w=w0+(w1-w0)*t,top=h*(.55+.45*abs(sin(i*1.7+abs(seedOff))))
-    for(let y=0;y<top;y+=.45){const hh=min(.45,top-y),k=(i+Math.round(y/.45))%3;K.bev(k?M.blockA:M.blockB,u+.03*sin(i*5+y*3),y0+y+hh/2,w,.78-.04*(k===2),hh-.025,len/n-.035,a+.02*sin(i*3+y*7),.045)}
+   const len=hypot(u1-u0,w1-w0),a=Math.atan2(u1-u0,w1-w0),n=Math.max(2,Math.round(len/.9)),y0=floorY((u0+u1)/2,(w0+w1)/2),tops=[...Array(n)].map((_,i)=>h*(.55+.45*abs(sin(i*1.7+abs(seedOff)))))
+   const pile=Smash.stack({t:.8,ang:a-PI/2,y1:h,color:0x8d8a78,wide:len/n,n,place:(s,y)=>new V(X+u0+(u1-u0)*s/len,Y+y0+y,Z+w0+(w1-w0)*s/len)})
+   for(let i=0;i<n;i++){const t=(i+.5)/n,u=u0+(u1-u0)*t,w=w0+(w1-w0)*t,top=tops[i]
+    for(let y=0;y<top;y+=.45){const hh=min(.45,top-y),j=Math.round(y/.45),k=(i+j)%3;pile.add(i,j,j*.45,j*.45+hh,()=>K.bev(k?M.blockA:M.blockB,u+.03*sin(i*5+y*3),y0+y+hh/2,w,.78-.04*(k===2),hh-.025,len/n-.035,a+.02*sin(i*3+y*7),.045))}
     // 2.24.11: each stretch collides as high as its own blocks, so the knocked-down
     // top can be climbed where it is low and stood on where it is laid.
-    const g=block(u,w);barrier(g,X+u-g.position.x,y0+top/2,Z+w-g.position.z,.8,top,len/n,a,'stone')
+    const g=block(u,w);pile.within(()=>barrier(g,X+u-g.position.x,y0+top/2,Z+w-g.position.z,.8,top,len/n,a,'stone'))
     if(rnd()<.45)K.green(u+.6*cos(a),w-.6*sin(a),2,.3,rnd()<.5?'fern':'grass',.8)}
+   pile.finish()
    P(M.moss,(u0+u1)/2,y0+h*.56,(w0+w1)/2,.84,.06,len*.6,false,a)
    for(const k of [-1,1])K.wall(M.glyph,(u0+u1)/2+k*.4*cos(a),y0+min(.9,h*.3)+.12,(w0+w1)/2-k*.4*sin(a),min(len*.8,3),.42,a+k*PI/2)
    K.floor(M.litter,(u0+u1)/2,(w0+w1)/2,1.9,len+.8,a,.012);K.floor(M.moss,(u0+u1)/2+.5*cos(a),(w0+w1)/2-.5*sin(a),1.2,len*.7,a,.016)
@@ -531,6 +558,14 @@ const DuelMaps=(()=>{
     stain(-2,s*6,1.3);stain(4.5,s*13,.9);stain(-8,s*16,1.1);stain(13,s*3,.8)
     for(let w=1;w<=17;w+=4)P(M.line,0,.007,s*w,.12,.012,2,false)
    }
+   // What breaks, the same at both ends: a brick wall with a window in it, a
+   // plank screen, a plaster site office, and more crates.
+   for(const s of [-1,1]){
+    K.partition([-11,s*17.8],[-5.4,s*17.8],{h:2.5,t:.3,thick:true,mat:M.plasterBrick||M.pale,holes:[{s:2.8,w:1.4,y:1,h:1,fill:'glass'}]})
+    K.partition([.4,s*18.3],[3.8,s*18.3],{h:2.1,wood:true,holes:[{s:1.7,w:1,y:1,h:.7,fill:'boards'}]})
+    K.partition([-2.2,s*5.4],[.9,s*5.4],{h:2.3,holes:[{s:1.55,w:1.2,y:1,h:.9,fill:'glass'}]})
+    crates(-10.6,s*6.6,3,.15*s);crates(1.4,s*8.8,3,-.2*s);crates(11.4,s*18.8,2,.3*s)
+   }
    dressYard();propsYard();if(K.real)junkYard()
   }
   if(id==='ruins'){
@@ -566,6 +601,12 @@ const DuelMaps=(()=>{
    for(const s of [-1,1]){const u=-9.6,w=s*2.6;for(const a of [0,2.1,4.2])K.bar([u,0,w],[u+.35*cos(a),0,w+.35*sin(a)],.012,M.metal,4);K.bar([u,0,w],[u,1.9,w],.02,M.yellowPaint,6);K.dbev(M.yellowPaint,u,1.95,w,.36,.24,.12,Math.atan2(-u,-w),.02);K.glow('warm',u,1.95,w)
     for(let i=-3;i<=3;i++){K.bar([i,-.8+.12,s*.1],[i,-.8+.12,s*3.9],.003,M.root,3);K.bar([-3,-.8+.12,s*(.6+i*.5+1.5)],[3,-.8+.12,s*(.6+i*.5+1.5)],.003,M.root,3)}
     K.dec(new T.CylinderGeometry(.16,.13,.28,14),M.drumBlue,2.6,-.8+.14,s*3.1);K.dec(new T.CylinderGeometry(.16,.13,.28,14),M.drumRed,-2.7,-.8+.14,s*2.7);K.dec(new T.CylinderGeometry(.28,.28,.08,16),M.wood,1.9,-.8+.04,s*2.2)}
+   // The survey team's screens and stores, which break, the same at both ends.
+   for(const s of [-1,1]){
+    K.partition([-2.2,s*10.7],[2.2,s*10.7],{h:2,wood:true,holes:[{s:2.2,w:1.2,y:.95,h:.7,fill:'boards'}]})
+    K.partition([9.3,s*9.1],[12.4,s*9.1],{h:2.1,holes:[{s:1.55,w:1.2,y:.95,h:.8,fill:'glass'}]})
+    crates(-12.4,s*7.6,3,.2*s);crates(8.9,s*7.4,2,-.15*s)
+   }
    dressRuins()
   }
   // ---------- 2.24.4 dressing, per lot. Nothing here has a barrier.

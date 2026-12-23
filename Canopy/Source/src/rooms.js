@@ -67,7 +67,7 @@ function wayhouse(c){
  }
  for(let j=0;j<6;j++)put(splitWood,0,2.53,-2.86+j*1.36,7.38,.155,.146,false)
  put(iron,0,3.21,.55,.21,.12,7.79,false)
- put(radio?cement:lumber,0,1.24,-2.9,7.39,2.48,.135)
+ {const p=Smash.panel(g,{x:-3.695,z:-2.9,L:7.39,y1:2.48,t:.135,color:radio?0x8d8474:0x7a6348,skin:radio?'stone':'wood',arena:true,lump:.72});p.take(()=>put(radio?cement:lumber,0,1.24,-2.9,7.39,2.48,.135));p.done(radio?cement:splitWood)}
  placard(g,0,2.46,4.052,c.name,'BASIN   /   '+c.tag,2.47,.47)
  placard(g,side*1.48,1.62,-2.813,radio?'Signal desk':'Herbarium',radio?'RELAY    11':'FIELD SAMPLES    12',1.82,.48)
  notes.push({point:new V(x+side*1.48,h+1.62,z-2.813),title:radio?'Radio log':'Sample ledger',text:radio?'West camp checked in at dawn. The river crossing is clear.':'Wild fruit collected along both banks. Leave some for the birds.'})

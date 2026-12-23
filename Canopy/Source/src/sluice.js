@@ -73,17 +73,27 @@ const Sluice=(()=>{
   for(let i=0;i<10;i++){const w=-13.5+i*3;P(i%3===1?paint:iron,10,2.74,w,6.1,.14,2.96,true);P(blackMetal,10,2.6,w+1.5,6,.16,.12,false)}
   for(const s of [1,-1])for(const w of [2.4,9.4])P(strip,12.7,2.2,s*w,.06,.09,1.7,false)
 
+  // A thick wall along u that explosives open (smash.js).
+  function thick(mat,u,y,w,len,h,t,inner=slab){
+   const g=block(u,w),m=Smash.panel(g,{x:X+u-len/2-g.position.x,z:Z+w-g.position.z,L:len,y0:y,y1:y+h,t});m.take(()=>P(mat,u,y+h/2,w,len,h,t));return m.done(inner)
+  }
   // ---- cover: matched pairs, and one piece on the centre line of each side lane
   const low=(u,w,n)=>{for(const s of [1,-1])one(u,w*s,false,n)},tall=(u,w,n)=>{for(const s of w?[1,-1]:[1])one(u,w*s,true,n)}
   function one(u,w,high,n){
    const y=sluiceFloor(u,w),h=high?2:1.1;cover.push({u,w,tall:high})
-   if(n==='block'){P(pale,u,y+h/2,w,1.7,h,.8);P(hazard,u,y+h-.06,w+(w<0?-.41:.41),1.7,.1,.012,false);P(slab,u,y+.06,w,1.8,.12,.95,false)}
+   if(n==='block')Smash.rock(()=>{P(pale,u,y+h/2,w,1.7,h,.8);P(hazard,u,y+h-.06,w+(w<0?-.41:.41),1.7,.1,.012,false);P(slab,u,y+.06,w,1.8,.12,.95,false)})
    else if(n==='crates'){for(const [a,b,c,d] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])Smash.soft('crate',()=>{P(splitWood,u+a,y+b+.275,w,c,.55,.82,true,d);if(!b)P(blackMetal,u+Math.sign(a)*.7,y+.28,w,.03,.56,.86,false)})}
    else if(n==='pump'){P(slab,u,y+.15,w,1.6,.3,1.5);P(paint,u,y+1.1,w,1.4,1.8,1.3);for(let i=0;i<5;i++)P(blackMetal,u,y+.6+i*.24,w+(w<0?.66:-.66),1,.07,.03,false);pipeRun(pipe,.11,[u+.5,y+1.6,w],[u+.5,y+2.2,w],[u+.5,y+2.2,w+(w<0?-1.3:1.3)]);}
-   else if(n==='wall'){P(slab,u,y+1,w,2.6,2,.9);for(const k of [-.9,0,.9])P(splitWood,u+k,y+1.1,w+.47,.18,1.9,.06,false,0,.04*k);P(paint,u-.5,y+1.5,w-.48,.8,.6,.06,false)}
+   else if(n==='wall'){thick(slab,u,y,w,2.6,2,.9);for(const k of [-.9,0,.9])P(splitWood,u+k,y+1.1,w+.47,.18,1.9,.06,false,0,.04*k).userData.loose=true;P(paint,u-.5,y+1.5,w-.48,.8,.6,.06,false)}
    else if(n==='tank'){const g=block(u,w),c=mesh(g,new T.CylinderGeometry(.72,.72,2,26),rust,X+u-g.position.x,y+1,Z+w-g.position.z);for(const k of [.3,1,1.7])mesh(g,new T.TorusGeometry(.73,.03,8,30).rotateX(PI/2),blackMetal,c.position.x,y+k,c.position.z);barrier(g,c.position.x,y+1,c.position.z,1.36,2,1.36)}
   }
   low(-3.1,4.9,'block');low(3.2,7.1,'crates');tall(-2.4,9.7,'pump');low(-7.6,3.7,'crates');low(-11.5,7.4,'block');tall(-10,0,'wall');low(8.4,4.1,'crates');tall(11.8,7.9,'tank');tall(10,0,'wall')
+  // More that breaks, the same at both ends: crates, a plaster office wall with
+  // glass in the culvert, and a boarded screen on the bank.
+  low(1.1,9.6,'crates');low(-10.4,4.9,'crates')
+  {const K=DuelMaps.kit({X,Y,Z,block,floorY:sluiceFloor,M});for(const s of [1,-1]){
+   K.partition([9.3,s*11.6],[12.8,s*11.6],{h:2.4,mat:pale,holes:[{s:1.75,w:1.2,y:1,h:.9,fill:'glass'}]})
+   K.partition([-9.9,s*8.7],[-7.1,s*8.7],{h:1.95,wood:true,holes:[{s:1.4,w:.9,y:1,h:.6,fill:'boards'}]})}}
 
   // ---- the wheel
   {const g=block(.1,0),cx=X-g.position.x,cz=Z-g.position.z,o=wheel=group(scene,X,Y+1.15,Z),iron2=rust
