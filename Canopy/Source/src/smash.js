@@ -10,7 +10,7 @@
 // not matter in which order two machines hear about two shots.
 const Smash=(()=>{
  const R=ImpactFX.R,sets={},live=[],PLY=.42
- const hp={crate:150,door:95,bottle:1,pane:100,cell:88,rock:150,boards:60}
+ const hp={crate:150,door:95,bottle:1,pane:100,cell:88,rock:150,boards:60,rail:45}
  const ZERO={position:new V()}
  let scope='town'
  // ---------- building
@@ -179,6 +179,11 @@ const Smash=(()=>{
   const far=c.distanceTo(camera.position),inside=()=>new V(R(b.min.x,b.max.x),R(b.min.y,b.max.y),R(b.min.z,b.max.z))
   const push=(up=1)=>{const v=new V(R(-1.4,1.4),R(.2,2.2)*up,R(-1.4,1.4));if(dir)v.addScaledVector(dir,R(.4,2.4));return v}
   if(p.kind==='bottle'){ImpactFX.sound('glassBreak',c,.5,26,1.5);for(let i=0;i<12;i++){const z=R(.012,.04);ImpactFX.fling('glass',inside(),push(.6),new V(z,z*1.3,.1))}return}
+  if(p.kind==='rail'){
+   ImpactFX.sound('hitStone',c,1.4,65,.8);ImpactFX.sound('plasterBreak',c,1,55,.9);if(far>60)return
+   rubble(new V(c.x,b.min.y+.2,c.z),6,0x86837a,dir)
+   for(let i=0;i<(far>28?6:16);i++){const z=R(.03,.1);ImpactFX.fling('chip',inside(),push(.8),new V(z*1.4,z*.9,z),0x86837a,8)}
+   for(let i=0;i<4;i++)ImpactFX.puff(inside(),push(.3).multiplyScalar(.5),R(.5,1),R(.8,1.8),0xa8a294,.45);return}
   if(p.kind==='rock'){
    ImpactFX.sound('hitStone',c,1.6,70,.55);ImpactFX.sound('plasterBreak',c,1.4,70,.7);rubble(new V(c.x,b.min.y+.2,c.z),18,p.color,dir);if(far>60)return
    for(let i=0;i<(far>28?8:22);i++){const z=R(.05,.17);ImpactFX.fling('chip',inside(),push(1.2),new V(z*1.3,z*.9,z),p.color,8)}

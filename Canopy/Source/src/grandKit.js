@@ -257,14 +257,16 @@ const GrandKit=(()=>{
    if(stringer)for(const k of [-1,1]){const c=dw,s2=-du,off=k*(wide/2+.03),A=[a[0]+c*off,h0-.02,a[1]+s2*off],E=[b[0]+c*off,h1-.02,b[1]+s2*off],g=new T.BoxGeometry(.05,.3,hypot(len,h1-h0));const o2=geo(lay(g,A[0],h0,A[2]),stringer,(A[0]+E[0])/2,(h0+h1)/2-.06,(A[2]+E[2])/2,ang);o2.rotation.set(-Math.atan2(h1-h0,len),ang,0,'YXZ')}
   }
   // Turned stone balusters under a moulded rail, from a to b (same height).
+  // Laid in sections of about a metre, each of which any gun can shoot out.
   const turned=new T.LatheGeometry([[.055,0],[.055,.05],[.035,.07],[.03,.12],[.062,.26],[.066,.33],[.04,.5],[.028,.58],[.045,.62],[.05,.68],[.05,.72]].map(p=>new T.Vector2(...p)),10)
-  const balusters=[]
   function balustrade(a,b,y,{h=.98,post=true,solidIt=true,mat=M.marblePale}={}){
-   const len=hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),n=Math.max(1,Math.round(len/.21)),m=[(a[0]+b[0])/2,(a[1]+b[1])/2]
-   K.bev(mat,m[0],y+.06,m[1],len,.12,.24,ang,.02);K.bev(mat,m[0],y+h-.06,m[1],len,.12,.26,ang,.035)
-   for(let i=0;i<n;i++){const v=(i+.5)/n;balusters.push([mix(a[0],b[0],v),y+.12,mix(a[1],b[1],v),1,i*.7,0,0,(h-.24)/.72])}
-   if(post)for(const e of [a,b]){K.bev(mat,e[0],y+h/2+.02,e[1],.3,h+.06,.3,ang,.03);K.bev(mat,e[0],y+h+.09,e[1],.36,.09,.36,ang,.03)}
-   if(solidIt)solid(m[0],y+h/2,m[1],len,h,.2,ang)}
+   const len=hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),parts=Math.max(1,Math.round(len)),L=len/parts,n=Math.max(1,Math.round(L/.21)),at=v=>[mix(a[0],b[0],v),mix(a[1],b[1],v)]
+   for(let q=0;q<parts;q++)Smash.soft('rail',()=>{const [u,w]=at((q+.5)/parts)
+    K.bev(mat,u,y+.06,w,L,.12,.24,ang,.02);K.bev(mat,u,y+h-.06,w,L,.12,.26,ang,.035)
+    for(let i=0;i<n;i++){const [bu,bw]=at((q+(i+.5)/n)/parts);baluster(turned,bu,y+.12,bw,(h-.24)/.72,i*.7,mat)}
+    if(solidIt)solid(u,y+h/2,w,L,h,.2,ang)},'stone')
+   if(post)for(const e of [a,b])Smash.soft('rail',()=>{K.bev(mat,e[0],y+h/2+.02,e[1],.3,h+.06,.3,ang,.03);K.bev(mat,e[0],y+h+.09,e[1],.36,.09,.36,ang,.03);if(solidIt)solid(e[0],y+h/2,e[1],.2,h,.2,ang)},'stone')}
+  function baluster(shape,u,y,w,tall,turn,mat=M.marblePale){const o=geo(shape.clone(),mat,u,y,w,turn);o.scale.y=tall;return o}
   // The lighter shapes of each scan do for the small stuff.
   const SMALL={fern_02:[2,3,2],grass_medium_01:[3,4,5,2,5,0],calathea_orbifolia_01:[3,4]}
   // A scan with fewer triangles. `keep` under 1 drops whole leaves and grows the
@@ -297,7 +299,6 @@ const GrandKit=(()=>{
   const tree=(k,u,y,w,s,a=0,rx=0,rz=0)=>{for(const i of [0,1,2])plant('island_tree_0'+k,i,u,y,w,s,a,rx,rz)}
   const wood=n=>/trunk|stump|root/.test(n),stone=n=>/rock/.test(n)
   function finish(){
-   if(balusters.length)K.many(turned,M.marblePale,balusters,true)
    for(const [k,list] of plants){const [name,i]=k.split('|');let src=scanGeo[name]?.[+i];if(!src)continue
     {const l=Object.entries(LEAN).find(([q])=>name.startsWith(q))?.[1].find(e=>e[0]===null||e[0]===+i);if(l)src=leaner(k,src,l[1],l[2])}
     const small=!!SMALL[name]
@@ -324,7 +325,7 @@ const GrandKit=(()=>{
   const links=[]
   const chain=(a,b,drop=0,size=.09)=>{const A=new V(...a),E=new V(...b),C=A.clone().lerp(E,.5);C.y-=drop*2;const cv=new T.QuadraticBezierCurve3(A,C,E),n=Math.max(2,Math.round(cv.getLength()/(size*1.45))),m=new T.Object3D();for(let i=0;i<n;i++){const v=(i+.5)/n,p=cv.getPoint(v),d=cv.getTangent(v);m.position.copy(p);m.quaternion.setFromUnitVectors(new V(0,1,0),d).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),(i%2)*PI/2));m.scale.setScalar(size/.09);m.updateMatrix();links.push(m.matrix.clone())}}
   const flushChains=()=>{if(!links.length)return;const g=new T.TorusGeometry(.045,.014,5,10);g.scale(.72,1.25,1);const im=new T.InstancedMesh(g,M.metal,links.length);links.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;K.D.add(im)}
-  return {...t,lay,sheet,wallRun,trim,dado,onWall,flight,balustrade,plant,patch,tree,vines,onFloor,heap,curve,chain,finish:()=>{finish();flushChains()}}
+  return {...t,lay,sheet,wallRun,trim,dado,onWall,flight,balustrade,baluster,plant,patch,tree,vines,onFloor,heap,curve,chain,finish:()=>{finish();flushChains()}}
  }
  const HeapStone=brokenStone(2)
  return {materials,tools}
