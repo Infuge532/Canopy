@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.32.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.33.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -53,6 +53,7 @@ check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has
 check('2.27.0: recorded footsteps, guns, powers and map sounds, each map with its own rooms',()=>{has('const SoundBank=(()=>{','const MapSound=(()=>{','function powerSound(','"snd_steps":"T2dnUw','"snd_guns":"T2dnUw','"snd_fx":"T2dnUw','"snd_kit":"T2dnUw','"snd_maps":"T2dnUw');assert(!html.includes('__STEPS__'))})
 check('2.26.0: gun motion, rebuilt reloads, long-range footsteps and two big maps in one build',()=>has('const GunMotion=(()=>{','function boltHand(g,turn,pull){','id="pvpMeridian"','id="pvpDrydock"','"amb_meridian":"T2dnUw','"amb_drydock":"T2dnUw'))
 check('2.27.1: free roam is back on the original map, and island saves still open',()=>{has('const moved=d?.p?.[0]<-600');assert.ok(!html.includes('const IsleSites='))})
+check('2.33.0: Japanese villages and villagers, story missions without footsteps',()=>{has('const NihonArt=','const Nihon=','const NihonDress=','Mankatsuji','Randaira','if(hushed()||!ready())return','if(Hearing.hushed())return');for(const s of ['Mango Crossing','Orchid Flats'])assert.ok(!html.includes(s),'still says '+s)})
 check('2.32.0: Last Stop, its train, bots and sound',()=>has('const LastStop=','const LastStopTrain=','id="pvpLaststop"','LastStopTrain.step(dt)','Hit by the train'))
 check('2.30.0: surface impacts, breakable glass and walls, wall blood',()=>has('const ImpactFX=','const Smash=','Smash.step(dt)','"snd_impacts":"T2dnUw'))
 check('2.29.0: real scopes, one-dot sights and sniper lasers',()=>has('const ScopeGlass=','const LaserSight=','LaserSight.frame();ScopeGlass.render()'))
