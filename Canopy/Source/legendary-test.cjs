@@ -14,6 +14,7 @@ for(const [file,obj] of [['utils','U'],['round','B']]){
  engine+='const '+obj+'=(()=>{'+code+'})();\n'
 }
 const helpers=`
+const Smash={carry:1,boom(){},pane(){},note(){},merged(){},open(){},close(){},wall(){},soft:(k,f)=>f(),pierce:(o,d,l)=>surfaceShot(o,d,l)}
 const V=T.Vector3,PI=Math.PI,TAU=PI*2,{sin,cos,abs,hypot,max,min,sqrt}=Math
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t
 function canvasTex(){return new T.Texture()}
@@ -37,21 +38,23 @@ const code=[engine,helpers,
  'const Gunsmith={code:g=>levels[g]||0,spare:()=>[[0,"mag"]]},levels={};',
  src('crates.js'),
  cut(src('viewProps.js'),'// How far each found scope zooms in.','function hideGlass'),
- ';Object.assign(globalThis,{T,clamp,Arsenal,Crates,levels,gunCards,gunHold,gunTier,tierNames,propNames,propCapacity,gunWait,gunKick,gunReach,gunReload,gunTone,gunLoud,gunHit,gunAuto,gunScoped,gunPellets,gunFade,gunGlass,gunPower,glassFovShift,viewModels,viewRig})'
+ ';Object.assign(globalThis,{T,clamp,Arsenal,Crates,levels,gunCards,shelvedGuns,gunHold,gunTier,tierNames,propNames,propCapacity,gunWait,gunKick,gunReach,gunReload,gunTone,gunLoud,gunHit,gunAuto,gunScoped,gunPellets,gunFade,gunGlass,gunPower,glassFovShift,viewModels,viewRig})'
 ].join('\n')
 const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Error,Symbol,Promise,Float32Array,Uint32Array,Uint16Array,Uint8Array,Int32Array,Int16Array,Int8Array,Uint8ClampedArray,Float64Array,ArrayBuffer,DataView,WeakMap,WeakSet,TextDecoder,
  Campaign:{active:false},TheatreWorld:{active:false},self:{},window:{},document:undefined}
 vm.createContext(ctx)
 vm.runInContext(code,ctx,{filename:'legendary.js'})
 const w=ctx,A=w.Arsenal,C=w.Crates,N=w.gunCards.length
-const NEW=[11,12,13,14,15],GUNS22=Array.from({length:14},(_,i)=>i+36),RARE=[...NEW,32,33,34,35,...GUNS22.filter(i=>i>=40)],
- LONG=[...NEW,...Array.from({length:18},(_,i)=>i+18),...GUNS22.filter(i=>![36,37,41].includes(i))]
+const GONE=[11,34,43,44,46],NEW=[12,13,14,15],GUNS22=Array.from({length:14},(_,i)=>i+36).filter(i=>!GONE.includes(i)),RARE=[...NEW,32,33,35,...GUNS22.filter(i=>i>=40)],
+ LONG=[...NEW,...Array.from({length:18},(_,i)=>i+18).filter(i=>!GONE.includes(i)),...GUNS22.filter(i=>![36,37,41].includes(i))]
 
-check('50 guns, every table has a row for each',()=>{
+check('45 guns in 50 numbers, every table has a row for each',()=>{
  assert.equal(N,50)
  for(const k of ['propNames','propCapacity','gunWait','gunKick','gunReach','gunReload','gunTone','gunLoud','gunHit','gunTier'])assert.equal(w[k].length,N,k)
- for(let i=4;i<N;i++)assert.ok(w.gunHold[i],'hold '+i)
- assert.deepEqual(NEW.map(i=>w.tierNames[w.gunTier[i]]),['Legendary','Legendary','Legendary','Mythic','Mythic'])
+ for(let i=4;i<N;i++)if(w.gunCards[i])assert.ok(w.gunHold[i],'hold '+i)
+ assert.deepEqual([...w.gunCards.flatMap((c,i)=>c?[]:[i])],GONE)
+ assert.equal(w.shelvedGuns[34].name,'Stormcaller','the shelved design is kept')
+ assert.deepEqual(NEW.map(i=>w.tierNames[w.gunTier[i]]),['Legendary','Legendary','Mythic','Mythic'])
 })
 check('older guns hit exactly as before',()=>{
  const old=(a,g,d)=>{if(g===3)return a===105?a:400;if(a===105)return a;if(g===2)return a*.72*(1-.45*w.clamp((d-14)/26));if(g===5||g===6)return a*[0,0,0,0,0,.42,.37][g]*(g===5?8:12)*(1-.8*w.clamp((d-(g===5?9:4))/(g===5?22:11)));if(g>3)return a*[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2][g];return a}
@@ -61,12 +64,12 @@ check('older guns hit exactly as before',()=>{
 })
 check('new guns: how many chest hits drop a rival',()=>{
  const hits=g=>Math.ceil(100/w.gunPower(41,g,5,100,w.gunPellets[g]?.[0]??1))
- assert.deepEqual(NEW.map(hits),[2,1,1,2,1])
+ assert.deepEqual(NEW.map(hits),[1,1,2,1])
  assert.ok(w.gunPower(41,12,40,100,10)<w.gunPower(41,12,5,100,10)*.5,'Dragonbreath fades with range')
  assert.equal(w.gunPower(105,13,10),105,'head shot stays a head shot')
 })
 check('auto, scoped and pellets',()=>{
- for(const g of [11,12,14])assert.ok(w.gunAuto.has(g),'auto '+g)
+ for(const g of [12,14])assert.ok(w.gunAuto.has(g),'auto '+g)
  for(const g of [13,15])assert.ok(w.gunScoped.has(g)&&w.gunGlass[g]<0,'scope '+g)
  assert.equal(JSON.stringify(w.gunPellets[12]),'[10,0.05]');assert.equal(w.glassFovShift(13,1),7,'the view round a scope barely narrows')
  assert.equal(w.gunGlass[9],-22,'Blackwater scope unchanged')
@@ -82,18 +85,18 @@ check('shotgun numbers show pellets and the fade',()=>{
 })
 check('sniper reads as one hit',()=>{assert.equal(A.bars(3)[0][2],'One hit');assert.equal(Object.fromEntries(A.details(3))['Chest hit'],'Drops anyone')})
 check('every gun has a full, sensible stats list',()=>{
- for(let i=0;i<N;i++){const d=A.details(i);assert.ok(d.length>=10,'gun '+i);for(const [k,v] of d)assert.ok(k&&v&&!/NaN|undefined|Infinity/.test(v),i+' '+k+' '+v)}
+ for(let i=0;i<N;i++){if(!w.gunCards[i])continue;const d=A.details(i);assert.ok(d.length>=10,'gun '+i);for(const [k,v] of d)assert.ok(k&&v&&!/NaN|undefined|Infinity/.test(v),i+' '+k+' '+v)}
 })
 check('tune-ups change the shown numbers',()=>{
- const before=A.stats(11);w.levels[11]=3*4+2
- const after=A.stats(11);assert.ok(Math.abs(after.body-before.body*1.24)<1e-9);assert.ok(Math.abs(after.reach-95*1.2)<1e-9)
- assert.ok(Object.fromEntries(A.details(11))['Tune-ups'].includes('+24%'));delete w.levels[11]
+ const before=A.stats(33);w.levels[33]=3*4+2
+ const after=A.stats(33);assert.ok(Math.abs(after.body-before.body*1.24)<1e-9);assert.ok(Math.abs(after.reach-90*1.2)<1e-9)
+ assert.ok(Object.fromEntries(A.details(33))['Tune-ups'].includes('+24%'));delete w.levels[33]
 })
-check('legendary and mythic cards',()=>{assert.equal(A.foundTitle(11),'Legendary gun');assert.equal(A.foundTitle(14),'Mythic gun');assert.equal(A.foundTitle(10),'One of a kind');assert.equal(A.foundTitle(5),'New gun')})
+check('legendary and mythic cards',()=>{assert.equal(A.foundTitle(12),'Legendary gun');assert.equal(A.foundTitle(14),'Mythic gun');assert.equal(A.foundTitle(10),'One of a kind');assert.equal(A.foundTitle(5),'New gun')})
 
 // Every model, built and merged the way the game does.
 let built=false
-check('every found gun builds',()=>{A.prepare();built=true;for(let i=4;i<N;i++)assert.ok(w.viewModels[i]?.isGroup,'gun '+i)})
+check('every found gun builds',()=>{A.prepare();built=true;for(let i=4;i<N;i++)assert.equal(!!w.viewModels[i]?.isGroup,!GONE.includes(i),'gun '+i)})
 check('new guns are the size of a long gun and have a working bolt',()=>{
  assert.ok(built)
  const size=i=>new w.T.Box3().setFromObject(w.viewModels[i]).getSize(new w.T.Vector3())
@@ -124,9 +127,9 @@ check('legendary and mythic guns turn up, rarest in a yard crate',()=>{
  assert.ok(stash.tiers[6]>crate.tiers[6]*4,'mythic is likelier in a stash')
 })
 check('never the starting rifle or Midas, never a gun you have',()=>{
- owned.add(7);owned.add(11);const r=roll('arms',20000);assert.ok(!r.guns.has(0)&&!r.guns.has(10)&&!r.guns.has(7)&&!r.guns.has(11))
+ owned.add(7);owned.add(12);const r=roll('arms',20000);assert.ok(!r.guns.has(0)&&!r.guns.has(10)&&!r.guns.has(7)&&!r.guns.has(12)&&!GONE.some(g=>r.guns.has(g)))
  // The other legendaries take the whole legendary share.
- assert.ok(Math.abs(r.tiers[5]/r.n-9/86)<.015);owned.delete(7);owned.delete(11)
+ assert.ok(Math.abs(r.tiers[5]/r.n-9/86)<.015);owned.delete(7);owned.delete(12)
 })
 check('nothing to roll once you have every gun',()=>{for(let i=0;i<N;i++)owned.add(i);assert.equal(C.rollGun('stash'),undefined);owned.clear();owned.add(0)})
 check('chance: a plain box holds a gun about one time in twelve',()=>{let n=0;for(let k=0;k<40000;k++)if(C.rollGun('box',.08)!==undefined)n++;assert.ok(Math.abs(n/40000-.08)<.006,String(n/40000))})
@@ -146,14 +149,14 @@ check('supply drops and yard crates vary',()=>{
  assert.ok(seen.size>8,'many different guns: '+seen.size)
 })
 check('saves with 4, 11, 16 or 36 guns still load',()=>{assert.ok(/\[4,11,16,36,propCapacity\.length\]\.includes\(d\.propStock\.length\)/.test(src('save.js')))})
-check('2.22: fourteen new guns with the right rarity, and one name each',()=>{
- assert.deepEqual(GUNS22.map(i=>w.gunCards[i].name),['Rivet Gun','Flare Pistol','Brush Cutter','Harpoon Rifle','Yellowjacket','Ricochet','Ironwood','Mirage','Tidecaller','Lantern','Bramble','Hydra','Storm Crown','Starfall'])
- assert.deepEqual(GUNS22.map(i=>w.tierNames[w.gunTier[i]]),['Uncommon','Uncommon','Uncommon','Rare',...Array(7).fill('Legendary'),'Mythic','Mythic','Mythic'])
- const names=w.gunCards.map(c=>c.name.toLowerCase());assert.equal(new Set(names).size,names.length,'two guns share a name')
- assert.equal(new Set(w.propNames).size,w.propNames.length)
- assert.ok(w.gunPellets[44]&&w.gunPellets[47]&&w.gunScoped.has(48)&&w.gunGlass[48]<0,'shotguns and the scope')
- for(const i of [38,40,42,43,45,46])assert.ok(w.gunAuto.has(i),'auto '+i)
- for(const i of [36,37,39,41,44,47,48,49])assert.ok(!w.gunAuto.has(i),'one per pull '+i)
+check('2.22: eleven of the fourteen new guns, with the right rarity, and one name each',()=>{
+ assert.deepEqual(GUNS22.map(i=>w.gunCards[i].name),['Rivet Gun','Flare Pistol','Brush Cutter','Harpoon Rifle','Yellowjacket','Ricochet','Ironwood','Lantern','Hydra','Storm Crown','Starfall'])
+ assert.deepEqual(GUNS22.map(i=>w.tierNames[w.gunTier[i]]),['Uncommon','Uncommon','Uncommon','Rare',...Array(4).fill('Legendary'),'Mythic','Mythic','Mythic'])
+ const names=w.gunCards.filter(Boolean).map(c=>c.name.toLowerCase());assert.equal(new Set(names).size,names.length,'two guns share a name')
+ assert.equal(new Set(w.propNames.slice(1).filter(Boolean)).size,w.gunCards.filter(Boolean).length-1)
+ assert.ok(w.gunPellets[47]&&w.gunScoped.has(48)&&w.gunGlass[48]<0,'shotguns and the scope')
+ for(const i of [38,40,42,45])assert.ok(w.gunAuto.has(i),'auto '+i)
+ for(const i of [36,37,39,41,47,48,49])assert.ok(!w.gunAuto.has(i),'one per pull '+i)
 })
 check('2.22: the new legendary and mythic guns drop through the same tables and crate glow',()=>{
  const crate=roll('crate');for(const g of GUNS22)assert.ok(crate.guns.has(g),'gun '+g)

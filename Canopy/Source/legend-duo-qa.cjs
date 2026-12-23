@@ -57,7 +57,7 @@ async function signaling(){
  console.log('Connected',await h.q('basin.peerName'),await g.q('basin.peerName'))
  // Either player's legendary kill has to look the same on both screens.
  const keys="(o=>{const l=[];o.root.traverse(m=>{if(m.isMesh)l.push(...[m.material].flat().map(x=>x.customProgramCacheKey().slice(0,8)))});return l.length>0&&new Set(l).size===1&&l[0]})"
- for(const [who,other,i,gun,look] of [[h,g,1,13,1],[g,h,2,13,1],[g,h,3,11,2]]){
+ for(const [who,other,i,gun,look] of [[h,g,1,13,1],[g,h,2,13,1],[g,h,3,48,2]]){
   await h.q(`{const a=actors[${i}],p=${who===h?'player':'basinPeer'}.root.position;place(a,p.x+2,p.z);a.generation=(a.generation||0)+1;publishBasin()}0`)
   await g.until(`actors[${i}].hp>0&&actors[${i}].generation===${await h.q(`actors[${i}].generation`)}`)
   for(let n=0;n<6&&await h.q(`actors[${i}].hp>0`);n++){

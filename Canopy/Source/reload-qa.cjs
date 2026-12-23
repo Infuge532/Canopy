@@ -9,8 +9,8 @@ const [,,file='Checks/Reload.html']=process.argv
  try{
   const c=all[0];await c.q("startBasin('solo');0");await c.until("state==='play'&&player.hp>0",20000)
   await c.q("Skydive.reset?.();actors.slice(1).forEach(a=>{a.hp=0;a.root.visible=false});sanitize();prefs.immortal=true;0");await c.p.waitForTimeout(1000)
-  const n=await c.q('gunCards.length')
-  for(let i=0;i<n;i++){
+  const n=await c.j('gunIds')
+  for(const i of n){
    await c.q(`sanitize();Arsenal.give(${i},true);weapon=2;unarmed=false;if(propIndex!==${i}){propStock[propIndex]=ammo;propIndex=${i};compactActive=${i}!==0}ammo=propCapacity[${i}];swap=reload=0;0`);await c.p.waitForTimeout(150)
    const info=await c.j(`(()=>{const g=ReloadWorks.gunFor(${i});if(!g)return null;const cap=propCapacity[${i}];const r={style:g.style,kind:g.magKind||'',prof:!!g.prof,drum:!!g.drum,cap,fit:g.slots?.fit??null,rounds:!!g.rounds};return r})()`)
    if(!info){bad.push(i+' no reload setup');continue}

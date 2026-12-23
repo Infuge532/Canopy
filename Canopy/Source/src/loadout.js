@@ -290,7 +290,7 @@ function paintGuide(){
    tag.textContent=!run?'':own?(isGun(e)?'Found':'You have '+qty(e)):isGun(e)?'Not found':'None';text.append(name,about);row.append(text,tag);list.append(row)
   }
  }
- part('Guns',gunCards.keys());part('Supplies',Object.keys(kitInfo).filter(k=>!bagOnly.has(k)))
+ part('Guns',gunIds);part('Supplies',Object.keys(kitInfo).filter(k=>!bagOnly.has(k)))
  part('Materials and valuables',Object.keys(kitInfo).filter(k=>bagOnly.has(k)))
 }
 $('itemGuide').addEventListener('toggle',()=>{if($('itemGuide').open)paintGuide()})

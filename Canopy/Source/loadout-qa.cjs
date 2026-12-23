@@ -13,7 +13,7 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
  await q("for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false}kq.step(5);0")
 
  const first=await slots();check('starting slots',()=>assert.deepEqual(first,[0,'axe','fire','can','aid']))
- const pics=await j("gunCards.map((_,i)=>!!kitPhotos['gun'+i])");check('every gun has its own picture',()=>assert.ok(pics.every(Boolean),pics.join()))
+ const pics=await j("gunIds.map(i=>!!kitPhotos['gun'+i])");check('every gun has its own picture',()=>assert.ok(pics.every(Boolean),pics.join()))
 
  // ---- found guns
  await q('Arsenal.give(7);kq.step(3);0')
@@ -95,7 +95,7 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
  // ---- settings guide
  await p.setViewportSize({width:1280,height:720})
  await q("Arsenal.reset();$('options').showModal();$('itemGuide').open=true;0");await p.waitForTimeout(300)
- const guide=await j("[document.querySelectorAll('[data-guide]').length,gunCards.length+Object.keys(kitInfo).length,document.querySelectorAll('.guideRow.missing').length]")
+ const guide=await j("[document.querySelectorAll('[data-guide]').length,gunIds.length+Object.keys(kitInfo).length,document.querySelectorAll('.guideRow.missing').length]")
  check('the guide lists everything, found or not',()=>{assert.equal(guide[0],guide[1]);assert.ok(guide[2]>=10)})
  await q("$('itemGuide').scrollIntoView();0");await shot('loadout-guide');await q("$('options').close();0")
 

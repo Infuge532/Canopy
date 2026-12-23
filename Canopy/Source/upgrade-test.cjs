@@ -8,7 +8,7 @@ const cut=(text,from,to)=>{const a=text.indexOf(from),b=to?text.indexOf(to,a):te
 // Only the stat tables and helpers, not the art that needs WebGL.
 const code=[
  cut(src('viewProps.js'),'const propNames=','function scopedIn'),
- 'let propIndex=0;',
+ 'let propIndex=0;const Smash={carry:1};',
  cut(src('arsenal.js'),'const gunCards=','const Arsenal='),
  cut(src('arsenal.js'),'const gunPellets=','let pelletTags'),
  src('gunsmith.js'),
@@ -32,9 +32,9 @@ let w=world(store),G=w.Gunsmith
 const base={wait:w.gunWait.slice(),reload:w.gunReload.slice(),kick:w.gunKick.slice(),cap:w.propCapacity.slice(),spread:[w.gunPellets[5][1],w.gunPellets[6][1]]}
 
 check('every gun has a name and can be tuned',()=>{
- assert.equal(G.GUNS.length,50);for(let g=0;g<50;g++){assert.ok(G.GUNS[g]);for(const k in G.TUNES)assert.ok(G.tunePrice(g,k)>0)}
+ assert.equal(G.GUNS.length,50);for(let g=0;g<50;g++){if([11,34,43,44,46].includes(g)){assert.ok(!G.GUNS[g]);continue}assert.ok(G.GUNS[g]);for(const k in G.TUNES)assert.ok(G.tunePrice(g,k)>0)}
 })
-check('every gun but the sawed-off takes at least one part',()=>{for(let g=0;g<50;g++)assert.equal(Object.values(G.PARTS).some(p=>p.guns.includes(g)),g!==6,'gun '+g)})
+check('every gun but the sawed-off takes at least one part',()=>{for(let g=0;g<50;g++)if(G.GUNS[g])assert.equal(Object.values(G.PARTS).some(p=>p.guns.includes(g)),g!==6,'gun '+g)})
 check('parts only where they fit',()=>{
  for(const g of [3,9,13,15])assert.ok(!G.PARTS.scope.guns.includes(g),'scoped gun '+g)
  assert.ok(!G.PARTS.scope.guns.includes(12)&&G.PARTS.mag.guns.includes(12)&&G.PARTS.scope.guns.includes(14),'new guns')
@@ -46,7 +46,7 @@ check('cannot buy without the cash',()=>{assert.equal(G.tune(7,'damage'),false);
 check('prices climb with each level and with rarer guns',()=>{
  assert.ok(G.tunePrice(7,'damage',1)>G.tunePrice(7,'damage',0));assert.ok(G.tunePrice(10,'reload')>G.tunePrice(0,'reload'))
  for(let g=0;g<16;g++)for(const k in G.TUNES)assert.equal(G.tunePrice(g,k)%5,0)
- assert.ok(G.tunePrice(14,'damage')>G.tunePrice(11,'damage')&&G.tunePrice(11,'damage')>G.tunePrice(10,'damage'),'mythic above legendary above Midas')
+ assert.ok(G.tunePrice(14,'damage')>G.tunePrice(12,'damage')&&G.tunePrice(12,'damage')>G.tunePrice(10,'damage'),'mythic above legendary above Midas')
 })
 check('three levels, each paid for',()=>{
  w.Economy.cash=5000;let spent=0

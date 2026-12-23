@@ -11,6 +11,7 @@ const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){fa
 
 const three='const T=(()=>{'+src('three.module.js').replace(/export \{ ([^\n]+?) \};/,(_,m)=>'return {'+m.replace(/(\w+) as (\w+)/g,'$2:$1')+'}')+'})();\n'
 const world=`
+const Smash={carry:1,boom(){},pane(){},note(){},merged(){},open(){},close(){},wall(){},soft:(k,f)=>f(),pierce:(o,d,l)=>surfaceShot(o,d,l)}
 const V=T.Vector3,PI=Math.PI,TAU=PI*2,{sin,cos,abs,hypot,max,min,sqrt}=Math
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t
 const upAxis=new V(0,1,0),scene=new T.Group(),overlay=new T.Group(),glow=new T.Texture(),fireScreenHeight={value:540}
@@ -52,7 +53,7 @@ const soldier=()=>{const a=actor(100+actors.length,0,0);actors.push(a);return a}
 function place(a,x,z){a.root.position.set(x,0,z);a.root.visible=true;a.hp=100}
 const dressPatrolProp=()=>{},animateActor=()=>{},remoteVariant=()=>{},proned=new Map(),applyProneBody=(a,f)=>proned.set(a,f)
 const LegendKills={paint:()=>{},GHOST:3,FROST:4,MIRAGE:5}
-const Arena={me:1,live:()=>!!basin?.pvp,foes:()=>Arena.list,list:[],others:()=>Arena.list.map(a=>a.who),teamOf:id=>id===1?0:1,locked:()=>false,
+const Arena={me:1,inside:(x,z)=>Math.hypot(x,z)<=28.5,live:()=>!!basin?.pvp,foes:()=>Arena.list,list:[],others:()=>Arena.list.map(a=>a.who),teamOf:id=>id===1?0:1,locked:()=>false,
  harm:(a,n,g)=>harmed.push({a,n,g}),sendPower:m=>powers.push(m)}
 // A small stand-in for the page, only so the power names can be shown.
 const el=()=>({style:{},classList:{add(){},remove(){},toggle(){}},prepend(){},append(){},appendChild(){},hidden:true,textContent:''})
@@ -60,7 +61,7 @@ const document={createElement:el,head:{appendChild(){}}},$=()=>el()
 `
 const code=[three,world,
  cut(src('viewProps.js'),'const propNames=','function scopedIn'),
- 'const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05],26:[8,.04],44:[8,.06],47:[8,.05]};',
+ 'const gunPellets={5:[8,.034],6:[12,.07],12:[10,.05],26:[8,.04],47:[8,.05]};',
  src('legendPowers.js'),
  `;Object.assign(globalThis,{T,V,LP:LegendPowers,player,actors,actor,sent,powers,harmed,bursts,calls,proned,Arena,
   set:(k,v)=>{({elapsed:()=>elapsed=v,propIndex:()=>propIndex=v,shoot:()=>shoot=v,ammo:()=>ammo=v,basin:()=>basin=v,basinPeer:()=>basinPeer=v,walls:()=>walls=v,resolveHook:()=>resolveHook=v,yaw:()=>yaw=v,fireWait:()=>fireWait=v})[k]()},
@@ -80,7 +81,7 @@ function fresh(){
 const enemy=(x,z)=>{const a=w.actor(w.actors.length,x,z);w.actors.push(a);return a}
 const flat=v=>Math.hypot(v.x,v.z)
 
-check('every new gun has a power line for the backpack',()=>{for(let i=36;i<50;i++)assert.ok(P.about(i).length>10,'gun '+i);assert.equal(P.about(3),'')})
+check('every new gun has a power line for the backpack',()=>{for(let i=36;i<50;i++)if(![43,44,46].includes(i))assert.ok(P.about(i).length>10,'gun '+i);assert.equal(P.about(3),'')})
 
 check('Rivet Gun: pinned 1 s against a wall, 0.4 s in the open',()=>{
  fresh();const a=enemy(0,-6);w.set('walls',[[-2,-8,2,-7]])
@@ -112,38 +113,29 @@ check('Yellowjacket: bends toward an enemy near the aim, not one far off it',()=
  a.root.position.x=Math.tan(.3)*20;a.root.updateMatrixWorld(true);assert.deepEqual(P.aim(40,o,new V(0,0,-1)).toArray().join(),'0,0,-1')
  a.root.position.x=Math.tan(.06)*20;a.root.updateMatrixWorld(true);w.set('walls',[[-3,-12,3,-11]]);assert.deepEqual(P.aim(40,o,new V(0,0,-1)).toArray().join(),'0,0,-1','not through a wall')
 })
-check('Ricochet: bounces off a wall, three times at most',()=>{
+check('Ricochet: bounces off a wall, ten times at most',()=>{
  fresh();let n=0
  w.set('resolveHook',(m,from,dir,left,gun)=>{n++;P.after(from,dir,from.clone().addScaledVector(dir,2),true,{n:new V(0,0,1)},true,left-2,gun);return true})
  P.after(new V(0,1.5,0),new V(0,0,-1),new V(0,1.5,-5),true,{n:new V(0,0,1)},true,60,41)
- assert.equal(n,3);const r=w.calls.resolve[0];assert.ok(r[2].z>.99,'reflected back: '+r[2].z)
+ assert.equal(n,10);const r=w.calls.resolve[0];assert.ok(r[2].z>.99,'reflected back: '+r[2].z)
  fresh();P.after(new V(0,1.5,0),new V(0,0,-1),new V(0,1.5,-5),true,{n:new V(0,0,1)},false,60,41);assert.equal(w.calls.resolve.length,0,'no bounce off a body')
 })
 check('Ironwood: spins up while the trigger is held, down when let go',()=>{
  fresh();w.set('propIndex',42);assert.equal(P.pace(42),1);w.set('shoot',true);run(2.3);assert.ok(Math.abs(P.pace(42)-.4)<.01,'pace '+P.pace(42))
  assert.equal(P.pace(0),1);w.set('shoot',false);run(1);assert.equal(P.pace(42),1)
 })
-check('Mirage: a reload leaves a copy for 5 s that enemies shoot at instead',()=>{
- fresh();const a=enemy(0,-20);w.set('propIndex',0);P.reloaded();assert.equal(P.inspect().decoys,0,'only the Mirage')
- w.set('propIndex',43);P.reloaded();assert.equal(P.inspect().decoys,1);assert.ok(P.lure(a,w.player)?.decoy);assert.equal(P.lure(a,a),null)
- P.reloaded();assert.equal(P.inspect().decoys,1,'one at a time')
- run(5.1);assert.equal(P.inspect().decoys,0);assert.equal(P.lure(a,w.player),null)
+check('Frostbite: a hit slows for 2.6 s',()=>{
+ fresh();const a=enemy(0,-10);P.struck(a,32,w.player);assert.ok(P.slowOf(a)<1);run(2.5);assert.ok(P.slowOf(a)<1,'still slow');run(.2);assert.equal(P.slowOf(a),1)
 })
-check('Tidecaller: knocks over enemies in front, not behind or behind a wall',()=>{
- fresh();const a=enemy(0,-6),b=enemy(0,6),c=enemy(4,-6);w.set('walls',[[1.5,-4,3.5,-3.5]])
- P.wave(new V(0,1.5,0),new V(0,0,-1));assert.equal(P.inspect().knocked,1);assert.equal(P.slowOf(a),0)
- run(.4);assert.ok(flat(a.root.position)>7,'pushed back');assert.ok(w.proned.get(a)>.9,'lying down');run(1);assert.equal(P.inspect().knocked,0);assert.equal(P.slowOf(a),1)
- assert.equal(flat(b.root.position),6);assert.equal(c.root.position.z,-6)
+check('Starfall: a round that meets nothing still brings a meteor, inside the map in a duel',()=>{
+ fresh();P.after(new V(0,1.6,0),new V(0,.5,-1).normalize(),new V(0,60,-120),false,null,false,0,49);assert.equal(P.inspect().meteors,1)
+ run(1);assert.equal(w.bursts.length,1);assert.ok(w.bursts[0].p.y<1,'on the ground: '+w.bursts[0].p.y)
+ fresh();w.set('basin',{pvp:true});w.Arena.list=[];P.after(new V(0,1.6,0),new V(0,.1,-1).normalize(),new V(0,15,-140),false,null,false,0,49)
+ const m=w.powers.find(m=>m.k==='meteor');assert.ok(m);assert.ok(m.p[2]>=-28.6&&m.p[2]<-25,'stops at the edge: '+m.p[2])
+ fresh();P.after(new V(0,1.6,0),new V(0,0,-1),new V(0,1.6,-9),true,{n:new V(0,0,1)},true,50,49);assert.equal(P.inspect().meteors,0,'a hit is handled once, elsewhere')
 })
 check('Lantern: a hit enemy glows for 6 s',()=>{
  fresh();const a=enemy(0,-10);P.struck(a,45,w.player);assert.equal(P.inspect().lit,1);run(5.8);assert.equal(P.inspect().lit,1);run(.3);assert.equal(P.inspect().lit,0)
-})
-check('Bramble: a missed round grows thorns that hurt enemies in them for 7 s',()=>{
- fresh();const a=enemy(0,-8),far=enemy(5,-8)
- P.after(new V(0,1.5,0),new V(0,-.2,-1).normalize(),new V(.3,0,-8),false,{n:new V(0,1,0)},true,10,46);assert.equal(P.inspect().thorns,1)
- P.after(new V(0,1.5,0),new V(0,-.2,-1).normalize(),new V(.5,0,-8),false,{n:new V(0,1,0)},true,10,46);assert.equal(P.inspect().thorns,1,'merged')
- run(2.05);assert.equal(100-a.hp,36);assert.equal(far.hp,100);run(5.2);assert.equal(P.inspect().thorns,0)
- fresh();P.after(new V(0,1.5,0),new V(0,0,-1),new V(0,1.5,-8),true,{n:new V(0,0,1)},false,10,46);assert.equal(P.inspect().thorns,0,'not from a hit')
 })
 check('Hydra: a pellet that hits splits into three, and pieces do not split again',()=>{
  fresh();w.set('resolveHook',(m,from,dir,left,gun)=>{P.after(from,dir,from.clone().addScaledVector(dir,2),true,{n:new V(0,1,0)},false,left,gun);return true})
@@ -167,27 +159,23 @@ check('Starfall: charges for a second, fires on release, the meteor lands a seco
 check('co-op: the guest asks, the host decides the damage and tells the guest',()=>{
  fresh();const peer=w.actor(90,0,1,{partner:true});w.set('basinPeer',peer);w.set('basin',{duo:true,host:true})
  const a=enemy(0,-5)
- P.message({t:'wave',p:[0,1.5,1],d:[0,0,-1]});assert.equal(P.inspect().knocked,1);assert.ok(w.sent.some(m=>m.t==='knock'&&m.i===w.actors.indexOf(a)))
  const b=enemy(0,-30);P.message({t:'crown',p:[0,0,-30]});run(.05);assert.equal(100-b.hp,80);assert.ok(w.sent.some(m=>m.t==='arc'))
  P.message({t:'meteor',p:[0,0,-40]});run(1);assert.equal(w.bursts.at(-1).side,2)
  P.struck(a,45,peer);assert.ok(w.sent.some(m=>m.t==='lit'));P.struck(enemy(0,-12),39,peer);assert.ok(w.sent.some(m=>m.t==='hook'&&m.s===2))
  // The guest only draws.
- fresh();w.set('basinPeer',w.actor(90,0,1,{partner:true}));w.set('basin',{duo:true,guest:true});const g=enemy(0,-5)
- P.message({t:'knock',i:w.actors.indexOf(g),d:[0,0,-1]});run(.3);assert.equal(g.root.position.z,-5,'the host moves them');assert.ok(w.proned.get(g)>.5)
+ fresh();w.set('basinPeer',w.actor(90,0,1,{partner:true}));w.set('basin',{duo:true,guest:true});
  w.set('propIndex',49);P.stick(new V(0,0,-30),null,49);run(1);assert.equal(w.bursts.length,0,'no damage on the guest');assert.ok(w.sent.some(m=>m.t==='meteor'))
 })
-check('PvP: hits pin and pull on the hit player, waves knock, Lantern tells the team',()=>{
+check('PvP: hits pin and pull on the hit player, Lantern tells the team',()=>{
  fresh();w.set('basin',{pvp:true});const rival=w.actor(50,0,-10,{rival:true});rival.who={id:2,team:1,avatar:rival};w.Arena.list=[rival]
  P.wounded(36,rival);assert.equal(P.slowOf(w.player),0);run(.6);assert.equal(P.slowOf(w.player),1)
  P.wounded(39,rival);run(1);assert.ok(Math.abs(flat(w.player.root.position.clone().sub(rival.root.position))-3)<.6,'pulled to 3 m')
  fresh();w.set('basin',{pvp:true});w.Arena.list=[rival];P.duelHit(rival,45);assert.ok(w.powers.some(m=>m.k==='lit'&&m.to===2))
- P.wave(new V(0,1.5,0),new V(0,0,-1));assert.equal(w.powers.find(m=>m.k==='wave').to.join(),'2');assert.equal(P.inspect().knocked,0,'the rival moves on their own machine')
- w.player.root.position.set(0,0,-4);P.arena(rival.who,{t:'power',k:'wave',p:[0,1.5,-1],d:[0,0,-1],to:[1]});assert.equal(P.stunned(),true);run(.9);assert.equal(P.stunned(),false)
  P.stick(new V(0,0,-10),rival,48);run(.05);assert.ok(w.harmed.some(h=>h.g===48&&h.a===rival))
 })
 check('reset clears every power',()=>{
- fresh();const a=enemy(0,-6);P.struck(a,45,w.player);P.struck(a,39,w.player);w.set('propIndex',43);P.reloaded();P.stick(new V(0,0,-10),null,37)
- P.reset();const s=P.inspect();for(const k of ['holds','pulls','knocked','lit','thorns','meteors','decoys','nails','ropes','burning'])assert.equal(s[k],0,k);assert.equal(s.flare,0)
+ fresh();const a=enemy(0,-6);P.struck(a,45,w.player);P.struck(a,39,w.player);P.stick(new V(0,0,-10),null,37)
+ P.reset();const s=P.inspect();for(const k of ['holds','pulls','lit','meteors','nails','ropes','burning'])assert.equal(s[k],0,k);assert.equal(s.flare,0)
 })
 
 console.log(failed.length?'FAILED: '+failed.join(', '):'power checks passed')

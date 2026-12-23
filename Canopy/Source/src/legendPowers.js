@@ -4,7 +4,6 @@
 //  Leviathan: the round sticks where it lands and blows up a second later.
 //  Frostbite: a hit slows the target for a moment.
 //  Bloodmoon: a hit gives the shooter health.
-//  Stormcaller: every fourth hit brings lightning down on the target.
 //  Singularity: the round opens a black hole that drags rivals in.
 // Co-op: the host decides all damage. A guest asks for a breath or a charge, and
 // each side draws the other's. Neither player is hurt by these.
@@ -12,9 +11,9 @@
 // (Arena.harm). Everyone else only draws it. Each player is slowed and dragged
 // on their own machine, because that is where they move. Duels use DUEL below.
 const LegendPowers=(()=>{
- const BREATH=12,WRAITH=14,DEPTH=15,FROST=32,BLOOD=33,STORM=34,VOID=35
- const DUEL={near:70,far:25,burn:5,charge:45,core:1.2,reach:3.6,bolt:30,boltReach:3,crush:6,collapse:30,heal:5}
- const CHILL=1.6,SLOW=.55,HEAL=6,BOLT={every:4,power:90,reach:4},HOLE={life:2.6,reach:6.5,pull:3.6,rest:4,near:1.7,crush:30,collapse:160}
+ const BREATH=12,WRAITH=14,DEPTH=15,FROST=32,BLOOD=33,VOID=35
+ const DUEL={near:70,far:25,burn:5,charge:45,core:1.2,reach:3.6,crush:6,collapse:30,heal:5}
+ const CHILL=2.6,SLOW=.55,HEAL=6,HOLE={life:2.6,reach:6.5,pull:3.6,rest:4,near:1.7,crush:30,collapse:160}
  const FIRE={range:10,wide:.42,near:150,far:55},CHARGE={power:170,core:1.5,reach:5,safe:true}
  const GHOST=3,GRACE=.4,FUSE=1
  // Effects never draw from the world's own random numbers.
@@ -41,7 +40,7 @@ const LegendPowers=(()=>{
  const ramp={
   fire:t=>t<.3?[2.6-2*t,1.5-2.6*t,.5-1.5*t]:[2*(1-.55*t),.72*(1-t),.05],
   wisp:()=>[1.3,.2,.5],fuse:()=>[.35,1.1,1.8],bolt:t=>[1.6-t,2.2-t,3],void:t=>[.9-.5*t,.2,1.9-t],ice:()=>[.5,1,1.4],
-  chip:()=>[.8,.65,.4],spark:()=>[2,1.6,.8],amber:()=>[2,1.4,.2],tide:t=>[.3,1.3-.5*t,1.2-.4*t],mirage:()=>[1,.8,1.6],star:t=>[2-t,1.9-t,1.4-t]}
+  chip:()=>[.8,.65,.4],spark:()=>[2,1.6,.8],amber:()=>[2,1.4,.2],star:t=>[2-t,1.9-t,1.4-t]}
  function drawBits(dt){
   let n=0
   for(let i=bits.length-1;i>=0;i--){
@@ -237,8 +236,7 @@ const LegendPowers=(()=>{
   }
  }
 
- // ---------- Stormcaller
- const counts=[0,0,0],pending=[]
+ // ---------- lightning (Storm Crown)
  function flashBolt(p){
   let at=p.clone().add(new V(rand(-3,3),17,rand(-3,3)))
   const n=85,top=at.clone()
@@ -256,28 +254,15 @@ const LegendPowers=(()=>{
  function struck(a,gun,source){
   if(!source||source!==player&&source!==basinPeer)return
   if(gun===FROST&&a.hp>0){chill(a);if(basin?.host)sendBasin({t:'chill',i:bodyIndex(a)})}
-  if(gun===STORM){
-   const side=source===basinPeer?2:1
-   if(++counts[side]>=BOLT.every){counts[side]=0;pending.push({p:feet(a),side})}
-  }
   const side=source===basinPeer?2:1
   if(gun===PIN)pin(a,source)
   if(gun===FLARE)ignite(a,side)
   if(gun===HOOK&&movable(a)&&a.hp>0){hook(a,source);if(basin?.host)sendBasin({t:'hook',i:bodyIndex(a),s:side})}
   if(gun===LIGHT)light(a)
  }
- // Bolts wait for the next frame, so a hit never sets off a hit inside itself.
- function stepBolts(){
-  for(const b of pending.splice(0)){
-   flashBolt(b.p);share('bolt',{p:b.p.toArray()})
-   if(duel())around(b.p,DUEL.bolt,1.5,DUEL.boltReach,STORM)
-   else for(const a of prey()){const d=feet(a).distanceTo(b.p);if(d<BOLT.reach)strike(a,BOLT.power*(1-.6*d/BOLT.reach),b.side)}
-  }
- }
- // The same two in a duel, from the shooter's own hit.
+ // The same in a duel, from the shooter's own hit.
  function duelHit(a,gun){
   if(gun===FROST)chill(a)
-  if(gun===STORM&&++counts[1]>=BOLT.every){counts[1]=0;pending.push({p:feet(a),side:1})}
   if(gun===FLARE)ignite(a,0,true)
   if(gun===HOOK)rope(player,a,min(HOOKED.life,max(0,dist(a,player)-DUEL.hookStop)/HOOKED.speed+.15))
   if(gun===LIGHT&&light(a))share('lit',{to:a.who?.id})
@@ -292,7 +277,7 @@ const LegendPowers=(()=>{
  }
  const slowOf=a=>{
   if(pushing)return 1
-  if(holds.size&&holds.get(a)>elapsed||pulls.size&&pulls.has(a)||knocked.size&&knocked.has(a))return 0
+  if(holds.size&&holds.get(a)>elapsed||pulls.size&&pulls.has(a))return 0
   return cold.size&&cold.has(a)?SLOW:1
  }
  function thaw(a){const c=cold.get(a);if(c){undress(c.worn);cold.delete(a)}}
@@ -314,7 +299,7 @@ const LegendPowers=(()=>{
  const ghosts=new Map()
  function forget(a){
   thaw(a);const g=ghosts.get(a);if(g){undress(g.worn);ghosts.delete(a)}
-  holds.delete(a);pulls.delete(a);knocked.delete(a);const l=lit.get(a);if(l){scene.remove(l.s);lit.delete(a)}
+  holds.delete(a);pulls.delete(a);if(lit.has(a))dim(a)
  }
  let frost=0,ghost=0,since=0,tag=null,shown='',veil=0,peerGhost=0
  const ownWorn=new Map(),peerWorn=new Map()
@@ -359,10 +344,10 @@ const LegendPowers=(()=>{
   tag.legendCold.style.opacity=frost.toFixed(2);tag.legendSip.style.opacity=sip.toFixed(2)
   const drum=weapon===2&&!unarmed&&!carrying&&propIndex===BREATH&&ammo===1&&!reload&&!off()
   const held=weapon===2&&!unarmed&&!carrying&&!off()?propIndex:-1,wait=nextHole-elapsed
-  const text=ghost>0?'Ghost walk   /   '+ghost.toFixed(1)+' s':drum?'Last shell   /   Fire breath':stunned()?'Knocked down':cold.has(player)?'Frozen':holds.get(player)>elapsed?'Pinned':
+  const text=ghost>0?'Ghost walk   /   '+ghost.toFixed(1)+' s':drum?'Last shell   /   Fire breath':cold.has(player)?'Frozen':holds.get(player)>elapsed?'Pinned':
    held===STAR?charge<=0?'Starfall   /   Hold to charge':charge<1?'Starfall   /   Charging '+Math.round(charge*100)+'%':'Starfall   /   Let go to call it down':
    held===SPIN&&spin>.02?'Spin   /   '+Math.round(60/(gunWait[SPIN]*pace(SPIN)))+' rpm':
-   held===STORM&&!basin?.guest?'Lightning   /   '+counts[1]+' of '+BOLT.every:held===VOID?wait>0?'Black hole   /   '+Math.ceil(wait)+' s':'Black hole   /   Ready':''
+   held===VOID?wait>0?'Black hole   /   '+Math.ceil(wait)+' s':'Black hole   /   Ready':''
   if(text!==shown){shown=text;tag.textContent=text;tag.hidden=!text}
  }
 
@@ -373,27 +358,24 @@ const LegendPowers=(()=>{
  //  Brush Cutter: rounds go through thin walls, planks and fences.
  //  Harpoon Rifle: a hit drags the target to the shooter.
  //  Yellowjacket: rounds bend toward the nearest enemy.
- //  Ricochet: rounds bounce off walls up to three times.
+ //  Ricochet: rounds bounce off walls up to ten times.
  //  Ironwood: fires faster the longer the trigger is held.
- //  Mirage: a reload leaves a copy of the shooter that draws fire.
- //  Tidecaller: each shot sends a wave that knocks enemies over.
  //  Lantern: enemies hit glow through walls and smoke.
- //  Bramble: missed rounds grow thorns that hurt enemies.
  //  Hydra: a pellet that hits splits into three.
  //  Storm Crown: lightning where the round lands, jumping to enemies nearby.
  //  Starfall: hold to charge, let go, and a meteor falls where you aimed.
- const PIN=36,FLARE=37,BRUSH=38,HOOK=39,SEEK=40,RICO=41,SPIN=42,DECOY=43,WAVE=44,LIGHT=45,THORN=46,SPLIT=47,CROWN=48,STAR=49
+ const PIN=36,FLARE=37,BRUSH=38,HOOK=39,SEEK=40,RICO=41,SPIN=42,LIGHT=45,SPLIT=47,CROWN=48,STAR=49
  const PINNED={wall:1,free:.4,reach:2},FLARED={life:8,burn:4.1,tick:8},HOOKED={life:1.8,stop:2.2,speed:22}
- const SEEKING={cone:.1,turn:.75},BOUNCES=3,SPUN={time:2.2,fast:.6},MIRAGE={life:5,reach:45}
- const TIDE={range:12,wide:.62,knock:1.3,shove:.35,push:7},GLOW=6,THORNS={life:7,reach:1.3,hurt:9,every:.5,most:14,merge:1.2,gap:.3}
+ const SEEKING={cone:.1,turn:.75},BOUNCES=10,LEG=25,SPUN={time:2.2,fast:.6}
+ const GLOW=6
  const SPLITS={n:3,cone:.35,reach:7},CROWNED={spot:80,near:2.2,links:[70,55,40,30],jump:9},STARS={charge:1,fall:.9,power:240,core:1.6,reach:6}
- Object.assign(DUEL,{pin:.5,hookStop:3,knock:.8,thorn:4,crown:35,chain:25,star:70,starCore:1.5,starReach:5})
+ Object.assign(DUEL,{pin:.5,hookStop:3,crown:35,chain:25,star:70,starCore:1.5,starReach:5})
  // What each power does, for the backpack's detail panel.
  const ABOUT={[PIN]:'Pins for 1 s against a wall, 0.4 s in the open',[FLARE]:'Burns for 4 s and lights the place for 8 s',[BRUSH]:'Goes through 2 thin walls or planks',
-  [HOOK]:'Drags the target to 2 m from you',[SEEK]:'Bends toward an enemy within 6° of your aim',[RICO]:'Bounces off walls up to 3 times',
-  [SPIN]:'Speeds up to '+Math.round(60/(gunWait[SPIN]*(1-SPUN.fast)))+' rpm over '+SPUN.time+' s',[DECOY]:'Each reload leaves a copy of you for 5 s',
-  [WAVE]:'Knocks enemies within 12 m off their feet for 1.3 s',[LIGHT]:'Hit enemies glow for 6 s through walls and smoke',
-  [THORN]:'Missed rounds grow thorns for 7 s, 9 damage every half second',[SPLIT]:'Each pellet that hits splits into 3',
+  [HOOK]:'Drags the target to 2 m from you',[SEEK]:'Bends toward an enemy within 6° of your aim',[RICO]:'Bounces off walls up to 10 times',
+  [SPIN]:'Speeds up to '+Math.round(60/(gunWait[SPIN]*(1-SPUN.fast)))+' rpm over '+SPUN.time+' s',
+  [LIGHT]:'Hit enemies glow for 6 s through walls and smoke',
+  [SPLIT]:'Each pellet that hits splits into 3',
   [CROWN]:'Lightning where it lands, jumping to 4 enemies',[STAR]:'Hold 1 s, let go: a meteor lands 1 s later'}
  const about=i=>ABOUT[i]||''
  const quarry=()=>prey().filter(a=>!a.villager)
@@ -517,21 +499,23 @@ const LegendPowers=(()=>{
   if(on&&(spinTone-=dt)<=0){spinTone=.18;tone(90+160*spin,100+170*spin,.025,.16)}
  }
 
- // ---------- Ricochet, Bramble, Hydra, Storm Crown and Starfall act where the round lands
+ // ---------- Ricochet, Hydra, Storm Crown and Starfall act where the round lands
  let depth=0,splitting=false,lastEnd=null
  const reflect=(d,n)=>d.clone().addScaledVector(n,-2*d.dot(n)).normalize()
  // Called at the end of every bullet or pellet. contact is the surface the ray
  // met; onSurface means it hit that and nothing else.
  function after(from,dir,point,hitAny,contact,onSurface,left,gun){
   lastEnd=point.clone()
-  if(gun===RICO&&onSurface&&depth<BOUNCES&&left>1&&contact?.n){
+  // Each bounce has at least LEG metres in it, or a long first flight would use up the ten.
+  if(gun===RICO&&onSurface&&depth<BOUNCES&&contact?.n){
    const n=contact.n.clone(),r=reflect(dir,n),start=point.clone().addScaledVector(n,.03)
    for(let i=0;i<8;i++)puff(point,n.clone().multiplyScalar(rand(1,3)).add(new V(rand(-1,1),rand(0,1.5),rand(-1,1))),.25,.05,.015,'spark')
-   powerSound('whine',point,.8,{rate:.92+Math.random()*.16})
-   depth++;resolveAttack(false,start,r,left,gun);depth--
+   powerSound('whine',point,.8/(1+depth*.7),{rate:.92+Math.random()*.16})
+   depth++;resolveAttack(false,start,r,max(left,LEG),gun);depth--
    trace(start,lastEnd)
   }
-  if(gun===THORN&&onSurface)grow(point,contact,1,!basin?.guest)
+  // Over a wall or into the sky, the round meets nothing. The meteor still comes.
+  if(gun===STAR&&!hitAny)stick(below(from,dir,point),null,gun)
   if(gun===SPLIT&&hitAny&&!splitting){
    splitting=true
    // Off a wall the pieces spray back out of it, through a body they carry on.
@@ -546,149 +530,32 @@ const LegendPowers=(()=>{
   }
  }
 
- // ---------- Mirage: a copy of the shooter that draws fire for a moment
- const decoys=[],spare=[]
- function figure(){
-  let a=spare.pop()
-  if(!a){
-   a=soldier(player.ambushModel);actors.splice(actors.indexOf(a),1);a.partner=true;a.decoy=true;dressPatrolProp(a);a.worn=new Map()
-  }
-  return a
- }
- function decoy(p,face,owner,live){
-  const old=decoys.findIndex(d=>d.owner===owner)
-  if(old>=0)drop(old)
-  if(!player.ambushModel)return
-  const a=figure();place(a,p.x,p.z);a.root.rotation.y=face;a.hp=100;a.viewIndex=DECOY
-  LegendKills.paint(a.root,LegendKills.MIRAGE,a.worn)
-  decoys.push({a,owner,until:elapsed+MIRAGE.life,live})
-  for(let i=0;i<24;i++)puff(a.root.position.clone().add(new V(rand(-.4,.4),rand(.1,1.8),rand(-.4,.4))),new V(0,rand(.2,.8),0),.6,.12,.03,'mirage')
-  powerSound('decoy',p,.9)
- }
- function drop(i){
-  const d=decoys[i];decoys.splice(i,1)
-  for(let k=0;k<20;k++)puff(d.a.root.position.clone().add(new V(rand(-.4,.4),rand(.1,1.8),rand(-.4,.4))),new V(rand(-1,1),rand(.3,1.2),rand(-1,1)),.5,.1,.02,'mirage')
-  undress(d.a.worn);d.a.root.visible=d.a.shadow.visible=false;d.a.hp=0;spare.push(d.a)
- }
- // Reloading the Mirage.
- function reloaded(){
-  if(propIndex!==DECOY||off()||player.hp<=0)return
-  const p=player.root.position.clone(),face=yaw
-  decoy(p,face,player,true);share('decoy',{p:p.toArray(),y:+face.toFixed(3)})
- }
- // The decoy an enemy shoots at instead of its target, if its target left one near.
- function lure(a,enemy){
-  if(!decoys.length||!enemy)return null
-  const d=decoys.find(d=>d.live&&d.owner===enemy)
-  return d&&dist(a,d.a)<MIRAGE.reach?d.a:null
- }
- function stepDecoys(dt){
-  for(let i=decoys.length-1;i>=0;i--){
-   const d=decoys[i]
-   if(elapsed>d.until||state!=='play'){drop(i);continue}
-   animateActor(d.a,dt,0);remoteVariant(d.a,DECOY,0)
-   LegendKills.paint(d.a.root,LegendKills.MIRAGE,d.a.worn)
-   if(rnd()<dt*10)puff(d.a.root.position.clone().add(new V(rand(-.35,.35),rand(.2,1.7),rand(-.35,.35))),new V(0,rand(.1,.4),0),.6,.08,.02,'mirage')
-  }
- }
-
- // ---------- Tidecaller
- const knocked=new Map()
- let selfKnock=null,stunUntil=0
- function wave(p,d){
-  if(off())return
-  surge(p,d)
-  share('wave',{p:p.toArray(),d:d.toArray(),...(duel()?{to:Arena.foes().filter(a=>inWave(p,d,a)).map(a=>a.who.id)}:{})})
-  if(duel()||basin?.guest)return
-  for(const a of quarry())if(movable(a)&&inWave(p,d,a))knock(a,d)
- }
- function inWave(p,d,a){
-  const to=a.root.position.clone().addScaledVector(upAxis,1).sub(p),l=to.length()
-  if(l>TIDE.range)return false
-  to.multiplyScalar(1/l)
-  return to.dot(d)>=cos(TIDE.wide)&&wallRay(p,to,l)>=l-.35
- }
- function surge(p,d){
-  const u=new V(0,1,0).cross(d).normalize()
-  for(let i=0;i<150;i++){
-   const s=rand(-1,1),dir=d.clone().addScaledVector(u,s*TIDE.wide).setY(rand(-.05,.25)).normalize()
-   puff(p.clone().addScaledVector(d,.8).addScaledVector(upAxis,-.4),dir.multiplyScalar(rand(14,22)),rand(.4,.75),.22,rand(.6,1.3),'tide',-2,rand(0,.12))
-  }
-  lamp.color.setHex(0x3ee0c8);lamp.position.copy(p).addScaledVector(d,4);glare=max(glare,.5)
-  powerSound('tide',p,1)
- }
- function knock(a,d,send=true){
-  knocked.set(a,{t:0,d:d.clone().setY(0).normalize(),life:TIDE.knock})
-  a.cool=max(a.cool||0,TIDE.knock);a.reaction=.34
-  if(send&&basin?.host)sendBasin({t:'knock',i:bodyIndex(a),d:d.toArray().map(n=>+n.toFixed(3))})
- }
- function stepKnocked(dt){
-  for(const [a,k] of knocked){
-   k.t+=dt
-   if(k.t>k.life||!(a.hp>0)||a.fall){knocked.delete(a);continue}
-   if(k.t<TIDE.shove&&!basin?.guest){vel.copy(a.vel);a.vel.copy(k.d).multiplyScalar(TIDE.push*(1-k.t/TIDE.shove));pushing=true;moveActor(a,dt);pushing=false;a.vel.copy(vel)}
-   applyProneBody(a,smooth(k.t/.25)*smooth((k.life-k.t)/.4))
-  }
-  if(selfKnock){
-   selfKnock.t+=dt
-   if(selfKnock.t<TIDE.shove&&player.hp>0){vel.copy(player.vel);player.vel.copy(selfKnock.d).multiplyScalar(TIDE.push*(1-selfKnock.t/TIDE.shove));pushing=true;moveActor(player,dt);pushing=false;player.vel.copy(vel)}
-   else selfKnock=null
-  }
- }
- const stunned=()=>elapsed<stunUntil
-
  // ---------- Lantern
- const lit=new Map(),litPaint=new T.SpriteMaterial({map:glow,color:0xffc23a,transparent:true,opacity:.75,depthTest:false,depthWrite:false,fog:false,blending:T.AdditiveBlending})
+ // Two lights on a struck enemy: a bright core the shape of a body and a wide
+ // halo round it. Both show through walls and smoke, breathe slowly, and stop
+ // shrinking past HOLDS metres, so a far target still stands out. Up close the
+ // core is faint, so it does not hide the body you are aiming at.
+ const HOLDS=16,lit=new Map(),glowOf=(color,k,opacity)=>new T.SpriteMaterial({map:glow,color:new T.Color(color).multiplyScalar(k),transparent:true,opacity,depthTest:false,depthWrite:false,fog:false,blending:T.AdditiveBlending})
+ const litCore=glowOf(0xffb52e,2.6,1),litHalo=glowOf(0xff8a10,1.7,.75)
+ function dim(a){const l=lit.get(a);scene.remove(l.core,l.halo);l.core.material.dispose();l.halo.material.dispose();lit.delete(a)}
  function light(a){
   if(!a?.chest||!(a.hp>0))return
   const l=lit.get(a)
   if(l){const tell=l.until-elapsed<GLOW-1;l.until=elapsed+GLOW;return tell}
-  const s=new T.Sprite(litPaint);s.scale.set(1.15,2.1,1);s.renderOrder=999;s.frustumCulled=false;scene.add(s)
-  lit.set(a,{until:elapsed+GLOW,s})
+  const make=(paint,order)=>{const s=new T.Sprite(paint.clone());s.renderOrder=order;s.frustumCulled=false;scene.add(s);return s}
+  lit.set(a,{until:elapsed+GLOW,halo:make(litHalo,998),core:make(litCore,999)})
   if(basin?.host)sendBasin({t:'lit',i:bodyIndex(a)})
   return true
  }
- function stepLit(){
+ function stepLit(dt){
   for(const [a,l] of lit){
-   if(elapsed>l.until||!(a.hp>0)||!a.root.visible){scene.remove(l.s);lit.delete(a);continue}
-   l.s.position.copy(a.root.position).addScaledVector(upAxis,.95)
-   l.s.material.opacity=.75*smooth((l.until-elapsed)/.6)
-  }
- }
-
- // ---------- Bramble
- const patches=[],thornShape=new T.ConeGeometry(.028,.5,5).translate(0,.25,0),thornPaint=std(0x2f3d18,{roughness:.8,emissive:0x1a3a06,emissiveIntensity:.6}),thornTip=flat(0x7dff4a)
- const tipShape=new T.ConeGeometry(.012,.09,5).translate(0,.5,0)
- let lastThorn=-9
- function grow(p,contact,side,live){
-  if(off()||elapsed-lastThorn<THORNS.gap&&side===1)return
-  if(side===1)lastThorn=elapsed
-  p=p.clone();if(!contact?.n||contact.n.y<.5)p.y=solidY(p.x,p.z,p.y+.3)
-  const near=patches.find(q=>q.p.distanceTo(p)<THORNS.merge)
-  if(near){near.until=elapsed+THORNS.life;return}
-  if(patches.length>=THORNS.most)wither(0)
-  const g=group(scene,p.x,p.y,p.z)
-  for(let i=0;i<9;i++){
-   const a=i*2.4,r=.15+.75*Math.sqrt((i+.5)/9),t=group(g,r*cos(a),0,r*sin(a))
-   t.rotation.set(rand(-.5,.5),rand(0,TAU),rand(-.5,.5));t.scale.setScalar(rand(.6,1.3))
-   mesh(t,thornShape,thornPaint);mesh(t,tipShape,thornTip)
-  }
-  g.scale.set(1,.01,1)
-  patches.push({p,g,side,live,until:elapsed+THORNS.life,tick:THORNS.every,t:0})
-  if(side===1)share('thorn',{p:p.toArray()})
-  powerSound('thorn',p,.7,{rate:.9+Math.random()*.25})
- }
- function wither(i){scene.remove(patches[i].g);patches.splice(i,1)}
- function stepThorns(dt){
-  for(let i=patches.length-1;i>=0;i--){
-   const q=patches[i];q.t+=dt
-   q.g.scale.y=max(.01,smooth(q.t/.4)*smooth((q.until-elapsed)/.6))
-   if(elapsed>q.until){wither(i);continue}
-   if(!q.live||(q.tick-=dt)>0)continue
-   q.tick+=THORNS.every
-   const inside=a=>{const x=a.root.position.x-q.p.x,z=a.root.position.z-q.p.z;return x*x+z*z<THORNS.reach**2&&abs(a.root.position.y-q.p.y)<1.2}
-   if(duel()){for(const a of Arena.foes())if(inside(a))Arena.harm(a,DUEL.thorn,THORN)}
-   else for(const a of prey())if(inside(a))strike(a,THORNS.hurt,q.side)
+   if(elapsed>l.until||!(a.hp>0)||!a.root.visible){dim(a);continue}
+   const p=a.chest.getWorldPosition(new V()).addScaledVector(upAxis,-.25),d=p.distanceTo(camera.position),grow=max(1,d*(1-.6*zoom)/HOLDS),far=smooth((d-4)/12)
+   const fade=smooth((l.until-elapsed)/.6),beat=1+.1*sin(elapsed*5)
+   l.core.position.copy(p);l.halo.position.copy(p)
+   l.core.scale.set(1.3*grow,2.5*grow,1);l.halo.scale.set(3.6*grow*beat,4.4*grow*beat,1)
+   l.core.material.opacity=litCore.opacity*fade*mix(.2,1,far);l.halo.material.opacity=litHalo.opacity*fade*beat*mix(.6,1,far)
+   if(rnd()<dt*12)puff(p.clone().add(new V(rand(-.4,.4),rand(-.7,.8),rand(-.4,.4))),new V(0,rand(.3,.9),0),.8,.1,.03,'amber')
   }
  }
 
@@ -749,6 +616,18 @@ const LegendPowers=(()=>{
   if(on&&charge>=1){free=true;attack();free=false}
   charge=0
  }
+ // Where a round that met nothing comes down: on the ground under its line of
+ // flight, as far out as FAR, and in a duel never past the edge of the map.
+ const FAR=60
+ function below(from,dir,end){
+  let x=from.x,z=from.z
+  for(let d=1,most=min(FAR,from.distanceTo(end));d<=most;d++){
+   const X=from.x+dir.x*d,Z=from.z+dir.z*d
+   if(duel()&&!Arena.inside(X,Z))break
+   x=X;z=Z
+  }
+  return new V(x,solidY(x,z,from.y),z)
+ }
  function meteor(p,side,live){
   const m=rock.clone();m.material=rock.material;m.scale.setScalar(2.4);scene.add(m)
   const from=p.clone().add(new V(rand(-12,12),46,rand(-12,12)))
@@ -767,7 +646,7 @@ const LegendPowers=(()=>{
    const d=camera.position.distanceTo(m.p);powerSound('star',m.p,1.4,{reach:.035})
    shake=max(shake,.08/(1+d*.05)*(prefs.motion===0?.2:1))
    if(!m.live)continue
-   if(duel())around(m.p,DUEL.star,DUEL.starCore,DUEL.starReach,STAR)
+   if(duel())around(m.p.clone().addScaledVector(upAxis,.5),DUEL.star,DUEL.starCore,DUEL.starReach,STAR)
    else burstAt(m.p.clone().addScaledVector(upAxis,.12),m.side,null,{power:STARS.power,core:STARS.core,reach:STARS.reach,safe:true})
   }
  }
@@ -780,8 +659,8 @@ const LegendPowers=(()=>{
 
  // ---------- per frame, messages, reset
  function step(dt){
-  stepBurning(dt);stepCharges(dt);stepHoles(dt);stepBolts();stepCold(dt)
-  stepPulls(dt);stepRopes(dt);stepFlare(dt);stepSpin(dt);stepDecoys(dt);stepKnocked(dt);stepLit();stepThorns(dt);stepMeteors(dt);stepCharge(dt)
+  stepBurning(dt);stepCharges(dt);stepHoles(dt);stepCold(dt)
+  stepPulls(dt);stepRopes(dt);stepFlare(dt);stepSpin(dt);stepLit(dt);stepMeteors(dt);stepCharge(dt)
   for(let i=nails.length-1;i>=0;i--)if(elapsed>nails[i].until){scene.remove(nails[i].n);nails.splice(i,1)}
   for(const [a,t] of holds)if(elapsed>t)holds.delete(a)
   for(const [a,g] of ghosts){
@@ -807,38 +686,25 @@ const LegendPowers=(()=>{
   if(m.k==='ghost'){if(m.on===true&&a.hp>0){thaw(a);const g=ghosts.get(a);if(g)g.until=elapsed+GHOST+.2;else ghosts.set(a,{until:elapsed+GHOST+.2,worn:new Map()})}else{const g=ghosts.get(a);if(g)g.until=-1}return}
   if(m.k==='lit'){if(!foe&&m.to!==Arena.me){const t=Arena.others().find(q=>q.id===m.to)?.avatar;if(t)light(t)}return}
   if(!trailVector(m.p))return
-  const key=who.id+m.k,gap={breath:.25,depth:.05,bolt:.12,hole:HOLE.rest*.7,flare:.3,nail:.05,decoy:.5,wave:.3,thorn:.1,crown:.5,meteor:1}[m.k]
+  const key=who.id+m.k,gap={breath:.25,depth:.05,hole:HOLE.rest*.7,flare:.3,nail:.05,crown:.5,meteor:1}[m.k]
   if(!gap||elapsed-(heard.get(key)??-9)<gap)return
   heard.set(key,elapsed)
   const p=new V().fromArray(m.p)
   if(m.k==='breath'){if(trailVector(m.d)){const d=new V().fromArray(m.d);if(abs(d.length()-1)<.05)flames(p.addScaledVector(upAxis,-.2),d.normalize())}}
   else if(m.k==='flare')flare(p)
   else if(m.k==='nail'){if(trailVector(m.d))nail(p,new V().fromArray(m.d).normalize())}
-  else if(m.k==='decoy'){if(Number.isFinite(m.y))decoy(p,m.y,who,false)}
-  else if(m.k==='wave'){
-   if(!trailVector(m.d))return
-   const d=new V().fromArray(m.d);if(abs(d.length()-1)>.05)return
-   surge(p,d.normalize())
-   if(foe&&Array.isArray(m.to)&&m.to.includes(Arena.me)&&player.hp>0&&player.root.position.distanceTo(p)<TIDE.range+3){
-    const away=player.root.position.clone().sub(p).setY(0);if(away.lengthSq()<.01)away.copy(d)
-    selfKnock={t:0,d:away.setY(0).normalize()};stunUntil=elapsed+DUEL.knock;hold(player,DUEL.knock)
-   }
-  }
-  else if(m.k==='thorn'){if(patches.length<THORNS.most)grow(p,null,2,false)}
   else if(m.k==='crown'){flashBolt(p);arcs(p,m.c)}
   else if(m.k==='meteor'){if(meteors.length<4)meteor(p,2,false)}
-  else if(m.k==='bolt')flashBolt(p)
   else if(m.k==='hole'){if(holes.length<6)open(p,2,false,foe)}
   else if(charges.length<30){const on=m.to===Arena.me?player:Arena.others().find(q=>q.id===m.to)?.avatar;attach(p,on?.chest&&center(on,p).distanceTo(p)<3?on:null,2,false)}
  }
  function message(m){
-  if(!['breath','depth','hole','bolt','chill','ghost','ghostKill','nail','flare','burn','hook','lit','knock','wave','thorn','crown','arc','meteor','decoy'].includes(m.t))return false
+  if(!['breath','depth','hole','chill','ghost','ghostKill','nail','flare','burn','hook','lit','crown','arc','meteor'].includes(m.t))return false
   if(!basin?.duo||off())return true
   if(news(m))return true
   if(m.t==='ghost'){peerGhost=m.on===true&&basinPeer.hp>0?elapsed+GHOST+.2:0;return true}
   if(m.t==='ghostKill'){if(basin.guest)ghostOn();return true}
   if(m.t==='chill'){const a=basin.guest&&Number.isInteger(m.i)&&m.i>0?bodyActor(m.i):null;if(a&&a.hp>0&&!a.player&&!a.partner)chill(a);return true}
-  if(m.t==='bolt'){if(basin.guest&&trailVector(m.p))flashBolt(new V().fromArray(m.p));return true}
   if(!trailVector(m.p)||!(basinPeer.hp>0)||basin.paused)return true
   const p=new V().fromArray(m.p),away=p.distanceTo(basinPeer.root.position)
   if(m.t==='breath'){
@@ -857,7 +723,7 @@ const LegendPowers=(()=>{
   }
   return true
  }
- // Co-op: the 2.22 powers. The host decides damage, knocks and pulls; the guest draws.
+ // Co-op: the 2.22 powers. The host decides damage and pulls; the guest draws.
  const last={}
  function news(m){
   const at=v=>trailVector(v)?new V().fromArray(v):null,body=i=>basin.guest&&Number.isInteger(i)&&i>0?bodyActor(i):null
@@ -867,45 +733,34 @@ const LegendPowers=(()=>{
   if(m.t==='burn'){const a=body(m.i);if(a?.hp>0&&!a.player&&!a.partner)burning.set(a,{left:FLARED.burn,next:.5,visual:true,gen:a.generation||0});return true}
   if(m.t==='hook'){const a=body(m.i),from=m.s===2?player:basinPeer;if(a?.chest)rope(from,a,min(HOOKED.life,max(0,dist(a,from)-HOOKED.stop)/HOOKED.speed+.15));return true}
   if(m.t==='lit'){const a=body(m.i);if(a&&!a.player&&!a.partner)light(a);return true}
-  if(m.t==='knock'){const a=body(m.i),d=at(m.d);if(a?.hp>0&&d&&!a.partner)knock(a,d,false);return true}
   if(m.t==='arc'){const p=at(m.p);if(p&&basin.guest)arcs(p,m.c);return true}
   if(!(basinPeer.hp>0)||basin.paused)return true
   const p=at(m.p);if(!p)return true
   const away=p.distanceTo(basinPeer.root.position)
-  if(m.t==='wave'){
-   const d=at(m.d);if(!d||abs(d.length()-1)>.05||away>4||often('wave',.3))return true
-   d.normalize();surge(p,d)
-   if(basin.host)for(const a of quarry())if(movable(a)&&inWave(p,d,a))knock(a,d)
-   return true
-  }
-  if(m.t==='thorn'){if(away<=gunReach[THORN]*1.3+5&&!often('thorn',.12))grow(p,null,2,!!basin.host);return true}
   if(m.t==='crown'){
    if(away>gunReach[CROWN]*1.3+5||often('crown',.5))return true
    if(basin.host)crown(p,2,true);else{flashBolt(p);arcs(p,m.c)}
    return true
   }
   if(m.t==='meteor'){if(away<=gunReach[STAR]*1.3+5&&!often('meteor',.9))meteor(p,2,!!basin.host);return true}
-  if(m.t==='decoy'){if(away<4&&Number.isFinite(m.y)&&!often('decoy',.5))decoy(p,m.y,basinPeer,!!basin.host);return true}
   return true
  }
  function reset(){
   for(const c of charges)c.art.removeFromParent()
   for(const h of holes)scene.remove(h.art)
   for(const a of [...cold.keys(),...ghosts.keys()])forget(a)
-  holes.length=pending.length=0;counts.fill(0);heard.clear();nextHole=sip=frost=0;lastHole=-9
+  holes.length=0;heard.clear();nextHole=sip=frost=0;lastHole=-9
   charges.length=bits.length=0;burning.clear();ghost=peerGhost=glare=veil=0;lamp.intensity=0;lastBreath=lastDepth=-9
   undress(ownWorn);undress(peerWorn);geo.setDrawRange(0,0)
-  holds.clear();pulls.clear();knocked.clear();selfKnock=null;stunUntil=0;spin=charge=0;free=splitting=false;depth=0;flareLeft=0;flareLight.intensity=0;ring.visible=false
+  holds.clear();pulls.clear();spin=charge=0;free=splitting=false;depth=0;flareLeft=0;flareLight.intensity=0;ring.visible=false
   for(const r of ropes){scene.remove(r.l);r.l.geometry.dispose()}ropes.length=0
   for(const n of nails)scene.remove(n.n);nails.length=0
-  while(decoys.length)drop(0)
-  for(const l of lit.values())scene.remove(l.s);lit.clear()
-  while(patches.length)wither(0)
+  for(const a of [...lit.keys()])dim(a)
   for(const m of meteors)scene.remove(m.m);meteors.length=0
   for(const k in last)delete last[k]
  }
- return {BREATH,DEPTH,WRAITH,FROST,WAVE,STAR,SPIN,DECOY,breath,stick,fired,killed,ghostOn,struck,duelHit,landed,chill,slowOf,forget,arena,veilOf,step,message,reset,
-  wave,aim,pierce,through,after,pace,charging:hold_,stunned,reloaded,lure,wounded,about,
-  inspect:()=>({ghost,charges:charges.length,burning:burning.size,bits:bits.length,glare,holes:holes.length,cold:cold.size,ghosts:ghosts.size,count:counts[1],
-   holds:holds.size,pulls:pulls.size,knocked:knocked.size,lit:lit.size,thorns:patches.length,meteors:meteors.length,decoys:decoys.length,spin,charge,flare:flareLeft,nails:nails.length,ropes:ropes.length})}
+ return {BREATH,DEPTH,WRAITH,FROST,STAR,SPIN,breath,stick,fired,killed,ghostOn,struck,duelHit,landed,chill,slowOf,forget,arena,veilOf,step,message,reset,
+  aim,pierce,through,after,pace,charging:hold_,wounded,about,
+  inspect:()=>({ghost,charges:charges.length,burning:burning.size,bits:bits.length,glare,holes:holes.length,cold:cold.size,ghosts:ghosts.size,
+   holds:holds.size,pulls:pulls.size,lit:lit.size,meteors:meteors.length,spin,charge,flare:flareLeft,nails:nails.length,ropes:ropes.length})}
 })()

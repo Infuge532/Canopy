@@ -14,6 +14,7 @@ for(const [file,obj] of [['utils','U'],['round','B']]){
  engine+='const '+obj+'=(()=>{'+code+'})();\n'
 }
 const helpers=`
+const nameSkins=()=>{};const Smash={carry:1,boom(){},pane(){},note(){},merged(){},open(){},close(){},wall(){},soft:(k,f)=>f(),pierce:(o,d,l)=>surfaceShot(o,d,l)}
 const V=T.Vector3,PI=Math.PI,TAU=PI*2,{sin,cos,abs,hypot,max,min,sqrt}=Math
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t
 let seed=25237;function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
@@ -46,8 +47,8 @@ vm.createContext(ctx);vm.runInContext(code,ctx,{filename:'gunworks.js'})
 const w=ctx,T=w.T,N=w.gunCards.length
 const size=o=>new T.Box3().setFromObject(o).getSize(new T.Vector3())
 let built=false
-check('every gun builds',()=>{w.Arsenal.prepare();built=true;for(let i=4;i<N;i++)assert.ok(w.viewModels[i],'gun '+i)})
-const MODERN=Object.keys(w.GunWorks.specs).map(Number).filter(i=>i>3)
+check('every gun builds',()=>{w.Arsenal.prepare();built=true;for(let i=4;i<N;i++)if(w.gunCards[i])assert.ok(w.viewModels[i],'gun '+i)})
+const MODERN=Object.keys(w.GunWorks.specs).map(Number).filter(i=>i>3&&w.gunCards[i])
 check('found guns are built by GunWorks, every long gun with a working bolt',()=>{
  assert.ok(built);assert.ok(MODERN.length>=29,'only '+MODERN.length)
  for(const i of MODERN){const u=w.viewModels[i].userData;assert.ok(u.bolt?.userData.home,'bolt '+i)}
@@ -57,7 +58,7 @@ check('long guns are long-gun sized, pistols pistol sized',()=>{
  for(const i of [16,17,36,37,41]){const s=size(w.viewModels[i]);assert.ok(s.z>.18&&s.z<.42&&s.y<.32,'pistol '+i+' '+s.z.toFixed(3)+' '+s.y.toFixed(3));assert.ok(w.viewModels[i].userData.slide?.userData.home,'slide '+i)}
 })
 check('draw calls and triangles stay in budget',()=>{
- for(let i=4;i<N;i++){let meshes=0,tris=0;w.viewModels[i].traverse(o=>{if(o.isMesh){meshes++;tris+=o.geometry.attributes.position.count/3}});assert.ok(meshes<=16,'merged '+i+': '+meshes);assert.ok(tris<70000,'triangles '+i+': '+tris)}
+ for(let i=4;i<N;i++){if(!w.gunCards[i])continue;let meshes=0,tris=0;w.viewModels[i].traverse(o=>{if(o.isMesh){meshes++;tris+=o.geometry.attributes.position.count/3}});assert.ok(meshes<=16,'merged '+i+': '+meshes);assert.ok(tris<70000,'triangles '+i+': '+tris)}
 })
 check('iron and red-dot sights sit on the sight line in gunHold',()=>{
  for(const i of MODERN.filter(i=>!w.gunScoped.has(i))){const top=new T.Box3().setFromObject(w.viewModels[i]).max.y;assert.ok(Math.abs(top-w.gunHold[i].sight)<.03,'gun '+i+' top '+top.toFixed(3))}
@@ -102,7 +103,7 @@ for(const id of ['yard','ruins','meridian','drydock'])check('PvP map '+id+': bui
 })
 check('new maps are only built by a PvP match, never in the solo world',()=>{
  assert.ok(!src('camp.js').includes('DuelMaps.build'),'camp.js builds them');assert.ok(src('pvp.js').includes('if(DuelMaps.has(b.map))DuelMaps.build(b.map)'))
- assert.ok(src('pvp.js').includes('VERSION=30'))
+ assert.ok(src('pvp.js').includes('VERSION=31'))
 })
 if(failed.length){console.log(failed.length+' failed');process.exit(1)}
 console.log('gunworks checks passed')

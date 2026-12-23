@@ -32,11 +32,6 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
 
   await ready(33);await h.q('player.hp=40;0');await aim();await fire();r=await h.j('player.hp');check('Bloodmoon heals the shooter',()=>assert.ok(r>44&&r<47,r))
 
-  await ready(34);for(let i=0;i<4;i++){await g.q('player.hp=100;0');await aim();await fire();await h.p.waitForTimeout(130)}
-  await h.shot('power-storm')
-  await g.p.waitForTimeout(300);r=await hp();check('Stormcaller: the fourth hit brings lightning ('+(100-r)+')',()=>assert.ok(100-r>=40&&100-r<=62,r))
-  r=await h.j('LegendPowers.inspect().count');check('  and the count starts over',()=>assert.equal(r,0))
-
   await ready(35);
   const at=await g.j('player.root.position.toArray()');await h.q(`LegendPowers.stick(new V(${(S[0][0]+S[1][0])/2},stairY(${S[1]})+1,${(S[0][1]+S[1][1])/2}),null,35);0`);r=await g.until('LegendPowers.inspect().holes===1',3000);check('Singularity opens on both screens',()=>assert.ok(r))
   await g.until('LegendPowers.inspect().holes===0||player.root.position.distanceTo(new V('+at+'))>1.2',2400);await h.shot('power-hole');
@@ -51,7 +46,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
   await ready(12);await h.q('ammo=1;0');await h.q('pitch=0;yaw+=.2;0');await fire();await g.until('player.hp<100',2000);r=await hp();await h.p.waitForTimeout(150);await h.shot('power-breath')
   check('Dragonbreath breathes fire ('+(100-r)+')',()=>assert.ok(100-r>=25));await g.p.waitForTimeout(2200);const burnt=await hp();check('  and the rival burns on ('+burnt+')',()=>assert.ok(burnt<r||burnt===0))
 
-  for(const [gun,look,name] of [[14,null,'Wraith'],[13,1,'Eclipse'],[11,2,'Tempest'],[32,4,'Frostbite kill']]){
+  for(const [gun,look,name] of [[14,null,'Wraith'],[13,1,'Eclipse'],[48,2,'Storm Crown'],[32,4,'Frostbite kill']]){
    await ready(gun);await g.q('player.hp=5;0');await aim();await fire();r=await h.until('[...Arena.others()][0].avatar.hp<=0',4000);check(name+' kills',()=>assert.ok(r))
    if(look){await h.p.waitForTimeout(500);r=await h.j('Arena.others()[0].avatar.legend');check(name+' changes the body',()=>assert.equal(r,look));await h.shot('power-body'+gun)
     await h.until('Arena.foes().length===1',8000);r=await h.j('Arena.others()[0].avatar.legend');check('  and the next life looks normal',()=>assert.equal(r,0))}

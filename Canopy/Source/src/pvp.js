@@ -10,7 +10,7 @@
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=30,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=31,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -25,12 +25,12 @@ const Arena=(()=>{
  const GOLD=10,barred=i=>i===GOLD,teamName=['Amber','Teal'],teamInk=[0xf0a13c,0x35c9c0],teamCss=['#f5b25c','#58ddd2']
  // Body damage per bullet or pellet. Heads take double, arms and legs three quarters.
  const bite=[34,30,21,100,62,15,13,37,26,80,95,50,13,150,40,50,20,54,17,22,30,40,25,27,41,70,13,85,30,82,92,26,21,28,24,65,40,30,17,60,19,42,24,30,11,17,27,11,120,30]
- const duelCard={11:'Two hits to the chest. The body crackles with lightning.',12:'Full auto shotgun. The last shell breathes fire.',13:'One hit anywhere. The body turns pitch black.',
-  14:'Three hits. A kill makes you nearly invisible for 3 seconds.',15:'The round sticks in and blows up a second later.',32:'Every hit freezes a rival and slows them down.',33:'Every hit gives you health back.',
-  34:'Every fourth hit calls down lightning.',35:'Opens a black hole that drags rivals in, then collapses.',
+ const duelCard={12:'Full auto shotgun. The last shell breathes fire.',13:'One hit anywhere. The body turns pitch black.',
+  14:'Three hits. A kill makes you nearly invisible for 3 seconds.',15:'The round sticks in and blows up a second later.',32:'Every hit freezes a rival and slows them down for 2.6 seconds.',33:'Every hit gives you health back.',
+  35:'Opens a black hole that drags rivals in, then collapses.',
   36:'A hit holds a rival in place for half a second.',37:'Sets a rival on fire and lights up the area.',38:'Goes through thin walls and planks.',39:'A hit drags a rival toward you.',
-  40:'Rounds bend toward the nearest rival.',41:'Rounds bounce off walls up to three times.',42:'Fires faster the longer you hold the trigger.',43:'Reloading leaves a copy of you behind.',
-  44:'Each shot sends a wave that knocks rivals back.',45:'Rivals you hit glow through walls for your team.',46:'Missed rounds grow thorns that hurt rivals.',
+  40:'Rounds bend toward the nearest rival.',41:'Rounds bounce off walls up to ten times.',42:'Fires faster the longer you hold the trigger.',
+  45:'Rivals you hit glow brightly through walls for your team.',
   47:'Every pellet that hits splits into three more.',48:'Lightning strikes where the round lands and jumps to rivals nearby.',49:'Hold to charge, let go to drop a meteor.'},about=i=>duelCard[i]||gunCards[i].about
  const R2=room=>room.size*2
  let b=null,me=0,dome=null,life=0,bornAt=-9,shotAt=-9,startAt=-9,startClock=0,items=[],spots=null,picks=null,lastPose=0,batch=null,killer='',look=null,skew=null,nextPing=0
@@ -940,7 +940,7 @@ const Arena=(()=>{
   for(const x of kinds.children)x.setAttribute('aria-pressed',String(x.dataset.kind===kind))
   const grid=$('pvpGuns'),down=grid.scrollTop;grid.replaceChildren()
   let tier=-1;const want=families.find(f=>f[0]===kind)[2]
-  const order=gunCards.map((c,i)=>[c,i]).filter(([,i])=>want(GunFeel.kinds[i],i)).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
+  const order=gunIds.map(i=>[gunCards[i],i]).filter(([,i])=>want(GunFeel.kinds[i],i)).sort((p,q)=>gunTier[q[1]]-gunTier[p[1]]||p[1]-q[1])
   order.forEach(([c,i])=>{
    if(gunTier[i]!==tier){tier=gunTier[i];grid.append(make('h3','pvpTier t'+tier,tierNames[tier]))}
    const card=make('button','pvpGun t'+gunTier[i]+(i===GOLD?' gold':''));card.type='button';card.dataset.pvp='gun'+i
@@ -1043,7 +1043,7 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {say,bite:g=>bite[g],C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
+ return {say,inside,bite:g=>bite[g],C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
   // No shooting for bots in the count before a match, a duel's freeze, or the end.
   locked4bots:()=>!b||b.phase!=='play'||Match.showing||b.mode!=='duel'&&performance.now()-startClock<COUNT*1000||Match.frozen(),hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],

@@ -14,25 +14,26 @@ const kit=`window.fq={
   const [h,g]=all;await joinRoom(all);await startMatch(all);await g.q("state='paused';0");await h.q(kit)
   const run=s=>h.j(`(()=>{const q=window.fq;${s}})()`)
   const STAR=49 // fires on release after a one second charge: see power-solo-qa.cjs
-  const want=await run('return gunCards.map((c,i)=>({name:c.name,kind:GunFeel.kinds[i],aim:GunFeel.aimTime(i),run:GunFeel.sprintTime(i),wait:gunWait[i],auto:gunAuto.has(i)}))')
+  const each=(l,f)=>l.forEach((v,i)=>want[i]&&f(v,i)) // five gun numbers are empty
+  const want=await run('return gunCards.map((c,i)=>c&&({name:c.name,kind:GunFeel.kinds[i],aim:GunFeel.aimTime(i),run:GunFeel.sprintTime(i),wait:gunWait[i],auto:gunAuto.has(i)}))')
   for(const hz of [60,144]){
-   const t=await run(`return gunCards.map((c,i)=>{q.gun(i);q.home();aim=true;return q.until(()=>zoom>.999998,1/${hz})})`)
-   check(`aim times at ${hz} Hz`,()=>t.forEach((v,i)=>assert.ok(v>=want[i].aim-.3/hz&&v<want[i].aim+2.1/hz,want[i].name+' '+v.toFixed(3))))
+   const t=await run(`return gunCards.map((c,i)=>{if(!c)return null;q.gun(i);q.home();aim=true;return q.until(()=>zoom>.999998,1/${hz})})`)
+   check(`aim times at ${hz} Hz`,()=>each(t,(v,i)=>assert.ok(v>=want[i].aim-.3/hz&&v<want[i].aim+2.1/hz,want[i].name+' '+v.toFixed(3))))
   }
   const half=await run("q.gun(0);q.home();aim=true;while(zoom<.5)q.go(1/120);const a=zoom;aim=false;q.go(1/120);const b=zoom;aim=true;q.go(1/120);return [a,b,zoom,q.until(()=>zoom>.999998,1/120)]")
   check('letting go halfway returns from that point',()=>assert.ok(half[1]<half[0]&&half[0]-half[1]<.12&&half[2]>half[1]&&half[3]<.2))
   for(const tap of [false,true]){
-   const t=await run(`return gunCards.map((c,i)=>{q.gun(i);q.home();keys.add('ShiftLeft');keys.add('KeyW');q.go(1/60,24);const n=ammo,w=runWeight,s=stride.block;inputAction('Mouse0',true);if(${tap}){q.go(1/60);inputAction('Mouse0',false)}const t=q.until(()=>ammo<n,1/60,1);const r=runWeight;sanitize();return [t+${tap?1/60:0},w,r,s]})`)
-   check('sprint to fire'+(tap?', from a quick tap':', holding'),()=>t.forEach((v,i)=>{if(i===STAR)return;assert.ok(v[3]>0,'was sprinting');assert.ok(v[0]>want[i].run-.018&&v[0]<want[i].run+.04,want[i].name+' '+v.map(n=>n.toFixed(3)));assert.ok(v[2]<.12,'gun is up '+v[2].toFixed(2))}))
+   const t=await run(`return gunCards.map((c,i)=>{if(!c)return null;q.gun(i);q.home();keys.add('ShiftLeft');keys.add('KeyW');q.go(1/60,24);const n=ammo,w=runWeight,s=stride.block;inputAction('Mouse0',true);if(${tap}){q.go(1/60);inputAction('Mouse0',false)}const t=q.until(()=>ammo<n,1/60,1);const r=runWeight;sanitize();return [t+${tap?1/60:0},w,r,s]})`)
+   check('sprint to fire'+(tap?', from a quick tap':', holding'),()=>each(t,(v,i)=>{if(i===STAR)return;assert.ok(v[3]>0,'was sprinting');assert.ok(v[0]>want[i].run-.018&&v[0]<want[i].run+.04,want[i].name+' '+v.map(n=>n.toFixed(3)));assert.ok(v[2]<.12,'gun is up '+v[2].toFixed(2))}))
   }
   const rates=[]
   for(const hz of [30,60,144])rates.push(await run(`return [0,2,7,8].map(i=>{q.gun(i);q.home();propCapacity[i];ammo=900;shoot=true;GunFeel.press();attack();const n=ammo;q.go(1/${hz},${hz}*8);sanitize();return (n-ammo)/8*60})`))
   console.log('     rounds a minute at 30/60/144 Hz',JSON.stringify(rates),'wanted',[0,2,7,8].map(i=>Math.round(60/want[i].wait)).join())
   check('the rate of fire does not depend on the frame rate',()=>rates.forEach(r=>r.forEach((v,k)=>assert.ok(Math.abs(v/(60/want[[0,2,7,8][k]].wait)-1)<.02,v+''))))
   // Recoil: one shot, a burst twice over, letting go, and pulling down.
-  const kick=await run("return gunCards.map((c,i)=>{q.gun(i);q.home();attack();let top=0,when=0,gone=0,back=0;for(let t=1;t<=120;t++){q.go(1/240);const v=GunFeel.up*180/PI;if(v>top){top=v;when=t/240}if(v<top*.05&&!gone&&t/240>when)gone=t/240;back=Math.max(back,kick);if(!window.settle&&0)break}return [top,when,gone,back,kick]})")
-  console.log('     camera rise per shot',kick.map((k,i)=>want[i].name+' '+k[0].toFixed(2)+'°').join(', '))
-  check('the rifle climbs 0.3 to 0.5 degrees a shot and settles',()=>{assert.ok(kick[0][0]>.28&&kick[0][0]<.52,kick[0][0]+'');kick.forEach((k,i)=>assert.ok(k[2]<want[i].wait+.42,want[i].name+' '+k[2]))})
+  const kick=await run("return gunCards.map((c,i)=>{if(!c)return null;q.gun(i);q.home();attack();let top=0,when=0,gone=0,back=0;for(let t=1;t<=120;t++){q.go(1/240);const v=GunFeel.up*180/PI;if(v>top){top=v;when=t/240}if(v<top*.05&&!gone&&t/240>when)gone=t/240;back=Math.max(back,kick);if(!window.settle&&0)break}return [top,when,gone,back,kick]})")
+  console.log('     camera rise per shot',kick.filter(Boolean).map((k,i)=>want.filter(Boolean)[i].name+' '+k[0].toFixed(2)+'°').join(', '))
+  check('the rifle climbs 0.3 to 0.5 degrees a shot and settles',()=>{assert.ok(kick[0][0]>.28&&kick[0][0]<.52,kick[0][0]+'');each(kick,(k,i)=>assert.ok(k[2]<want[i].wait+.42,want[i].name+' '+k[2]))})
   const settle=await run("q.gun(0);q.home();attack();const l=[];for(let t=1;t<=48;t++){q.go(1/240);l.push(kick)}return [l.indexOf(Math.max(...l))/240,l[29],l[47]]")
   check('the gun jumps at once and is settled by 120 ms',()=>assert.ok(settle[0]<=.031&&settle[1]<.02&&settle[2]===0,settle.join()))
   const burst=await run("const one=()=>{q.gun(0);q.home();const l=[];shoot=true;for(let t=0;t<150;t++){q.go(1/60);if(shoot)attack();l.push([GunFeel.up*180/PI,GunFeel.side*180/PI])}sanitize();return l};return [one(),one()]")
@@ -42,29 +43,29 @@ const kit=`window.fq={
   const pull=await run("q.gun(0);q.home();shoot=true;for(let t=0;t<60;t++){q.go(1/60);if(shoot)attack();if(t>10)weaponSpring.mouse(0,.0012)}shoot=false;keys.clear();const held=pitch+GunFeel.up;q.go(1/60,60);return [held*180/PI,(pitch+GunFeel.up)*180/PI,pitch*180/PI]")
   check('after pulling down, the view stays where you put it',()=>assert.ok(pull[1]>pull[0]-.7&&pull[1]<=pull[0]+.01,pull.map(v=>v.toFixed(2)).join()))
   // Reload stages.
-  const rl=await run("return gunCards.map((c,i)=>{const cut=f=>{q.gun(i);q.home();ammo=1;refill();while(reload&&1-reload/1.56<f)q.go(1/120);const before=ammo;keys.add('ShiftLeft');keys.add('KeyW');q.go(1/60,4);const r=[before,ammo,reload];sanitize();return r};return [cut(.5),cut(.68)]})")
-  check('a reload cut short before the magazine is in gives nothing',()=>rl.forEach((r,i)=>assert.deepEqual(r[0],[1,1,0],want[i].name)))
-  const cap=await run('return propCapacity');check('after it is in, the rounds count',()=>rl.forEach((r,i)=>assert.deepEqual(r[1],[cap[i],cap[i],0],want[i].name)))
+  const rl=await run("return gunCards.map((c,i)=>{if(!c)return null;const cut=f=>{q.gun(i);q.home();ammo=1;refill();while(reload&&1-reload/1.56<f)q.go(1/120);const before=ammo;keys.add('ShiftLeft');keys.add('KeyW');q.go(1/60,4);const r=[before,ammo,reload];sanitize();return r};return [cut(.5),cut(.68)]})")
+  check('a reload cut short before the magazine is in gives nothing',()=>each(rl,(r,i)=>assert.deepEqual(r[0],[1,1,0],want[i].name)))
+  const cap=await run('return propCapacity');check('after it is in, the rounds count',()=>each(rl,(r,i)=>assert.deepEqual(r[1],[cap[i],cap[i],0],want[i].name)))
   const swapped=await run("q.gun(0);q.home();ammo=1;refill();while(1-reload/1.56<.65)q.go(1/120);holdSlot(loadout.indexOf(4));const a=[propIndex,propStock[0],reload];return a");check('changing guns after the magazine is in keeps the rounds',()=>assert.deepEqual(swapped,[4,30,0]))
   // Marks.
   const marks=await run("q.gun(0);const look=()=>{hud();const e=$('mark');return [e.style.opacity,e.style.color,+e.firstElementChild.getAttribute('stroke-width'),e.style.transform.replace(/.*scale/,'')]};const out=[];for(const k of ['body','head','kill']){q.go(1/60,60);GunFeel.mark(k);q.go(1/60,1);out.push(look());q.go(1/60,6);out.push(look());q.go(1/60,14);out.push(look())}q.go(1/60,60);GunFeel.mark('kill');GunFeel.mark('body');out.push(look());return out")
   console.log('     marks',JSON.stringify(marks));check('body, head and kill marks look different and end on time',()=>{const o=i=>marks[i][0];assert.equal(new Set([0,3,6].map(i=>marks[i][1])).size,3);assert.ok([0,3,6].every(i=>o(i)==='1')&&[2,5,8].every(i=>o(i)==='0'));assert.ok(marks[3][2]>marks[0][2]);assert.notEqual(marks[6][3],marks[7][3]);assert.equal(marks[9][1],marks[6][1])})
   // Flash, on every gun, and smaller on the sights.
-  const flash=await run("return gunCards.map((c,i)=>{const one=ads=>{q.gun(i);q.home();if(ads){aim=true;q.go(1/60,40)}attack();let n=0,size=0;const s=()=>{const f=overlay.getObjectsByProperty('type','Sprite').filter(o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return (o.material.map===glow||o.material.map?.name==='muzzle star')&&o.material.blending===T.AdditiveBlending});if(f.length){n++;size=Math.max(size,f[0].scale.x)}};for(let k=0;k<12;k++){q.go(1/240);s()}return [n/240,size]};return [one(false),one(true)]})")
-  check('every gun has a flash of about 30 ms',()=>flash.forEach((f,i)=>assert.ok(i===STAR||f[0][0]>.015&&f[0][0]<.036,want[i].name+' '+f[0])))
-  check('the flash is half the size when aiming',()=>flash.forEach((f,i)=>assert.ok(!f[1][0]||Math.abs(f[1][1]/f[0][1]-.5)<.06,want[i].name+' '+f[1])))
+  const flash=await run("return gunCards.map((c,i)=>{if(!c)return null;const one=ads=>{q.gun(i);q.home();if(ads){aim=true;q.go(1/60,40)}attack();let n=0,size=0;const s=()=>{const f=overlay.getObjectsByProperty('type','Sprite').filter(o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return (o.material.map===glow||o.material.map?.name==='muzzle star')&&o.material.blending===T.AdditiveBlending});if(f.length){n++;size=Math.max(size,f[0].scale.x)}};for(let k=0;k<12;k++){q.go(1/240);s()}return [n/240,size]};return [one(false),one(true)]})")
+  check('every gun has a flash of about 30 ms',()=>each(flash,(f,i)=>assert.ok(i===STAR||f[0][0]>.015&&f[0][0]<.036,want[i].name+' '+f[0])))
+  check('the flash is half the size when aiming',()=>each(flash,(f,i)=>assert.ok(!f[1][0]||Math.abs(f[1][1]/f[0][1]-.5)<.06,want[i].name+' '+f[1])))
   // Sound.
   // 2.27: recordings, checked one by one in sound-qa.cjs. Here: they load, and each gun has its takes.
   await run('startAudio();return 1');await h.p.waitForFunction(()=>window.inspectWorld("SoundBank.banks.includes('guns')"),null,{timeout:60000})
   const takes=await run("return gunCards.map((_,i)=>[SoundBank.index['g'+i]?.cuts.length,SoundBank.index['g'+i+'f']?.cuts.length])")
-  check('every gun has three close recordings and a far one',()=>takes.forEach((t,i)=>assert.deepEqual(t,[3,1],want[i].name)))
+  check('every gun has three close recordings and a far one',()=>each(takes,(t,i)=>assert.deepEqual(t,[3,1],want[i].name)))
   const mix=await run("return [0,5,15,30,60].map(d=>GunSound.levels(d,false,false)).concat(GunSound.levels(15,false,true),GunSound.levels(0,true,false))")
   check('distance and walls dull the sound',()=>{for(let i=1;i<5;i++){assert.ok(mix[i].cutoff<mix[i-1].cutoff&&mix[i].near<mix[i-1].near)}assert.ok(mix[5].cutoff<mix[2].cutoff*.4);assert.ok(mix[4].far>mix[4].near*5&&mix[0].far===0)})
   await run("for(let i=0;i<gunCards.length;i++)for(const d of [0,20])GunSound.play({gun:i,dist:d,blocked:d>0});return 1")
   // How fast each gun kills in a duel, at 8 m, hitting the body every time.
-  const table=await run("return gunCards.map((c,i)=>{const p=gunPellets[i]?.[0]||1,n=Arena.power(i,41,8)*p,k=n>0?Math.ceil(100/n-1e-9):0;return [c.name,GunFeel.kinds[i],Math.round(n),k,k?Math.round((k-1)*gunWait[i]*1000):null,gunAuto.has(i),gunTier[i]]})")
-  console.log('     gun            damage  hits  time to kill');for(const r of table)if(r[3])console.log('     '+r[0].padEnd(14),String(r[2]).padStart(5),String(r[3]).padStart(5),String(r[4]).padStart(8)+' ms')
-  check('automatic guns kill in 200 to 350 ms',()=>table.filter(r=>r[5]&&r[3]&&r[6]<5).forEach(r=>assert.ok(r[4]>=200&&r[4]<=350,r[0]+' '+r[4])))
+  const table=await run("return gunCards.map((c,i)=>{if(!c)return null;const p=gunPellets[i]?.[0]||1,n=Arena.power(i,41,8)*p,k=n>0?Math.ceil(100/n-1e-9):0;return [c.name,GunFeel.kinds[i],Math.round(n),k,k?Math.round((k-1)*gunWait[i]*1000):null,gunAuto.has(i),gunTier[i]]})")
+  console.log('     gun            damage  hits  time to kill');for(const r of table)if(r?.[3])console.log('     '+r[0].padEnd(14),String(r[2]).padStart(5),String(r[3]).padStart(5),String(r[4]).padStart(8)+' ms')
+  check('automatic guns kill in 200 to 350 ms',()=>table.filter(r=>r?.[5]&&r[3]&&r[6]<5).forEach(r=>assert.ok(r[4]>=200&&r[4]<=350,r[0]+' '+r[4])))
   if(process.argv.includes('--photos'))for(const [i,n] of [[0,'rifle'],[2,'smg'],[5,'trench'],[8,'hammer'],[4,'magnum'],[7,'viper']])for(const ads of [false,true]){
    await run(`state='play';q.gun(${i});q.home();$('hud').hidden=false;if(${ads}){aim=true;q.go(1/60,50)}attack();q.go(1/240,4);hud();state='paused';refreshWorld=true;return 1`);await h.p.waitForTimeout(150);await h.shot('feel-'+n+(ads?'-ads':''));await h.q("state='play';sanitize();0")
   }

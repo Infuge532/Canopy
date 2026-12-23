@@ -6,7 +6,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
  const {browser,all,errors}=await openArena(),[h,g]=all
  try{
   await joinRoom(all)
-  for(const [s,i] of [[0,11],[1,13],[2,14]]){await h.p.locator('[data-pvp=slot'+s+']').click();await h.p.locator('[data-pvp=gun'+i+']').click()}
+  for(const [s,i] of [[0,33],[1,13],[2,14]]){await h.p.locator('[data-pvp=slot'+s+']').click();await h.p.locator('[data-pvp=gun'+i+']').click()}
   await h.shot('legend-arena-room');const picked=await h.j("JSON.parse(localStorage.getItem('canopy-arena-loadout'))")
   check('legendary and mythic guns go in the loadout',()=>assert.ok(picked.filter(i=>i>10).length>=2,picked.join()))
   await startMatch(all)
@@ -17,7 +17,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
   await g.q(`place(player,${S[1]});yaw=Math.atan2(${S[1][0]-S[0][0]},${S[1][1]-S[0][1]});pitch=0;0`);await h.q(`yaw=Math.atan2(${S[0][0]-S[1][0]},${S[0][1]-S[1][1]});pitch=0;0`)
   await h.p.waitForTimeout(600)
   // Every rare gun, shot at the rival: chest damage lands on the other machine.
-  for(const [i,least] of [[11,30],[12,10],[13,100],[14,25],[15,40],[32,15],[33,20],[34,18],[35,45],[16,10],[25,50],[26,10]]){
+  for(const [i,least] of [[12,10],[13,100],[14,25],[15,40],[32,15],[33,20],[35,45],[16,10],[25,50],[26,10]]){
    await g.q('player.hp=100;player.bleeding=0;0');await h.p.waitForTimeout(250)
    const was=await g.j('Arena.life')
    await h.q(`Arsenal.give(${i});chooseVariant(${i});0`);await h.p.waitForTimeout(700)
@@ -26,7 +26,7 @@ let bad=0;const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){bad++;cons
    if(hp<=0){await g.until('player.hp>0&&Arena.life>'+was);await g.p.waitForTimeout(1700);await h.until('Arena.foes().length')}
   }
   // A real trigger pull.
-  await h.q("chooseVariant(11);0");await h.p.waitForTimeout(900);const n=await h.j('ammo');await h.q("inputAction('Mouse0',true);0");await h.p.waitForTimeout(300);await h.q("inputAction('Mouse0',false);0");const m=await h.j('[ammo]')
+  await h.q("chooseVariant(33);0");await h.p.waitForTimeout(900);const n=await h.j('ammo');await h.q("inputAction('Mouse0',true);0");await h.p.waitForTimeout(300);await h.q("inputAction('Mouse0',false);0");const m=await h.j('[ammo]')
   check('the Tempest fires',()=>assert.ok(m[0]<n,[n,m].join()))
   check('no errors',()=>assert.deepEqual(errors,[]))
  }finally{await browser.close()}

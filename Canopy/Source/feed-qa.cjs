@@ -10,8 +10,8 @@ const [,,file='Checks/Feed.html',dir='']=process.argv
  try{
   const c=all[0];await c.q("startBasin('solo');0");await c.until("state==='play'&&player.hp>0",20000)
   await c.q("Skydive.reset?.();actors.slice(1).forEach(a=>{a.hp=0;a.root.visible=false});sanitize();prefs.immortal=true;0");await c.p.waitForTimeout(1000)
-  const n=await c.q('gunCards.length');let moved=0
-  for(let i=0;i<n;i++){
+  const n=await c.j('gunIds');let moved=0
+  for(const i of n){
    await c.q(`sanitize();Arsenal.give(${i},true);weapon=2;unarmed=false;if(propIndex!==${i}){propStock[propIndex]=ammo;propIndex=${i};compactActive=${i}!==0}ammo=propCapacity[${i}];swap=reload=0;0`);await c.p.waitForTimeout(250)
    const g=await c.j(`(()=>{const g=ReloadWorks.gunFor(${i});return g?{rounds:!!(g.rounds&&g.slots),belt:!!g.link,tracer:g.tracer?g.tracer.count:-1,clear:g.rounds?g.rounds.a.count:0}:null})()`)
    if(!g||!(g.rounds||g.belt))continue
