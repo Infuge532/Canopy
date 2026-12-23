@@ -118,6 +118,9 @@ const Hearing=(()=>{
   }
   return typeof groundSurface==='function'?groundSurface({x,y,z}):'dirt'
  }
+ // Story missions play without footsteps, yours or anybody's. Only the sound goes:
+ // guards still hear you (ears.js). Free roam and PvP keep theirs.
+ const hushed=()=>typeof Campaign!=='undefined'&&Campaign.active
  // ---------- movement class from speed and stance
  function gait(speed,low,prone){
   if(prone>.5)return 'prone'
@@ -130,7 +133,7 @@ const Hearing=(()=>{
  const carry=(d,range)=>1/(1+d*.17)*clamp((range-d)/(range*.35))
  const closeness=d=>clamp(1-d/14)
  function step(pos,how,surface,friend,s){
-  if(!ready())return
+  if(hushed()||!ready())return
   // A fox's feet do not carry like a man's, and a friend's matter less.
   const foot=s?.profile?clamp(s.profile.stats.foot/.75,.2,1.5):1
   const d=pos.distanceTo(camera.position),range=RANGE[how]*min(1,foot)*(friend?.6:1)
@@ -146,7 +149,7 @@ const Hearing=(()=>{
  // Your own steps: the same recordings, centred and softer, left and right in turn.
  let side=1
  function own(p,speed,low,prone,surface){
-  if(!ready())return
+  if(hushed()||!ready())return
   const how=gait(speed,low,prone),v=flat(OWN*LEVEL[how],.13*(side=-side))
   boots(v,surface,how,1,how==='sprint'||how==='run'?.7:.35);if(Smash.crunch(p))SoundBank.play('glassStep',v.out,{gain:1.1,rate:.92+Math.random()*.16,at:v.at})
   if(how==='sprint'&&side>0)kit(v,.35)
@@ -204,6 +207,6 @@ const Hearing=(()=>{
   if(s.gunWas!==undefined&&a.viewIndex!==undefined&&a.viewIndex!==s.gunWas)swap(p,friend)
   s.gunWas=a.viewIndex
  }
- const api={track,own,ownLand,step,land,place,between,ready,reload,swap,loud,listen,surfaceAt,gait,RANGE,carry,get voices(){return voices},get ducked(){return audio?audio.currentTime<duckUntil:false}}
+ const api={hushed,track,own,ownLand,step,land,place,between,ready,reload,swap,loud,listen,surfaceAt,gait,RANGE,carry,get voices(){return voices},get ducked(){return audio?audio.currentTime<duckUntil:false}}
  return api
 })()
