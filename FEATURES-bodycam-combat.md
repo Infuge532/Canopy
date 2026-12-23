@@ -1,6 +1,6 @@
-# Bodycam-style combat (released in 2.30.0)
+# Bodycam-style combat (2.30.0, thick walls added in 2.31.0)
 
-The first version was released in 2.30.0. The thick walls and extra breakables below are newer and unreleased. PvP protocol is now 31 (shared with the gun cleanup, which also changed it), so everyone needs this version to play together.
+The first version was released in 2.30.0. The thick walls and extra breakables below were added in 2.31.0. PvP protocol is now 31 (shared with the gun cleanup, which also changed it), so everyone needs this version to play together.
 
 **Bullet impacts.** Stone, metal, wood, plaster, tile, dirt and glass each have their own hole, debris and sound. Everyone in the match sees the same holes.
 
