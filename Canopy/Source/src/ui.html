@@ -38,9 +38,6 @@ body{--hot:#f3b356}
 #eyebrow,kbd{color:#ffe1ad}.deploy:hover{background:#fdd597}
 #menu{background:linear-gradient(90deg,#041712e3,#09191077 32%,transparent 67%),linear-gradient(0deg,#02150ec4,transparent 29%)}
 #menu button{transition:color .17s,border-color .17s,background .2s}#entry{border-bottom:1px solid #ecc78d88;padding:8px 0}
-#nav{--side:clamp(108px,19vh,166px);position:absolute;left:calc(3vw - 5px);bottom:calc(4.2vh + 57px);width:var(--side);filter:drop-shadow(0 2px 8px #0009);animation:unfold .35s ease-out}
-#topo{display:block;position:relative;inset:auto;width:100%;height:auto}
-#area{text-align:center;line-height:2;white-space:nowrap;font-size:clamp(9px,1.34vh,12px);color:#fff6df}
 #stat{padding:5px 13px;gap:15px;background:linear-gradient(90deg,#0b1a16c2,#0d1b166b);border-left-width:2px}
 #hp{font-size:29px}#cross{font-size:21px;color:var(--hot);margin-right:7px}
 .rail{height:5px;width:clamp(98px,18vh,156px);mask-image:repeating-linear-gradient(90deg,black 0 19%,transparent 19% 20%)}
@@ -48,8 +45,7 @@ body{--hot:#f3b356}
 .slot svg{height:31px}.slot.active{border:0;box-shadow:inset 0 -2px var(--hot);background:linear-gradient(0deg,#423118c9,#251f1561)}.active span{color:var(--hot)}
 #pauseHint{opacity:.8;letter-spacing:.1em}#status{bottom:calc(4vh + 70px)}#compass{filter:drop-shadow(0 1px 2px #000)}
 #reloadBar{background:var(--hot)}#mag{padding:5px 12px;background:linear-gradient(90deg,transparent,#0716119c);border-right:2px solid var(--hot)}
-@media(max-width:680px){.slot{width:57px;height:39px}#nav{--side:98px}#hp,#ammo{font-size:22px}#mag{padding:4px 6px}#weaponLabel{font-size:8px}.rail{width:90px}}
-@media(max-height:410px){#nav{--side:82px;bottom:17vh}#area{display:none}}
+@media(max-width:680px){.slot{width:57px;height:39px}#hp,#ammo{font-size:22px}#mag{padding:4px 6px}#weaponLabel{font-size:8px}.rail{width:90px}}
 /*ANIMATION*/
 #stance{margin-left:12px;min-width:58px;position:relative;font-size:10px;color:#eeeeda;letter-spacing:.16em;text-transform:uppercase}
 #pace{height:2px;transform-origin:left;background:var(--hot);margin-top:3px;transition:transform .13s ease-out}
@@ -108,7 +104,6 @@ body{--hot:#f3b356}
 #mapGuide b{color:var(--sand)}#mapGuide b:nth-child(2){color:white}#mapGuide b:nth-child(3){color:#ff9e65}#mapGuide b:nth-child(4){color:#78ecc4}
 @media(max-width:900px){#mapMini{font-size:14px}.sheetRight{gap:2px}.sheetTabs button{min-width:5em}#mapList button{gap:6px;padding:8px 10px}.sheetHead #mapClose{padding:8px}#mapSheet{--space:12px}}
 @media(max-width:730px){#mapMini,#mapGuide .mapLegend,.sheetBrand svg,#mapClose kbd{display:none}#mapPane{grid-template-columns:minmax(0,1fr) 187px}#mapList button{grid-template-columns:1.7em 1fr}#mapList small{display:none}#mapTitle{font-size:18px}.sheetTabs button{min-width:0}.sheetBrand,.sheetRight{width:auto}.sheetBrand small{font-size:10px}}
-#surveyHint{position:absolute;left:92%;bottom:7%;white-space:nowrap;color:#eddbab;font-size:9px}
 #woodCue{position:absolute;top:65%;left:50%;transform:translateX(-50%);width:230px;padding:10px 13px;background:linear-gradient(105deg,#0a1513f2,#10211ee0);border-left:2px solid #ff8d4d;color:#fff7db;box-shadow:0 5px 20px #0003}
 #woodCue div,#woodCue section{display:flex;align-items:center;gap:6px}
 #woodCue kbd{font:11px Consolas,monospace;text-transform:uppercase;padding:3px 5px;letter-spacing:0;margin:0}
@@ -161,7 +156,7 @@ body{--hot:#f3b356}
 <div id="ping"></div><div id="impactArc" aria-hidden="true"></div><div id="startGrace" hidden></div>
 <div id="crosshair" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><svg id="mark" viewBox="0 0 40 40"><path d="M6 6l8 8m12 12l8 8M6 34l8-8m12-12l8-8" stroke="currentColor" stroke-width="2.8"/></svg>
 <div id="toast" role="status" class="tag" hidden></div><div id="status" class="tag" hidden></div>
-<div id="nav"><div id="area" class="mini"></div><canvas width="304" height="304" id="topo"></canvas><span class="mini" id="surveyHint">M · MAP</span><span id="mapTarget" hidden></span></div>
+<div id="nav"><div id="area" class="mini"></div><span id="mapTarget" hidden></span><canvas width="270" height="270" id="topo"></canvas><kbd id="surveyHint">M</kbd></div>
 <div id="health"><div class="row"><b id="cross">✚</b><b id="hp">100</b><div id="stance"><span id="gait">Standing</span><div id="pace"></div></div></div><div class="rail"><div id="hpbar"></div></div><div id="appetite">HUNGER <b id="fed">100</b></div><div class="rail"><div id="foodRail"></div></div></div>
 <div id="gunBar">
 <div id="mag"><div id="magRow"><div id="gunArt"></div><div id="ammoArt"></div><div id="capArt"></div></div><div id="reloadBar"></div><span id="ammo"></span><span id="ammoLabel"></span><div id="weaponLabel" class="mini"></div>

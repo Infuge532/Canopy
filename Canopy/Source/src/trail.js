@@ -1,8 +1,9 @@
-// North-up atlas in world metres. Terrain samples are reused for hillshade.
-// Keep the last sheet visible while generating the next one in small slices.
-let chartX=0,chartZ=0,atlas,zoneName='',lastNav=-1,chartJob=null
-function bakeMap(cx,cz,async=false,span=80,output=null){
- const size=output?416:async?224:160,step=span/size
+// The sheet under the full map, north up, in world metres. Terrain samples are
+// reused for hillshade. Made in small slices: call the result until it is true.
+// The minimap paints its own (minimap.js).
+let zoneName=''
+function bakeMap(cx,cz,span,output){
+ const size=416,step=span/size
  let surface=document.createElement('canvas')
  surface.width=surface.height=size
  const c=surface.getContext('2d'),img=c.createImageData(size,size),row=new Float32Array(size)
@@ -56,17 +57,13 @@ function bakeMap(cx,cz,async=false,span=80,output=null){
   for(let i=0;i<16;i++)c.fillRect(templeX-1.53,3.48+i*.5,3.06,.15)
   for(let s of [-1,1])c.fillRect(templeX+1.96*s-.42,2,.84,2.18)
   c.fillStyle='#c6eee7';c.fillRect(river(-17)-1.73,-14.43,3.46,.45)
-  if(output)output(surface);else{atlas=surface;chartX=cx;chartZ=cz}
+  output(surface)
  }
- if(!async){draw(size);finish();return}
- let work=()=>{
-  let end=performance.now()+(output?9:1.45)
+ return ()=>{
+  let end=performance.now()+9
   do{draw(min(j+4,size))}while(j<size&&performance.now()<end)
   if(j===size){finish();return true}}
- if(output)return work
- chartJob=()=>{if(work())chartJob=null}
 }
-function chart(x,z){bakeMap(x,z)}
 // The objective's gold star stays independent of each squad's assigned path.
 function drawSquadPaths(c,project,small=false){
  if(typeof MissionJobs==='undefined'||typeof Campaign==='undefined'||!Campaign.active)return
@@ -74,7 +71,6 @@ function drawSquadPaths(c,project,small=false){
  for(const r of routes){
   if(small&&!r.selected)continue
   c.save()
-  if(small){c.beginPath();c.arc(0,0,115,0,TAU);c.clip()}
   c.lineCap='round';c.lineJoin='round';c.beginPath()
   for(const p of r.points){const [x,z]=project(p,Infinity);c.lineTo(x,z)}
   c.strokeStyle='#071b19dd';c.lineWidth=r.selected?7:5;c.stroke()
@@ -181,91 +177,17 @@ function mapTroops(c,place,size,rim){
   c.strokeStyle=m.foe?'#f2f8ff':'#14230f';c.lineWidth=1.6;c.stroke()
  }
 }
-function mapPins(c,x,z,s){
- const co=cos(yaw),si=sin(yaw),placed=[]
- function point(p,limit=115){
-  let dx=(p.x-x)*s,dz=(p.z-z)*s,d=hypot(dx,dz),k=min(1,limit/max(d,.001))
-  return [(dx*co-dz*si)*k,(dz*co+dx*si)*k,d]}
- drawSquadPaths(c,point,true)
- function pin(p,glyph,ink,reach=126,r=12){
-  let [u,v,d]=point(p)
-  if(d>reach||d<19||placed.some(q=>hypot(q[0]-u,q[1]-v)<r+q[2]+2))return
-  placed.push([u,v,r]);mapSymbol(c,u,v,glyph,ink,r)}
- const [alertColor,allyColor,routeColor]=typeof fieldDisplay==='undefined'?['#ff7757','#81f6d4','#ffcf69']:fieldDisplay.palette()
- if(typeof fieldDisplay!=='undefined')for(const ping of fieldDisplay.pings.values()){
-  const [u,v,d]=point(ping,109)
-  if(d<13||d>420)continue
-  c.save()
-  const alpha=clamp((ping.until-elapsed)/.65)
-  c.globalAlpha=alpha
-  c.strokeStyle=alertColor;c.lineWidth=2;c.beginPath()
-  c.arc(u,v,14+(1+sin(elapsed*9))*4,0,TAU);c.stroke()
-  mapSymbol(c,u,v,'!',alertColor,12);placed.push([u,v,14]);c.restore()
- }
- let rescue=basin?.duo&&basinPeer.hp<=0&&player.hp>0
- let site=rescue?{...basinPeer.root.position,name:'Revive teammate'}:storyMap.current(),note=$('mapTarget')
- if(site){
-  let [u,v,d]=point(site,112)
-  if(d>20){
-   c.save();c.strokeStyle='#ffcf78';c.lineWidth=2;c.setLineDash([5,5])
-   c.beginPath();c.moveTo(0,0);c.lineTo(u,v);c.stroke();c.restore()
-   if(!rescue){if(d<130)pin(site,site.mission?'★':'◆',routeColor,Infinity,14);else{c.save();c.translate(u,v);c.rotate(Math.atan2(u,-v));c.fillStyle=routeColor;c.strokeStyle='#091b13';c.lineWidth=3;c.beginPath();c.moveTo(0,-18);c.lineTo(13,10);c.lineTo(0,5);c.lineTo(-13,10);c.closePath();c.fill();c.stroke();c.restore();placed.push([u,v,14])}}}
-  setText('mapTarget',(site.mission?'★  ':'')+site.name+(d/s<2?' · Here':' · '+Math.round(d/s)+' m'))
- }
- note.hidden=!site
- const task=storyMap.task()
- if(task&&!site?.mission)pin(task,'★',routeColor,Infinity,12)
- if(basin?.duo){
-  let [u,v]=point(basinPeer.root.position,107)
-  if(rescue&&hypot(u,v)<26){u=0;v=-31}
-  mapSymbol(c,u,v,basinPeer.hp?'●':'+',basinPeer.hp?allyColor:alertColor,11)
-  placed.push([u,v,11])}
- for(let {tree} of timberFX.values())if(tree.fall<1)pin(tree.position,'!','#ff7651',192,13)
- for(let o of fieldObjects.values())if(o.type==='fire')pin(o.position,'▲','#ffa16f',135,10)
- if(intel>0)for(let a of actors.slice(1))if(a.hp>0){
-  let [u,v,d]=point(a.root.position);if(d<118){
-   c.beginPath();c.arc(u,v,6,0,TAU);c.fillStyle='#ff7651';c.fill()
-   c.strokeStyle='#121a13';c.lineWidth=2;c.stroke()}}
- for(let p of storyMap.sites())if(p!==site)pin(p,p.tag,'#fae0b5',180,14)
- mapTroops(c,p=>{const [u,v,d]=point(p,121);return [u,v,d>121]},6.5,true)
- for(let item of gear)if(item.g.visible)pin(item.g.position,'✚','#f4ffeb',100,10)
-}
 function updateTrail(){
  storyMap.sync()
  if(storyMap.active())$('nav').classList.toggle('missionTracking',!!storyMap.current()||Ambush.active)
  if(state!=='play'||hideHUD||collapse||$('nav').hidden)return
  let {x,z}=player.root.position
- let range=prefs.mapRange,s=128/range
- if(!chartJob&&(!atlas||abs(x-chartX)>36-range||abs(z-chartZ)>36-range))bakeMap(x,z,true)
- if(chartJob)chartJob()
- if(now-lastNav<1/(prefs.detail?45:26))return
- lastNav=now
  let area=hypot(x,z)>32?(z< -21?'High Forest':bank(x,z)<2.6?'Lower River':x<0?'Western Canopy':'Eastern Canopy'):z< -8&&abs(x)<8?'Upper Falls':onTrail(x,z)?(z<4.5?'Stone Gate':'Temple Trail'):bank(x,z)<2.6||hypot(x+4,z-11)<2?'River Basin':x>6?'East Ridge':x< -11?'West Grove':z>14?'South Bend':'Lowland Forest'
- area=storyMap.area(player.root.position,outpostArea(x,z)||locationName(x,z)||area)
+ area=Minimap.title()||storyMap.area(player.root.position,outpostArea(x,z)||locationName(x,z)||area)
  if(area!==zoneName){zoneName=area;setText('area',area);$('area').animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:265})}
- let c=$('topo').getContext('2d')
- c.clearRect(0,0,304,304);c.save();c.translate(152,152)
- function ring(r,color,w){c.beginPath();c.arc(0,0,r,0,TAU);c.lineWidth=w;c.strokeStyle=color;c.stroke()}
- c.fillStyle='#081813';c.beginPath();c.arc(0,0,139,0,TAU);c.fill()
- c.save();c.rotate(yaw);c.beginPath();c.arc(0,0,128,0,TAU);c.clip()
- if(atlas)c.drawImage(atlas,s*(chartX-x-40),s*(chartZ-z-40),s*80,s*80)
- else {c.fillStyle='#264839';c.fillRect(-128,-128,256,256)}
- c.restore()
- let beam=c.createRadialGradient(0,0,0,0,0,120)
- beam.addColorStop(0,'#fff6c789');beam.addColorStop(1,'#f1fed000')
- c.fillStyle=beam;c.beginPath();c.moveTo(0,0);c.arc(0,0,120,-2.26,-.88);c.fill()
- ring(64,'#f8ffdd4a',1.5);ring(128,'#f1f3db94',1.6);ring(139,'#ffefdb73',1.3)
- c.save();c.rotate(yaw)
- for(let j=0;j<48;j++){
-  c.fillStyle=j%12===0?'#f5f0de':'#ffffff73';c.fillRect(-1,-136,2,j%4===0?9:4);c.rotate(TAU/48)}
- c.restore()
- mapPins(c,x,z,s)
- c.save();c.rotate(yaw);c.translate(0,-135);c.rotate(-yaw)
- mapSymbol(c,0,0,'N','#ffcd78',13);c.restore()
- c.beginPath();c.moveTo(0,-19);c.lineTo(13,12);c.lineTo(0,7);c.lineTo(-13,12);c.closePath()
- c.fillStyle='#fffdeb';c.strokeStyle='#11221c';c.lineWidth=4;c.stroke();c.fill();c.restore()
- setText('surveyHint',keyName('MapMain')+' · MAP')
- $('nav').style.opacity=1-zoom*.78
+ Minimap.draw()
+ setText('surveyHint',keyName('MapMain'))
+ $('nav').style.opacity=1-zoom*.45
 }
 
 // A map is a pause surface. It releases pointer capture and uses the same
@@ -330,6 +252,8 @@ function surveyChange(direction=0){
  setSurveyPoint(ids[(ids.indexOf(storyMap.waypoint())+direction+ids.length)%ids.length])
 }
 function openSurvey(){
+ // The arena has no field map: the minimap opens up in place instead.
+ if(basin?.pvp){if(state==='play'&&!collapse)Minimap.overview();return}
  if(state!=='play'||collapse||bearGrip||breachBusy()||!$('help').hidden)return
  state='survey';sanitize();captured=false
  if(document.pointerLockElement)document.exitPointerLock()
@@ -400,14 +324,14 @@ function surveyFrame(p,X=515,Z=282){
  let map=region?surveyIndex:surveyTerrain
  if(!map||map.x!==xx||map.z!==zz||map.span!==span){
   if(!surveyJob||surveyJob.x!==xx||surveyJob.z!==zz||surveyJob.region!==region||surveyJob.span!==span){
-   surveyJob={x:xx,z:zz,region,span,advance:bakeMap(xx,zz,true,span,image=>{
+   surveyJob={x:xx,z:zz,region,span,advance:bakeMap(xx,zz,span,image=>{
     let tile={x:xx,z:zz,span,image}
     if(region)surveyIndex=tile;else surveyTerrain=tile
    })}
   }
   if(surveyJob.advance()){surveyJob=null;map=region?surveyIndex:surveyTerrain}
  }else surveyJob=null
- return {region,x,z,s,map:map||(atlas?{x:chartX,z:chartZ,span:80,image:atlas}:null)}
+ return {region,x,z,s,map}
 }
 function renderSurvey(c){
  const canvas=c.canvas,rect=canvas.getBoundingClientRect(),w=rect.width||canvas.width,h=rect.height||canvas.height

@@ -476,17 +476,6 @@ const TownLife=(()=>{
   tag.hidden=!show||!line
   if(tag.innerHTML!==line)tag.innerHTML=line
  }
- // Markers on the round map for the cache.
- const basePins=mapPins
- mapPins=function(c,x,z,s){
-  basePins(c,x,z,s)
-  const co=cos(yaw),si=sin(yaw)
-  const mark=(p,glyph,ink)=>{
-   let dx=(p.x-x)*s,dz=(p.z-z)*s,d=hypot(dx,dz),k=min(1,112/max(d,.001))
-   mapSymbol(c,(dx*co-dz*si)*k,(dz*co+dx*si)*k,glyph,ink,11)
-  }
-  if(cache)mark(cache,'$','#ffd27a')
- }
  function reset(){
   for(const r of villagers){if(r.react||['fight','surrender'].includes(r.mode)){end(r);r.mode='daily'}r.chat=null;r.robbedAt=-99;r.chatAt=-99}
   hostile[0]=hostile[1]=0

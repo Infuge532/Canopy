@@ -35,12 +35,7 @@
 #menu .square:hover,#menu .outline:hover{border-color:var(--hot);background:#112b21}
 #menu #keys,#menu #inventoryButton,#menu #reset{padding:0 clamp(12px,2vw,25px)}
 #hud{animation:fieldReveal .19s ease-out;--hud-font:700 11px/1.45 Consolas,monospace}
-#nav{bottom:calc(4vh + 133px);--side:clamp(124px,21vh,189px);filter:drop-shadow(0 2px 5px #001407a8)}
-#area{letter-spacing:.13em;background:linear-gradient(90deg,transparent,#04100ccc 16% 84%,transparent)}
 #survey{height:auto;width:min(92vw,139vh,1080px)}
-#surveyHint,#mapTarget{position:absolute;left:92%;background:#071911d9;padding:4px 7px;color:#e6eedc;font:var(--hud-font);letter-spacing:.06em;white-space:nowrap;text-transform:uppercase}
-#surveyHint{bottom:5%}
-#mapTarget{bottom:calc(5% + 27px);color:#ffce71;border-left:2px solid #ffce71}
 #stat,#survival{border-color:#f8ca82;background:linear-gradient(90deg,#04100edb,#0a1b14ad)}
 #survival{min-width:155px}
 #cycleLine{transition:transform .3s linear}
@@ -60,9 +55,7 @@
 body button:focus-visible,body select:focus-visible,body summary:focus-visible,body input:focus-visible,body [data-pad-focus]{outline:2px solid #f9da9b;outline-offset:2px}
 body .deploy:focus-visible,body .lb-primary:focus-visible,body .deploy[data-pad-focus],body .lb-primary[data-pad-focus]{box-shadow:inset 0 0 0 3px white}
 @media(max-width:920px),(max-height:680px){
- #nav{--side:115px;bottom:calc(4vh + 121px)}
  #bagKey{bottom:calc(4vh + 87px);font-size:10px}
- #surveyHint,#mapTarget{font-size:10px}
  #menu .controls button{font-size:16px}
  #slots .slot{width:6.8vw}
  #health{padding-inline:7px}
@@ -74,8 +67,6 @@ body .deploy:focus-visible,body .lb-primary:focus-visible,body .deploy[data-pad-
  #menu #tools{gap:5px}
 }
 @media(max-height:520px){
- #nav{--side:96px;bottom:calc(4vh + 115px)}
- #area{display:none}
  #survival{line-height:1.28}
  #cycleLine{display:none}
  #health,#mag{padding-block:3px}
@@ -87,15 +78,12 @@ body .deploy:focus-visible,body .lb-primary:focus-visible,body .deploy[data-pad-
  #menu #tools{flex-wrap:wrap}
  #menu #tools .square{height:36px;min-width:32px}
  #mag,#health{font-size:12px}
- #nav{--side:100px}
- #surveyHint,#mapTarget{left:85%}
  #slots .slot{width:6.6vw}
  #bagKey{bottom:calc(4vh + 83px)}
  #pack{font-size:10px;line-height:1.25}
 }
 @media(max-width:570px){
  #slots .slot{width:12vw}
- #nav{bottom:calc(3vh + 167px)}
  #bagKey{bottom:calc(3vh + 135px)}
  #menu header>.row{display:none}
  #menu header{padding-bottom:8px}

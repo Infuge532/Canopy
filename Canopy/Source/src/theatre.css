@@ -75,7 +75,6 @@
 #missionMapTask:hover{background:#75583761}
 #mapSheet.occupied #mapList [lang=ja]{display:block;color:#d4c8a6;letter-spacing:.08em;font:12px "Yu Gothic",Meiryo,sans-serif;margin-top:3px}
 #mapSheet.occupied #mapChoice{background:#313725}
-body:not(.wheelOpen) #hud:not(.wildHold) #nav.missionTracking:not([hidden]){visibility:visible;opacity:1!important}
 #options #missionWaypoint{width:175px}
 @media(max-width:800px){#mapSheet.occupied #mapTitle{font-size:16px}#missionMapTask{font-size:16px;padding:9px 11px}}
 

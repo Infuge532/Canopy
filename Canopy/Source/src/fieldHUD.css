@@ -28,15 +28,13 @@ body[data-vision="3"]{--alarm:#ff628f;--friendly:#b7f291;--gold:#ffedb5}
 #hud #weaponLabel{letter-spacing:.13em;color:var(--gold)}
 #hud #ammoLabel{font-size:16px;letter-spacing:.03em;color:#e3e8d7}
 #hud #bagKey{bottom:calc(4.2vh + 118px * var(--unit))}
-#hud #nav{--side:min(25vw,calc(clamp(119px,21vh,191px) * var(--mini-size)));bottom:calc(4.2vh + 157px * var(--unit));left:3vw}
 #hud #pack{bottom:calc(4.2vh + 91px * var(--unit))}
-#hud #nav #surveyHint{bottom:3%;left:85%;background:#071a13cd;padding:4px 6px;font-size:10px}
 #hud #slots,#hud #fieldKeys{width:min(calc(580px * var(--unit)),47vw)}
 #hud #slots{transform:none;translate:-50% 0}
 #hud #slots .slot.active{border-color:#ffd58c}
 #hud #slots .slot.active>span{color:var(--gold)}
 #hud :is(#slots,#fieldKeys,#pauseHint,#bagKey,#stat,#survival,#pack,#nav){transition:opacity .22s ease,visibility .22s ease}
-body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body:not(.fullHud) #hud:not(.recent,.tracking,.navPinned) #nav,body:not(.fullHud) #hud:not(.recent,.supplies) #bagKey,body:not(.fullHud) #hud:not(.recent,.tracking) #survival{visibility:hidden;opacity:0!important}
+body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body:not(.fullHud) #hud:not(.recent,.supplies) #bagKey,body:not(.fullHud) #hud:not(.recent,.tracking) #survival{visibility:hidden;opacity:0!important}
 #hud #feed{position:absolute;right:3vw;top:10vh;display:grid;gap:4px;justify-items:end}
 #feed div,#alertToken,#breathMeter{font:17px Barlow;letter-spacing:.07em;text-transform:uppercase;background:linear-gradient(90deg,#08171591,#071511e8);padding:6px 11px;color:#fff9e2}
 #feed div{border-right:2px solid var(--gold);animation:uiRise .18s ease-out}
@@ -68,7 +66,6 @@ body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body
 .retryMenu #start{min-width:175px}
 @media(max-width:1030px),(max-height:660px){
  #hud{--unit:min(var(--hud-scale),1.07)}
- #hud #nav{--side:min(20vw,calc(clamp(98px,20vh,136px) * var(--mini-size)));bottom:calc(3.5vh + 143px * var(--unit))}
  #hud #health,#hud #mag{padding:5px 9px 7px}
  #hud #bagKey{bottom:calc(3.5vh + 102px * var(--unit))}
  #hud #hp,#hud #ammo{font-size:31px}
@@ -90,7 +87,6 @@ body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body
 @media(max-width:570px){
  #hud #health,#hud #mag{bottom:calc(3vh + 104px)}
  #hud #slots,#hud #fieldKeys{width:83vw}
- #hud #nav{bottom:calc(3vh + 265px)}
  #hud #bagKey{bottom:calc(3vh + 218px)}
  #lastView{right:5vw;bottom:63%;width:42vw}
  .retryMenu main{max-width:88vw}
@@ -107,7 +103,6 @@ body:not(.fullHud) #hud:not(.recent) :is(#fieldKeys,#stat,#pauseHint,#pack),body
 @keyframes recordPulse{0%,100%{opacity:1}50%{opacity:.35}}
 body[data-camera="2"].cameraStamp #recStamp{display:flex}
 body[data-camera="2"] #hud :is(#stat,#fieldKeys,#slots,#pauseHint,#mark,#bagKey,#pack,#survival){display:none!important}
-body[data-camera="2"] #hud:not(.tracking,.navPinned) #nav{visibility:hidden}
 body[data-camera="2"]:not(.cameraNumbers) #hud #health,
 body[data-camera="2"]:not(.cameraNumbers) #hud:not(.checkingMagazine) #mag{visibility:hidden}
 body[data-camera="2"] #hud.checkingMagazine #mag{animation:uiRise .17s ease-out}

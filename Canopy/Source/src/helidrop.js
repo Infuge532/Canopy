@@ -284,7 +284,7 @@ const Helidrop=(()=>{
   }
   crew=[];lz=null
  }
- const pins=()=>phase!=='idle'&&lz&&(crate?.g.visible||phase==='inbound'||phase==='descend')?[{x:lz.x,z:lz.z,glyph:'H',ink:'#ffa24a',name:'Supply drop'}]:[]
+ const pins=()=>phase!=='idle'&&lz&&(crate?.g.visible||phase==='inbound'||phase==='descend')?[{x:lz.x,z:lz.z,glyph:'H',ink:'#ffa24a',name:'Supply drop',edge:true}]:[]
  return {step,reset,pins,
   get zones(){return findZones()},get phase(){return phase},get lz(){return lz},
   // For checks: start the next drop now.

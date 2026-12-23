@@ -146,7 +146,6 @@
  #hud #health,#hud #mag{bottom:calc(3vh + 93px)}
  #hud #pack{bottom:calc(3vh + 171px)}
  #hud #bagKey{bottom:calc(3vh + 178px)}
- #hud #nav{bottom:calc(3vh + 210px)}
 }
 
 #hud #slots{width:min(calc(43.8vw + 30px),582px);gap:4px}

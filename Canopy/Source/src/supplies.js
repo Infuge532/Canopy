@@ -244,7 +244,6 @@ fieldLamp.visible=false;scene.add(fieldLamp,fieldLamp.target)
 function toggleBadge(on){
  badgeOn=on
  $('nav').style.filter=on?'drop-shadow(0 0 5px #d5ac52)':''
- $('nav').style.outline=on?'1px solid #e5c372':''
 }
 function updateLamp(){
  fieldLamp.visible=lampOn&&state==='play'&&!collapse

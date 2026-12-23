@@ -491,6 +491,7 @@ const Arena=(()=>{
   const from=a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):eye(a),o=ok(m.o)?new V(...m.o):from
   // Its marks are left once, not again when a replay fires it a second time.
   const fresh=!m.marked;m.marked=true
+  if(fresh&&p.team!==mine()?.team)Minimap.heard(p.id,a.root.position)
   for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);fieldHearing.flyby(from,to);if(fresh){ImpactFX.remote(o,to,m.w);if(b.isHost&&p.bot)Smash.shot(o,to,m.w)}}
   const d=from.distanceTo(camera.position),right=new V(1,0,0).applyQuaternion(camera.quaternion)
   const way=from.clone().sub(camera.position).normalize()
@@ -729,7 +730,7 @@ const Arena=(()=>{
   el.hidden=!pal||pos.z>1||abs(pos.x)>.97||abs(pos.y)>.94||!!collapse
   if(!el.hidden){el.style.left=50+pos.x*50+'%';el.style.top=50-pos.y*50+'%';el.style.color=teamCss[pal.team];setText('pvpMate','◆ '+named(pal)+'  '+Math.ceil(pal.avatar.hp))}
  }
- const pins=()=>live()?others().filter(p=>p.team===mine()?.team&&p.avatar?.hp>0).map(p=>({x:p.avatar.root.position.x,z:p.avatar.root.position.z,glyph:'●',ink:teamCss[p.team],name:named(p)})):[]
+ const pins=()=>live()?others().filter(p=>p.team===mine()?.team&&p.avatar?.hp>0).map(p=>({x:p.avatar.root.position.x,z:p.avatar.root.position.z,glyph:'●',ink:teamCss[p.team],name:named(p),y:p.avatar.root.position.y,yaw:p.avatar.root.rotation.y})):[]
 
  // ---------- the room and loadout screen
  const KEEP='canopy-arena-loadout'
