@@ -121,6 +121,7 @@ noise(wet?1550:470,.22,.19);noise(wet?3620:2800,wet?.2:.067,.23,.018);tone(rand(
 
 
 function stepSound(p){
+if(Hearing.hushed())return
 if(SoundBank.has('dirt')){Hearing.ownLand(p.y<.025?'water':Hearing.surfaceAt(p.x,p.y,p.z),.6);return}
 if(deckHeight(p.x,p.z)===undefined){foot(p.y<.025);return}
 let stone=camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<3.9&&abs(c.z-p.z)<4.2)
