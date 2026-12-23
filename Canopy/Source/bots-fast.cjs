@@ -21,7 +21,7 @@ if(isMainThread){
  const gunCards=Array(g.n).fill(0),gunTier=g.tier,gunKick=g.kick,gunWait=g.wait,gunPellets=g.pel,gunReach=g.reach,gunReload=g.rel,propCapacity=g.cap,gunAuto=new Set(g.auto),gunScoped=new Set(g.scoped),GunFeel={kinds:g.kinds,aimTime:i=>g.aim[i]}
  const Arena={power:(i,p,d)=>{const a=g.power[i][p],q=clamp(d/5,0,29.99),j=Math.floor(q);return mix(a[j],a[j+1],q-j)}}`
  const F={meridian:'Meridian',drydock:'Drydock'}[map]
- const code=head+'\n'+src('mapLevels')+'\n'+src(map)+'\n'+src('botMaps')+'\n'+(process.env.BOTS?fs.readFileSync(process.env.BOTS,'utf8'):src('pvpBots'))+`
+ const code=head+'\n'+src('mapLevels')+'\n'+src(map)+'\n'+src('ears')+'\n'+src('botMaps')+'\n'+(process.env.BOTS?fs.readFileSync(process.env.BOTS,'utf8'):src('pvpBots'))+`
  const GY=D.Y,floorOf=(u,w,f)=>GY+LV.at(u,w,f===undefined?undefined:f-GY)
  const GM={X:D.X,Z:D.Z,END:D.END,EDGE:D.EDGE,zone:D.zone,floorAt:()=>D.zy,spawns:e=>D.spawns[e>0?1:0]}
  const area={x0:GM.X-GM.EDGE[0],x1:GM.X+GM.EDGE[0],z0:GM.Z-GM.EDGE[1],z1:GM.Z+GM.EDGE[1],step:.5,inside:(x,z,p=0)=>abs(x-GM.X)<=GM.EDGE[0]+p&&abs(z-GM.Z)<=GM.EDGE[1]+p}

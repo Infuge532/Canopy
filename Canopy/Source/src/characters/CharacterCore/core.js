@@ -26,6 +26,7 @@ const CharacterCore=(()=>{
   // by gait. It replaced the near-only generic step noise.
   const stepped=velocity>.22&&Math.floor(phase/Math.PI)!==Math.floor(s.phase/Math.PI)
   if(stat.foot&&audio&&typeof Hearing!=='undefined')Hearing.track(a,s,stepped,dt)
+  if(stepped&&a.partner&&!a.rival&&player)partnerStep(a,s) // the AI hears them too (stride.js)
   s.phase=phase%6.283185
   if(s.profile.ai==='patrol'&&basin?.host){
    s.time-=dt

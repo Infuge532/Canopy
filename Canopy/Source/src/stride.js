@@ -103,21 +103,39 @@ function groundSurface(p){
  const deck=deckHeight(p.x,p.z),wet=p.y<.025
  return duelLotAt(p.x,p.z)?(DuelMaps.surface(p.x,p.z)):sluiceNear(p.x,p.z)?(abs(p.x-SLUICE.x)<5&&abs(p.z-SLUICE.z)<3.2?'water':'stone'):wet?'water':deck!==undefined?(camps.some(c=>c.kind==='cells'&&abs(c.x-p.x)<4&&abs(c.z-p.z)<4)?'stone':'wood'):onTrail(p.x,p.z)?'stone':fieldHealth.shrubs.has(Math.floor(p.x/4)+','+Math.floor(p.z/4))?'leaves':'dirt'
 }
+// Going down counts from the key, not from when the knees have finished bending.
+const softly=()=>stance<.84||crouching()||stride.low
 function footCue(p,speed){
  const surface=typeof Hearing!=='undefined'?Hearing.surfaceAt(p.x,p.y,p.z):groundSurface(p)
  stride.surface=surface
  // 2.25.0: your steps use the same surface sounds everyone else hears,
  // softer and centred; sprinting is loud, crouching and prone are quiet.
- if(typeof Hearing!=='undefined'&&audio)Hearing.own(p,speed,stance<.84?1:0,stride.prone||0,surface)
- if(!fieldHealth.quiet()&&!basin?.guest)registerFootstep(p,speed)
+ if(typeof Hearing!=='undefined'&&audio)Hearing.own(p,speed,softly()?1:0,stride.prone||0,surface)
+ if(!fieldHealth.quiet()&&!basin?.guest)registerFootstep(p,speed,softly()?1:0,stride.prone||0)
 }
-function registerFootstep(p,speed){
+// 2.29.0: one step by a survivor, for every soldier and rival near enough. It
+// used to reach them crouched and prone too, and through any wall. See ears.js.
+const earSkill=[.5,.7,.85,1]
+function registerFootstep(p,speed,low=0,prone=0){
+ const how=Ears.gait(speed,low,prone)
+ if(!Ears.REACH[how]||basin?.pvp||Campaign.cinematic||Mango.masked())return
+ const from={x:p.x,y:p.y+.4,z:p.z}
  for(let a of actors){
-  if(!a.player&&a.hp>0&&!a.target&&a.root.position.distanceToSquared(p)<(speed*2.25)**2){
-   a.heardAt=elapsed;a.heardPoint??=new V();a.heardPoint.copy(p)
-  }
+  if(a.player||a.partner||a.ally||a===basinPeer||!(a.hp>0)||a.target)continue
+  const rough=Ears.step(a.ear??={},elapsed,how,a.root.position.distanceTo(p),earSkill[prefs.difficulty]??.7,()=>Ears.layers(eye(a),from,compound))
+  if(!rough||elapsed-(a.stepAt??-9)<.8)continue
+  a.stepAt=elapsed;a.stepUntil=elapsed+5;a.heardPoint??=new V();a.heardPoint.copy(p)
+  a.heardPoint.x+=rand(-rough,rough);a.heardPoint.z+=rand(-rough,rough)
  }
 }
+// A friend's steps in co-op count as yours do. Only the host runs the soldiers.
+function partnerStep(a,s){
+ if(a!==basinPeer&&!(Campaign.active&&StoryEncounter.targets().includes(a)))return
+ if(basin?.guest||Campaign.guest()||fieldHealth.quiet()||(a.airPose||0)>.05)return
+ registerFootstep(a.root.position,s.speed,a.lowPose||0,a.prone||0)
+}
+// Steps heard lately. A soldier at his post turns his head to them; null if not.
+const heardSteps=a=>elapsed<(a.stepUntil||0)&&a.heardPoint?Math.atan2(a.root.position.x-a.heardPoint.x,a.root.position.z-a.heardPoint.z):null
 
 // Always in the scene and dark between shots. Adding or hiding a light changes
 // the light count, which recompiles every material in the middle of a fight.

@@ -683,7 +683,7 @@ const Ridge=(()=>{
    return Math.atan2(p.x-t.x,p.z-t.z)
   }
   if(blinded(a)){r.low=mix(r.low,.55,1-Math.exp(-dt*8));if(r.age<26)a.vel.multiplyScalar(.35);a.cool=Math.max(a.cool,.7);r.dark=elapsed;return angle}
-  if(r.kind==='gunner'){a.vel.set(0,0,0);return a.target?angle:r.yaw+.5*sin(elapsed*.6)}
+  if(r.kind==='gunner'){a.vel.set(0,0,0);return a.target?angle:(r.alert?null:heardSteps(a))??r.yaw+.5*sin(elapsed*.6)}
   if(r.kind==='wave'){
    // They wait in the leaves, then push through them.
    if(r.lurk>0){r.lurk-=dt;r.low=1;a.vel.set(0,0,0);a.cool=Math.max(a.cool,.8);return Math.atan2(a.root.position.x-a.post.x,a.root.position.z-a.post.z)}
@@ -707,7 +707,8 @@ const Ridge=(()=>{
   }
   if(r.kind==='watch'&&!r.alert){
    if(away(a.root.position,a.post)>2.2)return angle
-   a.vel.multiplyScalar(.0);r.turn=(r.turn||0)-dt
+   a.vel.multiplyScalar(.0);const ear=heardSteps(a);if(ear!==null)return ear
+   r.turn=(r.turn||0)-dt
    if(r.turn<0){r.turn=3+hash(elapsed+a.post.x)*3.5;r.look=r.yaw+(hash(elapsed*3+a.post.z)-.5)*2.1}
    return r.look??r.yaw
   }

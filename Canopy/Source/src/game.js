@@ -114,7 +114,7 @@ function place(a,x,z){
 if(typeof releaseRagdoll==="function")releaseRagdoll(a)
 clearCondition(a)
 if(a.player){resetRoll();clearStride();weaponSpring.reset()}
-a.heardAt=-10
+a.heardAt=-10;a.stepAt=-9;a.stepUntil=0;a.ear=null
 a.attending=null;a.attempts=0;a.seenAt=-1;a.navTurn=0;a.navTime=0
 a.strideSpeed=a.floorOffset=0;restoreCast(a);clearClothFX(a);a.accum=0
 let p=a.root.position;p.set(x,stairY(x,z),z)
@@ -560,9 +560,11 @@ if(unseenBehind(a,mate))dest.set(-sin(a.root.rotation.y),0,-cos(a.root.rotation.
 a.navTime=max(0,(a.navTime||0)-dt)
 dest.applyAxisAngle(upAxis,a.navTime>0?a.navTurn:.39*sin(basin.clock*.8+(a.phase||0)))}
 if(!basin&&!a.post&&(rad>25||p.z< -13.7)){dest.set(-p.x,0,-p.z).normalize();dest.applyAxisAngle(upAxis,a.strafe*.69)}
-if(!enemy&&a.heardPoint&&elapsed-a.heardAt<2.4){dest.copy(a.heardPoint).sub(p);dest.y=0;if(dest.lengthSq()>.6)dest.normalize();else dest.set(0,0,0)}
+// Off to a sound, then a look round where it was.
+let search=null
+if(!enemy&&a.heardPoint&&(elapsed-a.heardAt<2.4||elapsed<(a.stepUntil||0))){dest.copy(a.heardPoint).sub(p);dest.y=0;if(dest.lengthSq()>.6){dest.normalize();a.searchYaw=Math.atan2(-dest.x,-dest.z)}else{dest.set(0,0,0);search=(a.searchYaw??a.root.rotation.y)+1.1*sin(elapsed*1.9)}}
 CharacterCore.steer(a,dest,enemy,dt)
-if(!enemy)angle=Math.atan2(-dest.x,-dest.z)
+if(!enemy)angle=search??Math.atan2(-dest.x,-dest.z)
 a.reaction=max(0,a.reaction-dt)
 a.vel.lerp(dest.multiplyScalar((enemy?2.28*skill.speed:Ambush.fighting?3.3:1.31)*conditionStride(a)*(1-2.6*a.reaction)),min(1,dt*6))
 if(Ambush.fighting){Ambush.hold(a,dt);angle=Ambush.face(a,angle)}

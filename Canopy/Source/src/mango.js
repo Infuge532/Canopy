@@ -317,6 +317,8 @@ const Mango=(()=>{
   if(a.target&&!r.alert)rouse(a)
   if(r.kind==='calm'||!r.alert){
    if(r.stare>elapsed&&r.stareAt){a.vel.multiplyScalar(0);return Math.atan2(p.x-r.stareAt.x,p.z-r.stareAt.z)}
+   // Steps: he stops and turns to look.
+   const ear=r.kind==='calm'?null:heardSteps(a);if(ear!==null){a.vel.multiplyScalar(0);return ear}
    if(r.beat){
     if(r.rest>0){r.rest-=dt;a.vel.multiplyScalar(Math.exp(-dt*9));return r.look??angle}
     const g=at(...r.beat[r.beatAt%r.beat.length])
@@ -1069,7 +1071,7 @@ const Mango=(()=>{
    if(m.kind==='mango-use'&&m.id===s.step.id&&Number.isInteger(m.i)&&m.i>=0&&typeof m.what==='string')act(s,m.what,m.i)
   }})
  // The store, the hall and the forge keep the rain off. It never rains here.
- return {arm,begin,complete,targets,sees,hold,shields,cast,foes,hurt,people,hands,use,block:stop,
+ return {arm,begin,complete,targets,sees,hold,shields,cast,foes,hurt,masked:()=>active&&pressLoud(Campaign.current),people,hands,use,block:stop,
   roof:()=>null,blinded:()=>false,release:()=>false,wake:()=>{for(const a of foes())rouse(a,0)},
   get active(){return active},get root(){return root},get basket(){return active&&unarmed&&quietTime(Campaign.current)},get lamps(){return active&&lampsLit},
   get reach(){const s=active&&Campaign.current;return s?s.cinema?16:['m-watch','m-walk','m-square'].includes(s.step?.id)?12:6:0},

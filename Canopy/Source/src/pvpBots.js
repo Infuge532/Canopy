@@ -6,8 +6,8 @@
 // the final kill replay records it. They never exist outside PvP.
 //
 // They play by what a person could know. Everything they see is tested along a
-// line of sight against the map's walls, posts, trees and floors; footsteps and
-// gunfire are heard, roughly; hits tell them where from. Aim is a hand on a
+// line of sight against the map's walls, posts, trees and floors; footsteps
+// (ears.js) and gunfire are heard, roughly; hits tell them where from. Aim is a hand on a
 // mouse: a reaction time, a flick that overshoots and settles, a tremor that
 // grows with range and movement, recoil pulled down imperfectly, and a choice
 // of head or body. Nothing locks on, nothing sees through a wall.
@@ -327,7 +327,9 @@ const Bots=(()=>{
    if(!e.alive||m&&m.life!==e.life){bot.mem.delete(e.id);look.vis=0;look.los=null;if(!e.alive)continue}
    const dx=e.x-bot.x,dz=e.z-bot.z,d=hypot(dx,dz),off=abs(wrap(Math.atan2(-dx,-dz)-bot.yaw))
    let los=null
-   if(d<130&&(off<L.fov||d<2.5||m?.seen&&now-m.t<1200)){
+   // Somebody right behind is felt there, but a silent one has to be at the shoulder.
+   const mute=(e.low||0)>.5||hypot(e.vx||0,e.vz||0)<.48
+   if(d<130&&(off<L.fov||d<(mute?1.2:2.5)||m?.seen&&now-m.t<1200)){
     if(now>=look.at){look.at=now+(d<15?60:120);look.los=canSee(bot,e)}
     los=look.los
    }else look.los=null
@@ -342,13 +344,26 @@ const Bots=(()=>{
     }
    }else{
     look.vis=max(0,look.vis-dt*.9)
-    // Running, not crouched, close enough to hear.
-    if(speed>3.3&&(e.low||0)<.5&&d<15*L.hear&&(!m||now-m.t>500)){
-     const f=.8+d*.06,h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
+    // 2.29.0: footsteps, one at a time (ears.js). Their own feet and gun cover them.
+    const f=listen(bot,e,look,d,speed,now,dt)
+    if(f&&(!m||now-m.t>(m.heard?800:500))){
+     const h={x:e.x+gauss()*f,y:e.y,z:e.z+gauss()*f,vx:0,vz:0,t:now,seen:false,heard:true,life:e.life};bot.mem.set(e.id,h)
      if(now-(bot.noted||0)>900){bot.noted=now;note(bot,h.x,h.z,now,.5,h.y)}
+     // Eyes to the sound, and a moment later a decision about it.
+     if(bot.target==null&&!bot.visible.length&&bot.mode!=='cover'){bot.look={x:h.x,y:h.y+1.5,z:h.z};bot.glance=now+R(600,1000);bot.think=min(bot.think,R(.1,.3)*(2-L.hear));if(bot.pace==='sprint')bot.pace='jog'}
     }
    }
   }
+ }
+ // One rival's steps in a bot's ears: 0, or how rough the place it heard is.
+ function listen(bot,e,look,d,speed,now,dt){
+  const how=Ears.gait(speed,e.soft?1:e.low||0)
+  if(e.air||!Ears.REACH[how]){look.walked=0;return 0}
+  look.walked=(look.walked||0)+speed*dt
+  if(look.walked<1.53)return 0
+  look.walked%=1.53
+  const own=Ears.gait(hypot(bot.vx,bot.vz),bot.low),cover=(own==='sprint'?.6:own==='run'?.8:1)*(now-bot.shotAt<800?.4:1)
+  return Ears.step(look.ear??={},now/1000,how,hypot(d,e.y-bot.y),bot.L.hear*cover,()=>Ears.layers(eyeOf(bot),{x:e.x,y:e.y+.4,z:e.z},W.walls))
  }
  // A shot heard, or a hit taken, from somebody: roughly where they are.
  function heard(bot,e,now,fuzz){
@@ -1223,10 +1238,10 @@ const Bots=(()=>{
   const r=Arena.room,list=[]
   for(const p of r.players.values()){
    if(p.bot){const s=all.get(p.id);if(s)list.push({id:p.id,team:p.team,alive:s.alive&&s.hp>0,x:s.x,y:s.y,z:s.z,vx:s.vx,vz:s.vz,low:s.low,life:s.life,reload:s.reload>0,bot:s});continue}
-   if(p.id===Arena.me){const q=player.root.position;list.push({id:p.id,team:p.team,alive:player.hp>0&&!collapse,x:q.x,y:q.y,z:q.z,vx:player.vel.x,vz:player.vel.z,low:clamp((1-stance)/.32),life:Arena.life,reload:reload>0});continue}
+   if(p.id===Arena.me){const q=player.root.position;list.push({id:p.id,team:p.team,alive:player.hp>0&&!collapse,x:q.x,y:q.y,z:q.z,vx:player.vel.x,vz:player.vel.z,low:clamp((1-stance)/.32),air:jump>0,soft:softly(),life:Arena.life,reload:reload>0});continue}
    const a=p.avatar;if(!a)continue
    const q=a.root.position
-   list.push({id:p.id,team:p.team,alive:a.hp>0&&!a.fall&&!!a.replica,x:q.x,y:q.y,z:q.z,vx:a.vel.x,vz:a.vel.z,low:max(a.lowPose||0,a.prone||0),life:a.generation,reload:(a.reloadPose||0)>0})
+   list.push({id:p.id,team:p.team,alive:a.hp>0&&!a.fall&&!!a.replica,x:q.x,y:q.y,z:q.z,vx:a.vel.x,vz:a.vel.z,low:max(a.lowPose||0,a.prone||0),air:(a.airPose||0)>.05,life:a.generation,reload:(a.reloadPose||0)>0})
   }
   return list
  }
