@@ -10,7 +10,7 @@
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=31,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=32,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.

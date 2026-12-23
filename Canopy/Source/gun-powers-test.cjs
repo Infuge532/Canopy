@@ -11,7 +11,7 @@ const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){fa
 
 const three='const T=(()=>{'+src('three.module.js').replace(/export \{ ([^\n]+?) \};/,(_,m)=>'return {'+m.replace(/(\w+) as (\w+)/g,'$2:$1')+'}')+'})();\n'
 const world=`
-const Smash={carry:1,boom(){},pane(){},note(){},merged(){},open(){},close(){},wall(){},soft:(k,f)=>f(),pierce:(o,d,l)=>surfaceShot(o,d,l)}
+const Smash={carry:1,force:()=>1,touch(){},boom(){},pane(){},note(){},merged(){},open(){},close(){},wall(){},soft:(k,f)=>f(),pierce:(o,d,l)=>surfaceShot(o,d,l)}
 const V=T.Vector3,PI=Math.PI,TAU=PI*2,{sin,cos,abs,hypot,max,min,sqrt}=Math
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t
 const upAxis=new V(0,1,0),scene=new T.Group(),overlay=new T.Group(),glow=new T.Texture(),fireScreenHeight={value:540}

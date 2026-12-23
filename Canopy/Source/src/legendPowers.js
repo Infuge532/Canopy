@@ -463,7 +463,7 @@ const LegendPowers=(()=>{
    const q=o.clone().addScaledVector(dir,c.distance),probe=q.clone().addScaledVector(dir,.45)
    const back=surfaceShot(probe,dir.clone().negate(),.45)
    if(back.distance>=.44||back.distance<.02)break
-   leaveMark(c,q)
+   leaveMark(c,q);Smash.touch(c,q,dir,34*Smash.force(gun))
    const through=c.distance+(.45-back.distance)+.02
    for(let i=0;i<6;i++)puff(q.clone().addScaledVector(dir,.45-back.distance),dir.clone().multiplyScalar(rand(1,3)).add(new V(rand(-.6,.6),rand(-.2,.8),rand(-.6,.6))),.3,.05,.02,'chip')
    used+=through;o.addScaledVector(dir,through)

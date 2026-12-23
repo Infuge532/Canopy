@@ -23,7 +23,7 @@ const Meridian=(()=>{
 
  function build(t0){
   GrandKit.materials(t0.M)
-  const t=GrandKit.tools(t0),{X,Y,Z,M,K,P,PB,solid,geo,sheet,wallRun,trim,dado,onWall,flight,balustrade,plant,patch,tree,vines,onFloor,heap,curve,chain,barrel,crates,rubble}=t
+  const t=GrandKit.tools(t0),{X,Y,Z,M,K,P,PB,solid,geo,sheet,wallRun,trim,dado,onWall,flight,balustrade,baluster,plant,patch,tree,vines,onFloor,heap,curve,chain,barrel,crates,rubble}=t
   const ends=[-1,1],near=(x,y,e=.2)=>abs(x-y)<e
   const bulb=(u,y,w,kind='warm',reach=9,power=1)=>{K.ball(kind==='cool'?M.bulb:M.lampWarm,[u,y,w],.05,10);K.glow(kind,u,y,w);lamps.push(new V(X+u,Y+y,Z+w));K.bulbs.push({x:X+u,y:Y+y,z:Z+w,cool:kind==='cool',reach,power})}
   const ragged=(lo,hi,k)=>s=>{const n=.5+.27*sin(s*.83+k)+.15*sin(s*2.1+k*3)+.12*sin(s*5.3+k*7);return lo+(hi-lo)*clamp(n)+.04*sin(s*19+k)}
@@ -169,6 +169,7 @@ const Meridian=(()=>{
   gallery(-7.05,-4.5,-19.85,19.85);gallery(4.5,7.05,-19.85,19.85);for(const s of ends)gallery(-4.5,4.5,s>0?12:-14.5,s>0?14.5:-12)
   const edge=(u0,w0,u1,w1)=>{const len=hypot(u1-u0,w1-w0),along=abs(w1-w0)>abs(u1-u0);K.bev(M.marblePale,(u0+u1)/2,UP-.17,(w0+w1)/2,along?.12:len,.36,along?len:.12,0,.03);K.bev(M.brassOld,(u0+u1)/2,UP-.29,(w0+w1)/2,along?.15:len,.03,along?len:.15,0,.008);K.bev(M.brassOld,(u0+u1)/2,UP-.05,(w0+w1)/2,along?.15:len,.03,along?len:.15,0,.008)}
   for(const k of ends){for(let i=0;i<6;i++)edge(k*4.5,-12+i*4,k*4.5,-8+i*4);for(const s of ends){edge(k*4.5,s*14.5,k*4.5,s*19.8);edge(k*2.05,s*12,k*4.5,s*12)}}
+  const slopeTurned=new T.LatheGeometry([[.055,0],[.055,.05],[.035,.07],[.03,.12],[.062,.26],[.066,.33],[.04,.5],[.028,.58],[.045,.62],[.05,.68],[.05,.8]].map(p=>new T.Vector2(...p)),10)
   for(const s of ends){edge(-4.5,s*14.5,4.5,s*14.5)
    for(const k of ends){
     balustrade([k*4.5,s*1.2],[k*4.5,s*4.6],UP);balustrade([k*4.5,s*6.9],[k*4.5,s*11.95],UP);balustrade([k*4.5,s*14.55],[k*4.5,s*19.6],UP);balustrade([k*2.2,s*12.05],[k*4.35,s*12.05],UP,{post:false})
@@ -178,10 +179,13 @@ const Meridian=(()=>{
    balustrade([-4.35,s*14.5],[4.35,s*14.5],UP,{post:false})
    // The grand stair, with its runner and sloping rails.
    flight({a:[0,s*6],b:[0,s*12],h0:0,h1:UP,wide:4,mat:M.marblePale,runner:M.runner})
-   for(const k of ends){const u=k*2.02,n=26;for(let i=0;i<n;i++){const v=(i+.5)/n,h=v*UP;K.many&&0;slopePosts.push([u,h+.02,s*(6+6*v)])}
-    const L=hypot(6,UP),a=Math.atan2(UP,6);for(const [dy,hh,ww] of [[.92,.12,.26],[.06,.14,.28]]){const o=K.bev(M.marblePale,u,UP/2+dy,s*9,ww,hh,L,0,.035);o.rotation.set(-s*a,0,0,'YXZ')}
+   for(const k of ends){const u=k*2.02,parts=8,each=3,L=hypot(6,UP)/parts,a=Math.atan2(UP,6)
+    // Eight sections, each of which can be shot out on its own.
+    for(let i=0;i<parts;i++)Smash.soft('rail',()=>{const v=(i+.5)/parts
+     for(let j=0;j<each;j++){const q=(i+(j+.5)/each)/parts;baluster(slopeTurned,u,q*UP+.02,s*(6+6*q),1,j*.7)}
+     for(const [dy,hh,ww] of [[.92,.12,.26],[.06,.14,.28]]){const o=K.bev(M.marblePale,u,v*UP+dy,s*(6+6*v),ww,hh,L,0,.035);o.rotation.set(-s*a,0,0,'YXZ')}
+     solid(u,v*UP+.3,s*(6+6*v),.18,1.2,.76)},'stone')
     K.bev(M.marblePale,u,.62,s*5.86,.42,1.24,.42,0,.04);K.bev(M.marblePale,u,1.28,s*5.86,.52,.1,.52,0,.03);solid(u,.62,s*5.86,.42,1.24,.42);lampLady(u,1.33,s*5.86,k)
-    for(let i=0;i<8;i++){const v=(i+.5)/8;solid(u,v*UP+.3,s*(6+6*v),.18,1.2,.76)}
     K.bev(M.marblePale,u,UP+.56,s*12.02,.32,1.12,.32,0,.03);solid(u,UP+.56,s*12.02,.32,1.12,.32)}
    // The stair's back: panelling, the lift that never came back up.
    PB(M.marblePale,0,(UP-.3)/2,s*12.1,4.1,UP-.3,.16,true,0,0,.02);const fz=(x,y,ww,hh,d,m,roll=0,r2=.006)=>K.dbev(m,x,y,s*(12.18+d/2),ww,hh,d,0,r2,roll)
@@ -189,7 +193,6 @@ const Meridian=(()=>{
    fz(0,2.44,2.3,.14,.12,M.brassOld,0,.02);{const g=new T.CircleGeometry(.4,28,0,PI);K.dec(g,M.enamel,0,2.51,s*12.24,s>0?0:PI);const rg=new T.TorusGeometry(.4,.025,6,28,PI);K.dec(rg,M.brassOld,0,2.51,s*12.24);for(let i=0;i<7;i++){const a2=PI*(i+.5)/7;fz(.32*cos(a2),2.51+.32*sin(a2),.02,.07,.075,M.soot,a2-PI/2)}fz(.1,2.64,.022,.3,.085,M.soot,-.7)}
    for(const k of ends){K.dec(new T.CylinderGeometry(.09,.05,.3,12),M.enamel,k*1.18,1.95,s*12.3);bulb(k*1.18,2.12,s*12.36,'warm',7,.7)}
   }
-  function slopeFinish(){const g=new T.LatheGeometry([[.055,0],[.055,.05],[.035,.07],[.03,.12],[.062,.26],[.066,.33],[.04,.5],[.028,.58],[.045,.62],[.05,.68],[.05,.8]].map(p=>new T.Vector2(...p)),10);K.many(g,M.marblePale,slopePosts,true)}
   // Columns: fluted, brass at foot and head, from the floor through to the roof.
   const shaft=(u,w,y0,y1,broken=0,mat=M.marblePale)=>{const h=(broken||y1-y0),g=new T.CylinderGeometry(.235,.26,h-.3,32,broken?6:1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=hypot(x,z)<.05?1:1-.06*max(0,cos(a*16));let y=p.getY(i);if(broken&&y>h*.5-.35)y+=.2*cos(a+1)+.05*sin(a*5);p.setXYZ(i,x*k,y,z*k)}g.computeVertexNormals();geo(t.lay(g,u,y0,w),mat,u,y0+h/2+.05,w)
    K.bev(M.marblePale,u,y0+.09,w,.66,.18,.66,0,.03);K.bev(M.brassOld,u,y0+.21,w,.58,.05,.58,PI/8,.02)
@@ -283,7 +286,7 @@ const Meridian=(()=>{
   // ---------- behind the walls: more hotel, more jungle
   for(const s of ends){for(let i=0;i<4;i++){tree(1+i%3,-20.6-1.6*(i%2),-.9,s*(3+i*5.6),2.4+.5*sin(i*3),i*2+s);tree(1+(i+1)%3,21+1.7*(i%2),-.9,s*(2+i*6),2.5+.4*sin(i*5),i*1.7)}}
   for(const s of ends)for(let i=0;i<4;i++)tree(1+(i+2)%3,-12+i*8,-.9,s*(29+1.4*(i%2)),2.4+.4*sin(i*4),i*2.6)
-  slopeFinish();t.finish()
+  t.finish()
 
   // ---------- the furniture itself
   function heapSmall(u,w,r,y=0){heap(u,w,y,r,r*.8,r*.42,[M.concrete,M.brick],{n:16+r*20|0,solidIt:false,slabs:1})}
@@ -329,6 +332,5 @@ const Meridian=(()=>{
    vines(15.4,2.72,1.7,1,1.2,-PI/2);vines(15.4,2.72,-2.2,.8,1,-PI/2)}
   function bulbSmall(u,y,w){K.ball(M.lampWarm,[u,y,w],.035,8);if((w*10|0)%3===0)K.glow('warm',u,y,w)}
  }
- const slopePosts=[]
  return {info,levels,spawns,build}
 })()
