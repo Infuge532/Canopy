@@ -280,7 +280,7 @@ const Bots=(()=>{
  function loadout(style,map){
   const ok=k=>gunCards.map((c,i)=>i).filter(i=>gunTier[i]<4&&kind(i)===k&&i!==10)
   const from=(...k)=>pickOne(k.flatMap(ok).filter(i=>!pick.includes(i)))
-  const big=map!=='outpost'&&map!=='ruins',pick=[]
+  const big=map!=='ruins',pick=[]
   if(style==='rush'){pick.push(from('smg','shotgun'));pick.push(from('rifle'));pick.push(from('pistol'))}
   else if(style==='marksman'&&big){pick.push(from('rifle'));pick.push(from('marksman','sniper'));pick.push(from('smg','pistol'))}
   else{pick.push(from('rifle','lmg'));pick.push(from('smg','shotgun'));pick.push(from('pistol'))}

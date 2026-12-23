@@ -24,10 +24,11 @@ async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],wid
  })
  const boot=async name=>{
   const p=await ctx.newPage()
-  p.on('pageerror',e=>errors.push(name+' '+e.stack.slice(0,600)))
+  let dead;const broke=new Promise((_,no)=>dead=no);broke.catch(()=>{}) // a script error while loading ends the wait at once
+  p.on('pageerror',e=>{errors.push(name+' '+e.stack.slice(0,600));dead(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(name+' '+m.text().slice(0,300))})
   await p.goto(url.pathToFileURL(path.resolve(file)).href+'?classic',{timeout:95000})
-  await p.waitForFunction(()=>window.inspectWorld&&document.querySelector('#load').hidden,null,{timeout:150000})
+  await Promise.race([broke,p.waitForFunction(()=>window.inspectWorld&&document.querySelector('#load').hidden,null,{timeout:150000})])
   await p.evaluate(fakePeer)
   const q=s=>p.evaluate(x=>window.inspectWorld(x),s),j=async s=>JSON.parse(await q('JSON.stringify('+s+')'))
   const until=async(s,ms=20000)=>{try{await p.waitForFunction(x=>!!window.inspectWorld(x),s,{timeout:ms});return true}catch{console.log('   timed out',name,s);return false}}

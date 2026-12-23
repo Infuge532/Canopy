@@ -48,12 +48,14 @@ const grade=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
 faint:{value:new T.Vector4()}, // eyelids 0 open to 1 shut, blur, lost colour
 wearCam:{value:new T.Vector4()},wearLens:{value:new T.Vector4()},toneMappingExposure:{value:1},damageLens:{value:0},contactTex:{value:null},angular:{value:new T.Vector2()},lensBlur:{value:0},daylightGain:{value:1},submerged:{value:0},
 heat:{value:new T.Vector4()},heatMotion:{value:0},sunDepth:{value:null},lightView:{value:new T.Matrix4()},lens:{value:new T.Vector2()},sunVector:{value:new V()},
-tex:{value:film.texture},depthMap:{value:film.depthTexture},pixel:{value:pixel},clock:leavesTime,aiming:{value:0},expose:{value:1.0},quality:{value:1}},
+tex:{value:film.texture},depthMap:{value:film.depthTexture},pixel:{value:pixel},clock:leavesTime,aiming:{value:0},expose:{value:1.0},quality:{value:1},
+// The PvP maps' picture (mapMood.js): on, saturation, contrast, grain.
+mood:{value:new T.Vector4(0,1,0,0)},moodLow:{value:new T.Color(1,1,1)},moodHigh:{value:new T.Color(1,1,1)},moodKey:{value:.2},meterTex:{value:null},haloA:{value:null},haloB:{value:null}},
 vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
 fragmentShader:`
 varying vec2 v;
 uniform mat4 lightView;
-uniform vec4 wearCam,wearLens,faint;
+uniform vec4 wearCam,wearLens,faint,mood;uniform vec3 moodLow,moodHigh;uniform sampler2D meterTex,haloA,haloB;
 uniform vec4 heat;uniform float heatMotion,damageLens,lensBlur,daylightGain,submerged;
 uniform vec2 angular;uniform sampler2D contactTex;
 uniform vec2 lens;
@@ -114,8 +116,14 @@ void main(){
    }
    vec4 fx=texture2D(contactTex,u);
    float sameSurface=1.-smoothstep(.032,.25,abs(fx.a-depth)/max(.1,depth));
-   col*=mix(1.,fx.r,sameSurface);
-   col+=fx.g*vec3(.081,.078,.068);
+   if(mood.x>.5){
+     // Smooth the shading over neighbours at the same depth.
+     float s=0.,n=.0001;for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec4 f=texture2D(contactTex,u+(vec2(float(i),float(j))-1.5)*pixel*2.);float w=1.-smoothstep(.01,.06,abs(f.a-depth)/max(.1,depth));s+=f.r*w;n+=w;}
+     col*=n>.5?s/n:1.;fx.b*=.1;
+   }else{
+     col*=mix(1.,fx.r,sameSurface);
+     col+=fx.g*vec3(.081,.078,.068);
+   }
    col+=vec3(1.,.862,.61)*fx.b*(.12+.88*sameSurface)*(gun?0.:1.);
  }
  if(submerged>.001){
@@ -150,18 +158,38 @@ void main(){
    for(int i=0;i<12;i++){float a=float(i)*2.39996;soft+=texture2D(tex,clamp(u+vec2(cos(a),sin(a))*wide*sqrt((float(i)+1.)/12.),vec2(.002),vec2(.998))).rgb;}
    col=soft/13.;
  }
+ float gain=1.;
+ if(mood.x>.5){
+   gain=texture2D(meterTex,vec2(.5)).g;
+   // The hard edge a small sensor puts on everything, then light that spills.
+   vec3 round=.25*(texture2D(tex,u+vec2(pixel.x,0.)*1.1).rgb+texture2D(tex,u-vec2(pixel.x,0.)*1.1).rgb+texture2D(tex,u+vec2(0.,pixel.y)*1.1).rgb+texture2D(tex,u-vec2(0.,pixel.y)*1.1).rgb);
+   vec3 edge=col-round;col=max(vec3(0.),col+clamp(edge*.5,-col*.35,col*.35)*(1.-aiming*.5));
+   col+=(texture2D(haloA,u).rgb*.16+texture2D(haloB,u).rgb*.2)/gain;
+ }
  float l=lum(col);
- col=mix(vec3(l),col,vec3(.92,.94,.88)*(1.-faint.z));
- col*=vec3(1.02,1.,.994);
- col+=vec3(.001,.004,.0095)*max(0.,1.-l*4.);
+ col=mix(vec3(l),col,vec3(.92,.94,.88)*(1.-faint.z)*mood.y);
+ col*=mood.x<.5?vec3(1.02,1.,.994):vec3(.925,1.,1.075);
+ col+=vec3(.001,.004,.0095)*max(0.,1.-l*4.)*(1.-mood.x);
  vec4 mapped;
- mainImage(vec4(col*expose*1.18,1.),v,mapped);
+ mainImage(vec4(col*expose*1.18*gain,1.),v,mapped);
  col=mapped.rgb;
  col=pow(col,vec3(.94));
  col*=1.-smoothstep(.19,2.,r)*.32;
  col*=1.-smoothstep(1.51,1.925,r)*.39;
  col*=1.-.12*wearCam.x*smoothstep(.45,1.87,r);
- col+=(rng(gl_FragCoord.xy+fract(clock)*101.)-.5)*(.004+.009*lum(col)+wearCam.x*wearLens.z)*(1.-wearCam.z);
+ if(mood.x>.5){
+   float g=lum(col);
+   col=mix(col,col*col*(3.-2.*col),mood.z);
+   col*=mix(moodLow,moodHigh,smoothstep(.08,.7,g));
+   // Sensor noise: coarse, a little coloured, worst where the picture was lifted.
+   vec2 cell=floor(gl_FragCoord.xy/max(1.,floor(.4+1./(pixel.y*800.))));float t=mod(floor(clock*24.),97.);
+   vec3 n=fract(sin(vec3(dot(cell,vec2(12.9898,78.233)),dot(cell,vec2(39.346,11.135)),dot(cell,vec2(73.156,52.235)))+t*vec3(3.1,5.7,7.3))*43758.5453)-.5;
+   n=mix(vec3(n.x),n,.35);
+   col+=n*mood.w*(.55+.7*smoothstep(1.,3.2,gain))*(1.15-g)*(.35+.65*smoothstep(.0,.12,g));
+   // The barrel of the lens closes round the corners.
+   if(wearCam.x>.5){vec2 k=pow(abs(q),vec2(5.));float rim=1.-smoothstep(1.22,1.96,k.x+k.y);col*=mix(.1,1.,rim);}
+ }
+ col+=(rng(gl_FragCoord.xy+fract(clock)*101.)-.5)*(.004+.009*lum(col)+wearCam.x*wearLens.z*(1.-mood.x))*(1.-wearCam.z);
  if(faint.x>.001){
    // Two curved lids that meet a little below the middle, soft at the lashes,
    // with the dark red of light through skin along the edge.
@@ -237,7 +265,8 @@ uniforms.sunVector.value.subVectors(sun.position,sun.target.position).transformD
 uniforms.sunDepth.value=sun.shadow.map?.texture||null
 uniforms.quality.value=prefs.cinematic?1:-1
 grade.uniforms.aiming.value=zoom
-grade.uniforms.expose.value=1.015-.25*max(pitch,0)+kick*.15
+grade.uniforms.expose.value=1.015-.25*max(pitch,0)*!MapMood.on()+kick*.15
+MapMood.measure()
 resolveCanopy()
 renderer.clear();renderer.render(renderFrame,flatCam)
 }
@@ -274,7 +303,7 @@ function cameraNoise(t){
  return mix(f*gradient(i),(f-1)*gradient(i+1),f*f*f*(f*(6*f-15)+10))*2
 }
 function lensMount(dt,p,vel,framing,pan){
- const m=mount,tune=optics,style=prefs.cameraStyle,k=prefs.motion
+ const m=mount,tune=optics,style=camStyle(),k=prefs.motion
  const fresh=m.style!==style||m.round!==round||!dt||p.distanceToSquared(m.previous)>9
  if(fresh){
   Object.assign(m,{x:0,y:0,dx:0,dy:0,tilt:0,pitch:framing,yaw:pan,style,round,age:0})
@@ -299,7 +328,7 @@ function lensMount(dt,p,vel,framing,pan){
   return
  }
  if(style!==2)return
- camera.fov+=(bodyFieldAngle()-prefs.fov)*(1-zoom)
+ camera.fov+=(prefs.cameraStyle===2?bodyFieldAngle()-prefs.fov:6)*(1-zoom)
  if(rolling||restingAt||stride.swim){m.style=-1;return}
  const da=pan-m.yaw
  m.x=clamp(m.x-Math.atan2(sin(da),cos(da)),-tune.turnLimit,tune.turnLimit)

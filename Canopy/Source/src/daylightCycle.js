@@ -136,9 +136,11 @@ light.mist.color.copy(light.spray).multiply(light.tint)
 for(let [m,value] of light.sheets)m.opacity=value*(.24+.76*day+.27*warmth)
 air.material.color.copy(light.dust).lerp(light.firefly,night*.78)
 air.material.opacity=light.dustAlpha*(1-.25*night)
+MapMood.apply(light,phase)
 }
 function restoreBasinLight(){
 const light=basinLighting
+MapMood.hide()
 if(!light?.active)return
 light.active=false
 light.dome.material=light.originalSky;water.material=light.riverMat

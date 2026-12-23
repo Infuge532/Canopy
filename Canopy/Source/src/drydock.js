@@ -26,12 +26,12 @@ const Drydock=(()=>{
   // stairs out of the hold; gangways up from the quays
   {u0:-2.4,u1:-1,w0:5.6,w1:11.2,ax:'w',h:0,h2:UP},
   {u0:-12.6,u1:-5,w0:-1,w1:1,ax:'u',h:0,h2:UP,once:true},{u0:5,u1:12.6,w0:-1,w1:1,ax:'u',h:UP,h2:0,once:true}])
- const info={name:'Drydock',best:'2v2',light:.46,end:26.6,blocks:[3,4],light3:[-3.2,9.4],zone:{u:0,w:0,r:2.4,h:0},stage:{u:1.6,w:-3.2,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}}
+ const info={name:'Drydock',best:'2v2',light:.21,end:26.6,blocks:[3,4],light3:[-3.2,9.4],zone:{u:0,w:0,r:2.4,h:0},stage:{u:1.6,w:-3.2,yaw:PI,from:[-1.1,1.25,4.4],look:1.1}}
  const spawns=[[-2.4,26.2],[2.4,26.2],[-9,25.8],[9,25.8]]
 
  function build(t0){
   GrandKit.materials(t0.M)
-  const t=GrandKit.tools(t0),{X,Y,Z,M,K,P,PB,solid,geo,sheet,wallRun,flight,plant,patch,onFloor,heap,curve,chain,barrel,drums,crates,pallet,reel,container,tires}=t
+  const t=GrandKit.tools(t0),{X,Y,Z,M,K,P,PB,solid,geo,sheet,wallRun,flight,plant,patch,onFloor,heap,curve,chain,barrel,drums,crates,crate,trash,tanks,locker,bin,boxes,pallet,reel,container,tires}=t
   const ends=[-1,1]
   const bulb=(u,y,w,kind='sodium',reach=9,power=1)=>{K.ball(kind==='cool'?M.bulb:kind==='sodium'?M.sodiumBulb:M.lampWarm,[u,y,w],.06,10);K.glow(kind,u,y,w);lamps.push(new V(X+u,Y+y,Z+w));K.bulbs.push({x:X+u,y:Y+y,z:Z+w,cool:kind==='cool',reach,power})}
 
@@ -164,7 +164,7 @@ const Drydock=(()=>{
   K.floor(M.puddle,-6.4,0,3.4,9,.05,.02);K.floor(M.puddle,6.3,-3,3.2,7,.1,.02);K.floor(M.puddle,6.4,7.6,3,6,-.1,.02);K.floor(M.puddle,0,2.4,4,6,.3,.02);K.floor(M.puddle,-6.6,-10,3.2,6,.2,.02);K.floor(M.puddle,.4,-8,3.6,5,1.1,.02)
   for(const s of ends){K.floor(M.puddle,0,s*17.6,8,4.4,0,.021);K.floor(M.grimeRun,-7,s*6,3,9,0,.012);K.floor(M.grimeRun,7,s*4,3,9,0,.012)
    drumsAt(-7.6,s*4.6,DEEP);crateAt(6.9,s*10.6,DEEP,.2*s);crateAt(-6.6,s*13.2,DEEP,-.3*s);sheetPile(7.4,s*1.9,DEEP);heapScrap(-1.4,s*17.8,s)
-   for(const k of ends){bulb(k*(QW-.35),-.55,s*7.8,'sodium',9,1);K.dbev(M.metal,k*(QW-.14),-.5,s*7.8,.3,.12,.24,0,.02);cage(k*(QW-.35),-.55,s*7.8);bulb(k*3.3,-1,s*11.4,'cool',7,.8);K.bar([k*3.3,-.7,s*11.4],[k*3.3,-.95,s*11.4],.012,M.cable,4)}
+   for(const k of ends){bulb(k*(QW-.35),-.55,s*7.8,'sodium',9,1);K.dbev(M.metal,k*(QW-.14),-.5,s*7.8,.3,.12,.24,0,.02);cage(k*(QW-.35),-.55,s*7.8);bulb(k*3.3,-1,s*11.4,'cool',7,.45);K.bar([k*3.3,-.7,s*11.4],[k*3.3,-.95,s*11.4],.012,M.cable,4)}
    // Rudder and screw aft, anchors forward: the ship has two ends of her own.
    if(s>0)screw(0,s*17.4);else for(const k of ends)anchor(k*2.6,s*16.6,k)}
   chain([2.6,2.2,-16.9],[4.6,DEEP+.05,-18.2],.5,.16);chain([-2.6,2.2,-16.9],[-4.4,DEEP+.05,-18],.5,.16)
@@ -194,17 +194,17 @@ const Drydock=(()=>{
   // Outer walls: sheet piling and blast walls, with the yard's lights over them.
   for(const k of ends){solid(k*18.15,2,0,.3,4.4,56.6,0,'metal');for(let i=0;i<94;i++){const w=-27.9+i*.6;K.bev(i%7?M.primer:M.grey,k*(18.12+.06*(i%2)),2.05,w,.14,4.1+.16*sin(i*2.1),.58,0,.03)}K.bev(M.steel,k*18.02,3.7,0,.14,.24,56,0,.02);K.bev(M.steel,k*18.02,1.1,0,.14,.2,56,0,.02);for(let i=0;i<9;i++)K.wall(M.rustRun,k*17.94,2.4,-24+i*6,5.8,3,-k*PI/2)}
   for(const s of ends){solid(0,2,s*28.15,36.6,4.4,.3,0,'metal');for(let i=0;i<60;i++){const u=-17.7+i*.6;K.bev(i%9?M.primer:M.grey,u,2.05,s*(28.12+.06*(i%2)),.58,4.1+.14*sin(i*1.7),.14,0,.03)}K.bev(M.steel,0,3.7,s*28.02,36,.24,.14,0,.02);K.wall(M.rustRun,-8,2.4,s*27.94,12,3,s>0?PI:0);K.wall(M.rustRun,8,2.4,s*27.94,12,3,s>0?PI:0);for(const k of ends)K.fixture(k*5.4,3.2,s*27.96,s>0?PI:0,'sodium',1)}
-  crane(-13.4,0);sheds();welders()
+  crane(-13.4,0);sheds();welders();if(K.real)for(const s of ends){locker(17.35,s*22.4,-PI/2);locker(17.35,s*23.2,-PI/2);bin(-17.4,s*24.6,PI/2);trash(-17.3,s*23.4,4);boxes(9,s*27.4,s>0?PI:0);trash(8,s*27.5,3);K.put('hand_truck',-9.4,0,s*27.55,s>0?PI:0,1,-.1);tanks(-8,s*27.4,[[-.2,.1*s],[.15,.05*s],[0,-.25*s]])}
   t.finish()
 
   // ---------- pieces
-  function tyreHang(u,y,w){const g=new T.TorusGeometry(.34,.13,10,22);g.rotateY(PI/2);K.dec(g,M.tire,u,y,w);K.bar([u,y+.34,w-.1],[u*1.012,-.02,w-.14],.014,M.rope,5);K.bar([u,y+.34,w+.1],[u*1.012,-.02,w+.14],.014,M.rope,5)}
+  function tyreHang(u,y,w){if(K.real)K.put('old_tyre',u,y,w,PI/2,1.5);else{const g=new T.TorusGeometry(.34,.13,10,22);g.rotateY(PI/2);K.dec(g,M.tire,u,y,w)}K.bar([u,y+.34,w-.1],[u*1.012,-.02,w-.14],.014,M.rope,5);K.bar([u,y+.34,w+.1],[u*1.012,-.02,w+.14],.014,M.rope,5)}
   function bollard(u,w){const g=new T.LatheGeometry([[0,0],[.26,0],[.26,.05],[.16,.1],[.14,.36],[.2,.42],[.24,.5],[.22,.58],[.1,.62],[0,.63]].map(p=>new T.Vector2(...p)),20);geo(t.lay(g,u,0,w),M.metal,u,0,w);solid(u,.3,w,.36,.6,.36,0,'metal');for(let i=0;i<3;i++){const r2=new T.TorusGeometry(.18+.012*i,.032,6,20);r2.rotateX(PI/2+.05*i);K.dec(r2,M.rope,u,.2+i*.06,w)}}
   function cage(u,y,w){for(let i=0;i<5;i++){const a=i/5*TAU;curve([[u,y+.1,w],[u+.09*cos(a),y+.02,w+.09*sin(a)],[u+.06*cos(a),y-.09,w+.06*sin(a)],[u,y-.11,w]],.005,M.metal,8,4)}K.dec(new T.CylinderGeometry(.05,.07,.08,10),M.metal,u,y+.1,w)}
   function strap(u,y,w,a,h,d,r2){for(const k of [-.3,.3]){K.bev(M.metal,u+k*a*cos(r2),y,w-k*a*sin(r2),.06,h+.02,d+.02,r2,.006)}K.wall(M.stencil,u+sin(r2)*(d/2+.012),y+.1,w+cos(r2)*(d/2+.012),a*.6,.18,r2,K.st('TALLIS-4'));K.wall(M.stencil,u-sin(r2)*(d/2+.012),y+.1,w-cos(r2)*(d/2+.012),a*.6,.18,r2+PI,K.st('OKRA LINE'))}
   function barrelRow(u,w){for(let i=0;i<3;i++)barrel(u-.1*(i%2),w-.62+i*.62,[M.drumOlive,M.drumRed,M.drumBlue][i],0);solid(u-.05,.45,w,.62,.9,1.9,0,'metal')}
   function drumsAt(u,w,y){for(const [a,b,m] of [[0,0,M.drumBlue],[.63,.08,M.drumOlive],[.28,.6,M.drumRed]])barrel(u+a,w+b,m,y);solid(u+.3,y+.45,w+.25,1.25,.9,1.15,0,'metal')}
-  function crateAt(u,w,y,a){PB(M.wood,u,y+.6,w,1.4,1.2,1.4,true,a,0,.03);strap(u,y+.6,w,1.4,1.2,1.4,a);PB(M.wood,u+.1,y+1.5,w,.9,.6,.9,true,a+.4,0,.03)}
+  function crateAt(u,w,y,a){if(K.real){crate(u,y+.6,w,1.4,1.2,1.4,a,.11);crate(u+.1,y+1.5,w,.9,.6,.9,a+.4,.08);K.wall(M.stencilDark,u+.713*sin(a),y+.6,w+.713*cos(a),.9,.225,a,K.st('OKRA LINE'));return}PB(M.wood,u,y+.6,w,1.4,1.2,1.4,true,a,0,.03);strap(u,y+.6,w,1.4,1.2,1.4,a);PB(M.wood,u+.1,y+1.5,w,.9,.6,.9,true,a+.4,0,.03)}
   function sheetPile(u,w,y){for(let i=0;i<9;i++){const o=K.bev(i%3?M.primer:M.steel,u+.06*sin(i*3),y+.1+i*.06,w+.07*cos(i*5),1.3-.03*i,.045,2.3-.1*(i%3),.05*sin(i*2),.006);void o}for(const e of ends)K.bev(M.timber,u,y+.04,w+e*.7,1.4,.09,.12,0,.01);solid(u,y+.32,w,1.35,.64,2.3,0,'metal')}
   function tarpHeap(u,w,s){const g=new T.BoxGeometry(1.7,1.1,1.5,12,8,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=(y+.55)/1.1;p.setXYZ(i,x*(1.08-.16*e)+.03*sin(z*13+y*7),y+(y>.5?.07*sin(x*5)+.06*sin(z*6):0),z*(1.08-.16*e)+.03*sin(x*15+y*9))}g.computeVertexNormals();geo(t.lay(g,u,.5,w,0,1.2),M.tarp,u,.53,w,.1*s);solid(u,.53,w,1.65,1.08,1.45,.1*s,'sand');for(const k of ends){curve([[u-.95,.05,w+k*.4],[u-.7,1.02,w+k*.42],[u,1.16,w+k*.4],[u+.7,1.02,w+k*.38],[u+.95,.05,w+k*.42]],.014,M.rope,20,5)}}
   function hatchDoor(u,w,s){const z=w-s*.1;K.bev(M.primer,u,1.05,z,.95,1.95,.08,0,.05);K.bev(M.hullIn,u,1.05,z+s*.02,1.12,2.12,.05,0,.04);const g=new T.TorusGeometry(.17,.02,8,22);K.dec(g,M.brassOld,u,1.1,z-s*.09);for(let i=0;i<3;i++){const a=i*PI/3;K.bar([u-.17*cos(a),1.1-.17*sin(a),z-s*.09],[u+.17*cos(a),1.1+.17*sin(a),z-s*.09],.012,M.brassOld,5)}for(const y of [.45,1.65])for(const k of ends)K.dbev(M.metal,u+k*.46,y,z-s*.05,.16,.07,.06,0,.01)}
@@ -215,7 +215,7 @@ const Drydock=(()=>{
   function ventCowl(u,w,k,s){const y=UP;K.bar([u,y,w],[u,y+.85,w],.15,M.shipWhite,16);curve([[u,y+.8,w],[u,y+1.02,w],[u+.06*k,y+1.16,w+.06*s],[u+.2*k,y+1.22,w+.18*s]],.17,M.shipWhite,12,16);const g=new T.CylinderGeometry(.28,.18,.2,20,1,true);const o=K.dec(g,M.shipWhite,u+.24*k,y+1.24,w+.22*s);o.quaternion.setFromUnitVectors(new V(0,1,0),new V(k,.25,s).normalize());const c=K.dec(new T.CircleGeometry(.2,18),M.soot,u+.24*k,y+1.24,w+.22*s);c.quaternion.setFromUnitVectors(new V(0,0,1),new V(k,.25,s).normalize());solid(u,y+.55,w,.34,1.1,.34,0,'metal')}
   function bitts(u,w){K.bev(M.metal,u,UP+.03,w,.4,.06,.95,0,.015);for(const k of ends){K.bar([u,UP,w+k*.28],[u,UP+.42,w+k*.28],.1,M.metal,14);K.dec(new T.CylinderGeometry(.13,.13,.05,14),M.metal,u,UP+.43,w+k*.28)}solid(u,UP+.22,w,.3,.44,.9,0,'metal')}
   function ropeCoil(u,w,y){for(let i=0;i<4;i++)for(const r2 of [.34,.26]){const g=new T.TorusGeometry(r2-.012*i,.034,6,26);g.rotateX(PI/2);K.dec(g,M.rope,u+.015*sin(i*4),y+.035+i*.06,w+.015*cos(i*3))}}
-  function lifebuoy(u,y,w,s){const g=new T.TorusGeometry(.3,.07,12,30);K.dec(g,M.shipWhite,u,y,w);for(let i=0;i<4;i++){const h=new T.TorusGeometry(.3,.076,12,8,.5);h.rotateZ(i*PI/2+.5);K.dec(h,M.hullRed,u,y,w)}void s}
+  function lifebuoy(u,y,w,s){if(K.real){K.put('lifebuoy',u,y+.03,w,s>0?0:PI,.9);return}const g=new T.TorusGeometry(.3,.07,12,30);K.dec(g,M.shipWhite,u,y,w);for(let i=0;i<4;i++){const h=new T.TorusGeometry(.3,.076,12,8,.5);h.rotateZ(i*PI/2+.5);K.dec(h,M.hullRed,u,y,w)}void s}
   function anchor(u,w,k){const y=1.95;K.bar([u*1.0+k*.12,y+.75,w],[u+k*.3,y-.45,w],.07,M.metal,10);const g=new T.TorusGeometry(.5,.075,8,20,PI);g.rotateZ(PI);K.dec(g,M.metal,u+k*.34,y-.1,w,PI/2);for(const e of ends){const p=K.dbev(M.metal,u+k*.36,y+.0,w+e*.5,.08,.34,.2,0,.02);p.rotation.x=e*.5}K.wall(M.rustRun,u+k*.16,y-1.1,w,1.4,1.6,k*PI/2)}
   function screw(u,w){const y=-.75;K.bar([u,y,w-2.4],[u,y,w+.3],.13,M.steel,12);const hub=new T.SphereGeometry(.24,18,12);hub.scale(1,1,1.5);K.dec(hub,M.brassOld,u,y,w+.3);for(let i=0;i<4;i++){const a=i*PI/2+.5,sh=new T.Shape();sh.moveTo(-.1,.15);sh.bezierCurveTo(-.6,.5,-.5,1.25,.05,1.35);sh.bezierCurveTo(.5,1.3,.42,.55,.12,.15);const g=new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:true,bevelSize:.02,bevelThickness:.015,bevelSegments:1,curveSegments:12}),p=g.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j),yy=p.getY(j);p.setZ(j,p.getZ(j)+x*.55*(1-yy*.35))}g.computeVertexNormals();g.rotateZ(a);K.dec(g,M.brassOld,u,y,w+.3)}
    PB(M.hullRed,u,-.35,w+1.35,.2,2.6,1.3,true,0,0,.06);solid(u,y,w-.6,.3,.3,2.6,0,'metal');solid(u,y,w+.35,1.6,1.6,.2,0,'metal');K.wall(M.fouling,u+.11,-.8,w+1.35,1.2,1.4,PI/2);K.wall(M.fouling,u-.11,-.8,w+1.35,1.2,1.4,-PI/2)}

@@ -104,7 +104,7 @@ const Match=(()=>{
   $m('Clock').hidden=!on;$m('Kit').hidden=!on||since()>=FREEZE+400;$m('Note').hidden=!(on&&(elapsed-noteAt<2.4||r.phase==='zone'))
   if(on){
    const s=left()/1000;setText('matchClock',r.phase==='done'?'':s>=10?String(Math.ceil(s)):s.toFixed(1));$m('Clock').classList.toggle('hot',s<10)
-   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':b.map==='outpost'?'bunker':b.map==='ruins'?'altar':b.map==='meridian'?'chandelier':b.map==='drydock'?'cargo hold':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
+   if(!$m('Note').hidden)setText('matchNote',r.phase==='zone'?r.who===2?'Contested':r.who<0?'Hold the zone by the '+(b.map==='sluice'?'wheel':b.map==='ruins'?'altar':b.map==='meridian'?'chandelier':b.map==='drydock'?'cargo hold':'middle'):r.who===mineTeam()?'Holding '+Math.round(r.part*100)+'%':'They are holding it '+Math.round(r.part*100)+'%':note)
    const ink=r.who<0||r.who===2?0xffffff:Arena.ink(r.who);if(b.map==='sluice')Sluice.showZone(r.phase==='zone',ink,r.part);else if(DuelMaps.has(b.map))DuelMaps.get(b.map).showZone(r.phase==='zone',ink,r.part)
   }else{if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
   $m('Layer').classList.toggle('on',showing())

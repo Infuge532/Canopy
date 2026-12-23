@@ -189,7 +189,7 @@ let a=rnd(),b=rnd()
 for(let i=0;i<24;i++){
 let u=uv.getX(i)*(i<8?d:w),v=uv.getY(i)*(i>=8&&i<16?d:h)
 let scale=m===burlap?.68:m===lumber?1.75:2.32
-if(m===splitWood&&h>max(w,d))uv.setXY(i,a+v/scale,b+u/scale)
+if((m===splitWood||m.userData.real?.grain)&&h>max(w,d))uv.setXY(i,a+v/scale,b+u/scale)
 else uv.setXY(i,a+u/scale,b+v/scale)}
 let o=mesh(g,geo,m,x,y,z);o.rotation.set(0,angle,roll,'YXZ')
 if(solid)barrier(g,x,y,z,w,h,d,angle)

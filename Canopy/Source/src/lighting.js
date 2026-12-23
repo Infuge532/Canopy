@@ -145,6 +145,7 @@ const canopyGBuffer=new T.ShaderMaterial({depthTest:false,depthWrite:false,
  uniform sampler2D sunDepth,tex,depthMap;
  uniform float daylightGain;
  ${grade.fragmentShader.slice(grade.fragmentShader.indexOf('float distFor('),grade.fragmentShader.indexOf('void main(){'))}
+ uniform vec4 mood;
  void main(){
    float raw=texture2D(depthMap,v).r;
    bool hand=raw<.47;
@@ -170,6 +171,18 @@ const canopyGBuffer=new T.ShaderMaterial({depthTest:false,depthWrite:false,
      glow+=g*smoothstep(.59,1.61,g);
    }
    float ao=clamp(1.-1.52*occ/12.,.5,1.);
+   if(mood.x>.5&&!hand){
+     // Each tap with the one opposite it: along any flat surface the two even
+     // out exactly, so only real corners and creases darken.
+     float o2=0.,rad=clamp(.3/max(.3,depth),.003,.1);
+     for(int i=0;i<8;i++){
+       float f=(float(i)+.4+.5*noise)/8.;axis=rot*axis;vec2 du=axis*dv*f*rad;
+       float a=texture2D(depthMap,v+du).r,b=texture2D(depthMap,v-du).r;if(a<.47||b<.47)continue;
+       float k=.5*depth*(1./distFor(a)+1./distFor(b))-1.,want=.05*f*min(1.,rad*depth*2.4);
+       o2+=smoothstep(want*.25,want*2.4,k)*(1.-smoothstep(.35,1.1,k*depth/.3));
+     }
+     ao=mix(1.,clamp(1.-.95*o2/8.,.4,1.),1.-smoothstep(12.,34.,depth));
+   }
    float scatter=0.;
    if(!hand&&daylightGain>.01){
      vec3 ray=vec3((v*2.-1.)*lens,-1.);
@@ -196,11 +209,11 @@ function resolveCanopy(){
  u.submerged.value=stride.deep||camera.position.y<-.01&&bank(camera.position.x,camera.position.z)<.15?smooth((.06-camera.position.y)/.175):0
  u.damageLens.value=smooth(hurt/.67)*prefs.motion
  u.daylightGain.value=basinLighting?.active?smooth(basinLighting.dir.y/.54):1
- const bodyMode=prefs.cameraStyle===2
+ const bodyMode=camStyle()===2
  const fatigue=bodyMode&&player&&state==='play'?smooth(1-player.hp/42):0
- u.wearCam.value.set(+bodyMode,fatigue,+(prefs.cameraStyle===0),u.daylightGain.value*(mount.room?0:1))
+ u.wearCam.value.set(+bodyMode,fatigue,+(camStyle()===0),u.daylightGain.value*(mount.room?0:1))
  u.wearLens.value.set(optics.distortion,optics.aberration,optics.grain,0)
- if(bodyMode)u.expose.value*=mount.adaptation
+ if(bodyMode&&!MapMood.on())u.expose.value*=mount.adaptation
  u.lensBlur.value=Number(!!prefs.blur)
  let dt=now-prevCanopyTime
  let drift=u.angular.value.set(0,0)

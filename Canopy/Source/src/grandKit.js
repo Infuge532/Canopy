@@ -1,6 +1,12 @@
 // 2.26: what the two big PvP maps (Meridian and Drydock) are made with. All of
 // the patterns are drawn here from a fixed seed and are original; everything
 // scanned was already in the game.
+// Broken stone: a block cut by a few random planes, so it has flat faces and
+// sharp corners, not a ball's.
+const brokenStone=(()=>{const made=[];return n=>{const k=n%5;if(made[k])return made[k];let q=k*7919+13;const r=()=>(q=(Math.imul(q,1664525)+1013904223)>>>0)/4294967296
+ const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,cuts=[];for(let i=0;i<9;i++){const y=1-2*(i+.5)/9,s=sqrt(1-y*y),a=i*2.4+r()*1.2;cuts.push([s*cos(a),y,s*sin(a),.55+.28*r()])}
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);for(const [a,b,c,d] of cuts){const v=x*a+y*b+z*c-d;if(v>0){x-=a*v;y-=b*v;z-=c*v}}p.setXYZ(i,x*1.25,y,z*1.05)}
+ g.computeVertexNormals();return made[k]=g}})()
 const GrandKit=(()=>{
  let done=false,q=90217
  const r=()=>(q=(Math.imul(q,1664525)+1013904223)>>>0)/4294967296
@@ -138,7 +144,26 @@ const GrandKit=(()=>{
   M.spark=flat(0xffc890,{side:T.DoubleSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false})
   M.tarp=std(0x3f5a68,{map:maps.hessian_380_diff_1k,normalMap:maps.hessian_380_nor_gl_1k,roughness:.8,...two})
   M.rope=std(0x8d7a55,{map:maps.hessian_380_diff_1k,roughness:1})
+  scanned(M)
   return M
+ }
+ // The photographed surfaces, in place of the drawn ones.
+ function scanned(M){
+  if(typeof Real==='undefined'||!Real.pack)return
+  const on=(k,name,o)=>Real.skin(M[k],name,o),wall='real_wall',floor='real_floor',metal='real_metal',wood='real_wood',stone='real_stone',inside='real_inside'
+  // The hotel: marble, plaster and paper as they look after thirty wet seasons.
+  on('marble','floor_tiles_06',{kind:floor,rough:.8,wet:.4});on('terrazzo','interior_tiles',{kind:floor,wet:.45});on('parquet','herringbone_parquet',{kind:floor,rough:.95})
+  on('plaster','worn_plaster_wall',{kind:inside,tint:0xf2ede2});on('rosy','peel_green',{kind:inside});on('brick','red_brick_plaster_patch_02',{kind:inside});on('paperWall','decrepit_wallpaper',{kind:inside,tint:0xe2e4d2})
+  M.marblePale.color.set(0xa9a698);M.marblePale.roughness=.55;M.marblePale.map=Real.tex('worn_plaster_wall_d',{srgb:true,repeat:.55});M.marblePale.normalMap=Real.tex('dirty_concrete_n',{repeat:.7});M.marblePale.normalScale.setScalar(.5);M.marblePale.roughnessMap=Real.tex('dirty_concrete_r',{repeat:.7})
+  M.marblePale.color.set(0xe6e3d8)
+  M.teak.color.set(0x8d8379);M.ebony.color.set(0x6b625b);for(const k of ['teak','ebony']){M[k].roughnessMap=Real.tex('weathered_brown_planks_r',{repeat:1.1});M[k].roughness=1;M[k].map=Real.tex('weathered_brown_planks_d',{srgb:true,repeat:.6});M[k].color.set(k==='teak'?0xd8cfc6:0x8f8780)}
+  on('mosaic','worn_tile_floor',{kind:floor,scale:.55,tint:0xb9d2cc,wet:.5});M.verdigris.color.set(0x66776e);M.runner.color.set(0x8f8580);M.velvet.color.set(0x5c423c);M.velvetGreen.color.set(0x36443c);M.linen.color.set(0x9d978a);M.brassOld.color.set(0x8f8568);M.brassOld.roughness=.5
+  M.runner.normalMap=Real.tex('dirty_carpet_n',{repeat:3});M.peelBrick.color.set(0xa7a29a);M.peelDamp.color.set(0xa9a59b);M.enamel.color.set(0xa8a69c);M.pictures.color.set(0x9d9a90);M.thatch.color.set(0x7c7460);M.straw.color.set(0x857c66);M.drift.color.set(0xa19a8c)
+  // The dock: the ship's own seams and rivets stay, the paint is photographed.
+  const hull=(k,name,tint=0xffffff)=>{const n=M[k].normalMap;on(k,name,{kind:'dock_hull',metal:.18,rough:.95,scale:1.4,tint});M[k].normalMap=n;M[k].normalScale.setScalar(.8)}
+  hull('hullTop','sheet_navy',0xb4b8ba);hull('hullRed','sheet_red');hull('hullIn','sheet_white',0xa9a89c);hull('shipWhite','sheet_white',0xdedcd2);hull('primer','sheet_primer')
+  on('deckPlate','metal_plate',{kind:metal,metal:.3,wet:.35,tint:0xc4c0b8});on('dockWall','concrete_layers_02',{kind:'dock_wall',scale:1.7,tint:0xc9c6bd});on('dockFloor','concrete_floor_damaged_01',{kind:floor,vary:true,wet:.78});on('quay','dirty_concrete',{kind:floor,vary:true,wet:.55,scale:1.4,tint:0xc2c1bb})
+  on('timber','weathered_brown_planks',{kind:wood,grain:true});M.tarp.color.set(0x44515a);M.fouling.color.set(0x9a968a);M.rope.color.set(0x71695a);M.shipName.color.set(0xb9b6aa);M.draft.color.set(0xb9b6aa)
  }
 
  // ---------- pieces. `t` is what duelMaps.build hands each map.
@@ -293,6 +318,6 @@ const GrandKit=(()=>{
   const flushChains=()=>{if(!links.length)return;const g=new T.TorusGeometry(.045,.014,5,10);g.scale(.72,1.25,1);const im=new T.InstancedMesh(g,M.metal,links.length);links.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;K.D.add(im)}
   return {...t,lay,sheet,wallRun,trim,dado,onWall,flight,balustrade,plant,patch,tree,vines,onFloor,heap,curve,chain,finish:()=>{finish();flushChains()}}
  }
- const HeapStone=(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.82+.2*Math.sin(x*5.1+z*3)+.13*Math.sin(y*7+x*2);p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g})()
+ const HeapStone=brokenStone(2)
  return {materials,tools}
 })()

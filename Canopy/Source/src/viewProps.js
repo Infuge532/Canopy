@@ -46,7 +46,7 @@ function drawCrosshair(){
  if(!on)return
  // Body camera lets the gun lead the view, so follow where the shot will go.
  let x=.5,y=.5
- if(prefs.cameraStyle===2){
+ if(camStyle()===2){
   camera.updateMatrixWorld()
   const v=weaponSpring.direction().add(camera.position).project(camera)
   x=.5+v.x/2;y=.5-v.y/2
