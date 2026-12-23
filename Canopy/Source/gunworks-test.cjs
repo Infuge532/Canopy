@@ -78,7 +78,7 @@ check('AR-07 keeps its muzzle, grip, support hand and sight line',()=>{
 })
 check('gunsmith 40-round magazine covers the 30',()=>{const m=w.GunWorks.longMag(),b=new T.Box3().setFromObject(m);assert.ok(b.min.y<.036-.04-.2,'too short '+b.min.y.toFixed(3));assert.ok(b.max.x-b.min.x>.0245,'not wider')})
 // ---------- maps
-for(const id of ['outpost','yard','ruins','meridian','drydock'])check('PvP map '+id+': builds, spawns are free, floors join up, both ends match',()=>{
+for(const id of ['yard','ruins','meridian','drydock'])check('PvP map '+id+': builds, spawns are free, floors join up, both ends match',()=>{
  const before=w.barriers.length,m=w.DuelMaps.build(id),L=w.DUEL_LOTS.find(l=>l.id===id),mine=w.barriers.slice(before)
  assert.ok(m.built&&mine.length>12,'cover '+mine.length)
  const inBox=(o,x,z,pad)=>{const dx=x-o.x,dz=z-o.z,c=Math.cos(o.angle),s=Math.sin(o.angle),u=dx*c-dz*s,v=dx*s+dz*c;return Math.abs(u)<o.w/2+pad&&Math.abs(v)<o.d/2+pad&&o.y-o.h/2<L.y+1.6&&o.y+o.h/2>L.y+.2}
@@ -102,7 +102,7 @@ for(const id of ['outpost','yard','ruins','meridian','drydock'])check('PvP map '
 })
 check('new maps are only built by a PvP match, never in the solo world',()=>{
  assert.ok(!src('camp.js').includes('DuelMaps.build'),'camp.js builds them');assert.ok(src('pvp.js').includes('if(DuelMaps.has(b.map))DuelMaps.build(b.map)'))
- assert.ok(src('pvp.js').includes('VERSION=28'))
+ assert.ok(src('pvp.js').includes('VERSION=29'))
 })
 if(failed.length){console.log(failed.length+' failed');process.exit(1)}
 console.log('gunworks checks passed')

@@ -29,6 +29,6 @@ diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.7,.55),soilLine*edge);
 }
 vec3 substrate=diffuseColor.rgb;`)}
 function stainable(mat,room=false){
-mat.onBeforeCompile=shader=>{BuildFinish.apply(shader,mat);stainShader(shader);if(room)roomLight(shader)}
-mat.customProgramCacheKey=()=>(room?'room':'rock')+(mat.userData.aged?'-aged':'')
+mat.onBeforeCompile=shader=>{BuildFinish.apply(shader,mat);stainShader(shader);if(room)roomLight(shader);if(mat.userData.real)Real.wire(shader,mat)}
+mat.customProgramCacheKey=()=>(room?'room':'rock')+(mat.userData.aged?'-aged':'')+(mat.userData.real?Real.key(mat):'')
 return mat}

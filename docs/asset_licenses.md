@@ -14,6 +14,19 @@ No new third-party game art, video, recordings, commercial character licenses, v
 | Smoke study and two atlases | Original procedural density, lighting and timing. No footage. | source_assets/Plume.blend, tools/blender/plume.py, Canopy/Source/assets/plume* |
 | Map, HUD, recorded test evidence | Original changes and captures of this project, including the assets credited here. | Canopy/Source/src/trail.js, Canopy/Source/src/damageInfo.css, evidence/ |
 
+## PvP map surfaces, props and skies • 22 December 2026
+
+All of these are from [Poly Haven](https://polyhaven.com) and are [CC0](https://polyhaven.com/license): free to use, change and ship, no credit required. Each asset's page is `https://polyhaven.com/a/<name>`. `Canopy/Source/real-build.cjs` shrinks them (WebP pictures, fewer triangles, whole-number points) into `Canopy/Source/assets/real/`, and `index.json` there lists what is packed.
+
+| Kind | Names | Changes |
+| --- | --- | --- |
+| Surfaces | asphalt_02, brown_mud_03, concrete_floor_damaged_01, concrete_layers_02, corrugated_iron_03, damaged_plaster, decrepit_wallpaper, dirty_carpet (its weave only), dirty_concrete, floor_tiles_06, herringbone_parquet, interior_tiles, leaf_scattered_gravel, metal_plate, monastery_stone_floor, mossy_stone_wall, old_stone_wall, painted_metal_shutter, red_brick_plaster_patch_02, rubble, seaworn_stone_tiles, weathered_brown_planks, worn_mossy_plasterwall, worn_plaster_wall, worn_tile_floor | Resized to 1024 and 512, recompressed |
+| Repainted surfaces | The `cont_*`, `sheet_*` and `peel_*` pictures | Poly Haven rust, painted-metal and peeling-paint scans with the paint recoloured by this project. The source of each is the `of` field in `index.json` |
+| Props | ArmChair_01, cardboard_box_01, cement_bag, concrete_road_barrier, exterior_aircon_unit, hand_truck, industrial_wall_lamp, lifebuoy, metal_trash_can, old_tyre, portable_generator, propane_tank, sofa_02, trashbag, utility_box_01, vintage_suitcase | Triangles reduced, textures resized, a few colours muted |
+| Skies | overcast_soil, kloofendal_overcast, kloofendal_misty_morning (puresky versions) | Stored as WebP, colour cast removed, clouds sharpened in the shader |
+
+The look is modelled on worn-camera footage in general. Nothing was taken from the game Bodycam or from Call of Duty.
+
 ## Retained game sources
 
 - [Characters and motion credits](../Canopy/Source/src/cast-credits.md) give source links, creators and transformations. DanlyVostok and BAMEN suit and rig sources, and Ian Mason, Sebastian Starke and Taku Komura's 100STYLE movement library, are credited under CC BY 4.0. Quaternius movements and the Mint fox are CC0. The earlier alternate Fox sample has [separate model and animation credits](../Canopy/Source/src/fox-license.md) for PixelMannen, tomkranis, AsoboStudio and scurest. Original notices remain in place.
