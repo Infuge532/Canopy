@@ -114,6 +114,7 @@ const TownKit=(()=>{
    glass:std(0x24363b,{roughness:.16,metalness:.1,emissive:0xffa84e,emissiveIntensity:0}),
    coal:std(0x2a1008,{roughness:1,emissive:0xff4a0c,emissiveIntensity:1.2}),
    sign:std(0xffffff,{map:atlas,roughness:.78})}
+  nameSkins(M,[['wood',/^(teal|blue|green|red|sign)$/]])
   return M
  }
  const mat=k=>materials()[k]
@@ -219,7 +220,7 @@ const TownKit=(()=>{
   box(w,trim,c,h+.04,.04,W+.32,.13,.24)
   if(kind==='window'||kind==='sash'){
    box(w,trim,c,s-.04,.1,W+.3,.09,.34)
-   box(w,'glass',c,y,-.01,W,H,.025);solid(w,c,y,0,W,H,.08)
+   Smash.soft('pane',()=>{box(w,'glass',c,y,-.01,W,H,.025);solid(w,c,y,0,W,H,.08)},'glass')
    box(w,trim,c,y,.01,.05,H,.06);box(w,trim,c,y+H*.1,.01,W,.05,.06)
    if(kind==='window')for(const k of [-1,1]){
     const X=c+k*(W/2+W*.25+.08)

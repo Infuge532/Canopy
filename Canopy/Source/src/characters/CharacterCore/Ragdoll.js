@@ -105,6 +105,12 @@ function simulateRagdoll(sim,dt){
      .multiplyScalar(k*dollFixedDt*sim.bodies[0].m),false)
    }
   }
+  // Staggering: for a moment the legs still half carry the body backwards.
+  if(sim.stumble){
+   const s=sim.stumble,k=1-smooth((sim.time-s.hold)/.24)
+   if(k>0){const hips=sim.bodies[0].body,v=hips.linvel();hips.applyImpulse(new V((s.dir.x*s.pace-v.x)*sim.bodies[0].m*.09*k,9.81*s.mass*s.lift*k*dollFixedDt,(s.dir.z*s.pace-v.z)*sim.bodies[0].m*.09*k),true)}
+   else sim.stumble=null
+  }
   sim.world.step();sim.frames++;dollStats.steps++
   for(let b of sim.bodies){
    const q=b.body.rotation()
@@ -191,6 +197,7 @@ function partialRagdoll(a,dt){
  if(a.prop)fittedGear(a)
 }
 function beginSuitSim(a,f){
+ const R=(a,b)=>a+(b-a)*Math.random()
  const points={},velocities={}
  for(let [key,n] of Object.entries(f.nodes)){
   points[key]=n.p.clone()
@@ -218,6 +225,24 @@ function beginSuitSim(a,f){
   const direction=f.heading
   const axis=new V(direction.z,0,-direction.x).multiplyScalar(f.close?.76:1.29)
   sim.bodies[0].body.setAngvel(axis,true)
+  const how=f.manner,mass=sim.bodies.reduce((n,b)=>n+b.m,0)
+  if(how==='head'){
+   // The strings are cut: no push, no brace, straight down.
+   for(const b of sim.bodies){const v=b.body.linvel();b.body.setLinvel(new V(v.x*.3,min(v.y,-.5),v.z*.3),true)}
+   sim.bodies[0].body.setAngvel(axis.clone().multiplyScalar(.22),true)
+  }else if(how==='leg'){
+   // The leg goes from under it and the body pitches over the top.
+   sim.bodies[0].body.setAngvel(axis.clone().multiplyScalar(-.85),true)
+   const leg=sim.bodies.find(b=>b.a===f.impulse?.start&&/Leg/.test(b.a))||sim.bodies.find(b=>/UpLeg/.test(b.a))
+   leg.body.applyImpulse(direction.clone().multiplyScalar(leg.m*2.1),true)
+  }else if(how==='arm'){
+   // Spun round by the shoulder that was hit.
+   const arm=/^(Left|Right)/.exec(f.impulse?.start||'')?.[1]||(Math.random()<.5?'Left':'Right'),r=points[arm+'Arm'].clone().sub(points.Neck)
+   sim.bodies[0].body.setAngvel(new V(axis.x*.55,(Math.sign(r.z*direction.x-r.x*direction.z)||1)*(4.2+2.2*(f.impulse?.power||.6)),axis.z*.55),true)
+   sim.stumble={dir:direction.clone(),pace:.7,hold:.16,lift:.5,mass}
+  }else if(how==='torso'&&Math.random()<.62){
+   sim.stumble={dir:direction.clone(),pace:R(.9,1.9),hold:R(.16,.42),lift:R(.5,.74),mass}
+  }
   if(f.impulse){
    let part=sim.bodies.find(b=>b.a===f.impulse.start)||sim.bodies[0]
    part.body.applyImpulseAtPoint(f.impulse.axis.clone().multiplyScalar(part.m*(.44+.61*f.impulse.power)),

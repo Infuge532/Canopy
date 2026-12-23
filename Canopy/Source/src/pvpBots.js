@@ -49,6 +49,8 @@ const Bots=(()=>{
   for(const o of W.walls){const e=o.w+o.d+1;for(let i=Math.floor((o.x-e)/4);i<=Math.floor((o.x+e)/4);i++)for(let j=Math.floor((o.z-e)/4);j<=Math.floor((o.z+e)/4);j++){const k=i+j*65536;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(o)}}
   return buckets
  }
+ // A wall that has been holed is stood in for by narrow ones (smash.js).
+ function addWalls(list){if(W){W.walls.push(...list);buckets=null}}
  const none=[],near=(x,z)=>bucket().get(Math.floor(x/4)+Math.floor(z/4)*65536)||none
  // The walls along a ray: the same sum as wallRay in camp.js, on this map only.
  function rayWalls(p,d,limit){
@@ -1330,7 +1332,7 @@ const Bots=(()=>{
   const now=performance.now()
   for(const s of all.values())if(s.alive&&s.team!==e.team)heard(s,e,now)
  }
- return {LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
+ return {addWalls,LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
   _t:{share,areaAt,lore,choosePost,patrol,use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
 })()

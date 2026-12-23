@@ -226,9 +226,10 @@ const fieldHearing=(()=>{
   const v=b.clone().sub(a),p=camera.position
   const f=clamp(p.clone().sub(a).dot(v)/max(.01,v.lengthSq()))
   const d=a.clone().addScaledVector(v,f).sub(p),length=d.length()
-  if(length>2.3||f<.1||length<.23)return
-  const side=clamp((d.x*cos(yaw)-d.z*sin(yaw))/length,-1,1),volume=.18*(1-length/2.3)
-  noise(3440,volume,.043,0,side);noise(973,volume*.72,.081,.008,-side)
+  if(length>4.4||f<.06||length<.12)return
+  // The crack of the round going past, then its whizz, from where it passed you.
+  const at=p.clone().add(d),near=1-length/4.4
+  ImpactFX.sound('crack',at,.5+1.1*near,9);if(Math.random()<.4+.6*near)ImpactFX.sound('whiz',at,.3+.75*near,9)
  }
  function impact(p){
   if(inaudible()||!p||audio.currentTime-lastImpact<.082)return

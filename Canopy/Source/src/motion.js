@@ -31,7 +31,10 @@ function startFall(a,source){
  const basis=()=>frameOf(nodes.Neck.p,nodes.Hips.p,nodes.RightArm.p,nodes.LeftArm.p)
  const relative=basis().invert().multiply(a.root.quaternion)
  const localHip=a.root.worldToLocal(nodes.Hips.p.clone())
- a.fall={nodes,limbs,basis,relative,localHip,heading,impulse,close,time:0,body:Object.values(nodes),snapped:false}
+ // Where the last round went in decides how the body comes down (Ragdoll.js).
+ const last=a.bleed?.zoneAt>elapsed-1.2?a.bleed.zone:null,start=impulse?.start||''
+ const manner=close||a.villager?null:a.fellTo||last||(start==='Neck'?'head':/Leg/.test(start)?'leg':/Arm/.test(start)?'arm':'torso');a.fellTo=null
+ a.fall={manner,nodes,limbs,basis,relative,localHip,heading,impulse,close,time:0,body:Object.values(nodes),snapped:false}
  if(a.spark)a.spark.visible=false
  if(a.prop)a.prop.visible=false
  a.target=null;a.shadow.visible=false
@@ -39,7 +42,7 @@ function startFall(a,source){
 function poseFall(a,dt){
  let f=a.fall
  if(!f||f.time>=3.9)return
- stepSuitSim(a,f,dt)
+ stepSuitSim(a,f,dt);WallBlood.lean(a,f)
 let hips=f.nodes.Hips.p
 a.root.quaternion.copy(f.basis()).multiply(f.relative)
 a.root.position.copy(hips).sub(f.localHip.clone().applyQuaternion(a.root.quaternion))

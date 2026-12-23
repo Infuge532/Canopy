@@ -71,6 +71,7 @@ const Match=(()=>{
   const b=room();if(!b||b.phase!=='play'||!duel())return
   if(m.t==='round'){
    if(!Number.isFinite(m.at)||!Array.isArray(m.kit)||!m.kit.every(i=>gunCards[i]))return
+   Smash.reset()
    r={n:m.n|0,at:m.at,kit:m.kit.slice(0,2),swap:m.swap===1,phase:'fight',who:-1,part:0};b.score=[m.score?.[0]|0,m.score?.[1]|0]
    count.best=max(count.best,count.round);count.round=0
    banner();Arena.spawn(true);Arena.paintScore();tone(392,392,.1,.16);card()
@@ -330,7 +331,7 @@ const Match=(()=>{
    s.done.add(e);const p=b.players.get(e.id),a=e.id===Arena.me?Arena.double():p?.avatar;if(!a)continue
    if(e.kind==='shot'){if(e.id===s.by){GunFeel.shot(e.m.w,()=>.5);fxShot(false,0,.9,e.m.w);report()}else Arena.heard({...p,avatar:a},e.m)}
    if(e.kind==='hit'&&Array.isArray(e.m?.a)){const t=figure(e.m.to);if(t)mark(t,e.m.a)}
-   if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
+   if(e.kind==='died'&&a.hp>0){a.hp=0;a.fallenLife=a.generation;hideKnife(a);if(e.m?.head)a.fellTo='head';startFall(a,eye||a);if(e.id===s.victim)GunFeel.mark('kill')}
   }
   followAll()
   if(B&&B.phase==='fall'){bulletCam(dt);return}

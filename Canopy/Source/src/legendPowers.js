@@ -182,6 +182,7 @@ const LegendPowers=(()=>{
 
  // Hurts every living rival near a point in a duel, less with distance.
  function around(p,power,core,reach,gun){
+  if(gun!==VOID||reach>3)Smash.boom(p,reach)
   for(const a of Arena.foes()){
    const to=a.root.position.clone().addScaledVector(upAxis,1).sub(p),d=to.length()
    if(d>=reach||d>.6&&wallRay(p,to.multiplyScalar(1/d),d)<d-.35)continue
@@ -472,8 +473,8 @@ const LegendPowers=(()=>{
 
  // ---------- Brush Cutter: the first surface may be thin enough to go through
  function pierce(from,dir,limit,gun){
+  if(gun!==BRUSH)return Smash.pierce(from,dir,limit,gun)
   let c=surfaceShot(from,dir,limit)
-  if(gun!==BRUSH)return c
   let o=from.clone(),used=0
   for(let n=0;n<2;n++){
    if(c.distance>=limit-used-.01||c.kind==='earth'||c.kind==='water')break

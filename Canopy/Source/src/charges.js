@@ -237,7 +237,7 @@ function burstAt(p,side,id=null,{power=blastPower,core=blastCore,reach=blastReac
   residentHit(r,n,side===2?basinPeer:player,null,null,'blast')
   if(r.hp<=0)torn.set(r,n);else scorchBody(r,.15+.4*n/100)
  }
- blastBodies(p,pulse,torn);Crates.blast(p)
+ blastBodies(p,pulse,torn);Crates.blast(p);Smash.boom(p,reach)
  for(let b of forestBears){
   if(!b.hp)continue
   let n=pulse(b.root.position,.78)

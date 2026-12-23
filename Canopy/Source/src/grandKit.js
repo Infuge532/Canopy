@@ -80,7 +80,8 @@ const GrandKit=(()=>{
   M.velvet=std(0x74453c,{map:maps.hessian_380_diff_1k,normalMap:maps.hessian_380_nor_gl_1k,roughness:.94,...two});M.velvetGreen=std(0x355044,{map:maps.hessian_380_diff_1k,normalMap:maps.hessian_380_nor_gl_1k,roughness:.94,...two});M.linen=std(0xc9bd9f,{map:maps.hessian_380_diff_1k,normalMap:maps.hessian_380_nor_gl_1k,roughness:1,...two})
   M.brassOld=std(0xd3bf7c,{map:maps.concrete_wall_007_diff_1k,metalness:.5,roughness:.36,envMapIntensity:1.3});M.verdigris=std(0x5f8272,{map:maps.rusty_corrugated_iron_diff_1k,metalness:.35,roughness:.7})
   M.pane=std(0xb9cfc2,{transparent:true,opacity:.2,roughness:.08,metalness:.1,depthWrite:false,envMapIntensity:1.8,...two})
-  M.dirtyPane=std(0x9fae92,{map:tex(256,256,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle='rgba(170,184,160,.34)';c.fillRect(0,0,W,H);blots(c,W,H,40,'70,78,48',.5,12,60);speck(c,W,H,300,['#3e4626','#c9d2bc'],.2,.6,.5,4)}),transparent:true,opacity:.75,roughness:.35,depthWrite:false,...two})
+  M.pane.userData.breaks=true
+  M.dirtyPane=std(0x9fae92,{map:tex(256,256,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle='rgba(170,184,160,.34)';c.fillRect(0,0,W,H);blots(c,W,H,40,'70,78,48',.5,12,60);speck(c,W,H,300,['#3e4626','#c9d2bc'],.2,.6,.5,4)}),transparent:true,opacity:.75,roughness:.35,depthWrite:false,...two});M.dirtyPane.userData.breaks=true
   M.crystal=std(0xe9f3f6,{metalness:.1,roughness:.05,envMapIntensity:3,transparent:true,opacity:.75})
   // Pool mosaic, and the tide line it dried to.
   M.mosaic=age(std(0xffffff,{map:tex(1024,1024,(c,W,H)=>{c.fillStyle='#bfc7b8';c.fillRect(0,0,W,H);const n=40,s=W/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=r(),e=(j%10===0||j%10===1);c.fillStyle=k<.03?'#6a6d58':e?`rgb(${28+k*20|0},${74+k*24|0},${92+k*30|0})`:`rgb(${64+k*44|0},${142+k*36|0},${140+k*34|0})`;c.fillRect(i*s+1.5,j*s+1.5,s-3,s-3)}
@@ -189,6 +190,7 @@ const GrandKit=(()=>{
    const [au,aw]=o.a,[bu,bw]=o.b,len=hypot(bu-au,bw-aw),y0=o.y0??0,y1=o.y1,th=o.t??.3,ang=Math.atan2(-(bw-aw),bu-au),du=(bu-au)/len,dw=(bw-aw)/len
    const holes=(o.holes||[]).slice().sort((p,q)=>p.s-q.s),topAt=o.top||(()=>y1),k0=au*3.7+aw*1.9
    const at=s=>[au+du*s,aw+dw*s]
+   if(o.soft){const run={at,len,ang,du,dw,holes,th};Smash.wall(o,run,{X,Y,Z,geo,lay,M});return run}
    // Cut the run between openings so each piece stays with its own block.
    const cuts=[0];for(let i=0;i<=holes.length;i++){const from=i?holes[i-1].s+holes[i-1].w/2:0,to=i<holes.length?holes[i].s-holes[i].w/2:len;if(i&&i<holes.length&&(from+to)/2-cuts.at(-1)>3.5)cuts.push((from+to)/2);while((i===holes.length?to:Math.max(from,to))-cuts.at(-1)>9&&to-from>2&&to-1-cuts.at(-1)>4)cuts.push(Math.max(from+.5,Math.min(to-.5,cuts.at(-1)+7)))}
    if(cuts.at(-1)<len-.01)cuts.push(len);else cuts[cuts.length-1]=len

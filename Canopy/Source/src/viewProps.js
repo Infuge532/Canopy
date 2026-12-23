@@ -20,6 +20,8 @@ const gunFade={2:[14,26,.45],5:[9,22,.8],6:[4,11,.8],12:[12,24,.7],
  38:[10,20,.5],40:[16,26,.4],44:[8,20,.75],45:[14,24,.4],47:[10,22,.7]}
 // far stretches the distances where the SMG and shotguns start to fade (Range tune-up).
 function gunPower(amount,gun,distance,hp=100,count=1,far=1){
+ // A round that came through a wall has less left (smash.js).
+ if(Smash.carry<1&&amount<105)amount*=Smash.carry
  distance/=far
  if(gun===3)return amount===105&&hp<=105?amount:400
  if(amount===105&&hp<=105)return amount

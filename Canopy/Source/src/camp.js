@@ -140,7 +140,7 @@ const noWalls=[]
 function barrier(g,x,y,z,w,h,d,angle=0,m='wood'){
 let cx=g.position.x+x,cy=g.position.y+y,cz=g.position.z+z
 let o={x:cx,z:cz,low:cy-h/2,high:cy+h/2,w:w/2,d:d/2,c:cos(angle),s:sin(angle),m}
-compound.push(o)
+compound.push(o);if(softPiece)softPiece.walls.push(o)
 let ex=abs(o.c)*o.w+abs(o.s)*o.d+.5,ez=abs(o.s)*o.w+abs(o.c)*o.d+.5
 for(let i=Math.floor((cx-ex)/4);i<=Math.floor((cx+ex)/4);i++)
  for(let j=Math.floor((cz-ez)/4);j<=Math.floor((cz+ez)/4);j++){
@@ -207,12 +207,13 @@ geo.applyMatrix4(local)
 for(let n in geo.attributes)if(!['position','normal','uv'].includes(n))geo.deleteAttribute(n)
 geo.setAttribute('rim',new T.BufferAttribute(BuildFinish.rim(o.geometry,geo,local),4))
 if(!sets.has(o.material))sets.set(o.material,[])
-sets.get(o.material).push(geo)})
+const run=sets.get(o.material);Smash.note(run.soft??=[],o,run.verts|=0,geo,g.matrixWorld);run.verts+=geo.attributes.position.count
+run.push(geo)})
 g.clear()
-const whole=[...sets].map(([mat,parts])=>({mat,geo:U.mergeGeometries(parts)}))
+const whole=[...sets].map(([mat,parts])=>({mat,geo:U.mergeGeometries(parts),soft:parts.soft}))
 BuildFinish.place(g,whole)
-for(let {mat,geo:combined} of whole){
-let m=mesh(g,combined,mat)
+for(let {mat,geo:combined,soft} of whole){
+let m=mesh(g,combined,mat);Smash.merged(m,soft)
 m.castShadow=!mat.transparent;m.receiveShadow=true
 m.userData.kind=mat===cement||mat===plaster?'stone':mat===iron||mat===blackMetal?'metal':mat===burlap?'sand':'wood'
 structures.push(m)}

@@ -66,4 +66,6 @@ function afterSound(distance){
  sweep.exponentialRampToValueAtTime(1800+2400*(1-gain),t+.14)
  sweep.exponentialRampToValueAtTime(19000,t+.48+1.18*gain)
  tone(2340,2280,.022*gain,1.03*gain+.17,.09)
+ // Close enough to hurt your ears: they ring on for a few seconds.
+ if(gain>.35){tone(3780,3740,.02*gain,2.6*gain+.6,.12,-.2);tone(4110,4090,.013*gain,3.4*gain+.4,.2,.25)}
 }

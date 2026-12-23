@@ -7,7 +7,7 @@ const SoundBank=(()=>{
  function load(){
   if(begun||!audio)return
   begun=true
-  for(const k of ['steps','kit','guns','fx'])read(k)
+  for(const k of ['steps','kit','guns','fx','impacts'])read(k)
  }
  // The two maps' own sounds are only unpacked for somebody who plays them.
  const loadMaps=()=>{if(!banks.includes('maps'))read('maps')}

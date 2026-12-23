@@ -23,7 +23,7 @@ const Sluice=(()=>{
   // Six blocks, small enough for each to carry its own baked shadow.
   const blocks=new Map(),block=(u,w)=>{const i=u<0?0:1,j=w<-6.67?0:w<6.67?1:2,k=i+j*2;if(!blocks.has(k))blocks.set(k,group(scene,X+(i?6.5:-6.5),Y,Z+(j-1)*13.33));return blocks.get(k)}
   // 2.24.4: painted safety bands, painted pipe and lamps from the duel maps' set.
-  const M=DuelMaps.materials(),strip=M.bulb,hazard=M.hazard,pipe=M.steel,real=!!M.plasterMoss,before=new Set(scene.children)
+  const M=DuelMaps.materials(),strip=M.bulb,hazard=M.hazard,pipe=M.steel,real=!!M.plasterMoss,before=new Set(scene.children);Smash.open('sluice');nameSkins(M)
   const iron=real?M.roofIron:globalIron(),splitWood=M.wood,blackMetal=M.metal
   const rust=real?M.rusted:surface('rusty_corrugated_iron',0xc06a38,.6),pale=real?M.plasterMoss:surface('cracked_concrete_wall',0xd2cdbb),slab=real?M.concrete:surface('concrete_wall_007',0xb3ad9b),paint=real?M.tealPaint:surface('rusty_corrugated_iron',0x6f8f8a,.6),ground2=real?M.slab:slab
   if(!real)for(const m of [rust,pale,slab,paint])stainable(m,true)
@@ -78,7 +78,7 @@ const Sluice=(()=>{
   function one(u,w,high,n){
    const y=sluiceFloor(u,w),h=high?2:1.1;cover.push({u,w,tall:high})
    if(n==='block'){P(pale,u,y+h/2,w,1.7,h,.8);P(hazard,u,y+h-.06,w+(w<0?-.41:.41),1.7,.1,.012,false);P(slab,u,y+.06,w,1.8,.12,.95,false)}
-   else if(n==='crates'){for(const [a,b,c,d] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])P(splitWood,u+a,y+b+.275,w,c,.55,.82,true,d);for(const k of [-.7,.7])P(blackMetal,u+k,y+.28,w,.03,.56,.86,false)}
+   else if(n==='crates'){for(const [a,b,c,d] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])Smash.soft('crate',()=>{P(splitWood,u+a,y+b+.275,w,c,.55,.82,true,d);if(!b)P(blackMetal,u+Math.sign(a)*.7,y+.28,w,.03,.56,.86,false)})}
    else if(n==='pump'){P(slab,u,y+.15,w,1.6,.3,1.5);P(paint,u,y+1.1,w,1.4,1.8,1.3);for(let i=0;i<5;i++)P(blackMetal,u,y+.6+i*.24,w+(w<0?.66:-.66),1,.07,.03,false);pipeRun(pipe,.11,[u+.5,y+1.6,w],[u+.5,y+2.2,w],[u+.5,y+2.2,w+(w<0?-1.3:1.3)]);}
    else if(n==='wall'){P(slab,u,y+1,w,2.6,2,.9);for(const k of [-.9,0,.9])P(splitWood,u+k,y+1.1,w+.47,.18,1.9,.06,false,0,.04*k);P(paint,u-.5,y+1.5,w-.48,.8,.6,.06,false)}
    else if(n==='tank'){const g=block(u,w),c=mesh(g,new T.CylinderGeometry(.72,.72,2,26),rust,X+u-g.position.x,y+1,Z+w-g.position.z);for(const k of [.3,1,1.7])mesh(g,new T.TorusGeometry(.73,.03,8,30).rotateX(PI/2),blackMetal,c.position.x,y+k,c.position.z);barrier(g,c.position.x,y+1,c.position.z,1.36,2,1.36)}
@@ -113,13 +113,14 @@ const Sluice=(()=>{
   parts=scene.children.filter(o=>!before.has(o))
   // Room light, worked out the first time someone plays here.
   ready=()=>{ready=null;Radiance.bake('sluice',{x0:X-14.5,x1:X+14.5,y0:Y-1.6,y1:Y+7,z0:Z-21.5,z1:Z+21.5},compound.filter(o=>abs(o.x-X)<17&&abs(o.z-Z)<24),bulbs);for(const g of parts)g.traverse(o=>{if(o.isMesh)Radiance.light(o.material)})}
-  seed=keep
+  Smash.close();seed=keep
  }
  // ---- 2.24.4 dressing: none of it stops a bullet or a player, so every
  // sight line and lane plays as before. Decals, fixtures, valves and runs of
  // pipe, weeds, a dam and pylons past the walls, and a humid haze.
  function dress(Y,block){
   const M=DuelMaps.materials(),K=DuelMaps.kit({X,Y,Z,block,floorY:sluiceFloor,M})
+  for(const s of [1,-1])for(const [u,w] of [[3.2,7.1],[-7.6,3.7],[8.4,4.1]])K.bottles(u,sluiceFloor(u,w*s)+1.1,w*s,3)
   // Lamps: lit lenses with their glow, caged pendants in the culvert.
   for(const s of [1,-1]){for(const w of [2.4,9.4]){K.glow('cool',12.62,2.2,s*w);K.floor(M.coolPool,11.4,s*w,4,4,0,.02)}
    for(const u of [-7,7]){K.glow('warm',u,3.25,s*17.5);K.floor(M.pool,u,s*17.5,4,4,0,.02)}
