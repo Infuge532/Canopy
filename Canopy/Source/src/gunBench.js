@@ -144,6 +144,7 @@ const GunBench=(()=>{
  }
  function wake(){if(!raf&&host){last=0;raf=requestAnimationFrame(frame)}}
  function take(on=!want){
+  if(pend>=0&&host)show(pend,host,true)
   if(!gun)return
   want=on?1:0;rest=0;spin=0;gun.free=false;if(still())open=want
   tone(want?420:760,want?760:420,.07,.09);if(want)noise(900,.07,.05)

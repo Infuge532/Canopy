@@ -188,6 +188,8 @@ button.th-card:is(:hover,:focus-visible,[data-pad-focus]):is(:before,:hover) can
 #pvpRoom .pvpSlot:disabled{opacity:.5;cursor:default}
 #pvpRoom .pvpSlot.dev b:after{content:"  Testing";color:#ff9d6e}
 #pvpRoom #pvpTitle{text-transform:none}
+#pvpRoom[data-page=match] .feBody,#pvpRoom[data-page=match] #pvpMatch,.lb-shell{flex:1 0 auto}
+#pvpRoom[data-page=match]>.feKeys{position:sticky;bottom:0;margin:0;padding-inline:var(--fe-side);background:linear-gradient(0deg,#0b0c0ef2 60%,transparent)}
 #pvpRoom.duel .pvpArms{visibility:hidden}
 /* ---------- the loadout */
 #pvpLoad{position:relative;display:grid;grid-template-columns:clamp(240px,19.5vw,380px) auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head stage stage" "col stage stage stage" "col rows . kit";gap:clamp(8px,1.8vh,22px) clamp(24px,3vw,60px);padding-top:clamp(12px,2.8vh,34px)}
@@ -211,7 +213,7 @@ button.th-card:is(:hover,:focus-visible,[data-pad-focus]):is(:before,:hover) can
 #pvpRoom #pvpKinds button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px var(--fe-gold)}
 #pvpGuns{flex:1 1 0;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:5px;padding:2px 6px 2px 2px;scrollbar-color:#6d7278 transparent;overscroll-behavior:contain}
 .pvpTier{flex:none;margin:8px 0 0;font-size:18px;color:var(--fe-dim)}.pvpTier:first-child{margin-top:0}
-#pvpRoom .pvpGun{position:relative;flex:none;display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:60px;padding:4px 12px 7px 8px;border:0;background:var(--fe-card);box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;text-align:left;font-size:20px}
+#pvpRoom .pvpGun{position:relative;flex:none;display:grid;grid-template-columns:clamp(66px,5.4vw,104px) minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:60px;padding:4px 12px 7px 8px;border:0;background:var(--fe-card);box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;text-align:left;font-size:20px}
 .pvpGun .pvpPic{position:relative;height:46px}.pvpGun .pvpPic img{transform:scale(1.35)}
 .pvpGun em{display:grid;place-items:center;min-width:24px;height:24px;background:#ffffff24;border-radius:4px;font-size:15px;font-style:normal}
 #pvpRoom .pvpGun[data-peek]{box-shadow:inset 0 0 0 2px #fff,inset 0 -5px var(--fe-gold)}
@@ -239,6 +241,8 @@ button.th-card:is(:hover,:focus-visible,[data-pad-focus]):is(:before,:hover) can
 /* ---------- start screen and pause */
 #menu{padding:0 var(--fe-side);display:flex;flex-direction:column;isolation:isolate;background:linear-gradient(90deg,#0b0c0ef2 0,#0b0c0eb3 34%,#0b0c0e59 70%),linear-gradient(0deg,#0b0c0ecc,transparent 36%)}
 #menu:has(#reset[hidden]){background:linear-gradient(90deg,#0b0c0ee6 0,#0b0c0e80 40%,#0b0c0e4d 70%),linear-gradient(0deg,#0b0c0ee6,transparent 36%),#0c0d0f var(--art-bench) 50% 50%/cover no-repeat}
+/* In a PvP match it carries on behind the menu, so you can see it. */
+#menu:has(~#pvpHud:not([hidden])){background:linear-gradient(90deg,#0b0c0ee6 0,#0b0c0e80 40%,#0b0c0e33 70%),linear-gradient(0deg,#0b0c0ee6,transparent 36%)}#menu:has(~#pvpHud:not([hidden])) footer .row{visibility:hidden}
 #menu header{height:clamp(54px,8.4vh,92px);border-bottom:1px solid var(--fe-line);font:20px/1.1 Barlow;letter-spacing:.01em;text-transform:none}
 #menu #crest{width:34px;height:32px;margin-right:10px;fill:var(--fe-gold)}
 #menu header .row>div{color:#fff}

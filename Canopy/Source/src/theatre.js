@@ -17,7 +17,7 @@ const Theatre=(()=>{
   list.hidden=brief;options.hidden=!brief
   $('theatreBack').hidden=home
   $('theatreTitle').textContent=home?'Select mode':brief?'Mission options':'Select mission'
-  FrontBar.mount(root,'play',{loadout:()=>{const at=page;hide();Arena.bench(()=>at==='mission'?mission():at==='missions'?missions():self.home())}})
+  FrontBar.mount(root,'play',{loadout:()=>{const at=page;hide();Arena.bench(()=>at==='mission'?mission():at==='missions'?missions():Theatre.home())}})
   const panel=home?$('chooseJapan'):$('theatreArt')
   if(japan.parentElement!==panel)panel.prepend(japan)
   root.scrollTop=0
