@@ -58,11 +58,12 @@ async function signaling(){
 
  const st=c=>c.q("JSON.stringify(Smash.pieces.town.map(p=>[Math.round(p.hp),p.broken?1:0,p.shards?p.shards.filter(s=>s.gone).length:0]))"),wait=()=>h.p.waitForTimeout(700);let bad=0
  const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,x)}
+ for(const c of [h,g])await c.q("window.PANES=Smash.pieces.town.filter(p=>p.kind==='pane');0")
  const start=await st(h);ok('same windows',start===await st(g))
- const fire=(c,k,n)=>c.q(`(()=>{const p=Smash.pieces.town[${k}],f=p.c.clone().addScaledVector(p.n,.8),d=p.n.clone().negate();const n=${n};for(let i=0;i<n;i++){const w=new V(-p.n.z,0,p.n.x),r=(i+(n>1?1:0))*.055,o=w.multiplyScalar(cos(i*2.4)*r);o.y=sin(i*2.4)*r;resolveAttack(false,f.clone().add(o),d.clone(),30,0)}return Math.round(p.hp)+(p.broken?' shattered':'')})()`)
+ const fire=(c,k,n)=>c.q(`(()=>{const p=PANES[${k}],f=p.c.clone().addScaledVector(p.n,.8),d=p.n.clone().negate();const n=${n};for(let i=0;i<n;i++){const w=new V(-p.n.z,0,p.n.x),r=(i+(n>1?1:0))*.055,o=w.multiplyScalar(cos(i*2.4)*r);o.y=sin(i*2.4)*r;resolveAttack(false,f.clone().add(o),d.clone(),30,0)}return Math.round(p.hp)+(p.broken?' shattered':'')})()`)
  for(const [n,c,k,m] of [['host cracks a window',h,0,1],['guest cracks a window',g,1,1],['guest shatters it',g,1,4],['host shatters the guest\'s other',h,2,5]]){const was=await st(h);const hp=await fire(c,k,m);await wait();const a=await st(h);ok(n,a===await st(g)&&a!==was&&(m===1||String(hp).includes('shattered')),'hp '+hp)}
- await h.q("Smash.boom(Smash.pieces.town[8].c.clone(),3);0");await wait();ok('host explosion',await st(h)===await st(g))
- await g.q("Smash.boom(Smash.pieces.town[14].c.clone(),3);0");await wait();ok('guest explosion',await st(h)===await st(g))
+ await h.q("Smash.boom(PANES[8].c.clone(),3);0");await wait();ok('host explosion',await st(h)===await st(g))
+ await g.q("Smash.boom(PANES[14].c.clone(),3);0");await wait();ok('guest explosion',await st(h)===await st(g))
  ok('no page errors',!errors.length,errors.slice(0,3).join(' | '));if(bad)process.exitCode=1
  }finally{await b.close()}
 })().catch(e=>{console.error(e.stack.slice(0,520));process.exitCode=1})

@@ -190,6 +190,11 @@ const GrandKit=(()=>{
    const [au,aw]=o.a,[bu,bw]=o.b,len=hypot(bu-au,bw-aw),y0=o.y0??0,y1=o.y1,th=o.t??.3,ang=Math.atan2(-(bw-aw),bu-au),du=(bu-au)/len,dw=(bw-aw)/len
    const holes=(o.holes||[]).slice().sort((p,q)=>p.s-q.s),topAt=o.top||(()=>y1),k0=au*3.7+aw*1.9
    const at=s=>[au+du*s,aw+dw*s]
+   // `blast`: a thick wall that explosives knock lumps out of (smash.js).
+   const heavy=o.blast?Smash.masonry({L:len,y0,y1:o.top?y1+.05:y1,t:th,ang,color:o.blast.color,roof:o.blast.roof??!o.top,place:(s,y)=>new V(X+au+du*s,Y+y,Z+aw+dw*s),
+    hard:holes.filter(h=>h.kind==='door').flatMap(h=>[h.s-h.w/2,h.s+h.w/2]),levels:holes.flatMap(h=>[(h.y||0)+y0,...(h.kind==='door'?[(h.y||0)+y0+h.h]:[])]).filter(v=>v>y0+.1),
+    solid:(s,y)=>y<topAt(s)&&!holes.some(h=>abs(s-h.s)<h.w/2+(h.kind==='break'?.1:0)&&y>y0+(h.y||0)&&y<y0+(h.y||0)+h.h&&(h.kind!=='arch'||y<y0+(h.y||0)+h.h-h.w/2||hypot(s-h.s,y-(y0+(h.y||0)+h.h-h.w/2))<h.w/2))}):null
+   const put=(G,mat,u,w,s)=>heavy?heavy.within(()=>geo(heavy.cut(lay(G,u,0,w,ang,o.s||2.32),s),mat,u,0,w,ang)):geo(lay(G,u,0,w,ang,o.s||2.32),mat,u,0,w,ang)
    if(o.soft){const run={at,len,ang,du,dw,holes,th};Smash.wall(o,run,{X,Y,Z,geo,lay,M});return run}
    // Cut the run between openings so each piece stays with its own block.
    const cuts=[0];for(let i=0;i<=holes.length;i++){const from=i?holes[i-1].s+holes[i-1].w/2:0,to=i<holes.length?holes[i].s-holes[i].w/2:len;if(i&&i<holes.length&&(from+to)/2-cuts.at(-1)>3.5)cuts.push((from+to)/2);while((i===holes.length?to:Math.max(from,to))-cuts.at(-1)>9&&to-from>2&&to-1-cuts.at(-1)>4)cuts.push(Math.max(from+.5,Math.min(to-.5,cuts.at(-1)+7)))}
@@ -211,24 +216,25 @@ const GrandKit=(()=>{
     const [mu,mw]=at(mid),pos=g.attributes.position,nor=g.attributes.normal,part={front:[],back:[],edge:[],plain:[]},torn=(x,y)=>o.top&&y>topAt(x+mid)-.3||mine.some(h=>h.kind==='break'&&abs(x+mid-h.s)<h.w/2+.3&&y<y0+(h.y||0)+h.h+.3)
     for(let i=0;i<pos.count;i+=3){const z=nor.getZ(i),list=z>.9?part.front:z<-.9?part.back:torn((pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,(pos.getY(i)+pos.getY(i+1)+pos.getY(i+2))/3)?part.edge:part.plain;list.push(i,i+1,i+2)}
     for(const key in part){const ids=part[key];if(!ids.length)continue;const G=new T.BufferGeometry(),A=new Float32Array(ids.length*3),B2=new Float32Array(ids.length*3);ids.forEach((id,i)=>{A.set([pos.getX(id),pos.getY(id),pos.getZ(id)],i*3);B2.set([nor.getX(id),nor.getY(id),nor.getZ(id)],i*3)});G.setAttribute('position',new T.BufferAttribute(A,3));G.setAttribute('normal',new T.BufferAttribute(B2,3))
-     const mat=key==='front'?o.front:key==='back'?(o.back||o.front):key==='plain'?(o.plain||M.plaster):(o.edge||M.brick);geo(lay(G,mu,0,mw,ang,o.s||2.32),mat,mu,0,mw,ang)}
+     const mat=key==='front'?o.front:key==='back'?(o.back||o.front):key==='plain'?(o.plain||M.plaster):(o.edge||M.brick);put(G,mat,mu,mw,mid)}
    }
    // What stops people and bullets: the wall between openings, and over and
    // under each one.
    if(o.solid!==false){
-    const kind=o.kind||'stone',slab=(s0,s1,lo,hi)=>{if(s1-s0<.03||hi-lo<.03)return;const n=o.top?Math.max(1,Math.round((s1-s0)/.8)):1;for(let i=0;i<n;i++){const p=mix(s0,s1,i/n),q=mix(s0,s1,(i+1)/n),m=(p+q)/2,[u,w]=at(m),H=o.top?Math.min(hi,topAt(m)):hi;if(H-lo>.05)solid(u,(lo+H)/2,w,q-p,H-lo,th,ang,kind)}}
+    const hold=heavy?heavy.within:fn=>fn(),kind=o.kind||'stone',slab=(s0,s1,lo,hi)=>{if(s1-s0<.03||hi-lo<.03)return;const n=o.top?Math.max(1,Math.round((s1-s0)/.8)):1;for(let i=0;i<n;i++){const p=mix(s0,s1,i/n),q=mix(s0,s1,(i+1)/n),m=(p+q)/2,[u,w]=at(m),H=o.top?Math.min(hi,topAt(m)):hi;if(H-lo>.05)hold(()=>solid(u,(lo+H)/2,w,q-p,H-lo,th,ang,kind))}}
     let s=0;for(const h of holes){const l=h.s-h.w/2,rr=h.s+h.w/2,b=y0+(h.y||0),tp=b+h.h;slab(s,l,y0,y1)
      if(h.kind==='arch'){const R=h.w/2,sp=tp-R;for(let i=0;i<6;i++){const p=-R+i*R/3,q2=p+R/3,m=Math.max(abs(p),abs(q2)),y=sp+Math.sqrt(Math.max(0,R*R-Math.min(abs(p),abs(q2))**2));void m;slab(h.s+p,h.s+q2,y,y1)}}else slab(l,rr,tp,y1)
      if(h.y>0)slab(l,rr,y0,b);s=rr}
     slab(s,len,y0,y1)
    }
-   return {at,len,ang,du,dw,holes,th}
+   if(heavy){const G=heavy.finish();if(G)heavy.within(()=>geo(G,o.edge||M.brick,au,0,aw,ang))}
+   return {at,len,ang,du,dw,holes,th,heavy:heavy?.piece}
   }
   // A strip along a wall run (skirting, dado, cornice) with gaps at the openings.
   // side 1 is the front face; `reach` is the height span it must miss openings in.
   function trim(run,mat,y,h,d,side=1,{lo=y-h/2,hi=y+h/2,from=0,to=run.len,r=.015,y0=0}={}){
    const nu=-sin(-run.ang)*0+sin(run.ang),nw=cos(run.ang),off=(run.th/2+d/2)*side
-   let s=from;const put=(p,e)=>{if(e-p<.06)return;const n=Math.max(1,Math.ceil((e-p)/6));for(let i=0;i<n;i++){const a=mix(p,e,i/n),b=mix(p,e,(i+1)/n),[u,w]=run.at((a+b)/2);K.bev(mat,u+nu*off,y,w+nw*off,b-a,h,d,run.ang,r)}}
+   let s=from;const put=(p,e)=>{if(e-p<.06)return;const n=Math.max(1,Math.ceil((e-p)/(run.heavy?1.6:6)));for(let i=0;i<n;i++){const a=mix(p,e,i/n),b=mix(p,e,(i+1)/n),[u,w]=run.at((a+b)/2);K.bev(mat,u+nu*off,y,w+nw*off,b-a,h,d,run.ang,r)}}
    for(const k of run.holes){const b=y0+(k.y||0);if(b<hi&&b+k.h>lo){if(k.s+k.w/2<from||k.s-k.w/2>to)continue;put(s,Math.min(to,k.s-k.w/2-.06));s=Math.max(s,k.s+k.w/2+.06)}}
    put(s,to)}
   // Panelling to waist height: skirting, rail, and a raised field in each bay.

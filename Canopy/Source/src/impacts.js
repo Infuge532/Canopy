@@ -30,6 +30,7 @@ let {x,z}=camera.position
 if(abs(x-patchAt.x)>9||abs(z-patchAt.y)>9){
 patchAt.set(x,z);if(dents.length)paintSoil()}}
 // `only`: look at one object and nothing else, for finding its far side.
+const shotEntry=new V()
 function surfaceShot(from,dir,limit,only=null){
 let end=limit
 for(let t=.09;t<limit;t+=.139){
@@ -40,11 +41,18 @@ for(let n=0;n<8;n++){
 let m=(low+high)*.5,X=from.x+dir.x*m,Z=from.z+dir.z*m
 if(from.y+dir.y*m<max(0,skinY(X,Z))&&!LodgeLand.hollow(X,from.y+dir.y*m,Z))high=m;else low=m}
 end=high;break}}
-let ray=new T.Raycaster(from,dir,.015,end+.055),objects=only?[only]:structures.filter(o=>o.visible&&(!o.userData.extent||ray.ray.intersectsBox(o.userData.extent)))
-if(!only)for(let t of regions.values())for(let m of t.root.children)if(m.visible&&['stone','wood'].includes(m.userData.kind))objects.push(m)
-// Reduce the remaining distance as we go.
+let ray=new T.Raycaster(from,dir,.015,end+.055),objects=[]
+if(only)objects.push([only,0])
+else{
+for(const o of structures){if(!o.visible)continue
+const e=o.userData.extent,far=!e||e.containsPoint(from)?0:ray.ray.intersectBox(e,shotEntry)?shotEntry.distanceTo(from):Infinity
+if(far<=ray.far)objects.push([o,far])}
+for(let t of regions.values())for(let m of t.root.children)if(m.visible&&['stone','wood'].includes(m.userData.kind))objects.push([m,0])
+objects.sort((a,b)=>a[1]-b[1])}
+// Nearest first, so what lies behind the closest hit is never looked at.
 let h=null
-for(let o of objects){
+for(const [o,far] of objects){
+if(far>ray.far)break
 let hits=ray.intersectObject(o,false)
 // A round goes through glass: panes are looked at on their own (smash.js).
 const first=o.userData.soft?hits.find(k=>!Smash.isPane(o,k.faceIndex)):hits[0]
@@ -55,7 +63,7 @@ if(h.instanceId!==undefined){let instance=new T.Matrix4();h.object.getMatrixAt(h
 let n=h.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix))
 if(n.dot(dir)>0)n.negate()
 const part=Smash.find(h.object,h.faceIndex)
-return {distance:h.distance,n,object:h.object,kind:h.object.userData.kind,piece:part?.piece||null,cell:part?.cell??-1,up:part?.piece.kind!=='crate',skin:part?part.piece.skin:ImpactFX.skinOf(h.object)}}
+return {distance:h.distance,n,object:h.object,kind:h.object.userData.kind,piece:part?.piece||null,cell:part?.cell??-1,up:part?.piece.kind!=='crate',skin:part&&!part.piece.heavy?part.piece.skin:ImpactFX.skinOf(h.object)}}
 return {distance:end,skin:'dirt',kind:from.y+dir.y*end<.001?'water':'earth',n:upAxis}}
 function leaveMark(contact,point,dir=null,power=1){
 if(contact.kind==='water'){splash(point.x,point.z,1.28);return}

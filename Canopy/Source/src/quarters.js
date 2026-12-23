@@ -64,24 +64,40 @@ barrier(g,-2.38,.62,2,.84,1.24,.531)
 prop(g,'old_military_crate',2.6,0,2,.1,1.17)
 prop(g,'old_military_crate',2.64,.322,2,-.25,1.08)
 barrier(g,2.6,.323,2,1,.65,.62)}
+// Crates and plank screens on open ground in the ring, as many on the west side
+// as on the east and about as far from the middle.
+function ringStores(){
+ const keep=seed;seed=90533
+ const g=group(scene,0,0,8);g.name='Ring stores'
+ for(const [x,z,a] of [[-8,25.5,.2],[8.5,25.5,-.2],[-17,26.2,.1],[17,26.2,-.1],[-6.5,13,.5],[7,0,-.5]]){
+  const c=cos(a),s=sin(a),y=min(stairY(x+.7,z),stairY(x-.7,z),stairY(x,z+.5),stairY(x,z-.5))-.03
+  for(const [u,v,w,b] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])Smash.soft('crate',()=>{part(g,splitWood,x+u*c,y+v+.275,z-8-u*s,w,.55,.82,a+b,true);for(const k of [-1,1])part(g,lumber,x+u*c+k*.424*s,y+v+.275,z-8-u*s+k*.424*c,w-.02,.09,.03,a+b)})}
+ const K=DuelMaps.kit({X:0,Y:0,Z:0,block:()=>g,floorY:(x,z)=>stairY(x,z)-.06,M:{...DuelMaps.materials(),planks:splitWood,wood:lumber}})
+ for(const [x,z] of [[-7.5,16],[5.5,-6.6]])K.partition([x-.95,z],[x+.95,z],{h:1.9,wood:true,holes:[{s:.95,w:.8,y:.95,h:.6,fill:'boards'}]})
+ consolidate(g);seed=keep
+}
 function quarters(c){
 let {x,z,h}=c,g=group(scene,x,h,z),cell=c.kind==='cells',wall=cell?plaster:lumber,frame=cell?cement:splitWood
 let P=(m,X,Y,Z,w,H,d,solid=true)=>part(g,m,X,Y,Z,w,H,d,0,solid)
 P(cell?cement:splitWood,0,-.174,.54,7.8,.348,7.26,false)
 for(let j=0;j<16;j++)P(splitWood,0,-.021,3.072+j*.069,7.88,.055,.063,false)
-P(wall,0,1.4,-3,7.8,2.8,.19)
+// The walls come apart under a grenade, during a match in the ring only.
+const side=(x0,z0,ang,L,t)=>{const p=hypot(x,z-8)<27?Smash.panel(g,{x:x0,z:z0,ang,L,y1:2.806,t,color:cell?0x8d8474:0x7a6348,skin:cell?'stone':'wood',roof:true,arena:true,lump:.72}):null
+ return {put:(...a)=>p?p.take(()=>P(wall,...a)):P(wall,...a),done:()=>p?.done(cell?cement:splitWood)}}
+{const back=side(-3.9,-3,0,7.8,.19);back.put(0,1.4,-3,7.8,2.8,.19);back.done()}
 for(let s of [-1,1]){
-P(wall,s*1.11,1.4,3,.72,2.8,.189)
-P(wall,s*3.47,1.4,3,.82,2.8,.189)
-P(wall,s*2.27,.518,3,1.6,1.036,.194)
-P(wall,s*2.27,2.539,3,1.6,.532,.194)
+const front=side(s>0?.75:-3.88,3,0,3.13,.194),flank=side(s*3.806,-3.08,-PI/2,6.16,.196)
+front.put(s*1.11,1.4,3,.72,2.8,.189)
+front.put(s*3.47,1.4,3,.82,2.8,.189)
+front.put(s*2.27,.518,3,1.6,1.036,.194)
+front.put(s*2.27,2.539,3,1.6,.532,.194);front.done()
 P(frame,s*2.26,1.037,3,1.84,.094,.354)
 for(let k of [-1,1]){
 P(frame,s*2.27+k*.789,1.66,3,.078,1.31,.267)
-P(wall,s*3.806,1.4,k*2.081,.193,2.8,1.998)
+flank.put(s*3.806,1.4,k*2.081,.193,2.8,1.998)
 P(frame,s*3.77,1.4,k*2.988,.284,2.85,.289)}
-P(wall,s*3.806,.553,0,.196,1.106,2.204)
-P(wall,s*3.806,2.521,0,.196,.566,2.204)
+flank.put(s*3.806,.553,0,.196,1.106,2.204)
+flank.put(s*3.806,2.521,0,.196,.566,2.204);flank.done()
 P(frame,s*3.804,1.088,0,.349,.096,2.33)
 P(frame,s*.767,1.244,3,.144,2.488,.251)
 P(frame,s*3.563,1.23,3.912,.192,2.46,.19)

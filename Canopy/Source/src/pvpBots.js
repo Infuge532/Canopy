@@ -121,17 +121,24 @@ const Bots=(()=>{
   }
   const n=plan*nl
   const g=grid={x0:A.x0,z0:A.z0,s,nx,nz,nl,plan,n,h:new Float32Array(n),ok:new Uint8Array(n),link:new Uint8Array(n),to:new Int32Array(n*8).fill(-1),wet:new Uint8Array(n),edge:new Uint8Array(n),A}
+  g.open=new Uint8Array(n)
   for(let c=0;c<plan;c++)if(rows[c])rows[c].forEach((y,l)=>{
    // A floor close over this one leaves no room to stand: the foot of a stair.
    if(!Number.isFinite(y)||rows[c].some(h=>h>y+.01&&h<y+1.5))return
    const k=c+l*plan,i=c%nx,x=A.x0+i*s,z=A.z0+(c-i)/nx*s
-   g.h[k]=y
+   g.h[k]=y;g.open[k]=1
    const [u,v]=slide(x,y,z,.3);if(hypot(u-x,v-z)>.04)return
    g.ok[k]=1;if(W.wet?.(x,z))g.wet[k]=1
   })
-  const some=(c,y)=>{for(let l=0;l<nl;l++)if(g.ok[c+l*plan]&&(nl===1||abs(g.h[c+l*plan]-y)<1.2))return true;return false}
-  for(let k=0;k<n;k++){
-   if(!g.ok[k])continue
+  for(let k=0;k<n;k++)join(g,k)
+  // Cells beside a wall or a step are where cover is.
+  for(let k=0;k<n;k++)if(g.ok[k])g.edge[k]=g.link[k]!==255?1:0
+  return g
+ }
+ // The steps from one cell to those round it.
+ function join(g,k){
+   const {nx,nz,nl,plan}=g,some=(c,y)=>{for(let l=0;l<nl;l++)if(g.ok[c+l*plan]&&(nl===1||abs(g.h[c+l*plan]-y)<1.2))return true;return false}
+   if(!g.ok[k])return
    const [i,j]=colOf(k)
    for(let d=0;d<4;d++){
     const I=i+DIRS[d][0],J=j+DIRS[d][1];if(I<0||J<0||I>=nx||J>=nz)continue
@@ -143,10 +150,17 @@ const Bots=(()=>{
     // The way back goes to the floor nearest in height, whoever asked last.
     const o=g.to[m*8+d+4];if(o<0||abs(g.h[k]-g.h[m])<abs(g.h[o]-g.h[m])){g.link[m]|=1<<(d+4);g.to[m*8+d+4]=k}
    }
-  }
-  // Cells beside a wall or a step are where cover is.
-  for(let k=0;k<n;k++)if(g.ok[k])g.edge[k]=g.link[k]!==255?1:0
-  return g
+ }
+ // Something in the way has gone (smash.js): look again at the ground round it.
+ function patch(boxes){
+  const g=grid;if(!g||!W)return
+  const near=new Set()
+  for(const b of boxes){const i0=Math.floor((b.min.x-.6-g.x0)/g.s),i1=Math.ceil((b.max.x+.6-g.x0)/g.s),j0=Math.floor((b.min.z-.6-g.z0)/g.s),j1=Math.ceil((b.max.z+.6-g.z0)/g.s)
+   for(let j=max(0,j0);j<=min(g.nz-1,j1);j++)for(let i=max(0,i0);i<=min(g.nx-1,i1);i++)for(let l=0;l<g.nl;l++)near.add(i+j*g.nx+l*g.plan)}
+  for(const k of near){if(!g.open[k]||g.ok[k])continue
+   const [i,j]=colOf(k),x=g.x0+i*g.s,z=g.z0+j*g.s,[u,v]=slide(x,g.h[k],z,.3);if(hypot(u-x,v-z)<=.04){g.ok[k]=1;if(W.wet?.(x,z))g.wet[k]=1}}
+  for(const k of near)join(g,k)
+  for(const k of near)if(g.ok[k])g.edge[k]=g.link[k]!==255?1:0
  }
  // Can a person walk straight from cell k to cell m?
  function passable(g,k,m){
@@ -1332,7 +1346,7 @@ const Bots=(()=>{
   const now=performance.now()
   for(const s of all.values())if(s.alive&&s.team!==e.team)heard(s,e,now)
  }
- return {addWalls,LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
+ return {addWalls,patch,LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
   _t:{share,areaAt,lore,choosePost,patrol,use,build,make,arm,spawnAt,tick,think,lanesFor,choosePlan,follow,note,died,laneOf,along,across,newIntel,MEMORY,perceive,canSee,findCover,peekFrom,holdSpot,route,corners,standAt,cell,at,hurt,heard,engage,fire,trigger,hand,cross,aimAt,strike,worth,loadout,quick,sight,slide,seed:f=>{rng=f},get grid(){return grid}}}
 })()

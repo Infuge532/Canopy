@@ -71,7 +71,7 @@ const Match=(()=>{
   const b=room();if(!b||b.phase!=='play'||!duel())return
   if(m.t==='round'){
    if(!Number.isFinite(m.at)||!Array.isArray(m.kit)||!m.kit.every(i=>gunCards[i]))return
-   Smash.reset()
+   Smash.tidy() // walls stay down for the whole match
    r={n:m.n|0,at:m.at,kit:m.kit.slice(0,2),swap:m.swap===1,phase:'fight',who:-1,part:0};b.score=[m.score?.[0]|0,m.score?.[1]|0]
    count.best=max(count.best,count.round);count.round=0
    banner();Arena.spawn(true);Arena.paintScore();tone(392,392,.1,.16);card()

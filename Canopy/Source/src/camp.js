@@ -192,7 +192,7 @@ let scale=m===burlap?.68:m===lumber?1.75:2.32
 if((m===splitWood||m.userData.real?.grain)&&h>max(w,d))uv.setXY(i,a+v/scale,b+u/scale)
 else uv.setXY(i,a+u/scale,b+v/scale)}
 let o=mesh(g,geo,m,x,y,z);o.rotation.set(0,angle,roll,'YXZ')
-if(solid)barrier(g,x,y,z,w,h,d,angle)
+if(solid)o.userData.firm=barrier(g,x,y,z,w,h,d,angle)
 return o}
 function prop(g,name,x,y,z,angle=0,size=1){
 let o=campProps[name].clone();g.add(o);o.position.set(x,y,z);o.rotation.y=angle;o.scale.setScalar(size);if(name==='wooden_stool_01')barrier(g,x,y+.23*size,z,.39*size,.46*size,.39*size,angle);return o}
@@ -318,6 +318,7 @@ for(let c of camps)c.kind==='station'?wayhouse(c):quarters(c)
 for(let t of ditches)dig(t)
 if(typeof buildOutposts==='function')buildOutposts()
 Sluice.build()
+ringStores()
 for(let m of structures){
 if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
 if(!m.isInstancedMesh){m.updateWorldMatrix(true,false);m.userData.extent=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)}}
