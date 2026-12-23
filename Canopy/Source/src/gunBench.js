@@ -7,7 +7,7 @@ const GunBench=(()=>{
  const SVG='http://www.w3.org/2000/svg',GAP=.05
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
  let studio,lens,pivot,host=null,view=null,ctx=null,tags=null,wires=null,target=null,pixels=null,img=null,w=0,h=0,raf=0,last=0,fails=0
- let gun=null,shown=-1,open=0,want=0,yaw=0,spin=0,tilt=0,lean=0,drag=null,rest=0,changed=()=>{}
+ let gun=null,shown=-1,pend=-1,open=0,want=0,yaw=0,spin=0,tilt=0,lean=0,drag=null,rest=0,changed=()=>{}
  const guns=new Map(),still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
  // ---------------------------------------------------------------- the parts
@@ -21,7 +21,7 @@ const GunBench=(()=>{
   Handguard:{lane:'front',n:0},Pump:{lane:'front',n:0},'Fore-end':{lane:'front',n:0},
   Barrel:{lane:'front',n:1},Barrels:{lane:'front',n:1},
   Muzzle:{lane:'front',n:2},'Muzzle brake':{lane:'front',n:2},Compensator:{lane:'front',n:2},Suppressor:{lane:'front',n:2},'Flash hider':{lane:'front',n:2},Harpoon:{lane:'front',n:2},'Launcher mouth':{lane:'front',n:2},
-  'Long-range scope':{y:.1},Scope:{y:.09},'Holo sight':{y:.085},'Red dot sight':{y:.085},'Iron sights':{y:.07},'Feed cover':{y:.075},'Carry handle':{y:.13,ride:0},
+  'Long-range scope':{y:.1},Scope:{y:.09},'Holo sight':{y:.085},'Red dot sight':{y:.085},'Iron sights':{y:.07},'Rear sight':{y:.07},'Charging handle':{y:.045},'Feed cover':{y:.075},'Carry handle':{y:.13,ride:0},
   Bolt:{y:.055,x:-.03},Hammer:{y:.045,x:-.06},Hammers:{y:.075,x:-.03},Safety:{y:.012,x:-.1},'Slide stop':{y:.012,x:-.1},
   Trigger:{y:-.05,x:.02},Grip:{y:-.075,x:-.035},Grips:{y:-.03,x:-.12},Lever:{y:-.09},
   Magazine:{y:-.1},'Drum magazine':{y:-.11},Core:{y:-.1},'Ammo box':{y:-.1},'Ammo belt':{y:-.03,x:.12},
@@ -30,6 +30,19 @@ const GunBench=(()=>{
  // Pistols come apart the way they are stripped: slide up, barrel under it.
  const PISTOL={Slide:{y:.095,x:.02},Barrel:{y:.045,x:.035},Compensator:{y:.045,x:.09},Muzzle:{y:.045,x:.09},'Red dot sight':{y:.16},Trigger:{y:-.035,x:.05},Magazine:{y:-.13,x:.012},Hammer:{y:.05,x:-.055}}
  const REVOLVER={Barrel:{x:.07},Cylinder:{y:.1},Hammer:{y:.05,x:-.06},Trigger:{y:-.05,x:.03},Grip:{y:-.06,x:-.07}}
+ // The spot a name's line points at: on the part itself, as near its middle as
+ // there is metal, so a trigger guard is not pointed at through its hole.
+ function pin(p,mid){
+  const c=p.box.getCenter(new V()),a=new V(),b=new V(),best=new V().copy(c);let near=1e9
+  p.g.traverse(o=>{
+   const v=o.geometry?.attributes.position;if(!v)return
+   for(let i=0,step=max(3,3*Math.ceil(v.count/9000));i+2<v.count;i+=step){
+    a.fromBufferAttribute(v,i);b.copy(a);a.fromBufferAttribute(v,i+1);b.add(a);a.fromBufferAttribute(v,i+2);b.add(a).multiplyScalar(1/3).applyMatrix4(o.matrixWorld)
+    const d=(b.x-c.x)**2+(b.y-c.y)**2;if(d<near){near=d;best.set(b.x,b.y,c.z)}
+   }
+  })
+  return best.sub(mid)
+ }
  function build(i){
   const parts=Arsenal.pieces(i),turn=new T.Group(),list=[]
   // Turned so the muzzle points right; x here runs along the gun.
@@ -38,7 +51,7 @@ const GunBench=(()=>{
   turn.updateMatrixWorld(true)
   const all=new T.Box3();for(const p of list){p.box=new T.Box3().setFromObject(p.g,true);all.union(p.box)}
   const mid=all.getCenter(new V()),size=all.getSize(new V())
-  for(const p of list){p.box.translate(mid.clone().negate());p.mid=p.box.getCenter(new V())}
+  for(const p of list){p.pin=pin(p,mid);p.box.translate(mid.clone().negate());p.mid=p.box.getCenter(new V())}
   turn.position.copy(mid).negate()
   const has=n=>parts.has(n),plan=has('Cylinder')?REVOLVER:has('Slide')?PISTOL:PLAN,gap=GAP*clamp(size.x/.9,.5,1.1)
   const core=list.filter(p=>PLAN[p.name]?.lane==='core').reduce((b,p)=>b.union(p.box),new T.Box3())
@@ -61,11 +74,15 @@ const GunBench=(()=>{
   const far=Math.max(...list.map(p=>p.off.length()),.01)
   // World offsets go back into the turned group's own axes: x along, z across.
   for(const p of list){p.late=.28*(1-p.off.length()/far);p.move=new V(p.off.z,p.off.y,-p.off.x)}
-  // Fine wear and shading in the corners, worked out for each part alone so its
-  // hidden faces are not black once it is out.
-  for(const p of list)try{GunFinish.survey(p.g,p.g.children.filter(o=>o.isMesh&&!o.material.isMeshBasicMaterial&&!o.material.transparent))}catch{}
   const hold=new T.Group();hold.add(turn)
-  return {hold,list,box:new T.Box3(size.clone().multiplyScalar(-.5),size.clone().multiplyScalar(.5)),wide,r:max(size.x,size.y,size.z)/2}
+  return {hold,list,raw:[...list],box:new T.Box3(size.clone().multiplyScalar(-.5),size.clone().multiplyScalar(.5)),wide,r:max(size.x,size.y,size.z)/2}
+ }
+ // Fine wear and shading in the corners, worked out for each part alone so its
+ // hidden faces are not black once it is out. One part a frame, so going
+ // through the list of guns never stops to wait for it.
+ function finish(){
+  const p=gun.raw.pop();if(!p)return
+  try{GunFinish.survey(p.g,p.g.children.filter(o=>o.isMesh&&!o.material.isMeshBasicMaterial&&!o.material.transparent))}catch{}
  }
  // Two parts above (or below) the gun must not land on each other: the one
  // farther out moves on until they clear.
@@ -85,6 +102,7 @@ const GunBench=(()=>{
  // What is fitted to a gun, for the Attachments row.
  const FITTED=['Long-range scope','Scope','Holo sight','Red dot sight','Suppressor','Compensator','Muzzle brake','Foregrip','Weapon light','Laser','Bipod','Shell holder']
  function fitted(i){
+  if(!guns.has(i)&&pend===i)return '…'
   const names=new Set(get(i)?.list.map(p=>p.name)),l=FITTED.filter(n=>names.has(n)).map((n,k)=>k?n.toLowerCase():n)
   return l.length?l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]:'None'
  }
@@ -93,22 +111,31 @@ const GunBench=(()=>{
  function ready(){
   if(studio)return !!ctx
   studio=new T.Scene();view=make('canvas','gbView');ctx=view.getContext('2d')
-  studio.environment=GunFinish.sky()||scene.environment;studio.environmentIntensity=1.5
+  studio.environment=GunFinish.sky()||scene.environment;studio.environmentIntensity=2.1
   // Bright from above and behind, so a black gun stands off a dark room.
   const light=(c,p,x,y,z)=>{const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);studio.add(l)}
-  studio.add(new T.HemisphereLight(0xe9f1ff,0xb8aea2,2));light(0xfff1dc,4.6,-3,5,4);light(0xd3e6ff,6.4,2.5,4,-3);light(0xffffff,2.6,1,.6,6)
+  studio.add(new T.HemisphereLight(0xe9f1ff,0xc9c2b8,3.2));light(0xfff1dc,4.6,-3,5,4);light(0xd3e6ff,6.4,2.5,4,-3);light(0xffffff,2.6,1,.6,6)
   lens=new T.PerspectiveCamera(20,2,.02,60);pivot=new T.Group();studio.add(pivot)
   tags=make('div','gbTags');wires=document.createElementNS(SVG,'svg');wires.setAttribute('class','gbWires');wires.setAttribute('aria-hidden','true')
   return !!ctx
  }
  // Put gun i on show inside `el`. False when it cannot be drawn live.
- function show(i,el){
+ // A gun not seen yet takes a moment to build, so moving quickly down the list
+ // skips the ones you pass.
+ function show(i,el,now=false){
   if(!ready()||fails>2)return false
+  if(!now&&gun&&shown!==i&&!guns.has(i)){
+   if(pend!==i){pend=i;setTimeout(()=>{if(pend===i&&el.isConnected&&!el.closest('[hidden]'))show(i,el,true)},90)}
+   if(view.parentNode!==el){host=el;el.replaceChildren(view,wires,tags);wake()}
+   return true
+  }
+  pend=-1
   const g=get(i);if(!g)return false
   if(shown!==i){
    pivot.clear();pivot.add(g.hold);gun=g;shown=i;yaw=-.32;rest=0;spin=0;open=want=0
    tags.replaceChildren();wires.replaceChildren()
-   for(const p of g.list){p.tag=make('span','gbTag',p.name);p.wire=document.createElementNS(SVG,'path');p.dot=document.createElementNS(SVG,'circle');p.dot.setAttribute('r','2.6');wires.append(p.wire,p.dot);tags.append(p.tag);p.tall=p.long=0}
+   for(const p of g.list){p.tag=make('span','gbTag',p.name);p.wire=document.createElementNS(SVG,'path');p.dot=document.createElementNS(SVG,'circle');p.dot.setAttribute('r','2.6');wires.append(p.wire,p.dot);tags.append(p.tag)}
+   g.fitW=0
    view.classList.remove('in');void view.offsetWidth;view.classList.add('in')
    changed()
   }
@@ -144,6 +171,7 @@ const GunBench=(()=>{
    target?.dispose();target=new T.WebGLRenderTarget(W,H,{colorSpace:T.SRGBColorSpace,samples:4})
    pixels=new Uint8Array(W*H*4);view.width=W;view.height=H;img=ctx.createImageData(W,H);w=W;h=H
   }
+  if(rest>.12)finish()
   pose()
   const k=ease(open),v=Math.tan(lens.fov*PI/360),side=v*W/H,a=gun.box,b=gun.wide
   // Whole, it is framed for a full turn. Apart, for the row of parts, with room for the names.
@@ -160,37 +188,54 @@ const GunBench=(()=>{
    ctx.putImageData(img,0,0);fails=0
   }catch(e){console.warn('Gun bench',e);if(++fails>2){cancelAnimationFrame(raf);raf=0;shown=-1;changed()}}
   finally{renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows}
-  label(cw,ch,k)
+  label(cw,ch,k,ch/2/(v*(max((b.max.x-b.min.x)/2/(.95*side),(b.max.y-b.min.y)/2/(.72*v)))),(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2)
  }
- // Names sit in a row above the parts that went up and below those that went
- // down, nudged apart so none covers another, each on a line to its part.
+ // Where each name goes is worked out once, for the gun laid out side on: above
+ // or below its part, clear of the other names and parts, with the shortest line
+ // that crosses the least. While the gun turns, each name keeps its place beside
+ // its part, and the names fade as the gun is seen end on.
+ const cross=(x0,y0,x1,y1,b)=>{let a=0,c=1;for(const [p,d,lo,hi] of [[x0,x1-x0,b.l,b.r],[y0,y1-y0,b.t,b.b]]){if(abs(d)<1e-6){if(p<lo||p>hi)return false;continue}const u=(lo-p)/d,v=(hi-p)/d;a=max(a,min(u,v));c=min(c,max(u,v))}return a<c}
+ const over=(a,b,g=0)=>a.l<b.r+g&&a.r+g>b.l&&a.t<b.b+g&&a.b+g>b.t
+ function arrange(W,H,S,mx,my){
+  const list=gun.list,X=x=>W/2+(x-mx)*S,Y=y=>H/2-(y-my)*S,at=[]
+  for(const p of list){
+   const w=p.tag.offsetWidth||p.name.length*8+20,h=p.tag.offsetHeight||30,b=p.box
+   at.push({p,w,h,x:X(p.pin.x+p.off.x),y:Y(p.pin.y+p.off.y),l:X(b.min.x+p.off.x),r:X(b.max.x+p.off.x),t:Y(b.max.y+p.off.y),b:Y(b.min.y+p.off.y),put:null})
+  }
+  // The crowded parts choose first; then each looks again now the rest are down.
+  const order=[...at].sort((a,b)=>(a.r-a.l)*(a.b-a.t)-(b.r-b.l)*(b.b-b.t))
+  for(let pass=0;pass<4;pass++)for(const o of order){
+   let best=null
+   for(const up of [true,false])for(let far=0;far<15;far++)for(let side=-8;side<=8;side++){
+    const l=clamp(o.x-o.w/2+side*22,4,max(4,W-o.w-4)),t=up?o.t-12-far*14-o.h:o.b+12+far*14
+    if(t<2||t+o.h>H-2)continue
+    const c={l,t,r:l+o.w,b:t+o.h},lx=clamp(o.x,l+8,l+o.w-8),ly=up?c.b:c.t
+    let cost=far*7+abs(side)*9+abs(lx-o.x)*.4+(up===(o.p.off.y>=0)?0:12)
+    for(const q of at){
+     if(over(c,q,3))cost+=420
+     if(q===o)continue
+     if(cross(lx,ly,o.x,o.y,q))cost+=140
+     if(q.put){if(over(c,q.put,5))cost+=1500;if(cross(lx,ly,o.x,o.y,q.put))cost+=260;if(cross(q.put.x,q.put.y,q.x,q.y,c))cost+=260}
+    }
+    if(!best||cost<best.cost)best={...c,x:lx,y:ly,cost}
+   }
+   o.put=best||{l:o.x,t:o.y,r:o.x,b:o.y,x:o.x,y:o.y,cost:1e9}
+  }
+  for(const o of at)o.p.spot={dx:(o.put.l+o.put.r)/2-o.x,t:o.put.t-o.y,lx:o.put.x-o.x,ly:o.put.y-o.y,w:o.w,h:o.h}
+ }
  const at=new V()
- function label(W,H,k){
-  const see=clamp((k-.72)/.28);tags.style.opacity=wires.style.opacity=see
+ function label(W,H,k,S,mx,my){
+  const face=cos(yaw),see=clamp((k-.72)/.28)*clamp((abs(face)-.3)/.3);tags.style.opacity=wires.style.opacity=see
   if(!see){tags.hidden=true;wires.style.display='none';return}
   tags.hidden=false;wires.style.display='';wires.setAttribute('viewBox','0 0 '+W+' '+H)
-  const list=[]
+  if(gun.fitW!==W||gun.fitH!==H){gun.fitW=W;gun.fitH=H;arrange(W,H,S,mx,my)}
+  const flip=face<0?-1:1
   for(const p of gun.list){
-   if(!p.long){p.long=p.tag.offsetWidth||p.name.length*8+20;p.tall=p.tag.offsetHeight||30}
-   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9
-   for(let c=0;c<8;c++){at.set(c&1?p.box.max.x:p.box.min.x,c&2?p.box.max.y:p.box.min.y,c&4?p.box.max.z:p.box.min.z).add(p.off).add(gun.hold.position).applyEuler(pivot.rotation).project(lens);const x=(at.x+1)*W/2,y=(1-at.y)*H/2;x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}
-   at.copy(p.mid).add(p.off).add(gun.hold.position).applyEuler(pivot.rotation).project(lens)
-   list.push({p,x:(at.x+1)*W/2,y:(1-at.y)*H/2,x0,x1,y0,y1,up:p.off.y+p.mid.y*.4>=-.012})
-  }
-  const placed=[],gapX=6,clash=(a,b)=>a.l<b.l+b.w+gapX&&a.l+a.w+gapX>b.l&&a.t<b.t+b.h+4&&a.t+a.h+4>b.t
-  // Nearest the middle first, so the short lines stay short.
-  list.sort((a,b)=>abs(a.y-H/2)-abs(b.y-H/2)||a.x-b.x)
-  for(const o of list){
-   const b={l:clamp(o.x-o.p.long/2,4,max(4,W-o.p.long-4)),t:o.up?o.y0-o.p.tall-16:o.y1+16,w:o.p.long,h:o.p.tall},step=o.up?-6:6
-   for(let n=0;n<40&&(placed.some(q=>clash(b,q))||list.some(q=>q!==o&&b.l<q.x1&&b.l+b.w>q.x0&&b.t<q.y1&&b.t+b.h>q.y0&&q.y1-q.y0<H*.5));n++)b.t+=step
-   b.t=clamp(b.t,2,max(2,H-b.h-2))
-   // Pushed against the edge: step sideways instead.
-   for(let n=1;n<40&&placed.some(q=>clash(b,q));n++)b.l=clamp(o.x-b.w/2+(n%2?1:-1)*Math.ceil(n/2)*14,4,max(4,W-b.w-4))
-   placed.push(b)
-   o.p.tag.style.transform='translate('+b.l.toFixed(1)+'px,'+b.t.toFixed(1)+'px)'
-   const below=b.t>o.y,ly=below?b.t:b.t+b.h,lx=clamp(o.x,b.l+8,b.l+b.w-8)
-   o.p.wire.setAttribute('d','M'+lx.toFixed(1)+' '+ly.toFixed(1)+'L'+o.x.toFixed(1)+' '+o.y.toFixed(1))
-   o.p.dot.setAttribute('cx',o.x.toFixed(1));o.p.dot.setAttribute('cy',o.y.toFixed(1))
+   at.copy(p.pin).add(p.off).add(gun.hold.position).applyEuler(pivot.rotation).project(lens)
+   const x=(at.x+1)*W/2,y=(1-at.y)*H/2,s=p.spot,l=clamp(x+flip*s.dx-s.w/2,2,max(2,W-s.w-2)),t=clamp(y+s.t,2,max(2,H-s.h-2))
+   p.tag.style.transform='translate('+l.toFixed(1)+'px,'+t.toFixed(1)+'px)'
+   p.wire.setAttribute('d','M'+clamp(x+flip*s.lx,l+6,l+s.w-6).toFixed(1)+' '+(s.t<0?t+s.h:t).toFixed(1)+'L'+x.toFixed(1)+' '+y.toFixed(1))
+   p.dot.setAttribute('cx',x.toFixed(1));p.dot.setAttribute('cy',y.toFixed(1))
   }
  }
  // ---------------------------------------------------------------- the pointer

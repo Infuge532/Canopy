@@ -844,7 +844,7 @@ const Arena=(()=>{
  // 2.24.8 armory: the gun the cursor is on (pointer, arrow keys or pad) stays
  // shown until another is chosen, so the Equip button always means that gun.
  // The gun on show is the real model, live, and comes apart (gunBench.js).
- GunBench.onchange(()=>{$('pvpApartText').textContent=GunBench.apart?'Put it back together':'Take the gun apart'})
+ GunBench.onchange(()=>{$('pvpApartText').textContent=GunBench.apart?'Put it back together':'Take the gun apart';if(GunBench.shown>=0)$('pvpBigFit').textContent=GunBench.fitted(GunBench.shown)})
  // What everyone carries beside the three guns.
  const KIT=[['knife','Knife'],['toss0','Grenade'],['toss1','Sticky bomb'],['aid','Bandage']]
  function kitPhoto(k){
@@ -915,7 +915,7 @@ const Arena=(()=>{
  // The room itself: who is in it, the rules, the map and the guns you bring.
  function paintMatch(own,over,duel){
   setText('pvpTitle',(b.size===2?'2v2':'1v1')+(duel?' duel':''))
-  setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'First to 10 kills. You start every life with the three guns below.')
+  setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'First to 10 kills. You start every life with your three guns.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
   const people=[...b.players.values()].filter(p=>!p.bot).length
   for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],['pvpMeridian',b.map==='meridian'],['pvpDrydock',b.map==='drydock'],['pvpLaststop',b.map==='laststop'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
@@ -951,7 +951,7 @@ const Arena=(()=>{
    const card=make('button','pvpGun t'+gunTier[i]+(i===GOLD?' gold':''));card.type='button';card.dataset.pvp='gun'+i
    card.append(photo(i),make('b','',c.name));card.setAttribute('aria-label',c.name+(i===GOLD?', found in the arena':''))
    const at=picks.indexOf(i);card.setAttribute('aria-pressed',String(at>=0));if(at>=0)card.append(make('em','',keyName('Digit'+(at+2))))
-   card.disabled=locked||barred(i);card.onclick=()=>pick(i)
+   card.disabled=locked||barred(i);card.onclick=()=>{card.focus({preventScroll:true});pick(i)}
    const look=()=>{if(peek!==i){peek=i;paintGun()}};card.onpointerenter=look;card.onfocus=look
    grid.append(card)
   })

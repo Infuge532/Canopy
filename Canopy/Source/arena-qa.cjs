@@ -54,7 +54,7 @@ function fakePeer(){
   await h.shot(four?'arena-room4':'arena-room')
   for(const [w,t] of four?[]:[[1280,720],[1440,900],[900,560]]){
    await h.p.setViewportSize({width:w,height:t})
-   const top=await h.p.evaluate(()=>{const r=document.querySelector('#pvpRoom');r.scrollTop=0;const a=document.querySelector('.pvpPanel').getBoundingClientRect().top;r.scrollTop=1e5;const z=document.querySelector('#pvpReady').getBoundingClientRect().bottom;r.scrollTop=0;return [a,z,innerHeight,r.scrollHeight-r.clientHeight]})
+   const top=await h.p.evaluate(()=>{const r=document.querySelector('#pvpRoom');r.scrollTop=0;const a=document.querySelector('.feBody').getBoundingClientRect().top;r.scrollTop=1e5;const z=document.querySelector('#pvpReady').getBoundingClientRect().bottom;r.scrollTop=0;return [a,z,innerHeight,r.scrollHeight-r.clientHeight]})
    console.log('     room at '+w+'x'+t,top.map(Math.round).join());check('the whole room screen can be reached at '+w+'x'+t,()=>assert.ok(top[0]>=0&&top[1]<=top[2]));await h.shot('arena-room-'+w)
   }
   if(!four)await h.p.setViewportSize({width:1280,height:760})

@@ -49,7 +49,7 @@ fs.mkdirSync(dir,{recursive:true})
    await p.fill('#lobbyPass',require('node:crypto').randomBytes(15).toString('hex'));await p.click('#lobbyAuthSubmit')
   }
   await p.waitForSelector('#lobbySolo')
-  await p.click('#lobbySettings');await p.click('[data-look=eco]');await p.locator('#immortal').setChecked(true);await p.click('#optDone')
+  await p.click('#fbSettings');await p.click('[data-look=eco]');await p.locator('#immortal').setChecked(true);await p.click('#optDone')
   await p.click('#lobbySolo');await p.waitForSelector('#hud')
   await p.waitForTimeout(1800)
   results.protected=await p.textContent('#hp')

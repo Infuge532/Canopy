@@ -452,11 +452,13 @@ const GunWorks=(()=>{
   // Feed tray lip and the belt guide.
   k.side('steel',F([[-.018,y+.0195],[.05,y+.0195],[.05,y+.0245],[-.018,y+.0245]],.0015),.016,-hw-.004,.0012);for(const z of [-.017,.049])k.box('steel',-hw-.0045,y+.0255,z,.015,.008,.003,.0008)
   // Carry handle, folded to the left over the barrel join.
-  k.gear(m,.0152,14,-.094,-.081,y,0,.09);k.wire(m,[[0,y+.014,-.088],[-.006,y+.045,-.092],[-.008,y+.062,-.1],[-.008,y+.065,-.118]],.0038,16);k.lathe('black',[[0,-.178],[.0068,-.177],[.0078,-.17],[.007,-.15],[.0078,-.13],[.0068,-.114],[0,-.113]],y+.066,-.008,20)
+  k.as('Carry handle');k.gear(m,.0152,14,-.094,-.081,y,0,.09);k.wire(m,[[0,y+.014,-.088],[-.006,y+.045,-.092],[-.008,y+.062,-.1],[-.008,y+.065,-.118]],.0038,16);k.lathe('black',[[0,-.178],[.0068,-.177],[.0078,-.17],[.007,-.15],[.0078,-.13],[.0068,-.114],[0,-.113]],y+.066,-.008,20)
+  k.as('Receiver')
   const ch=k.part('bolt');k.into(ch);k.box('steel',hw-.0018,y-.0015,.069,.0016,.0145,.05,.0006);k.box('steel',hw+.003,y-.0025,-.022,.008,.005,.012,.0012);k.gear('black',.0062,14,hw+.006,hw+.02,y-.0025,-.022,.08,'x');k.into()
   pins(k,hw+.0002,[[.186,y-.012,.004],[-.066,y+.012,.0034]]);selector(k,m,-hw,y-.036,.142,-1)
   // Heat shield over the barrel ahead of the guard: a slotted, curved plate.
-  if(!s.tip||s.tip==='brake'||s.tip==='hider'){const z1=s.hand-.006,z0=-s.len+.03;if(z1-z0>.06){for(const a of [.5,PI/2,PI-.5])k.sector(m,.0158,.0172,a-.12,a+.12,z0,z1,y,0,.0003);for(let i=0;i<=Math.floor((z1-z0)/.021);i++)k.sector(m,.0158,.0174,.38,PI-.38,z0+i*(z1-z0-.007)/Math.floor((z1-z0)/.021),z0+.007+i*(z1-z0-.007)/Math.floor((z1-z0)/.021),y,0,.0003)}}
+  k.as('Heat shield');if(!s.tip||s.tip==='brake'||s.tip==='hider'){const z1=s.hand-.006,z0=-s.len+.03;if(z1-z0>.06){for(const a of [.5,PI/2,PI-.5])k.sector(m,.0158,.0172,a-.12,a+.12,z0,z1,y,0,.0003);for(let i=0;i<=Math.floor((z1-z0)/.021);i++)k.sector(m,.0158,.0174,.38,PI-.38,z0+i*(z1-z0-.007)/Math.floor((z1-z0)/.021),z0+.007+i*(z1-z0-.007)/Math.floor((z1-z0)/.021),y,0,.0003)}}
+  k.as('Receiver')
   return [-hw+.0012,y-.0025,.117,.062,.0135]
  }
  // Kalashnikov family: a stamped shell with dimples and rivets, a ribbed,
@@ -496,7 +498,7 @@ const GunWorks=(()=>{
   // Cocking tube with a real slot, seen from the left.
   k.lathe(m,[[0,-.152],[.0062,-.152],[.0082,-.149],[.0082,-.138],[.0077,-.137],[.0077,-.05],[0,-.05]],y+.0212,0,24);k.box('bore',-.0074,y+.0225,-.095,.0012,.0042,.062,.0004)
   const ch=k.part('bolt');k.into(ch);k.tube('steel',.0092,.046,.095,y+.0036,.0022,.0092,26);k.box('steel',.0112,y+.0062,.052,.0012,.003,.011,.0004)
-  k.lathe('black',[[0,0],[.0032,0],[.0032,.005],[.0056,.007],[.0056,.0125],[.0042,.0145],[0,.0145]],0,0,18).rotation.y=-PI/2;ch.children.at(-1).position.set(-.0062,y+.0225,-.112);k.into()
+  k.as('Charging handle');k.lathe('black',[[0,0],[.0032,0],[.0032,.005],[.0056,.007],[.0056,.0125],[.0042,.0145],[0,.0145]],0,0,18).rotation.y=-PI/2;ch.children.at(-1).position.set(-.0062,y+.0225,-.112);k.into()
   k.box(m,0,y+R-.0085,.065,.0145,.006,.196,.0008);k.rail(-.03,.16,y+R,0,.0195,m)
   // Lower.
   const lh=hw*1.02
@@ -549,7 +551,8 @@ const GunWorks=(()=>{
   k.gear('steel',.0042,14,hw-.001,hw+.0026,y-.0145,.026,.1,'x');k.side('steel',F([[.066,y-.045],[.084,y-.045],[.082,y-.051],[.068,y-.051]],.0015),.0024,-hw-.0006,.0008)
   const ch=k.part('bolt');k.into(ch);k.box('steel',hw-.0016,y+.0032,.05,.0022,.0162,.062,.0009);k.box('bore',hw-.0004,y+.0065,.035,.0003,.0035,.02,.0001);k.lathe('steel',[[0,0],[.0034,0],[.0034,.007],[.0048,.009],[.0048,.0135],[.0036,.015],[0,.015]],0,0,18).rotation.y=PI/2;ch.children.at(-1).position.set(hw-.001,y+.0022,.058);k.into()
   // A vented rib over the barrel, up to the sight.
-  if(s.kind==='shotgun'&&!s.glow||s.rib){const b=.0088*(s.bore||1),z0=-s.len+.004,z1=-.058,n=Math.max(4,Math.round((z1-z0)/.034));k.run('blue',[[-.0046,-.0012],[-.0052,.0012],[.0052,.0012],[.0046,-.0012]],z0,z1,y+b+.0062,.0004);for(let i=0;i<=n;i++)k.box('blue',0,y+b+.0022,z0+.006+i*(z1-z0-.012)/n,.0052,.0066,.009,.0009);for(let i=0;i<Math.floor((z1-z0)/.0062);i++)k.box('bore',0,y+b+.0075,z0+.004+i*.0062,.0072,.0003,.0011,.0001)}
+  k.as('Barrel');if(s.kind==='shotgun'&&!s.glow||s.rib){const b=.0088*(s.bore||1),z0=-s.len+.004,z1=-.058,n=Math.max(4,Math.round((z1-z0)/.034));k.run('blue',[[-.0046,-.0012],[-.0052,.0012],[.0052,.0012],[.0046,-.0012]],z0,z1,y+b+.0062,.0004);for(let i=0;i<=n;i++)k.box('blue',0,y+b+.0022,z0+.006+i*(z1-z0-.012)/n,.0052,.0066,.009,.0009);for(let i=0;i<Math.floor((z1-z0)/.0062);i++)k.box('bore',0,y+b+.0075,z0+.004+i*.0062,.0072,.0003,.0011,.0001)}
+  k.as('Receiver')
   return [-hw-.0002,y+.0055,.03,.085,.0148]
  }
  // Old walnut rifles and shotguns: a polished steel receiver on a wooden stock.
@@ -783,10 +786,10 @@ const [p,r]=at(1);k.side(mag,F([[p[0]-.0045,p[1]+.004],[r[0]+.0045,r[1]+.004],[r
   if(s.kind==='classic'||s.kind==='lever'){
    // Buckhorn rear on its elevator, a hooded brass bead on a ramp.
    const fz=tip+.028,top=y+aim
-   k.side('blue',F([[fz-.02,y+b*.6],[fz-.012,y+aim-.0125],[fz+.006,y+aim-.0125],[fz+.034,y+b*.8]],.003),.0085,0,.0012);for(let i=0;i<6;i++)k.box('bore',0,y+aim-.0135-i*.0026,fz+.0085+i*.0031,.0086,.0005,.001,.0001)
+   k.as('Barrel');k.side('blue',F([[fz-.02,y+b*.6],[fz-.012,y+aim-.0125],[fz+.006,y+aim-.0125],[fz+.034,y+b*.8]],.003),.0085,0,.0012);for(let i=0;i<6;i++)k.box('bore',0,y+aim-.0135-i*.0026,fz+.0085+i*.0031,.0086,.0005,.001,.0001)
    k.side('blue',F([[fz-.004,top-.013],[fz-.0025,top-.001],[fz+.0005,top-.001],[fz+.003,top-.013]],.0008),.0022,0,.0005);mesh(k.g,new T.SphereGeometry(.0017,14,10),M().brass,0,top-.0002,fz-.0006)
    k.sector('blue',.0082,.0092,-.25,PI+.25,fz-.009,fz+.007,top-.0035,0,.0003)
-   k.side('blue',F([[.146,y+.019],[.186,y+.0165],[.186,y+.0205],[.166,top-.013],[.152,top-.013]],.0015),.0115,0,.001)
+   k.as('Rear sight');k.side('blue',F([[.146,y+.019],[.186,y+.0165],[.186,y+.0205],[.166,top-.013],[.152,top-.013]],.0015),.0115,0,.001)
    for(const q of [-1,1]){const o=k.side('blue',F([[-.0011,0],[-.0011,.0165],[.0011,.0165],[.0011,0]],.0004),.0065,0,.0004);o.position.set(q*.0062,top-.0155,.1575);o.rotation.z=-q*.3}
    k.box('blue',0,top-.0105,.1575,.0145,.0105,.0024,.0006)
    return
@@ -794,9 +797,9 @@ const [p,r]=at(1);k.side(mag,F([[p[0]-.0045,p[1]+.004],[r[0]+.0045,r[1]+.004],[r
   if(s.kind==='shotgun'){
    // Ghost ring on the rail and a tall blade on the rib, both with ears.
    const fz=tip+.026,top=y+aim,foot=y+b+.004
-   k.side('blue',F([[fz-.014,foot],[fz-.006,top-.004],[fz-.0025,top],[fz+.0015,top],[fz+.006,top-.012],[fz+.024,foot]],.0015),.0046,0,.0009);k.box(glow?s.a:'glowGreen',0,top-.0016,fz+.0014,.0022,.0022,.0014,.0005)
+   k.as('Barrel');k.side('blue',F([[fz-.014,foot],[fz-.006,top-.004],[fz-.0025,top],[fz+.0015,top],[fz+.006,top-.012],[fz+.024,foot]],.0015),.0046,0,.0009);k.box(glow?s.a:'glowGreen',0,top-.0016,fz+.0014,.0022,.0022,.0014,.0005)
    k.sector('blue',b*.96,b+.0022,0,TAU,fz-.012,fz+.014,y,0,.0006)
-   k.side(m,F([[.112,base],[.152,base],[.152,base+.005],[.112,base+.005]],.0012),.0265,0,.0012);for(const q of [-1,1]){k.side(m,F([[.128,base+.003],[.148,base+.003],[.144,top+.0065],[.134,top+.0065]],.002),.0026,q*.0112,.0008);k.gear('steel',.0042,12,q*.012,q*.0158,base+.0055,.139,.1,'x')}
+   k.as('Rear sight');k.side(m,F([[.112,base],[.152,base],[.152,base+.005],[.112,base+.005]],.0012),.0265,0,.0012);for(const q of [-1,1]){k.side(m,F([[.128,base+.003],[.148,base+.003],[.144,top+.0065],[.134,top+.0065]],.002),.0026,q*.0112,.0008);k.gear('steel',.0042,12,q*.012,q*.0158,base+.0055,.139,.1,'x')}
    {const o=k.sector('blue',.0031,.0056,0,TAU,.1365,.1395,top);void o};k.box('blue',0,(base+top)/2-.0025,.138,.0046,Math.max(.002,top-base-.0065),.003,.0006)
    return
   }

@@ -33,7 +33,7 @@ report.legacyBindings=true
  try{
   await page.goto(pathToFileURL(path.resolve('Checks/Hud05.html')).href,{timeout:145000})
   await page.waitForFunction(()=>document.querySelector('#load')?.hidden&&window.inspectWorld,null,{timeout:160000})
-  await page.locator('#lobbySettings').click()
+  await page.locator('#fbSettings').click()
   await wait("$('options').open")
   const cfg=await check(`(()=>{
    for(const [k,v] of Object.entries({fov:98,adsSensitivity:.75,hudOpacity:.9,hudScale:1.1,colorblind:2,miniSize:1.25})){

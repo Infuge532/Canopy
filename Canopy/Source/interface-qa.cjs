@@ -28,7 +28,7 @@ const report={errors:[]}
      return document.activeElement.id
     }finally{delete navigator.getGamepads}
    })()`)
-  await page.focus('#lobbySettings')
+  await page.focus('#fbSettings')
   await controller(0)
   assert(await inspect("$('options').open"),'Controller A opens Settings')
   await page.focus('#mapRange')

@@ -33,7 +33,7 @@ report.legacyBindings=true
  try{
   await page.goto(pathToFileURL(path.resolve('Checks/Hud06.html')).href,{timeout:145000})
   await page.waitForFunction(()=>document.querySelector('#load')?.hidden&&window.inspectWorld,null,{timeout:160000})
-  await page.locator('#lobbySettings').click()
+  await page.locator('#fbSettings').click()
   await page.selectOption('#cameraStyle','2')
   await page.locator('#recording').click()
   await check("prefs.cameraStyle=0;readSettings()")

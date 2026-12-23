@@ -40,7 +40,7 @@ report.legacyBindings=true
   await photo('modes')
   report.frames=await check("['previewCanopy','previewJapan'].map(id=>$(id).getContext('2d').getImageData(24,24,1,1).data[3])")
   assert.deepEqual(report.frames,[255,255])
-  await click('theatreSettings');await key('Escape')
+  await click('fbSettings');await key('Escape')
   await click('chooseJapan')
   await page.waitForTimeout(300);await photo('missions')
   report.locked=await page.locator('#missionList button:disabled').count()

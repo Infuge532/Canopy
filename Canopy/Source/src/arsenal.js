@@ -239,12 +239,13 @@ const Arsenal=(()=>{
  }
  // What each moving group is called when a gun is laid out in parts (gunBench.js).
  const GROUPS={slide:'Slide',mag:'Magazine',bolt:'Bolt',drum:'Cylinder',barrels:'Barrels',hammer:'Hammer',belt:'Ammo belt'}
- let piecing=false
+ let piecing=null
  function bench(){
   const g=new T.Group(),m={...materials()}
   let host=g,tag='Receiver',base=tag
   // Only while a gun is built to come apart: name everything made since the last call.
-  const stamp=()=>{if(piecing)g.traverse(o=>{if(o.isMesh)o.userData.part??=tag})}
+  const stamp=()=>{if(piecing)g.traverse(o=>{if(o.isMesh)o.userData.part??=o.parent!==host&&GROUPS[o.parent.name]||tag})}
+  piecing?.unshift(stamp)
   const on=(geo,mat,x=0,y=0,z=0)=>mesh(host,geo,m[mat],x,y,z)
   const uvScale=(geo,k)=>{const u=geo.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*k,u.getY(i)*k);return geo}
   const kit={g,
@@ -749,9 +750,9 @@ const Arsenal=(()=>{
  // The same gun, built again with every part kept apart by name: a Map of name
  // to group, all in the gun's own frame. The Loadout screen takes it to bits.
  function pieces(i){
-  piecing=true
+  piecing=[]
   let g
-  try{g=i?(build[i]||issuedBuild[i])():GunWorks.issued(new T.Group())}finally{piecing=false}
+  try{g=i?(build[i]||issuedBuild[i])():GunWorks.issued(new T.Group());for(const name of piecing)name()}finally{piecing=null}
   g.updateMatrixWorld(true)
   const sets=new Map(),out=new Map()
   g.traverse(o=>{

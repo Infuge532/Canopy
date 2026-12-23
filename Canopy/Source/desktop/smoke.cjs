@@ -34,7 +34,7 @@ try{
  await p.screenshot({path:'Checks/windows-village.jpg',quality:92})
  const version=require('./package.json').version
  assert((await p.title()).includes(version))
- assert((await p.textContent('.lb-brand')).includes(version))
+ assert((await p.textContent('#frontBar')).includes(version))
  assert.equal(await p.locator('#reticle').count(),0)
  assert.equal(await p.textContent('#slot0'),'0COMBAT')
  await p.waitForSelector('#slot0',{state:'visible'})
