@@ -58,7 +58,7 @@ Run `node build.cjs --qa --out=Checks/Guns.html` and then `node guns-qa.cjs` to 
 
 ### Introduced in 2.2.0
 
-[Meet the villagers](FEATURES-2.2.md) covers the ten new faces, individual skin and eye materials and independent performances at 60 fps. Open **Canopy/Source/assets/Residents.blend** for the entire cast. In Classic, Shift-click Temple Trail twice for Orchid Flats or three times for Mango Crossing. Choose Explore only, deploy and press **0** to approach with empty hands.
+[Meet the villagers](FEATURES-2.2.md) covers the ten new faces, individual skin and eye materials and independent performances at 60 fps. Open **Canopy/Source/assets/Residents.blend** for the entire cast. In Classic, Shift-click Temple Trail twice for Randaira or three times for Mankatsuji. Choose Explore only, deploy and press **0** to approach with empty hands.
 
 ### Introduced in 2.1.0
 
@@ -74,7 +74,7 @@ Residents take shelter or head for the forest when they see an armed character. 
 
 ### Villages introduced in 1.7.0
 
-The two new villages are Mango Crossing and Orchid Flats. In Classic, Shift-click Temple Trail twice for Orchid Flats or three times for Mango Crossing, then select Deploy. Each village has four homes, two workplaces and five civilian residents. The residents follow local routines, wave and offer tips. The settlements and their characters are fictional. They do not depict a specific community.
+The two new villages are Mankatsuji and Randaira. In Classic, Shift-click Temple Trail twice for Randaira or three times for Mankatsuji, then select Deploy. Each village has four homes, two workplaces and five civilian residents. The residents follow local routines, wave and offer tips. The settlements and their characters are fictional. They do not depict a specific community.
 
 Press G for the map and select a location from the list or the map. Villages are 17 and 18. Woodland properties 19 through 54 each have a supply pickup. Five remote posts draw from the existing patrol roster. Explore only keeps patrols disabled.
 

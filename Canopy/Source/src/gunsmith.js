@@ -26,7 +26,7 @@ const Gunsmith=(()=>{
  // Price per level grows with the gun's rarity and with the level.
  const UNIT=[40,55,70,85,110,140,180] // by tier, up to Legendary and Mythic
  const tunePrice=(g,k,n=level(g,k))=>Math.round(UNIT[gunTier[g]??0]*(n+1)*TUNES[k].price/5)*5
- const SMITH=[3,6] // Ivo in Mango Crossing, Kira in Orchid Flats
+ const SMITH=[3,6] // Tetsuo in Mankatsuji, Aiko in Randaira
  const base=propCapacity.slice(),bigMag=g=>Math.round(base[g]*1.5)
  const baseWait=gunWait.slice(),baseReload=gunReload.slice(),baseKick=gunKick.slice()
  const baseSpread=Object.fromEntries(Object.entries(gunPellets).map(([g,p])=>[g,p[1]]))

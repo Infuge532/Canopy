@@ -119,15 +119,16 @@ function buildOutposts(){
    if(+c.tag<55){supply(at.x,at.y,at.z,['can','water','aid','fruit','chart','ration'][c.n%6]);c.item=gear[gear.length-1]}
    continue
   }
-  let g=group(scene,x,h,z),look=c.village&&TownKit.looks[i],tone=look?TownKit.mat(look.trim):paint[i%paint.length],roof=roofs[(i+Math.floor(i/4))%3]
+  let g=group(scene,x,h,z),look=c.village&&Nihon.looks[i],tone=look?Nihon.mat('sugi'):paint[i%paint.length],roof=roofs[(i+Math.floor(i/4))%3]
   g.name=c.name;c.group=g
   let home=kind==='home',market=kind==='workshop',open=kind==='shelter'||market
-  let shell=look?TownKit.mat(look.wall):kind==='office'?plaster:i%3===1?splitWood:tone
+  let floor=look?Nihon.mat('hinoki'):splitWood,frame=look?Nihon.mat('beam'):lumber
+  let shell=look?Nihon.mat(look.wall):kind==='office'?plaster:i%3===1?splitWood:tone
   let piece=(m,x,y,z,w,H,d,solid=false,angle=0)=>part(g,m,x,y,z,w,H,d,angle,solid)
-  let beam=(x,z,y=1.37,length=2.74)=>piece(lumber,x,y,z,.158,length,.164)
+  let beam=(x,z,y=1.37,length=2.74)=>piece(frame,x,y,z,.158,length,.164)
   piece(cement,0,-.285,.555,7.71,.41,7.11)
-  piece(splitWood,0,-.069,.555,7.76,.138,7.22)
-  piece(lumber,0,-.19,4.19,7.8,.365,.135)
+  piece(floor,0,-.069,.555,7.76,.138,7.22)
+  piece(frame,0,-.19,4.19,7.8,.365,.135)
   // A central through-route is always wider than a carrying character.
   let opening=open?1.66:.96
   for(let s of [-1,1]){
@@ -141,36 +142,36 @@ function buildOutposts(){
     piece(shell,frontX,2.383,2.91,frontW,.654,.146,true)
     for(let side of [-1,1]){
      piece(shell,frontX+side*(frontW+1.246)/4,1.55,2.91,(frontW-1.246)/2,1.02,.146,true)
-     piece(lumber,frontX+side*.638,1.55,2.999,.099,1.16,.152)
-     piece(tone,frontX+side*.962,1.557,3.079,.563,1.083,.08,false,-side*.215)
-     for(let v of [1.17,1.94])piece(splitWood,frontX+side*.962,v,3.122,.542,.064,.036,false,-side*.215)
+     piece(frame,frontX+side*.638,1.55,2.999,.099,1.16,.152)
+     if(!look)piece(tone,frontX+side*.962,1.557,3.079,.563,1.083,.08,false,-side*.215)
+     if(!look)for(let v of [1.17,1.94])piece(splitWood,frontX+side*.962,v,3.122,.542,.064,.036,false,-side*.215)
     }
-    for(let y of [1.035,2.055])piece(lumber,frontX,y,3.025,1.45,.119,.254)
-    piece(lumber,frontX,1.55,2.961,.057,1.02,.065)
+    for(let y of [1.035,2.055])piece(frame,frontX,y,3.025,1.45,.119,.254)
+    piece(frame,frontX,1.55,2.961,.057,1.02,.065)
    }
-   piece(lumber,s*opening,1.19,3.01,.135,2.38,.202,true)
+   piece(frame,s*opening,1.19,3.01,.135,2.38,.202,true)
    piece(shell,X,.483,-.02,.143,.966,5.92,true)
    piece(shell,X,2.435,-.02,.143,.56,5.92,true)
    for(let j of [-1,1]){
     piece(shell,X,1.561,-.02+j*1.965,.143,1.197,2.012,true)
     beam(X,2.92*j)
    }
-   piece(lumber,X,.971,-.02,.289,.097,2.16)
+   piece(frame,X,.971,-.02,.289,.097,2.16)
    piece(tone,X,1.57,-.02,.129,1.18,.071)
-   for(let q of [-1,1])piece(lumber,X,1.57,-.02+q*.97,.2,1.22,.116)
-   piece(lumber,X,2.165,-.02,.21,.103,2.17)
+   for(let q of [-1,1])piece(frame,X,1.57,-.02+q*.97,.2,1.22,.116)
+   piece(frame,X,2.165,-.02,.21,.103,2.17)
    beam(s*3.47,4.025,1.273,2.546)
    barrier(g,s*3.47,1.273,4.025,.158,2.546,.164)
    piece(tone,s*2.57,.835,4.025,1.8,.099,.134,true)
-   piece(lumber,s*1.72,.415,4.025,.113,.83,.121)
+   piece(frame,s*1.72,.415,4.025,.113,.83,.121)
    for(let j=0;j<5;j++)piece(tone,s*(1.97+j*.313),.405,4.025,.064,.803,.073)
-   piece(lumber,X,2.713,.44,.21,.245,7.95)
+   piece(frame,X,2.713,.44,.21,.245,7.95)
   }
   piece(shell,0,1.355,-2.945,7.47,2.71,.146,true)
   piece(tone,0,2.523,2.91,opening*2,.409,.155,true)
-  piece(lumber,0,2.367,3.015,opening*2+.34,.139,.178)
+  piece(frame,0,2.367,3.015,opening*2+.34,.139,.178)
   // Twin sloping sheets and progressively shorter siding close both gables.
-  if(look)TownKit.crown(g,c,look)
+  if(look)Nihon.crown(g,c,look)
   let angle=.214+.035*(i%4),rise=Math.tan(angle),apex=2.784+3.84*rise
   if(!look)for(let s of [-1,1]){
    piece(roof,s*2.063,apex-2.063*rise,.57,4.19/cos(angle),.125,7.95).rotation.z=-s*angle
@@ -183,10 +184,10 @@ function buildOutposts(){
    piece(lumber,s*2.055,apex-2.055*rise-.034,4.568,4.14/cos(angle),.186,.115).rotation.z=-s*angle
   }
   if(!look)piece(roof,0,apex+.041,.57,.217,.141,8.065)
-  if(look?.sign){}
+  if(look){}
   else if(market||kind==='store')paintLabel(g,c,2.364,5.28)
   else paintLabel(g,c,2.645,4.111)
-  if(market||kind==='store'){
+  if(!look&&(market||kind==='store')){
    // Alternating woven canopy strips, a sewn valance and two braces.
    for(let j=-6;j<=6;j++){
     let fabric=(j+6)%2?linen:tone
@@ -197,15 +198,7 @@ function buildOutposts(){
    for(let s of [-1,1])piece(lumber,s*3.47,2.066,4.571,.072,.072,1.239).rotation.x=-.427
   }
   if(c.village){
-   for(let s of [-1,1]){
-    let pot=new T.LatheGeometry([[0,0],[.12,0],[.207,.318],[.218,.359],[.188,.359],[.167,.31],[0,.25]].map(p=>new T.Vector2(...p)),15)
-    mesh(g,pot,clay,1.912*s,0,3.497)
-    for(let j=0;j<7;j++){
-     let a=j*2.4+i*.65
-     let leaf=ell(g,j%2?canvasCloth:paint[2],1.912*s+.107*sin(a),.48,.109*cos(a)+3.497,.062,.233,.036)
-     leaf.rotation.set(.68*cos(a),a,-.65*sin(a))
-    }
-   }
+   for(let s of [-1,1])Nihon.bonsai({g},1.912*s,0,3.497,1.25,i+s)
    if(home){
     let side=i%2?1:-1
     piece(lumber,side*2.511,.464,3.56,1.216,.103,.428,true)
@@ -230,8 +223,8 @@ function buildOutposts(){
   if(home||kind==='shelter'){
    cot(g,2.91,-1.53);seat(c,2.91,-1.53,PI/2,'cot')
    piece(tone,2.91,1.09,-2.602,1.03,.42,.101)
-   piece(linen,2.58,.019,1.239,1.396,.026,1.362)
-   for(let k=-1;k<=1;k++)piece(tone,2.58,.034,1.239+k*.48,1.39,.008,.046)
+   if(look){piece(Nihon.mat('tatami'),2.58,.03,1.239,1.8,.05,1.8);for(let k=-1;k<=1;k++)piece(Nihon.mat('heri'),2.58+k*.88,.034,1.239,.05,.05,1.8)}else piece(linen,2.58,.019,1.239,1.396,.026,1.362)
+   if(!look)for(let k=-1;k<=1;k++)piece(tone,2.58,.034,1.239+k*.48,1.39,.008,.046)
   }else{
    for(let j of [-1,1])piece(lumber,2.56+j*.861,1.035,-2.57,.145,2.07,.58,true)
    for(let j=0;j<4;j++)piece(tone,2.56,.335+j*.505,-2.57,1.79,.106,.58,true)
@@ -242,7 +235,7 @@ function buildOutposts(){
      let outline=[[0,0],[.094,0],[.166,.127],[.148,.207],[.089,.279],[.102,.305],[.077,.305],[.065,.276],[.117,.2],[0,.039]]
      mesh(g,new T.LatheGeometry(outline.map(p=>new T.Vector2(...p)),14),j%2?clay:brass,X,Y,-2.552)
     }else if(market&&c.variant===11){
-     mesh(g,new T.CylinderGeometry(.105,.105,.436,12),[linen,tone,canvasCloth][k+1],X,Y+.108,-2.51).rotation.z=PI/2
+     mesh(g,new T.CylinderGeometry(.105,.105,.436,12),[Nihon.mat('ai'),TownKit.mat('crimson'),TownKit.mat('linen')][k+1],X,Y+.108,-2.51).rotation.z=PI/2
     }else if(market&&c.variant===4){
      piece(lumber,X,Y+.059,-2.556,.474,.118,.426)
      for(let m=-1;m<=1;m++)ell(g,m?clay:brass,X+m*.123,Y+.172,-2.55,.071,.074,.073)

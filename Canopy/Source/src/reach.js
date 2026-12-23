@@ -260,6 +260,7 @@ function lotGardens(tile,add,catalog){
  if(!fern||!palm||!broad)return
  function plant(x,z,n,s){
   if(!owned(x,z)||townSite(x,z,.25))return
+  if(lotBuilding(x,z,1))s*=.62 // leaves stay outside the walls
   let b=[broad,fern,fern,palm][n%4]
   add(b,x,skinY(x,z)-.083,z,s,s*(1+.2*cos(n*1.48)),n*2.41,[0xb5c583,0x96b16d,0x84a25c][n%3],'plant')
  }
@@ -275,27 +276,15 @@ function lotGardens(tile,add,catalog){
    for(let j=0;j<6;j++){
     let n=j+b.variant*13
     plant(b.x+side*(2.11+j*.32),b.z+4.49+.08*sin(j*1.12),n,.43+.18*cos(n*1.55))
-    if(b.village&&j%2===0){
-     let x=b.x+side*(2.18+j*.35),z=b.z+4.641+.07*sin(j)
-     if(owned(x,z)){
-      let flower=catalog.heliconia??=heliconia()
-      add(flower,x,skinY(x,z)-.035,z,.71,.79+.11*sin(n),n*1.31,b.variant<6?0xffd997:0xeb9bc4,'blossom')
-     }
-    }
    }
   }
  }
  for(let t of villages){
   if(abs(t.x-cx)>48||abs(t.z-cz)>48)continue
-  let grove=t.plan.trees
-  for(let [i,[u,v,girth]] of grove.entries()){
+  for(let [i,[u,v]] of t.plan.trees.entries()){
    let x=t.x+u,z=t.z+v
-   if(owned(x,z)){
-    let size=girth
-    let y=foundation(x,z,.22,.22)
-    for(let [j,b] of catalog.woods[i%3].entries())add(b,x,y-.14,z,size,size*1.43,i*2.4,j===1?0xa8be81:0xb6a68e,'wood')
-   }
-   // The shade tree on the square has a bench around it instead of brush.
+   // The trees themselves stand in nihon.js. The great cherry on the square has
+   // a bench around it instead of brush.
    if(i)for(let j=0;j<12;j++)plant(x+1.31*cos(j*2.4),z+1.37*sin(j*2.4),j+i,.49+.311*cos(i+j))
   }
   // Beds along the back and side walls, and along the fences.

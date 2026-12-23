@@ -81,8 +81,8 @@
   {
    "id": "m03-sneak-01",
    "speaker": "Jackson",
-   "text": "Two on the lane, two at the gate. Get behind the granary. Quiet.",
-   "subtitle": "Two on the lane, two at the gate. Get behind the granary. Quiet.",
+   "text": "Two on the lane, two at the gate. Get behind the storehouse. Quiet.",
+   "subtitle": "Two on the lane, two at the gate. Get behind the storehouse. Quiet.",
    "emotion": "",
    "audio": null,
    "viseme": null,
@@ -139,8 +139,8 @@
   {
    "id": "m03-market-01",
    "speaker": "Elias",
-   "text": "Walk. Don't run. The baker, the man at the well, the smith. They'll know.",
-   "subtitle": "Walk. Don't run. The baker, the man at the well, the smith. They'll know.",
+   "text": "Walk. Don't run. The mochi maker, the man at the well, the smith. They'll know.",
+   "subtitle": "Walk. Don't run. The mochi maker, the man at the well, the smith. They'll know.",
    "emotion": "",
    "audio": null,
    "viseme": null,
@@ -154,9 +154,9 @@
  "sel": [
   {
    "id": "m03-sel-01",
-   "speaker": "Sel",
-   "text": "Don't look at me. Buy bread. My boy is in the hall, with six guards.",
-   "subtitle": "Don't look at me. Buy bread. My boy is in the hall, with six guards.",
+   "speaker": "Genzo",
+   "text": "Don't look at me. Buy mochi. My boy is in the hall, with six guards.",
+   "subtitle": "Don't look at me. Buy mochi. My boy is in the hall, with six guards.",
    "emotion": "",
    "audio": null,
    "viseme": null,
@@ -170,7 +170,7 @@
  "teo": [
   {
    "id": "m03-teo-01",
-   "speaker": "Teo",
+   "speaker": "Kenji",
    "text": "The one with the ledger is Captain Arai. He counts us at dawn, at noon and at dark.",
    "subtitle": "The one with the ledger is Captain Arai. He counts us at dawn, at noon and at dark.",
    "emotion": "",
@@ -186,7 +186,7 @@
  "ivo": [
   {
    "id": "m03-ivo-01",
-   "speaker": "Ivo",
+   "speaker": "Tetsuo",
    "text": "The big press is in my forge. When it runs, nobody can hear a thing. Not even a shot.",
    "subtitle": "The big press is in my forge. When it runs, nobody can hear a thing. Not even a shot.",
    "emotion": "",
@@ -219,8 +219,8 @@
   {
    "id": "m03-known-01",
    "speaker": "Villager",
-   "text": "Go to Mara, in the general store. She has been waiting for somebody.",
-   "subtitle": "Go to Mara, in the general store. She has been waiting for somebody.",
+   "text": "Go to Chiyo, in the general store. She has been waiting for somebody.",
+   "subtitle": "Go to Chiyo, in the general store. She has been waiting for somebody.",
    "emotion": "",
    "audio": null,
    "viseme": null,
@@ -266,7 +266,7 @@
  "lantern": [
   {
    "id": "m03-lantern-01",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "They are not our army. Our army went home.",
    "subtitle": "They are not our army. Our army went home.",
    "emotion": "low",
@@ -281,7 +281,7 @@
   },
   {
    "id": "m03-lantern-02",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "These men wear a lantern on the collar. Black.",
    "subtitle": "These men wear a lantern on the collar. Black.",
    "emotion": "low",
@@ -312,7 +312,7 @@
   },
   {
    "id": "m03-lantern-04",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "The hall. The two houses on the south lane. And the forge, where the press is.",
    "subtitle": "The hall. The two houses on the south lane. And the forge, where the press is.",
    "emotion": "low",
@@ -327,7 +327,7 @@
   },
   {
    "id": "m03-lantern-05",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "We punch the wrong holes when they look away. A few every day.",
    "subtitle": "We punch the wrong holes when they look away. A few every day.",
    "emotion": "proud",
@@ -782,7 +782,7 @@
  "walkdone": [
   {
    "id": "m03-walkdone-01",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "I am staying. It is my shop.",
    "subtitle": "I am staying. It is my shop.",
    "emotion": "",
@@ -1019,7 +1019,7 @@
  "night": [
   {
    "id": "m03-night-01",
-   "speaker": "Mara",
+   "speaker": "Chiyo",
    "text": "It is not much. Take it. Take two.",
    "subtitle": "It is not much. Take it. Take two.",
    "emotion": "",

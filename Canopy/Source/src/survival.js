@@ -65,7 +65,7 @@ function startBasin(mode,code,nickname,checkpoint=null){
        if(ticket===roomTicket){b.code=id;lobbyStatus(checkpoint?'Give your teammate the original room code.':'Share this code with your teammate.',id)}
       },
       onOpen:()=>{
-       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:23,name:b.name,host,
+       if(ticket===roomTicket)basinLink.send({t:'hello',protocol:24,name:b.name,host,
         ...(host&&checkpoint?{checkpoint:checkpoint.id,nonce:b.nonce}:{})})
       },
       onClose:msg=>{

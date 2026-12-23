@@ -9,7 +9,7 @@ const Economy=(()=>{
   shard:'Eclipse shard',blackcoin:'Black sun coin',corona:'Corona ring',umbra:'Umbra heart',crown:'Eclipse crown'})
  Object.assign(kitInfo,{
   tags:['Taken from a fallen rival. Traders and bounty boards pay for them.'],
-  lighter:['A heavy brass lighter. Sells well in Mango Crossing.'],
+  lighter:['A heavy brass lighter. Sells well in Mankatsuji.'],
   watch:['A working field watch. Worth good money to a trader.'],
   goldbar:['Stamped and very heavy. Only ever found hidden. Traders pay a fortune for it.'],
   idol:['An old jade idol with gold eyes. Somebody buried it for a reason. Worth a great deal.'],
@@ -79,37 +79,24 @@ const Economy=(()=>{
  function build(){
   if(built||!villages[0]?.buildings?.length)return
   built=true
-  const paper=std(0xe9dcb8,{roughness:.9}),board=std(0x6b4a2f,{roughness:.86}),post=std(0x4b3524,{roughness:.9})
-  const steel=std(0x55606a,{roughness:.5,metalness:.55}),brass=std(0xb48a3e,{roughness:.4,metalness:.5})
-  const sign=(text,sub,w=1.7)=>{
-   const map=canvasTex(512,160,(p,W,H)=>{
-    p.fillStyle='#2b3a2c';p.fillRect(0,0,W,H);p.strokeStyle='#e2c27f';p.lineWidth=5;p.strokeRect(8,8,W-16,H-16)
-    p.fillStyle='#fff1d2';p.font='bold 64px Arial';p.textAlign='center';p.fillText(text,W/2,84,W-40)
-    p.fillStyle='#ffc46b';p.font='bold 26px monospace';p.fillText(sub,W/2,128,W-40)})
-   return {m:std(0xffffff,{map,roughness:.8}),w}
-  }
+  const post=Nihon.mat('beam'),wood=Nihon.mat('sugi'),steel=std(0x55606a,{roughness:.5,metalness:.55}),brass=Nihon.mat('kin')
   for(let t=0;t<villages.length&&t<TOWNS.length;t++){
    const c=marketOf(t),h=homeOf(t)
    // A trader's sign over the existing counter, facing the door.
    const g=group(scene,c.x,c.h,c.z)
-   const s=sign('TRADER','BUY  /  SELL')
-   const plate=part(g,s.m,2.41,1.92,1.18,1.5,.46,.04);plate.geometry.setAttribute('uv',new T.BoxGeometry().attributes.uv)
+   Nihon.boardAt({g},'trader',2.41,1.92,1.2,1.7)
    for(const k of [-1,1])part(g,post,2.41+k*.6,2.35,1.18,.03,.4,.03)
    // Bounty board on two posts beside the porch.
    const b=group(scene,c.x-5.3,c.h,c.z+4.7)
    for(const k of [-1,1])part(b,post,k*.72,1.05,0,.12,2.1,.12)
-   part(b,board,0,1.42,0,1.7,1.02,.07)
-   const bs=sign('BOUNTIES','PAID ON RETURN')
-   const top=part(b,bs.m,0,2.12,.01,1.5,.42,.05);top.geometry.setAttribute('uv',new T.BoxGeometry().attributes.uv)
-   for(let i=0;i<5;i++)part(b,paper,-.58+i*.29,1.42+(i%2?.17:-.14),.045,.24,.32,.01,0,false,(i-2)*.05)
+   part(b,wood,0,1.42,0,1.7,1.02,.07);Nihon.boardAt({g:b},'bounty',0,2.16,.07,1.6)
+   for(let i=0;i<4;i++)Nihon.print({g:b},i%2?'notice':'wanted',-.57+i*.38,1.42+(i%2?.05:-.05),.042,.33,.46)
    barrier(b,0,1.05,0,1.8,2.1,.2)
    // A steel lockbox on the porch of the house you can buy.
    const hg=group(scene,h.x,h.h,h.z)
    part(hg,steel,-2.62,.25,3.48,.62,.5,.42,0,true)
    part(hg,brass,-2.62,.36,3.70,.12,.1,.02)
-   const hs=sign('STASH','FOR SALE  /  $'+STASH_PRICE,1.1)
-   const tag=part(hg,hs.m,-2.62,1.08,3.12,.9,.28,.03);tag.geometry.setAttribute('uv',new T.BoxGeometry().attributes.uv)
-   hg.userData.stashSign=tag;hs.t=t
+   const tag=part(hg,std(0xffffff,{roughness:.8}),-2.62,1.08,3.12,.9,.28,.03);tag.geometry.setAttribute('uv',new T.BoxGeometry().attributes.uv)
    spots.push({t,kind:'trade',point:world(c,2.41,1.0,.82),stand:world(c,2.41,0,1.7),reach:2.6})
    spots.push({t,kind:'board',point:new V(c.x-5.3,c.h+1.4,c.z+4.7),reach:2.5})
    spots.push({t,kind:'stash',point:world(h,-2.62,.72,3.48),reach:2.3,sign:tag})
@@ -130,9 +117,10 @@ const Economy=(()=>{
    const owned=profile.owned[s.t]
    s.sign.material=s.sign.material.clone()
    const map=canvasTex(512,160,(p,W,H)=>{
-    p.fillStyle=owned?'#21352d':'#3a2a20';p.fillRect(0,0,W,H);p.strokeStyle='#e2c27f';p.lineWidth=5;p.strokeRect(8,8,W-16,H-16)
-    p.fillStyle='#fff1d2';p.font='bold 64px Arial';p.textAlign='center';p.fillText('STASH',W/2,84)
-    p.fillStyle='#ffc46b';p.font='bold 26px monospace';p.fillText(owned?'YOURS':'FOR SALE  /  $'+STASH_PRICE,W/2,128)})
+    p.fillStyle=owned?'#26392d':'#3b2618';p.fillRect(0,0,W,H);for(let i=0;i<60;i++){p.fillStyle='#0000001c';p.fillRect(0,i*2.7,W,1+i%2)}p.strokeStyle='#14100c';p.lineWidth=8;p.strokeRect(5,5,W-10,H-10)
+    p.fillStyle='#f3e6c6';p.font='bold 88px '+NihonArt.KAI;p.textAlign='center';p.textBaseline='middle';p.fillText('蔵',72,80)
+    p.textBaseline='alphabetic';p.font='bold 50px Georgia';p.fillText('STASH',W/2+56,76)
+    p.fillStyle='#e5bd72';p.font='bold 27px Georgia';p.fillText(owned?'YOURS':'FOR SALE  $'+STASH_PRICE,W/2+56,122)})
    s.sign.material.map=map;s.sign.material.needsUpdate=true
   }
  }

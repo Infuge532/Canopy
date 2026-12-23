@@ -25,9 +25,9 @@ try{
  await p.click('#entry',{modifiers:['Shift']})
  assert.match(await p.textContent('#entry'),/BEAR TRAIL/i)
  await p.click('#entry',{modifiers:['Shift']})
- assert.match(await p.textContent('#entry'),/ORCHID FLATS/i)
+ assert.match(await p.textContent('#entry'),/RANDAIRA/i)
  await p.click('#entry',{modifiers:['Shift']})
- assert.match(await p.textContent('#entry'),/MANGO CROSSING/i)
+ assert.match(await p.textContent('#entry'),/MANKATSUJI/i)
  await p.click('#start')
  await p.waitForSelector('#hud')
  await p.waitForTimeout(1250)
@@ -40,7 +40,7 @@ try{
  await p.waitForSelector('#slot0',{state:'visible'})
  assert.equal(await p.locator('#slots .slot').count(),7)
  console.log('Version, seven slots, 0 COMBAT and no center dot verified')
- // Start faces north in Mango Crossing. Follow the north-west lane to 17A.
+ // Start faces north in Mankatsuji. Follow the north-west lane to 17A.
  await p.keyboard.down('a');await p.keyboard.down('w')
  try{
    await p.waitForFunction(()=>!document.querySelector('#pick').hidden&&document.querySelector('#pickName').textContent.includes('Locked'),null,{timeout:22500})

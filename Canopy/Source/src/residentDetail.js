@@ -42,10 +42,10 @@ function finishResidentDetail(m,style,index){
   }
   if(typeof uniqueResidentSkin==='function'){
    if(name==='Resident')uniqueResidentSkin(m,index)
-   else if(maps['portrait'+index]){
+   else if(maps['portrait'+NihonDress.portrait[index]]){
     // Keep the same complexion and UV island on the decimated mesh.
-    mat.color.setRGB(1,1,1)
-    mat.map=mat.bumpMap=preparePortraitMap(maps['portrait'+index],index)
+    mat.color.setRGB(...residentTone(index))
+    mat.map=mat.bumpMap=preparePortraitMap(maps['portrait'+NihonDress.portrait[index]].clone(),index)
    }
   }
   return

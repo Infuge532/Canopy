@@ -4,29 +4,31 @@
 // furniture all read this one plan.
 const townSize=29
 const townPlans=[
- {// Mango Crossing: a market town on a through road with a tree-shaded square.
+ {// Mankatsuji: a market town on a through road with a tree-shaded square.
   plaza:[1,1.2,6.1],
   roads:[
    [1.5,[-40,-1.5],[-28,-3],[-20,-5.6],[-10,-5.2],[0,-5.2],[10,-6.8],[20,-5.9],[28,-7],[40,-5.5]],
    [.8,[-24,-4.5],[-26.6,3],[-25.6,12],[-19,18.4],[-9.5,19.4],[1,20],[10.5,20],[20,18.5],[26,12],[26.8,3],[24.5,-6]],
    [.9,[1,5],[1.4,13],[1,20]],[.6,[-20,-8],[-20,-5]],[.9,[-6,-9.4],[-6,-5]],[.7,[4.3,-10],[4,-5.5]],[.7,[14,-11.6],[14,-6.5]],[.6,[23,-8.6],[23,-6]]],
   sites:[
-   {name:'Mango Bakery',type:'shop',goods:'bread',u:-13.8,v:.6,a:PI,w:6.4,d:5.2,wall:'ochre',trim:'cream',roof:'tile',awning:0,sign:'bakery',chimney:1},
-   {name:'General Store',type:'shop',goods:'general',u:-20.9,v:1.2,a:PI+.1,w:6,d:5.2,wall:'teal',trim:'cream',roof:'tin',front:1,awning:1,sign:'general'},
-   {name:'Crossing Inn',type:'inn',goods:'tavern',u:4.3,v:-14.7,a:0,w:7.5,d:6.2,wall:'white',trim:'dark',roof:'tile',sign:'inn'},
-   {name:'Forge',type:'forge',u:14.6,v:1.4,a:PI,w:6.4,d:4.9,wall:'stone',trim:'dark',roof:'tin',sign:'forge'},
-   {name:'Chapel',type:'chapel',u:21.6,v:2.7,a:PI,w:5,d:7.6,wall:'white',trim:'dark',roof:'tile'},
-   {name:'Apothecary',type:'shop',goods:'medicine',u:-20.4,v:9.6,a:-PI/2,w:5.6,d:4.8,wall:'white',trim:'green',roof:'thatch',awning:2,sign:'apothecary'},
-   {name:'East Cottage',type:'house',u:20.6,v:12.2,a:PI/2,w:5.8,d:5,wall:'blue',trim:'cream',roof:'tin',porch:1},
-   {name:'Lane Cottage',type:'house',u:-4.4,v:25.2,a:PI+.04,w:6.2,d:4.8,wall:'ochre',trim:'dark',roof:'thatch',chimney:1},
-   {name:'South Cottage',type:'house',u:8.6,v:25.5,a:PI-.08,w:5.6,d:4.8,wall:'white',trim:'blue',roof:'tile',porch:1},
-   {name:'Corner Cottage',type:'house',u:-18.2,v:25.2,a:PI+.3,w:5.8,d:4.8,wall:'bamboo',trim:'dark',roof:'thatch',porch:1},
-   {name:'Water Tower',type:'tower',u:18.5,v:-25,a:.2,w:3.2,d:3.2},
-   {name:'Granary',type:'granary',u:-25,v:-21.6,a:.35,w:4.6,d:4.2,roof:'thatch'},
-   {name:'Bean Field',type:'field',crop:'beans',u:-12.8,v:-23.8,a:.03,w:13,d:6.6},
-   {name:'Cabbage Field',type:'field',crop:'cabbage',u:5.6,v:-23.9,a:-.04,w:12,d:6}],
+   {name:'Mochi Shop',type:'shop',goods:'bread',u:-13.8,v:.6,a:PI,w:6.4,d:5.2,tall:1,wall:'tsuchi',roof:'kawara',sign:'mochi',chimney:1},
+   {name:'General Store',type:'shop',goods:'general',u:-20.9,v:1.2,a:PI+.1,w:6,d:5.2,wall:'shikkui',roof:'kawara',tall:1,low:'yakisugi',sign:'general'},
+   {name:'Tsujino Ryokan',type:'inn',goods:'tavern',u:4.3,v:-14.7,a:0,w:7.5,d:6.2,wall:'shikkui',roof:'kawara',sign:'inn'},
+   {name:'Forge',type:'forge',u:14.6,v:1.4,a:PI,w:6.4,d:4.9,roof:'kawara',sign:'forge'},
+   {name:'Mampuku Temple',type:'chapel',u:21.6,v:2.7,a:PI,w:5,d:7.6,wall:'shikkui',roof:'kawara'},
+   {name:'Apothecary',type:'shop',goods:'medicine',u:-20.4,v:9.6,a:-PI/2,w:5.6,d:4.8,wall:'shikkui',roof:'kaya',sign:'apothecary'},
+   {name:'East Cottage',type:'house',u:20.6,v:12.2,a:PI/2,w:5.8,d:5,wall:'tsuchi',roof:'kawara',porch:1},
+   {name:'Lane Cottage',type:'house',u:-4.4,v:25.2,a:PI+.04,w:6.2,d:4.8,wall:'tsuchi',roof:'kaya',chimney:1},
+   {name:'South Cottage',type:'house',u:8.6,v:25.5,a:PI-.08,w:5.6,d:4.8,wall:'shikkui',roof:'kawara',porch:1},
+   {name:'Corner Cottage',type:'house',u:-18.2,v:25.2,a:PI+.3,w:5.8,d:4.8,wall:'tsuchi',roof:'kaya',porch:1},
+   {name:'Fire Watchtower',type:'tower',u:18.5,v:-25,a:.2,w:3.2,d:3.2},
+   {name:'Kura Storehouse',type:'granary',u:-25,v:-21.6,a:.35,w:4.6,d:4.2,roof:'kaya'},
+   {name:'Rice Paddy',type:'field',crop:'rice',u:-12.8,v:-23.8,a:.03,w:13,d:6.6},
+   {name:'Daikon Field',type:'field',crop:'daikon',u:5.6,v:-23.9,a:-.04,w:12,d:6}],
   props:[['line',-13.6,7.2,0,5],['wood',-16.9,4.6,0],['cart',8.4,9,.5],['crates',-1.2,-8.2,.2],['crates',9.4,-10.4,-.2],['wood',-8.6,27,.1],['line',14.6,25.6,.5,4.4],
-   ['tables',9.1,-8.9,0],['crates',-9.6,-1.2,.1],['pots',-18,5.5,0],['cart',-28.4,-7.6,1.2],['trough',28.6,-1.5,PI/2]],
+   ['tables',9.1,-8.9,0],['crates',-9.6,-1.2,.1],['pots',-18,5.5,0],['cart',-28.4,-7.6,1.2],['trough',28.6,-1.5,PI/2],
+   ['koi',8.6,-19.6,0],['jizo',-29.4,2.2,PI/2,5],['banner',-3.1,-8.6,0,'festival'],['banner',11.6,-9.6,0,'festival'],['banner',-23.2,-9.4,0,'fruit'],['postbox',-9,-3,0],['bicycle',2.9,-9.4,.1],['notice',-3.4,9.2,.5],['sake',18.9,8.2,PI,3],
+   ['parasol',7.7,7.3,-2.3],['hydrangea',25.4,7.3,.4],['hydrangea',-1.7,20.9,0],['toro',19.2,-2.6,0,1.25],['toro',24,-2.6,0,1.25],['fish',-22.6,17.2,.7],['screen',-29.6,-15.6,PI/2,5],['tensui',10.7,-2.2,PI],['rice',-22,-17.4,.35,5],['tanuki',-9.8,2.3,PI/2]],
   fences:[[[-8,22.6],[-8.6,28.3],[-.4,28.5],[-.6,22.7]],[[5,23],[4.6,28.6],[12.6,28.6],[12.2,23]],[[17.6,16],[17.4,8.8],[23.9,8.7]],[[-13.9,22.4],[-12.9,27.2],[-19,29],[-23,27.4]]],
   trees:[[-2.4,3.7,2.1],[-27.6,-12.5,1.7],[28.4,-19,1.6],[11.4,-21,1.3],[-15,15.8,1.2],[16.4,9,1.15],[-29,8,1.5],[29,18,1.6],[-28.5,20,1.4],[2.6,27.4,1.2],[15.8,27.8,1.3],[-27.8,-26.5,1.5],[25.5,-27.5,1.5]],
   stalls:[[-7.6,1.2,PI/2],[8.8,3.6,-PI/2],[12.7,-3,PI]],well:[3.7,2.8],
@@ -36,7 +38,7 @@ const townPlans=[
   planters:[[-10.4,-3.2,0],[2.2,-9.2,0],[7.9,-10,0],[18.3,-1.9,0]],
   signs:[[-31,-5.2,-PI/2],[31,-4,PI/2]],
   yards:[[-1.7,-9.7],[18.8,-11.2]]},
- {// Orchid Flats: a craft village strung along a winding lane, with a shrine,
+ {// Randaira: a craft village strung along a winding lane, with a shrine,
   // a kiln and dye yards.
   plaza:[2.4,2,5.4],
   roads:[
@@ -45,19 +47,21 @@ const townPlans=[
    [.9,[12.5,-9],[7,-7.6],[2,-7]],[.7,[20.4,-19],[20,-8],[12.5,-7.9]],[.7,[17.5,5.8],[10,6.6],[3,4.2]],[.7,[17.5,19.4],[9,20.5],[.6,21]],
    [.5,[-12.4,22.6],[-10,18]],[.5,[12,23],[11,20.5]],[.5,[-22,-18],[-20,-9],[-15,-9]]],
   sites:[
-   {name:'River Noodles',type:'shop',goods:'noodles',u:-5.2,v:-14.3,a:PI/2,w:5.9,d:4.5,wall:'red',trim:'dark',roof:'tile',awning:0,sign:'noodles',chimney:1},
-   {name:'Herb House',type:'shop',goods:'medicine',u:7.6,v:-23,a:-PI/2,w:5.8,d:4.8,wall:'white',trim:'green',roof:'thatch',awning:2,sign:'herbs'},
-   {name:'Carpenter',type:'shed',u:-8,v:-24.4,a:PI/2,w:7,d:5.4,wall:'bamboo',trim:'dark',roof:'tin',sign:'carpenter'},
-   {name:'Forge',type:'forge',u:9,v:13.6,a:-PI/2,w:6,d:4.8,wall:'stone',trim:'dark',roof:'tin',sign:'forge'},
-   {name:'Orchid Tea House',type:'inn',goods:'tea',u:-7,v:11.6,a:PI/2,w:7.2,d:5.8,wall:'white',trim:'red',roof:'thatch',sign:'tea'},
+   {name:'River Noodles',type:'shop',goods:'noodles',tall:1,low:'yakisugi',u:-5.2,v:-14.3,a:PI/2,w:5.9,d:4.5,wall:'shikkui',roof:'kawara',sign:'noodles',chimney:1},
+   {name:'Herb House',type:'shop',goods:'medicine',u:7.6,v:-23,a:-PI/2,w:5.8,d:4.8,wall:'shikkui',roof:'kaya',sign:'herbs'},
+   {name:'Carpenter',type:'shed',u:-8,v:-24.4,a:PI/2,w:7,d:5.4,wall:'tsuchi',roof:'kawara',sign:'carpenter'},
+   {name:'Forge',type:'forge',u:9,v:13.6,a:-PI/2,w:6,d:4.8,roof:'kawara',sign:'forge'},
+   {name:'Ranchaya Tea House',type:'inn',goods:'tea',u:-7,v:11.6,a:PI/2,w:7.2,d:5.8,wall:'shikkui',roof:'kaya',sign:'tea'},
    {name:'Shrine',type:'shrine',u:20.5,v:-23,a:0,w:5.2,d:5},
    {name:'Kiln Yard',type:'kiln',u:-21.6,v:-.6,a:0,w:4.2,d:4.2},
-   {name:'Weaver\u2019s Cottage',type:'house',u:-12.4,v:25.8,a:PI,w:6,d:4.8,wall:'bamboo',trim:'dark',roof:'thatch',porch:1},
-   {name:'Dyer\u2019s Cottage',type:'house',u:12,v:26.2,a:PI-.1,w:6,d:4.8,wall:'teal',trim:'cream',roof:'tin',porch:1},
-   {name:'Hill Cottage',type:'house',u:-22.6,v:-22.4,a:.2,w:6,d:5,wall:'white',trim:'blue',roof:'thatch',chimney:1},
+   {name:'Weaver\u2019s Cottage',type:'house',u:-12.4,v:25.8,a:PI,w:6,d:4.8,wall:'tsuchi',roof:'kaya',porch:1},
+   {name:'Dyer\u2019s Cottage',type:'house',u:12,v:26.2,a:PI-.1,w:6,d:4.8,wall:'shikkui',roof:'kawara',porch:1},
+   {name:'Hill Cottage',type:'house',u:-22.6,v:-22.4,a:.2,w:6,d:5,wall:'shikkui',roof:'kaya',chimney:1},
    {name:'Orchid Beds',type:'field',crop:'orchid',u:-25,v:11.4,a:0,w:6.4,d:13}],
   props:[['dye',24.6,-11.6,.15,0],['dye',24.9,-8.6,.15,1],['dye',24.7,-5.6,.1,2],['pots',-17.6,-6.6,0],['pots',-18.1,6.4,0],['wood',-24.9,-4,PI/2],['cart',-12.4,-27,.4],['line',-5.6,25.6,.3,4.4],
-   ['crates',8.2,-18.3,.1],['tables',-2.6,15.9,PI/2],['wood',5.6,24.4,0],['crates',-7.6,1.7,.2],['trough',5.2,-14,PI/2]],
+   ['crates',8.2,-18.3,.1],['tables',-2.6,15.9,PI/2],['wood',5.6,24.4,0],['crates',-7.6,1.7,.2],['trough',5.2,-14,PI/2],
+   ['koi',-10.6,-11.2,0],['jizo',4.6,24.2,-PI/2,4],['banner',17.2,-17.4,0,'shrine'],['banner',23.8,-17.4,0,'shrine'],['banner',-3,8.2,PI/2,'festival'],['postbox',-3.4,1.4,PI/2],['bicycle',4.9,16.2,PI/2],['notice',9.4,3.7,-.8],
+   ['parasol',-2.7,-.8,PI/2],['hydrangea',12.7,4.9,0],['hydrangea',-13.2,8.6,.3],['fish',-19.4,8.6,.3],['screen',-27.6,-16.2,PI/2,4],['tensui',-4.6,-10.4,PI/2],['rice',-12.4,-20.6,.5,4],['tanuki',-2.8,7.6,PI/2]],
   fences:[[[-9,22.8],[-8.4,28.4],[-17,28.6],[-16.2,23]],[[8.4,23.6],[8.2,28.8],[16.4,28.8],[15.9,23.6]],[[-18.6,-19],[-18.2,-25.6],[-26.6,-26.6],[-26.6,-18.8]]],
   trees:[[6.8,-2.6,2],[26.5,-17,1.5],[15.6,-27,1.4],[-28.2,-13,1.6],[27.8,4,1.6],[-28.5,21.5,1.5],[25.6,23,1.5],[4.4,-28.2,1.2],[5.6,9.3,1.15],[-20,19.8,1.2],[27.5,-27,1.5],[-9.6,-18.6,1.1],[24.6,15,1.2]],
   stalls:[[-4.6,-1.4,PI/2],[10.2,2.6,-PI/2],[5,12.6,-PI/2]],well:[5.2,1.8],
@@ -88,6 +92,8 @@ function townSite(x,z,pad=0,walls=false){
 // Ground that grass and shrubs stay off: buildings, stalls and the well.
 function townBusy(t,x,z,pad=0){
  if(townSite(x,z,pad))return true
+ // The swept ground in front of a shop.
+ for(const s of t.plan.sites)if(s.sign){const [a,b]=siteLocal(s,x,z);if(abs(a)<s.w/2+.3&&b>0&&b<s.d/2+2.6)return true}
  const u=x-t.x,v=z-t.z,p=t.plan
  if(hypot(u-p.well[0],v-p.well[1])<2.5+pad)return true
  for(const [a,b] of p.stalls)if(hypot(u-a,v-b)<1.9+pad)return true

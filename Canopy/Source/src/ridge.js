@@ -404,7 +404,7 @@ const Ridge=(()=>{
   for(let i=0;i<11;i++){p.globalAlpha=.28;p.beginPath();for(let x=0;x<=w;x+=8)p.lineTo(x,40+i*64+26*sin(x*.011+i*.7)+9*sin(x*.037+i));p.stroke()}
   p.globalAlpha=1;p.strokeStyle='#3e6f82';p.lineWidth=7;p.beginPath();for(let y=0;y<=h;y+=8)p.lineTo(560+70*sin(y*.011)+20*sin(y*.04),y);p.stroke()
   p.strokeStyle='#2b2317';p.lineWidth=5;p.strokeRect(14,14,w-28,h-28)
-  const spots=[[170,560,'BAMBOO VALLEY'],[330,330,'RED RIDGE'],[480,470,marks>2?'MANGO CROSSING':''],[200,140,''],[640,250,''],[430,110,''],[760,520,''],[820,330,''],[860,120,'']]
+  const spots=[[170,560,'BAMBOO VALLEY'],[330,330,'RED RIDGE'],[480,470,marks>2?'MANKATSUJI':''],[200,140,''],[640,250,''],[430,110,''],[760,520,''],[820,330,''],[860,120,'']]
   p.textAlign='center';p.font='bold 30px Georgia'
   for(const [i,[x,y,name]] of spots.entries()){
    const on=i<marks

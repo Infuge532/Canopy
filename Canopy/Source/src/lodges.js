@@ -57,7 +57,7 @@ const Lodges=(()=>{
   }
   for(const c of lodgeCellars)setHatch(c,0,0)
   for(const [i,n] of HERMITS.entries()){
-   const c=sites[n],p=c.posts[c.form==='round'?1:0],h=PEOPLE[i],style=residentWardrobe[h.look].slice();style[2]=h.shirt;style[3]=h.trousers
+   const c=sites[n],p=c.posts[c.form==='round'?1:0],h=PEOPLE[i],style=residentWardrobe[h.look].slice();style.who=h.who;style[2]=h.shirt;style[3]=h.trousers
    const r=makeResident({name:c.name},h.look,[[p.x,p.z],[p.x,p.z]],style,hermits)
    Object.assign(r,{hermit:true,slot:villagers.length+i,name:h.who,face0:p.a})
    folk.push({r,c,i,p,said:0,...h});settle(folk[i])
@@ -96,10 +96,10 @@ const Lodges=(()=>{
 
  // ---------- people who live out here
  const PEOPLE=[
-  {who:'Old Tomas',look:9,shirt:0x6d5a3a,trousers:0x3b3a33,lines:['You walk loud. Sit, sit. Nobody visits since the scarves came.','Forty years I have mended roofs here. Half of them hide something.'],gift:'fruit'},
-  {who:'Bao',look:7,shirt:0x7a4a2c,trousers:0x2f3d3a,lines:['Easy with the rifle. I only keep bees.','I hear men digging at night. Digging down, not graves.'],gift:'ration'},
-  {who:'Henrik',look:4,shirt:0x34506b,trousers:0x463a2c,lines:['Lost my boat in the last flood. The shack floats better.','Never trust a lodge with a straight rug.'],gift:'water'},
-  {who:'Ana',look:2,shirt:0x5b6f58,trousers:0x3a2f3d,lines:['If you are hurt, there are bandages. If you are lost, so am I.','The old chapel was not built for any god I know. Mind the steps.'],gift:'aid'}]
+  {who:'Old Heita',look:9,shirt:0x6d5a3a,trousers:0x3b3a33,lines:['You walk loud. Sit, sit. Nobody visits since the scarves came.','Forty years I have mended roofs here. Half of them hide something.'],gift:'fruit'},
+  {who:'Hachiro',look:7,shirt:0x7a4a2c,trousers:0x2f3d3a,lines:['Easy with the rifle. I only keep bees.','I hear men digging at night. Digging down, not graves.'],gift:'ration'},
+  {who:'Umio',look:4,shirt:0x34506b,trousers:0x463a2c,lines:['Lost my boat in the last flood. The shack floats better.','Never trust a lodge with a straight rug.'],gift:'water'},
+  {who:'Sayo',look:2,shirt:0x5b6f58,trousers:0x3a2f3d,lines:['If you are hurt, there are bandages. If you are lost, so am I.','The old shrine was not built for any kami I know. Mind the steps.'],gift:'aid'}]
  const IDLE=['Watch the tree line.','Some houses out there are empty. Some only look it.','Come back when it rains. I will have stories.']
  function talk(h){
   const p=h.r.root.position

@@ -99,7 +99,7 @@ The build stops with a plain message if a setting is wrong or the file uses comp
   "wander": 5,
   "spots": [
     { "at": "Temple Trail", "offset": [2, -4], "facing": 180 },
-    { "at": "Mango Crossing" },
+    { "at": "Mankatsuji" },
     { "position": [15, -3] }
   ]
 }
@@ -109,7 +109,7 @@ The build stops with a plain message if a setting is wrong or the file uses comp
 | --- | --- | --- |
 | `height` | Height in meters, from 0.3 to 4 | 1.78 |
 | `spots` | Where copies stand. One copy per entry | one, at Temple Trail |
-| `spots[].at` | Any start location name from the deploy list, such as "Field Station" or "Mango Crossing" | Temple Trail |
+| `spots[].at` | Any start location name from the deploy list, such as "Field Station" or "Mankatsuji" | Temple Trail |
 | `spots[].offset` | Meters from that place, as [x, z] | a few meters ahead |
 | `spots[].position` | Exact map spot as [x, z], instead of `at` | |
 | `spots[].facing` | Starting direction in degrees | 0 |

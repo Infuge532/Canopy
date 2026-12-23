@@ -18,15 +18,15 @@ const wildSites=[
  {name:'Crown Ridge',x:-9,z:-56,tag:'16',kind:'landmark'}]
 // Waypoint tags never depend on the current level of detail or stream order.
 const villages=[
- {x:-150,z:98,name:'Mango Crossing',tag:'17',kind:'village'},
- {x:143,z:-95,name:'Orchid Flats',tag:'18',kind:'village'}
+ {x:-150,z:98,name:'Mankatsuji',tag:'17',kind:'village'},
+ {x:143,z:-95,name:'Randaira',tag:'18',kind:'village'}
 ]
 for(let [i,town] of villages.entries()){
  town.homes=[];town.workshops=[];town.buildings=[]
  for(let [k,[u,v]] of (i?[[-16,12],[17.5,14.5],[-15,-14],[17.5,1],[-12.8,-2],[12.5,-13.5]]:
   [[-20,-12.5],[23,-13],[-9.5,13],[10.5,13.6],[-6,-13.8],[14,-16]]).entries()){
   let x=town.x+u,z=town.z+v,kind=k<4?'home':'workshop'
-  let name=k<4?['Palm House','Fern House','Cedar House','Moon House'][k]:
+  let name=k<4?['Matsu House','Take House','Sugi House','Tsuki House'][k]:
    (i?['Pottery Studio','Cloth Market']:['Produce Hall','Repair Shop'])[k-4]
   let building={x,z,h:0,kind,name,tag:town.tag+String.fromCharCode(65+k),entry:{x,z:z+4.9},village:town.tag,variant:i*6+k}
   town.buildings.push(building);(k<4?town.homes:town.workshops).push(building)

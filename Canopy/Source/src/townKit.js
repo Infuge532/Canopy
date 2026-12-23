@@ -1,63 +1,12 @@
-// Building kit for the two villages: shops you can walk into, inns, cottages,
-// a forge, chapel, shrine, kiln and yards. Pieces are laid out in each
-// building's own frame, with the front towards +z, then merged by material for
+// Pieces shared by the villages, the bandit camps and the lodges, and the
+// builder that sets out each village. The Japanese buildings themselves are in
+// nihon.js. Pieces are laid out in each building's own frame, with the front towards +z, then merged by material for
 // each quarter of the village so a whole street costs few draw calls.
 const TownKit=(()=>{
- let M=null,atlas=null
+ let M=null
  const chimneys=[],lampSpots=[],ZERO={position:new V()}
- // Outer look of the six original houses in each village. Their rooms, doors
- // and furniture are unchanged.
- const looks=[
-  {wall:'white',trim:'green',roof:'thatch',form:'hip'},{wall:'blue',trim:'cream',roof:'tile',form:'two'},
-  {wall:'ochre',trim:'dark',roof:'tile',form:'side'},{wall:'bamboo',trim:'dark',roof:'thatch',form:'hip'},
-  {wall:'green',trim:'cream',roof:'tin',form:'false',sign:'produce'},{wall:'plank',trim:'dark',roof:'tin',form:'side',sign:'repair'},
-  {wall:'bamboo',trim:'dark',roof:'thatch',form:'side'},{wall:'white',trim:'red',roof:'tile',form:'hip'},
-  {wall:'plank',trim:'cream',roof:'thatch',form:'hip'},{wall:'ochre',trim:'blue',roof:'tile',form:'two'},
-  {wall:'white',trim:'dark',roof:'tile',form:'side',sign:'pottery'},{wall:'teal',trim:'cream',roof:'tin',form:'false',sign:'cloth'}]
- const SIGNS={
-  bakery:['BAKERY','Bread  ·  Buns  ·  Pies','#7a3b1e'],general:['GENERAL STORE','Tins  ·  Rope  ·  Lamp oil','#1f4a52'],
-  inn:['CROSSING INN','Beds  ·  Hot food','#4a2230'],forge:['BLACKSMITH','Guns  ·  Tools  ·  Repairs','#2b2c2e'],
-  apothecary:['APOTHECARY','Medicine  ·  Bandages','#1f4f35'],herbs:['HERB HOUSE','Remedies  ·  Teas','#1f4f35'],
-  noodles:['RIVER NOODLES','Hot soup all day','#8a2420'],tea:['ORCHID TEA HOUSE','Tea  ·  Rooms above','#50305e'],
-  carpenter:['CARPENTER','Doors  ·  Boats  ·  Furniture','#5b4020'],
-  produce:['PRODUCE HALL','Trader  ·  Fresh every morning','#2f5a2b'],repair:['REPAIR SHOP','Radios  ·  Engines  ·  Bicycles','#5a3a1c'],
-  pottery:['POTTERY STUDIO','Pots  ·  Jars  ·  Tiles','#7d4326'],cloth:['CLOTH MARKET','Trader  ·  Silk  ·  Cotton','#37406f']}
- const SLOT=Object.keys(SIGNS)
-
  // ---------- materials
  function wrap(t,x=1,y=1){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(x,y);return t}
- function icon(p,k){ // drawn in a 100 x 100 box
-  p.fillStyle=p.strokeStyle='#ffe9c2';p.lineWidth=7;p.lineCap=p.lineJoin='round'
-  const e=(x,y,a,b)=>{p.beginPath();p.ellipse(x,y,a,b,0,0,TAU);p.fill()},L=(...q)=>{p.beginPath();for(const [x,y] of q)p.lineTo(x,y);p.stroke()},F=(...q)=>{p.beginPath();for(const [x,y] of q)p.lineTo(x,y);p.fill()}
-  if(k==='bakery'){e(50,56,42,24);p.strokeStyle='#7a3b1e';for(const x of [30,50,70])L([x-5,44],[x+5,66])}
-  else if(k==='general'){F([18,36],[82,36],[76,88],[24,88]);p.beginPath();p.arc(50,36,22,PI,0);p.stroke()}
-  else if(k==='inn'){F([24,26],[66,26],[62,90],[28,90]);p.beginPath();p.arc(68,54,17,-PI/2,PI/2);p.stroke()}
-  else if(k==='forge'){F([10,34],[90,34],[70,52],[60,54],[60,70],[76,86],[26,86],[42,70],[42,54],[22,48])}
-  else if(k==='apothecary'||k==='herbs'){p.fillRect(38,12,24,76);p.fillRect(12,38,76,24)}
-  else if(k==='noodles'){p.beginPath();p.arc(50,48,38,0,PI);p.fill();L([30,38],[62,4]);L([44,38],[76,8])}
-  else if(k==='tea'){e(48,58,30,25);L([76,60],[94,40]);p.beginPath();p.arc(20,56,14,PI*.5,PI*1.5);p.stroke();e(48,28,8,6)}
-  else if(k==='carpenter'){F([8,46],[72,24],[78,40],[14,64]);L([78,30],[94,46],[84,60])}
-  else if(k==='produce'){e(36,60,24,24);e(66,62,22,22);L([40,38],[56,12])}
-  else if(k==='repair'){L([26,80],[66,36]);p.beginPath();p.arc(72,28,17,PI*.1,PI*1.4);p.stroke()}
-  else if(k==='pottery'){F([38,14],[62,14],[58,30],[80,52],[68,88],[32,88],[20,52],[42,30])}
-  else{for(let i=0;i<3;i++)p.fillRect(14,18+i*25,72,17)}
- }
- function signAtlas(){
-  return canvasTex(1024,2048,(p,W,H)=>{
-   p.fillStyle='#3a2a1c';p.fillRect(0,0,W,H)
-   SLOT.forEach((k,i)=>{
-    const [title,sub,bg]=SIGNS[k],y=i*146
-    p.save();p.translate(0,y);p.fillStyle=bg;p.fillRect(0,0,1024,144)
-    p.strokeStyle='#d9b878';p.lineWidth=6;p.strokeRect(9,9,754,126);p.strokeRect(777,9,238,126)
-    p.save();p.translate(26,22);icon(p,k);p.restore()
-    p.save();p.translate(846,22);icon(p,k);p.restore()
-    p.fillStyle='#ffeccb';p.textAlign='center';p.font='bold 60px Georgia';p.fillText(title,440,74,580)
-    p.fillStyle='#f0c47c';p.font='italic 30px Georgia';p.fillText(sub,440,115,580)
-    p.restore()
-   })
-   for(let i=0;i<5200;i++){p.fillStyle=rnd()<.5?'#00000022':'#ffffff12';p.fillRect(rnd()*W,rnd()*H,rand(2,16),rand(1,3))}
-  })
- }
  function materials(){
   if(M)return M
   const bright=(name,tint,gain,rough)=>{const m=surface(name,tint,rough);m.color.multiplyScalar(gain);return m}
@@ -93,7 +42,6 @@ const TownKit=(()=>{
    p.clearRect(0,0,W,H)
    for(let i=0;i<620;i++){const x=rnd()*W;p.strokeStyle=choose(['#b3924f','#8d7138','#d0b06c','#6b5427']);p.lineWidth=rand(1.5,4);p.beginPath();p.moveTo(x,0);p.lineTo(x+rand(-8,8),rand(H*.35,H*.95));p.stroke()}})
   fringe.wrapS=T.RepeatWrapping
-  atlas=signAtlas()
   const stone=std(0xd8d0bf,{map:maps.large_sandstone_blocks,normalMap:maps.large_sandstone_blocks_norm,roughness:.93,side:T.DoubleSide})
   M={
    white:std(0xf4ecda,{map:lime,bumpMap:lime,bumpScale:.5,roughness:.95,side:T.DoubleSide}),ochre:std(0xe0a75a,{map:lime,bumpMap:lime,bumpScale:.5,roughness:.95,side:T.DoubleSide}),
@@ -112,12 +60,11 @@ const TownKit=(()=>{
    jade:std(0x3f8a66,{roughness:.93,side:T.DoubleSide,map:fabric}),plum:std(0x7c3f78,{roughness:.93,side:T.DoubleSide,map:fabric}),
    leaf:std(0x4f8a38,{roughness:.85,side:T.DoubleSide}),soil:std(0x4a3322,{roughness:1}),brass:std(0xc09a48,{roughness:.35,metalness:.6}),
    glass:std(0x24363b,{roughness:.16,metalness:.1,emissive:0xffa84e,emissiveIntensity:0}),
-   coal:std(0x2a1008,{roughness:1,emissive:0xff4a0c,emissiveIntensity:1.2}),
-   sign:std(0xffffff,{map:atlas,roughness:.78})}
-  nameSkins(M,[['wood',/^(teal|blue|green|red|sign)$/]])
+   coal:std(0x2a1008,{roughness:1,emissive:0xff4a0c,emissiveIntensity:1.2})}
+  nameSkins(M,[['wood',/^(teal|blue|green|red)$/]])
   return M
  }
- const mat=k=>materials()[k]
+ const mat=k=>typeof k==='string'?materials()[k]:k
 
  // ---------- frames: a local origin with a heading, so parts and their
  // collision boxes always turn together
@@ -215,9 +162,11 @@ const TownKit=(()=>{
   return w
  }
  function opening(w,c,W,s,h,kind,trim){
+  const style=Nihon.open[kind]
   const H=h-s,y=(s+h)/2
   for(const k of [-1,1])box(w,trim,c+k*(W/2+.02),y,.03,.11,H+.16,.22)
   box(w,trim,c,h+.04,.04,W+.32,.13,.24)
+  if(style)return style(w,c,W,s,h)
   if(kind==='window'||kind==='sash'){
    box(w,trim,c,s-.04,.1,W+.3,.09,.34)
    Smash.soft('pane',()=>{box(w,'glass',c,y,-.01,W,H,.025);solid(w,c,y,0,W,H,.08)},'glass')
@@ -235,28 +184,6 @@ const TownKit=(()=>{
   }
  }
  function cornerPosts(f,w,d,y,h,m='dark'){for(const a of [-1,1])for(const b of [-1,1])box(f,m,a*w/2,y+h/2,b*d/2,.2,h,.2)}
- function signBoard(f,key,x,y,z,w=2.9,round=false,a=0){
-  const i=SLOT.indexOf(key),v1=1-(i*146)/2048,v0=1-(i*146+144)/2048,h=round?w*.6:w*.19
-  const o=box(f,'sign',x,y,z,w,h,.06,false,a),u=o.geometry.attributes.uv,[l,r]=round?[768/1024,1]:[0,768/1024]
-  for(let k=0;k<24;k++)if(k>=16){u.setXY(k,(k%2)?r:l,(k%4)<2?v1:v0)}else u.setXY(k,.5,v1-.0005)
-  return o
- }
- // A small double-sided board on an iron bracket, readable along the street.
- function hanging(f,key,x,y,z){
-  rod(f,'iron',[x,y+.5,z-.1],[x,y+.5,z+1.1],.025,6);rod(f,'iron',[x,y+.1,z-.1],[x,y+.5,z+.6],.018,5)
-  const q=sub(f,x,y,z+.62,PI/2);signBoard(q,key,0,0,0,.86,true)
-  for(const k of [-.3,.3])rod(q,'iron',[k,.24,0],[k,.5,0],.01,4)
- }
- const STRIPES=[['crimson','linen'],['mustard','linen'],['jade','linen'],['indigo','linen']]
- function awning(f,x,y,z,w,k,depth=1.25){
-  const n=Math.max(5,Math.round(w/.36)),s=w/n
-  for(let i=0;i<n;i++){
-   const m=STRIPES[k%4][i%2],X=x-w/2+i*s
-   slab(f,m,[X,y,z],[X+s,y,z],[X+s,y-.42,z+depth],[X,y-.42,z+depth],.03)
-   box(f,m,X+s/2,y-.53,z+depth,s,.2,.02)
-  }
-  for(const e of [-1,1])rod(f,'iron',[x+e*w*.48,y-.75,z],[x+e*w*.48,y-.44,z+depth*.95],.018,5)
- }
  function chimney(f,x,y,z,h,m='stone'){
   box(f,m,x,y+h/2,z,.62,h,.62);box(f,m,x,y+h,z,.8,.14,.8);drum(f,'clay',x,y+h+.05,z,.16,.3,10,.13)
   chimneys.push(world(f,x,y+h+.4,z))
@@ -326,213 +253,6 @@ const TownKit=(()=>{
   mesh(f.g,geo,mat('leaf'))
  }
 
- // ---------- buildings
- function shop(f,s){
-  const {w,d}=s,H=2.75,wide=w-2.5,doorX=-w/2+.95,win=doorX+.6+.25+wide/2
-  box(f,'paving',0,-.03,.2,w+.3,.12,d+.9)
-  box(f,'wood',0,.035,0,w-.1,.03,d-.1)
-  wall(f,s.wall,0,d/2,0,w,0,H,[[doorX,1.16,0,2.2,'frame'],[win,wide,.95,2.2,'frame']],s.trim)
-  wall(f,s.wall,w/2,0,PI/2,d,0,H,[[0,1,1,2.1,'window']],s.trim)
-  wall(f,s.wall,0,-d/2,PI,w,0,H,[],s.trim)
-  for(const z of [-d*.25,d*.2])box(f,'dark',0,H-.06,z,w,.14,.16)
-  wall(f,s.wall,-w/2,0,-PI/2,d,0,H,[[0,1,1,2.1,'window']],s.trim)
-  cornerPosts(f,w,d,0,H,s.trim)
-  // The leaf stands open against the inside wall.
-  const leaf=sub(f,doorX-.6,0,d/2-.1,PI/2-.12);box(leaf,s.trim,.55,1.1,0,1.1,2.14,.06)
-  // Serving ledge under the window, stocked for passers-by.
-  box(f,'wood',win,.95,d/2+.18,wide+.1,.07,.62);goods(f,s.goods,win,.985,d/2+.2,wide-.1,1)
-  box(f,s.trim,win,.5,d/2+.11,wide,.82,.06);solid(f,win,.55,d/2+.15,wide,.95,.6)
-  awning(f,win,2.46,d/2+.09,wide+.35,s.awning||0)
-  box(f,'wood',win,.93,d/2-1.35,wide-.3,.08,.6);box(f,'dark',win,.46,d/2-1.35,wide-.45,.88,.48);solid(f,win,.48,d/2-1.35,wide-.3,.96,.6)
-  goods(f,s.goods,win,.97,d/2-1.35,wide*.5,3)
-  shelves(f,s.goods,s.chimney?-.75:win-.1,-d/2+.3,0,s.chimney?w-3:wide-.1);shelves(f,s.goods,-w/2+.3,-.65,PI/2,d*.42,4)
-  lantern(f,win+wide*.36,.97,d/2-1.35)
-  const R=s.roof==='thatch'?1.9:1.45,tall=s.front?H+.02:H
-  roof(f,s.roof,s.front?'front':s.roof==='thatch'?'hip':'side',-w/2-.45,w/2+.45,-d/2-.5,d/2+(s.front?.1:.55),tall,R,s.wall)
-  if(s.front){ // stepped shopfront that hides the gable
-   box(f,s.wall,0,H+.5,d/2+.12,w+.2,1.05,.14);box(f,s.wall,0,H+1.3,d/2+.12,w*.55,.62,.14)
-   box(f,s.trim,0,H+1.05,d/2+.14,w+.4,.12,.26);box(f,s.trim,0,H+1.64,d/2+.14,w*.55+.2,.11,.24)
-   signBoard(f,s.sign,0,H+.5,d/2+.23,w*.74)
-  }else{signBoard(f,s.sign,.15,2.86,d/2+.62,min(3.7,w*.62));for(const k of [-1,1])rod(f,'iron',[.15+k*1.3,3.1,d/2+.62],[.15+k*1.3,3.35,d/2+.3],.014,4)}
-  hanging(f,s.sign,-w/2+.12,2.35,d/2+.1)
-  if(s.chimney){ // a brick oven with a live fire, its flue running up through the roof
-   const x=w/2-.85,z=-d/2+1.1
-   box(f,'stone',x,.7,z,1.3,1.4,1.2,true);box(f,'stone',x,1.45,z,1.42,.1,1.32);box(f,'coal',x-.66,.85,z,.02,.34,.5);box(f,'iron',x-.67,1.08,z,.03,.09,.62)
-   chimney(f,x+.1,1.5,z-.15,H+.6)
-  }
-  barrelAt(f,-w/2-.05,d/2+.55,.86)
-  if(s.goods==='bread'){ // sacks of flour
-   for(let i=0;i<3;i++)blob(f,'linen',w/2+.35,.24+.3*(i>1),.9+(i%2)*.5+(i>1?.25:0),.26,.22,.2)
-  }else if(s.goods==='general'){crate(f,w/2-.5,0,d/2+.75,1,.1,'crimson');for(let i=0;i<3;i++)rod(f,'wood',[-w/2+.7+i*.12-.95,0,d/2+1],[-w/2-.2+i*.1,1.6,d/2+.2],.02,5);crate(f,w/2+.55,0,1,1.1,PI/2,'mustard')}
-  else if(s.goods==='noodles')for(const k of [-1,0,1]){drum(f,'wood',win+k*.8,.5,d/2+1.1,.2,.06,10);drum(f,'dark',win+k*.8,0,d/2+1.1,.05,.5,7)}
-  else if(s.goods==='medicine'){for(let i=0;i<7;i++){const X=win-wide/2+.2+i*wide/7;rod(f,'leaf',[X,2.2,d/2-.25],[X,1.86,d/2-.25],.05,5)}flowerBox(f,w/2-.3,.15,d/2+.6,.8)}
- }
- function house(f,s){
-  const {w,d}=s,H=2.7,k=s.u>0?1:-1
-  box(f,'stone',0,.04,0,w+.16,.26,d+.16)
-  wall(f,s.wall,0,d/2,0,w,.1,H,[[-k*w*.06,1,.2,2.2,'door'],[k*w*.3,.9,1.05,2.05,'window'],[-k*w*.34,.7,1.15,2.05,'sash']],s.trim)
-  wall(f,s.wall,w/2,0,PI/2,d,.1,H,[[.3,.95,1.05,2.05,'window']],s.trim)
-  wall(f,s.wall,0,-d/2,PI,w,.1,H,[[w*.22,.9,1.1,2.05,'window'],[-w*.22,.9,1.1,2.05,'sash']],s.trim)
-  wall(f,s.wall,-w/2,0,-PI/2,d,.1,H,[[-.3,.95,1.05,2.05,'window']],s.trim)
-  cornerPosts(f,w,d,0,H,s.trim)
-  roof(f,s.roof,s.porch?'side':s.roof==='thatch'?'hip':'front',-w/2-.5,w/2+.5,-d/2-.5,d/2+.5,H,s.roof==='thatch'?2:1.5,s.wall)
-  if(s.porch){
-   const z=d/2+1.5
-   box(f,'wood',0,.08,d/2+.85,w,.12,1.5)
-   slab(f,s.roof,[-w/2-.2,2.72,d/2+.1],[w/2+.2,2.72,d/2+.1],[w/2+.2,2.25,z+.35],[-w/2-.2,2.25,z+.35],s.roof==='thatch'?.18:.07)
-   if(s.roof==='thatch')fringe(f,[-w/2-.2,z+.35],[w/2+.2,z+.35],2.16,.26)
-   for(const x of [-w/2+.1,-k*w*.06-.8,-k*w*.06+.8,w/2-.1])box(f,s.trim,x,1.15,z,.12,2.3,.12,true)
-   for(const [a,b] of [[-w/2+.1,-k*w*.06-.8],[-k*w*.06+.8,w/2-.1]]){box(f,s.trim,(a+b)/2,.85,z,b-a,.08,.08);solid(f,(a+b)/2,.5,z,b-a,.8,.1);for(let x=a+.18;x<b;x+=.22)box(f,s.trim,x,.47,z,.04,.74,.04)}
-   const q=sub(f,k*w*.32,.14,d/2+.75);box(q,'wood',0,.42,0,1.2,.06,.4);box(q,'wood',0,.72,-.18,1.2,.3,.04);for(const e of [-.5,.5])box(q,'dark',e,.2,0,.06,.4,.36)
-   lantern(f,-k*w*.06+.95,1.8,d/2+.15,.6)
-  }else flowerBox(f,k*w*.3,.94,d/2+.24,1.1,s.w*3|0)
-  if(s.chimney)chimney(f,-w*.28,H+.35,0,2)
-  barrelAt(f,k*(w/2+.42),-d*.2,.9,true)
- }
- function inn(f,s){
-  const {w,d}=s,H=2.85,H2=5.35,z=d/2,T1=s.trim
-  box(f,'paving',0,-.03,.6,w+.4,.12,d+1.9);box(f,'wood',0,.035,0,w-.1,.03,d-.1)
-  const side=[[-d*.22,.95,1,2.1,'window'],[d*.22,.95,1,2.1,'window']]
-  wall(f,'stone',0,z,0,w,0,.5,[[0,1.7,0,.5]],T1,.2)
-  wall(f,s.wall,0,z,0,w,.5,H,[[0,1.7,.5,2.3,'frame'],[-w*.33,1.3,.95,2.15,'window'],[w*.33,1.3,.95,2.15,'window']],T1)
-  wall(f,s.wall,w/2,0,PI/2,d,0,H,side,T1);wall(f,s.wall,-w/2,0,-PI/2,d,0,H,side,T1);wall(f,s.wall,0,-z,PI,w,0,H,[],T1)
-  box(f,'dark',0,H+.04,0,w+.2,.16,d+.2)
-  const up=[[-w*.32,.95,H+.85,H+1.95,'window'],[w*.32,.95,H+.85,H+1.95,'window']]
-  wall(f,s.wall,0,z,0,w,H+.1,H2,[...up,[0,1,H+.12,H+2.1,'sash']],T1);wall(f,s.wall,0,-z,PI,w,H+.1,H2,up,T1)
-  for(const [X,a] of [[w/2,PI/2],[-w/2,-PI/2]])wall(f,s.wall,X,0,a,d,H+.1,H2,side.map(q=>[q[0],q[1],H+.85,H+1.95,'window']),T1)
-  cornerPosts(f,w,d,0,H2,'dark')
-  for(const x of [-w*.17,w*.17])box(f,'dark',x,(H+H2)/2,z+.08,.14,H2-H,.06)
-  // Balcony over the entrance, on posts that frame the terrace.
-  const Z=z+1.45
-  box(f,'wood',0,H+.02,z+.8,w,.12,1.55)
-  for(const x of [-w/2+.12,-1.05,1.05,w/2-.12]){box(f,T1,x,H/2,Z,.15,H,.15,true);box(f,T1,x,H+.6,Z,.12,1.15,.12)}
-  box(f,T1,0,H+1.08,Z,w,.09,.1);box(f,T1,0,H+.2,Z,w,.07,.07);for(let x=-w/2+.25;x<w/2;x+=.24)box(f,T1,x,H+.64,Z,.045,.84,.045)
-  for(const k of [-1,1]){box(f,T1,k*(w/2-.12),H+1.08,z+.75,.09,.09,1.4);flowerBox(f,k*w*.3,H+1.16,Z+.08,1.7,k+3)}
-  roof(f,s.roof,s.roof==='thatch'?'hip':'side',-w/2-.55,w/2+.55,-z-.55,Z+.35,H2,2,s.wall,.55)
-  signBoard(f,s.sign,0,H-.22,Z+.1,3.6);hanging(f,s.sign,w/2-.1,2.1,Z+.02)
-  chimney(f,-w*.33,H2+.5,-d*.2,2.3)
-  // Common room: bar, bottles, stairs and tables.
-  shelves(f,s.goods,-.6,-z+.3,0,w*.5,4)
-  box(f,'wood',-.6,1.02,-z+1.45,w*.55,.08,.6);box(f,'dark',-.6,.5,-z+1.45,w*.52,.98,.42);solid(f,-.6,.52,-z+1.45,w*.55,1.04,.6)
-  goods(f,s.goods,-1.1,1.06,-z+1.45,w*.3,2);lantern(f,.75,1.06,-z+1.45)
-  for(let i=0;i<9;i++)box(f,'wood',w/2-.55,.16+i*.31,z-1-i*.36,.85,.07,.36);solid(f,w/2-.55,1.2,-.6,.9,2.4,3.4)
-  table(f,-w*.28,z-1.3,.2,3);lantern(f,-w*.28+.1,.76,z-1.45,.6)
-  table(f,-w*.32,z+.78,.6,2);table(f,w*.32,z+.78,-.2,2)
-  if(s.sign==='tea')for(const x of [-w*.25,0,w*.25]){blob(f,x?'crimson':'mustard',x,2.3,Z+.02,.17,.21,.17);rod(f,'iron',[x,2.5,Z],[x,2.8,Z],.008,4)}
- }
- function forge(f,s){
-  const {w,d}=s,H=2.7
-  box(f,'paving',0,-.03,0,w+.3,.12,d+.5)
-  wall(f,'stone',0,-d/2,PI,w,0,H,[],'dark',.22);wall(f,'stone',-w/2,-d*.12,-PI/2,d*.76,0,1.3,[],'dark',.22);wall(f,'stone',w/2,0,PI/2,d,0,H,[[.2,.9,1.1,2,'sash']],'dark',.22)
-  for(const x of [-w/2,0,w/2])box(f,'dark',x,H/2,d/2,.2,H,.2,true)
-  box(f,'dark',0,H,d/2,w+.3,.2,.2);box(f,'dark',-w/2,H,0,.2,.2,d)
-  roof(f,s.roof,'side',-w/2-.5,w/2+.5,-d/2-.45,d/2+.6,H+.1,1.35,'dark')
-  signBoard(f,s.sign,0,2.46,d/2+.16,3.1)
-  // Hearth, hood and bellows.
-  box(f,'stone',w/2-1.15,.45,-d/2+.95,1.6,.9,1.3,true);box(f,'coal',w/2-1.15,.92,-d/2+.95,1,.08,.75)
-  for(let i=0;i<9;i++)blob(f,i%3?'iron':'coal',w/2-1.55+(i%3)*.4,.96,-d/2+.7+Math.floor(i/3)*.25,.1,.06,.09)
-  slab(f,'iron',[w/2-1.45,2.5,-d/2+.7],[w/2-.85,2.5,-d/2+.7],[w/2-.4,1.75,-d/2+1.65],[w/2-1.9,1.75,-d/2+1.65],.04)
-  chimney(f,w/2-1.15,H,-d/2+.55,2.4)
-  box(f,'dark',w/2-2.35,.75,-d/2+.75,.5,.5,.9);rod(f,'wood',[w/2-2.35,1,-d/2+.6],[w/2-2.35,1.5,-d/2+1.4],.03)
-  // Anvil on a stump, quench barrel, tools on the wall.
-  drum(f,'wood',-.1,0,.1,.27,.5,12);box(f,'iron',-.1,.6,.1,.16,.16,.22);box(f,'iron',-.1,.73,.1,.6,.12,.2);rod(f,'iron',[.2,.73,.1],[.48,.75,.1],.05,7);solid(f,-.1,.42,.1,.5,.84,.5)
-  barrelAt(f,.85,-.5,.8,true)
-  const X=-w/4
-  box(f,'wood',X,.84,-d/2+.5,w*.42,.08,.72);for(const e of [-1,1])box(f,'dark',X+e*w*.18,.4,-d/2+.5,.1,.8,.6);solid(f,X,.45,-d/2+.5,w*.42,.9,.72)
-  for(let i=0;i<7;i++){const x=X-w*.17+i*w*.057;rod(f,'wood',[x,1.35,-d/2+.16],[x,1.95,-d/2+.16],.016,5);box(f,'iron',x,1.95,-d/2+.17,.14,.1,.06)}
-  for(let i=0;i<3;i++)rod(f,'iron',[X-.6+i*.35,.91,-d/2+.3],[X-.2+i*.35,.91,-d/2+.75],.022,5)
-  lantern(f,X+w*.16,.88,-d/2+.45)
-  for(let i=0;i<5;i++){const r=mesh(f.g,new T.TorusGeometry(.1,.018,5,10,PI*1.5),mat('iron'),w/2-.14,1.3+(i%2)*.3,-.9+i*.24);r.rotation.y=PI/2}
- }
- function shed(f,s){ // the carpenter's open workshop
-  const {w,d}=s,H=2.8
-  wall(f,s.wall,0,-d/2,PI,w,0,H,[[0,1.1,1.1,2,'window']],'dark');wall(f,s.wall,-w/2,-d*.2,-PI/2,d*.6,0,H,[],'dark')
-  for(const x of [-w/2,-w/6,w/6,w/2])box(f,'dark',x,H/2,d/2,.18,H,.18,true);box(f,'dark',w/2,H/2,-d/2,.18,H,.18,true)
-  box(f,'dark',0,H,d/2,w+.3,.2,.18);box(f,'dark',w/2,H,0,.18,.2,d);roof(f,s.roof,'side',-w/2-.5,w/2+.5,-d/2-.4,d/2+.6,H+.1,1.3,s.wall)
-  signBoard(f,s.sign,0,2.52,d/2+.15,3.2)
-  for(let j=0;j<4;j++)for(let i=0;i<4;i++)box(f,j%2?'wood':'plank',w/2-1.2+i*.27,.1+j*.12,-d/2+2,.24,.07,3.4);solid(f,w/2-.8,.3,-d/2+2,1.15,.55,3.4)
-  box(f,'wood',-1,.86,.1,2.3,.1,.8);for(const a of [-1,1])for(const b of [-1,1])box(f,'dark',-1+a*1,.42,.1+b*.3,.1,.84,.1);solid(f,-1,.45,.1,2.3,.9,.8)
-  box(f,'plank',-1.1,.94,.1,1.7,.05,.22,false,.1);box(f,'iron',-.5,.98,.25,.5,.02,.1,false,.5);box(f,'wood',-1.7,.98,.25,.24,.12,.09)
-  // A half-built door and a rowing boat's ribs make the trade plain.
-  const q=sub(f,-w/2+.35,0,-.9,PI/2);for(let i=0;i<5;i++)box(q,'plank',-.4+i*.2,1.02,.1,.19,2,.05).rotation.x=-.08
-  const b=sub(f,1.2,.25,d/2+1.25,.1)
-  box(b,'wood',0,.06,0,2.7,.1,.12)
-  for(let i=-3;i<=3;i++){const r=.62*(1-(i/4.2)**2);for(const k of [-1,1]){rod(b,'wood',[i*.38,.1,0],[i*.38,.28,k*r*.7],.03,5);rod(b,'wood',[i*.38,.28,k*r*.7],[i*.38,.62,k*r],.03,5);if(i<3){const r2=.62*(1-((i+1)/4.2)**2);for(const [y,g] of [[.28,.7],[.62,1]])rod(b,'plank',[i*.38,y,k*r*g],[(i+1)*.38,y,k*r2*g],.045,5)}}}
-  solid(b,0,.35,0,2.7,.7,1.2)
-  for(let i=0;i<14;i++)blob(f,'loaf',-1.6+rnd()*2.4,.03,-.6+rnd()*1.6,.09,.02,.05)
-  lantern(f,-2,.91,.1)
- }
- function chapel(f,s){
-  const {w,d}=s,H=3.3
-  box(f,'paving',0,-.03,.2,w+.4,.12,d+1);box(f,'stone',0,.05,0,w+.1,.14,d+.1)
-  wall(f,'white',0,d/2,0,w,.1,H,[[0,1.4,.1,2.5,'frame']],'dark',.22);wall(f,'white',0,-d/2,PI,w,.1,H,[[0,.7,1.4,2.7,'sash']],'dark',.22)
-  for(const [x,a] of [[w/2,PI/2],[-w/2,-PI/2]])wall(f,'white',x,0,a,d,.1,H,[-2,0,2].map(z=>[z,.62,1.1,2.5,'sash']),'dark',.22)
-  roof(f,s.roof,'front',-w/2-.4,w/2+.4,-d/2-.35,d/2+.4,H,2.3,'white',.42)
-  // Bell tower over the door.
-  const z=d/2-.85
-  box(f,'white',0,H+1.75,z,1.6,2.5,1.5)
-  for(const a of [-1,1])for(const b of [-1,1])box(f,'dark',a*.68,H+3.6,z+b*.62,.18,1.3,.18)
-  box(f,'dark',0,H+3,z,1.8,.14,1.7);box(f,'dark',0,H+4.22,z,1.8,.12,1.7)
-  const bell=mesh(f.g,new T.LatheGeometry([[0,.5],[.12,.5],[.2,.36],[.24,.12],[.34,0],[.3,0],[.2,.1],[0,.4]].map(p=>new T.Vector2(...p)),14),mat('brass'),0,H+3.35,z)
-  bell.userData.bell=true
-  const c=[0,H+6,z];for(const [a,b] of [[[-1.05,z+1],[1.05,z+1]],[[1.05,z+1],[1.05,z-1]],[[1.05,z-1],[-1.05,z-1]],[[-1.05,z-1],[-1.05,z+1]]])slab(f,'tile',c,c,[b[0],H+4.28,b[1]],[a[0],H+4.28,a[1]],.08)
-  box(f,'dark',0,H+6.35,z,.08,.9,.08);box(f,'dark',0,H+6.5,z,.5,.08,.08)
-  const ring=mesh(f.g,new T.TorusGeometry(.42,.07,7,20),mat('dark'),0,H+1.75,d/2+.0);const pane=mesh(f.g,new T.CircleGeometry(.42,18),mat('glass'),0,H+1.75,d/2-.08);ring.position.z=pane.position.z=d/2-.07
-  for(const k of [-1,1]){const l=sub(f,k*.72,0,d/2+.1,-k*1.9+(k>0?PI:0));box(l,'dark',.34*(k>0?1:1),1.28,0,.66,2.3,.06)}
-  for(let i=0;i<4;i++)for(const k of [-1,1]){const Z=1.6-i*1.1;box(f,'wood',k*1.35,.5,Z,1.5,.07,.38);box(f,'wood',k*1.35,.82,Z+.2,1.5,.5,.05);box(f,'dark',k*1.35,.27,Z,1.3,.4,.3);solid(f,k*1.35,.5,Z,1.5,.9,.4)}
-  box(f,'stone',0,.6,-d/2+.9,1.5,1,.7,true);box(f,'linen',0,1.12,-d/2+.9,1.6,.04,.5);lantern(f,-.5,1.14,-d/2+.9);lantern(f,.5,1.14,-d/2+.9)
- }
- function shrine(f,s){
-  const {w,d}=s
-  for(let i=0;i<3;i++)box(f,'stone',0,.08+i*.16,d/2+.55-i*.3,2.2,.16,.6)
-  box(f,'stone',0,.24,0,w,.5,d);solid(f,0,.24,0,w,.5,d,0,'stone')
-  for(const a of [-1,1])for(const b of [-1,1]){box(f,'red',a*(w/2-.5),1.7,b*(d/2-.5),.24,2.5,.24,true);box(f,'stone',a*(w/2-.5),.54,b*(d/2-.5),.4,.12,.4)}
-  for(const b of [-1,1])box(f,'red',0,2.75,b*(d/2-.5),w-.4,.2,.18);for(const a of [-1,1])box(f,'red',a*(w/2-.5),2.75,0,.18,.2,d-.4)
-  roof(f,'tile','hip',-w/2-.5,w/2+.5,-d/2-.5,d/2+.5,2.95,1.1);box(f,'white',0,4.15,0,2.1,.8,1.9);roof(f,'tile','hip',-1.75,1.75,-1.6,1.6,4.55,1.25)
-  for(const a of [-1,1])for(const b of [-1,1])rod(f,'red',[a*(w/2+.45),2.9,b*(d/2+.45)],[a*(w/2+.8),3.2,b*(d/2+.8)],.06,6)
-  box(f,'stone',0,.95,-.7,1.3,.95,.8,true);blob(f,'brass',0,1.75,-.7,.28,.34,.24);blob(f,'brass',0,2.14,-.7,.15,.18,.15)
-  for(const k of [-1,1]){pot(f,'glaze',k*.5,1.42,-.55,.5,1);for(let i=0;i<4;i++)blob(f,i%2?'plum':'mustard',k*.5+.06*cos(i*1.6),1.75+.04*i,-.55+.06*sin(i*1.6),.05);lantern(f,k*1.45,.5,d/2-.45,1)}
-  // Gate across the approach.
-  const q=sub(f,0,0,6.2)
-  for(const k of [-1,1]){rod(q,'red',[k*1.75,0,0],[k*1.55,3.6,0],.16,10);solid(q,k*1.65,1.6,0,.4,3.2,.4)}
-  box(q,'red',0,2.95,0,3.8,.2,.18);box(q,'red',0,3.65,0,4.5,.22,.28);box(q,'dark',0,3.83,0,4.9,.15,.42);box(q,'dark',0,3.32,0,.5,.5,.1)
- }
- function kiln(f){
-  const dome=mesh(f.g,new T.SphereGeometry(1.75,18,10,0,TAU,0,PI/2),mat('stone'),0,.5,-.2);dome.scale.y=1.15
-  drum(f,'stone',0,-.1,-.2,1.85,.65,18);solid(f,0,1.1,-.2,2.9,2.3,2.9,0,'stone');solid(f,0,1.1,-.2,2.3,2.3,2.3,PI/4,'stone')
-  box(f,'stone',0,.75,1.5,1.5,1.5,.7,true);box(f,'coal',0,.55,1.86,.75,.75,.03);box(f,'paving',0,-.02,1.3,4.6,.1,4)
-  chimney(f,0,2.1,-.8,1.9)
-  for(let j=0;j<3;j++)for(let i=0;i<7-j;i++)rod(f,'wood',[1.8+i*.17-.5+j*.08,.1+j*.15,1.9],[1.8+i*.17-.5+j*.08,.1+j*.15,2.7],.075,6);solid(f,1.9,.25,2.3,1.3,.5,.85)
-  const q=sub(f,-2,0,1.9,.5);for(let j=0;j<2;j++){box(q,'wood',0,.5+j*.55,0,1.7,.05,.5);for(let i=0;i<5;i++)pot(q,(i+j)%3?'clay':'glaze',-.66+i*.33,.53+j*.55,0,.75,i+j)}for(const e of [-.8,.8])box(q,'dark',e,.6,0,.07,1.2,.45);solid(q,0,.6,0,1.75,1.2,.5)
- }
- function tower(f){
-  for(const a of [-1,1])for(const b of [-1,1]){rod(f,'dark',[a*1.5,0,b*1.5],[a*1.05,5,b*1.05],.1,7);solid(f,a*1.4,1.2,b*1.4,.3,2.4,.3)}
-  for(const y of [1.6,3.4]){const r=1.5-.45*y/5;for(const k of [-1,1]){rod(f,'dark',[-r,y,k*r],[r,y,k*r],.05);rod(f,'dark',[k*r,y,-r],[k*r,y,r],.05);rod(f,'dark',[-r,y-1.4,k*(r+.1)],[r,y,k*r],.035,5)}}
-  box(f,'wood',0,5.06,0,3,.12,3);drum(f,'plank',0,5.12,0,1.3,2.2,20,1.22);for(const y of [5.3,6.1,6.9])drum(f,'iron',0,y,0,1.33-.02*y+.1,.06,20)
-  mesh(f.g,new T.ConeGeometry(1.6,1,20,1),mat('tin'),0,7.8,0);rod(f,'iron',[0,5,0],[0,.4,0],.06);for(let i=0;i<13;i++)rod(f,'wood',[-.2,.4*i+.3,1.45-.032*i],[.2,.4*i+.3,1.45-.032*i],.02,5)
-  for(const k of [-.22,.22])rod(f,'wood',[k,0,1.5],[k,5.4,1.1],.03,5)
- }
- function granary(f,s){
-  const {w,d}=s
-  for(const a of [-1,1])for(const b of [-1,1]){drum(f,'stone',a*w*.4,0,b*d*.4,.2,.5,9,.16);box(f,'dark',a*w*.4,.8,b*d*.4,.2,.7,.2)}
-  box(f,'dark',0,1.15,0,w,.16,d);for(const [x,z,a,l] of [[0,d/2-.1,0,w],[0,-d/2+.1,PI,w],[w/2-.1,0,PI/2,d],[-w/2+.1,0,-PI/2,d]])wall(f,'bamboo',x,z,a,l,1.2,3,x||z<0?[]:[[0,.9,1.25,2.7,'door']],'dark')
-  solid(f,0,.7,0,w*.9,1.4,d*.9);roof(f,'thatch','hip',-w/2-.7,w/2+.7,-d/2-.7,d/2+.7,3,2)
-  for(const k of [-.25,.25])rod(f,'wood',[k,0,d/2+.9],[k,1.3,d/2+.02],.035,5);for(let i=1;i<4;i++)rod(f,'wood',[-.25,i*.32,d/2+.9-i*.22],[.25,i*.32,d/2+.9-i*.22],.025,5)
- }
- function field(f,s){
-  const {w,d}=s,rows=Math.round(d/1.05)
-  for(let j=0;j<rows;j++){
-   const z=-d/2+(j+.5)*d/rows,bed=blob(f,'soil',0,-.02,z,w/2,.16,.3)
-   for(let x=-w/2+.5,i=0;x<w/2-.3;x+=s.crop==='orchid'?.5:.62,i++){
-    const X=x+.08*sin(i*7+j),k=.8+.3*sin(i*3.1+j*5)
-    if(s.crop==='cabbage'){blob(f,'leaf',X,.2*k,z,.21*k,.14*k,.21*k);blob(f,'jade',X,.26*k,z,.12*k,.12*k,.12*k)}
-    else if(s.crop==='beans'){rod(f,'bamboo',[X,0,z],[X,1.5,z],.014,4);for(let q=0;q<4;q++)blob(f,'leaf',X+.1*cos(q*2.3+i),.3+q*.32*k,z+.1*sin(q*2.3+i),.15,.12,.15)}
-    else{rod(f,'leaf',[X,.05,z],[X+.04,.55*k,z],.013,4);blob(f,'leaf',X,.15,z,.15,.06,.1);blob(f,['plum','linen','crimson'][j%3],X+.05,.56*k,z,.085,.07,.085)}
-   }
-  }
- }
- const BUILD={shop,house,inn,forge,shed,chapel,shrine,kiln,tower,granary,field}
-
  // ---------- yards
  const PROPS={
   line(f,len=5,k=0){
@@ -552,56 +272,8 @@ const TownKit=(()=>{
    for(let i=0;i<4;i++){const o=mesh(f.g,new T.PlaneGeometry(.72,2,5,4),mat(CLOTHS[(i+k*2)%6]),-1.2+i*.8,1.44,0),p=o.geometry.attributes.position;for(let j=0;j<p.count;j++)p.setZ(j,.09*sin(p.getX(j)*9+i)*(.6-p.getY(j)/2));o.geometry.computeVertexNormals()}
    for(const e of [-.6,.6]){drum(f,'wood',e,0,1,.36,.5,14);drum(f,e<0?'indigo':'crimson',e,.46,1,.32,.03,14);solid(f,e,.25,1,.6,.5,.6)}}
  }
- function fenceLine(f,t,line){
-  for(let i=1;i<line.length;i++){
-   const [a,b]=line[i-1],[c,e]=line[i],l=hypot(c-a,e-b),q=sub(f,(a+c)/2,0,(b+e)/2,-Math.atan2(e-b,c-a))
-   for(let x=-l/2;x<=l/2+.01;x+=l/Math.max(1,Math.round(l/1.7)))box(q,'dark',x,.52,0,.11,1.04,.11)
-   for(const y of [.36,.78])box(q,'wood',0,y,.05,l,.09,.045)
-   for(let x=-l/2+.14;x<l/2;x+=.21)box(q,'wood',x,.5+.03*sin(x*9),.085,.09,.86,.02)
-   solid(q,0,.5,0,l,1,.14)
-  }
- }
- // ---------- new outsides for the six original buildings
- function crown(g,c,look){
-  materials()
-  const f={g,X:c.x,Y:c.h,Z:c.z,a:0}
-  if(look.form==='two'){
-   const H=2.82,H2=5.15,up=[[-2.1,.95,H+.8,H+1.85,'window'],[2.1,.95,H+.8,H+1.85,'window']]
-   box(f,'dark',0,H,.57,7.8,.18,7.5)
-   wall(f,look.wall,0,2.9,0,7.4,H+.08,H2,[...up,[0,1,H+.12,H+2,'sash']],look.trim);wall(f,look.wall,0,-2.95,PI,7.4,H+.08,H2,up,look.trim)
-   for(const k of [-1,1])wall(f,look.wall,k*3.7,0,k*PI/2,5.9,H+.08,H2,[[0,1,H+.8,H+1.85,'window']],look.trim)
-   for(const x of [-3.7,-1.2,1.2,3.7])box(f,look.trim,x,H+.6,4.12,.11,1.05,.11)
-   box(f,look.trim,0,H+1.08,4.12,7.5,.08,.1);for(let x=-3.6;x<3.7;x+=.25)box(f,look.trim,x,H+.6,4.12,.04,.9,.04)
-   for(const k of [-1,1])box(f,look.trim,k*3.7,H+1.08,3.5,.08,.08,1.2)
-   roof(f,look.roof,'side',-4.15,4.15,-3.45,3.6,H2,1.75,look.wall,.42);chimney(f,-2.4,H2+.4,-1,1.9);return
-  }
-  if(look.form==='false'){ // tall stepped shopfront
-   roof(f,look.roof,'front',-4.1,4.1,-3.4,4.3,2.82,1.15,look.wall,.4)
-   box(f,look.wall,0,3.35,4.36,8.1,1.1,.14);box(f,look.wall,0,4.2,4.36,4.4,.66,.14);box(f,look.trim,0,3.93,4.38,8.3,.13,.28);box(f,look.trim,0,4.56,4.38,4.6,.12,.26)
-   signBoard(f,look.sign,0,3.36,4.46,5);hanging(f,look.sign,3.7,2,4.4);return
-  }
-  roof(f,look.roof,look.form,-4.2,4.2,-3.5,4.62,2.82,look.roof==='thatch'?2.35:1.75,look.wall,.56)
-  if(look.form==='hip')chimney(f,2.3,3.1,-1,2.1)
-  if(look.sign){signBoard(f,look.sign,0,3.02,4.78,4.2);for(const k of [-1,1])rod(f,'iron',[k*1.7,3.2,4.78],[k*1.7,3.5,4.2],.015,4);hanging(f,look.sign,3.6,2,4.3)}
- }
- // Goods outside the original shops, where nothing is sold but plenty is shown.
- function dressShops(f,t,v){
-  const at=(k,x,z,a=0)=>{const b=v.buildings[k];return sub(f,b.x-v.x+x,.02,b.z-v.z+z,a)}
-  if(!t){
-   const p=at(4,3.1,5.3);for(let i=0;i<3;i++){crate(p,-.75+i*.72,.42,0,1,0,['crimson','mustard','leaf'][i]);crate(p,-.75+i*.72,0,.55,1,0,['leaf','loaf','crimson'][i])}box(p,'wood',0,.38,0,2.3,.07,.55);solid(p,0,.4,.25,2.3,.8,1.1)
-   const r=at(5,3,5.2);for(let i=0;i<4;i++){const o=mesh(r.g,new T.TorusGeometry(.3,.1,8,18),mat('iron'),-.8,.12+i*.19,0);o.rotation.x=PI/2}solid(r,-.8,.4,0,.7,.8,.7)
-   box(r,'dark',.5,.4,0,1.1,.8,.5);box(r,'wood',.5,.83,0,1.2,.06,.6);box(r,'brass',.3,1.03,0,.42,.34,.25);drum(r,'glass',.22,1.03,.13,.07,.02,10);box(r,'iron',.8,.95,.05,.2,.18,.16);solid(r,.5,.5,0,1.2,1,.6)
-   rod(r,'iron',[1.3,0,-.5],[1.3,6.6,-.6],.03);for(let i=0;i<4;i++)rod(r,'iron',[.8+i*.06,5.2+i*.36,-.6],[1.8-i*.06,5.2+i*.36,-.6],.012,4);solid(r,1.3,1,-.5,.15,2,.15)
-  }else{
-   const p=at(4,2.9,5.3);for(let j=0;j<3;j++){box(p,'wood',0,.2+j*.34,.5-j*.32,2.3,.06,.34);for(let i=0;i<6;i++)pot(p,(i+j)%3===1?'glaze':(i+j)%3?'clay':'loaf',-.95+i*.38,.23+j*.34,.5-j*.32,.72,i+j)}solid(p,0,.5,.2,2.4,1,1)
-   const r=at(5,3,5.3);box(r,'wood',0,.8,0,2.3,.07,.8);for(const e of [-1,1])box(r,'dark',e*1,.4,0,.09,.8,.7);solid(r,0,.45,0,2.3,.9,.8)
-   for(let i=0;i<11;i++){const x=-.98+(i%6)*.39+(i>5?.19:0);rod(r,CLOTHS[i%6],[x,.93+(i>5?.17:0),-.36],[x,.93+(i>5?.17:0),.36],.1,9)}
-   for(let i=0;i<4;i++)slab(r,CLOTHS[(i*2+1)%6],[-1+i*.52,2.3,-.95],[-.54+i*.52,2.3,-.95],[-.54+i*.52,1.1,-.9],[-1+i*.52,1.1,-.9],.015)
-  }
- }
-
  function build(){
-  materials()
+  materials();Nihon.materials()
   for(const [t,v] of villages.entries()){
    const y=v.h-.18,p=v.plan,zones=[]
    const zone=(u,w)=>{
@@ -610,24 +282,27 @@ const TownKit=(()=>{
     return zones[k]
    }
    const frameAt=(u,w,a=0)=>{const z=zone(u,w),g=group(z,v.x+u-z.position.x,0,v.z+w-z.position.z);g.rotation.y=a;return {g,X:v.x+u,Y:y,Z:v.z+w,a}}
-   for(const s of p.sites)BUILD[s.type](frameAt(s.u,s.v,s.a),s)
-   for(const [kind,u,w,a,...rest] of p.props)PROPS[kind](frameAt(u,w,a),...rest)
-   for(const line of p.fences){const z=zone(line[1][0],line[1][1]);fenceLine({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,line)}
-   {const z=zone(1,-1);dressShops({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,v)}
-   // A ring bench under the shade tree.
+   for(const s of p.sites)Nihon.BUILD[s.type](frameAt(s.u,s.v,s.a),s)
+   for(const [kind,u,w,a,...rest] of p.props)Nihon.PROPS[kind](frameAt(u,w,a),...rest)
+   for(const [i,k] of [[-1,-1],[1,-1],[-1,1],[1,1]].entries()){const z=zone(...k);Nihon.paving({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},p,k)}
+   for(const line of p.fences){const z=zone(line[1][0],line[1][1]);Nihon.fenceLine({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,line)}
+   {const z=zone(1,-1);Nihon.dressShops({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,v)}
+   for(const [i,[u,w,girth]] of p.trees.entries())Nihon.PROPS[i?['matsu','sakura','momiji'][(i+t)%3]:'sakura'](frameAt(u,w),i?.75+girth*.32:1.75,i+t*20+1)
+   // A ring bench under the great cherry tree.
    const [u,w]=p.trees[0],r=frameAt(u,w)
-   for(let i=0;i<8;i++){if(i===2)continue;const a=i*TAU/8,q=sub(r,1.45*sin(a),0,1.45*cos(a),a);box(q,'wood',0,.45,0,1.12,.07,.42);for(const e of [-.42,.42])box(q,'dark',e,.21,0,.08,.42,.34);solid(q,0,.3,0,1.1,.5,.42)}
+   for(let i=0;i<8;i++){if(i===2)continue;const a=i*TAU/8,q=sub(r,1.45*sin(a),0,1.45*cos(a),a);box(q,Nihon.mat('felt'),0,.49,0,1.1,.014,.44);box(q,Nihon.mat('hinoki'),0,.45,0,1.12,.07,.42);for(const e of [-.42,.42])box(q,Nihon.mat('beam'),e,.21,0,.08,.42,.34);solid(q,0,.3,0,1.1,.5,.42)}
    for(const g of zones)if(g)consolidate(g)
   }
  }
 
  // ---------- smoke, lit windows
- const puffs=[]
+ const puffs=[],smokes=()=>[...chimneys,...Nihon.chimneys]
  function step(dt,lit){
   if(!M)return
+  Nihon.step(dt,lit)
   M.glass.emissiveIntensity=lit*1.5
   M.coal.emissiveIntensity=1.15+.25*sin(elapsed*5.3)+.15*sin(elapsed*13.1)
-  if(!puffs.length&&chimneys.length)for(const [i,p] of chimneys.entries())for(let k=0;k<5;k++){
+  if(!puffs.length&&smokes().length)for(const [i,p] of smokes().entries())for(let k=0;k<5;k++){
    const s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xb9b7b0,transparent:true,opacity:0,depthWrite:false}))
    s.visible=false;scene.add(s);puffs.push({s,p,k:k/5,i})
   }
@@ -642,5 +317,5 @@ const TownKit=(()=>{
  }
  // The bandit camps are put together with the same pieces.
  const kit={frame,world,sub,solid,box,rod,drum,blob,slab,roof,wall,lantern,barrelAt,shelves,crate,pot,table,chimney,props:PROPS}
- return {build,step,crown,looks,mat,flowerBox,kit,get chimneys(){return chimneys.length}}
+ return {build,step,mat,flowerBox,kit,get chimneys(){return smokes().length}}
 })()

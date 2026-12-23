@@ -173,7 +173,7 @@ def style(o,tag,idx):
     m.update()
 for o in list(bpy.context.selected_objects):o.select_set(False)
 families=[]
-for i,label in enumerate(['Mango Crossing','Orchid Flats']):
+for i,label in enumerate(['Mankatsuji','Randaira']):
     family=bpy.data.collections.new(label)
     scene.collection.children.link(family);families.append(family)
 import runpy

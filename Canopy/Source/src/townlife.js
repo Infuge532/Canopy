@@ -6,18 +6,18 @@
 const TownLife=(()=>{
  const BIOS=[
   'I have kept the produce counter since my mother ran it. Prices go up whenever the patrols come through.',
-  'I grow beans on the terraces east of here. The patrols trample half of them every season.',
-  'I listen more than I talk. You would be amazed what people let slip at the market.',
-  'I fix radios at the repair shop. Bring me something that hums and I will make it sing.',
-  'I go into the woods for herbs at dawn. Never after dark, not anymore.',
-  'Cloth comes up the river twice a month. When the boats are late, so is everything else.',
+  'I grow rice on the terraces east of here. The patrols trample half of it every season.',
+  'I listen more than I talk. You would be amazed what people let slip over a cup of tea.',
+  'My family has worked this forge for six generations. Blades first, now guns. Steel is steel.',
+  'I pound mochi before dawn, as my father did. After dark I stay in. Everyone does now.',
+  'Silk comes up the river twice a month. When the boats are late, so is everything else.',
   'I teach the children their letters in the pottery studio when the kiln is cold.',
   'I used to run supplies for the soldiers. Now I just keep my ears open.',
-  'I weave. My hands are steady. My nerves are not what they were.',
-  'I sweep the square and watch who comes and goes. Today that includes you.']
+  'I dye with indigo and weave at night. My hands are steady. My nerves are not what they were.',
+  'I sweep the shrine steps and watch who comes and goes. Today that includes you.']
  const SAY={
-  surrender:['Okay, okay! Don\u2019t shoot! Take what you want!','Please, I\u2019m not armed!','Easy! Easy! I\u2019ll do whatever you say!'],
-  flee:['Gun! Everybody inside!','Not again! Run!','Leave us alone!'],
+  surrender:['Yamete! Don\u2019t shoot! Take what you want!','Onegai! I\u2019m not armed!','Easy! Easy! I\u2019ll do whatever you say!'],
+  flee:['Gun! Everybody inside!','Nigero! Run!','Leave us alone!'],
   fight:['Not in my village!','Put it down or I put you down!','You picked the wrong door, stranger.'],
   robbed:['Take it. Just take it and go.','That was everything I had.','You\u2019ll get what\u2019s coming to you.'],
   calm:['Just... go. Please.','Don\u2019t ever do that again.','I\u2019ll pretend that didn\u2019t happen.'],
@@ -25,10 +25,11 @@ const TownLife=(()=>{
  const CHATS=[
   ['Did you hear the shooting by the river last night?','Hard to miss. I didn\u2019t sleep a wink.'],
   ['The boats are late again.','Then the prices go up again.'],
-  ['Your beans look better this year.','Fewer boots trampling them.'],
+  ['Your rice looks better this year.','Fewer boots trampling it.'],
   ['Someone was asking about the old cache in the hills.','Let them ask. Nobody who looks for it comes back rich.'],
-  ['Are you closing early tonight?','Everyone is. Nobody wants to be out after dark.'],
-  ['My roof leaks again.','Ivo might have tar left over.']]
+  ['Are you taking the noren in early tonight?','Everyone is. Nobody wants to be out after dark.'],
+  ['Will there be a matsuri this year?','The lanterns are up. That is a start.'],
+  ['My roof leaks again.','Tetsuo might have tiles left over.']]
  // Each resident has a habit when a gun is raised at them.
  const TEMPER=['surrender','flee','surrender','fight','flee','surrender','flee','fight','surrender','flee']
  const SAGE=[2,7]

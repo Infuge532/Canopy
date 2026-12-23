@@ -13,15 +13,18 @@ function preparePortraitMap(tx,index){
  tx.needsUpdate=true
  return tx
 }
+// Several people share a scanned complexion; sun and age set them apart.
+const residentTone=i=>[[1,1,1],[.93,.9,.87],[.95,.92,.89],[.86,.81,.76],[.95,.92,.88],[.98,.96,.95],[.92,.87,.82],[1,.98,.95],[1,.97,.96],[.88,.83,.77]][i]
 function uniqueResidentSkin(m,index){
- const medium=maps['portrait'+index]
- if(!medium)return m.material.map
+ const face=NihonDress.portrait[index]
+ if(!maps['portrait'+face])return m.material.map
+ const medium=portraitCache[index]?.medium||maps['portrait'+face].clone()
  const slot=portraitCache[index]??={
   index,medium:preparePortraitMap(medium,index),materials:[],native:null,loading:false,active:false,retry:0,d2:Infinity
  }
  // The native maps already include individual skin tone and subtle pigment
  // variation. Keep the Blender crease occlusion and game vertex colors.
- m.material.color.setRGB(1,1,1)
+ m.material.color.setRGB(...residentTone(index))
  slot.materials.push(m.material)
  m.material.map=m.material.bumpMap=slot.native||medium
  return m.material.map
@@ -53,7 +56,7 @@ function updatePortraitMaps(force=false){
   }
   if(!slot.active||slot.loading||slot.native||slot.retry>now)continue
   slot.loading=true
-  texLoader.load('data:image/jpeg;base64,'+DATA.portraits[slot.index],tx=>{
+  texLoader.load('data:image/jpeg;base64,'+DATA.portraits[NihonDress.portrait[slot.index]],tx=>{
    slot.loading=false
    if(!slot.active){tx.dispose();return}
    setPortraitTexture(slot,preparePortraitMap(tx,slot.index))

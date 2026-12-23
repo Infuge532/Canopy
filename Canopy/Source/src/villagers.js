@@ -6,28 +6,30 @@ let welcomeUntil=0
 const hermits=[]
 let makeResident=null
 const residentWardrobe=[
- ['Lina',0xb97651,0x277074,0x615849,0x2e221e,'Pony Linen MarketBag'],
- ['Teo',0x9c6141,0x9a5539,0x384a51,0x1d1817,'Crop Stripe GardenHat'],
- ['Mara',0xc78c63,0x64654c,0x323d48,0x33251e,'Wave Cotton Apron Spectacles'],
- ['Ivo',0x7b4a36,0xbc9d62,0x4e615b,0x251c16,'Twist Linen MarketBag'],
- ['Sel',0xb67a58,0x476079,0x56483b,0x675447,'Crop Linen GardenHat Apron'],
- ['Ner',0xb37f60,0x90523a,0x39434e,0x32221b,'Twist Stripe MarketBag Spectacles'],
- ['Kira',0x916047,0x536d52,0x4d4740,0x231b18,'Pony Cotton GardenHat'],
- ['Ari',0xc28560,0x345d66,0x645745,0x453b35,'Crop Stripe Apron'],
- ['Jo',0x81523c,0x775469,0x3d5058,0x1c1815,'Wave Linen'],
- ['Nico',0xb17956,0x88734a,0x534333,0x5f554a,'Crop Linen GardenHat MarketBag Spectacles']
+ ['Lina',0xb97651,0x277074,0x615849,0x17120f,''],
+ ['Teo',0x9c6141,0x9a5539,0x384a51,0x17120f,'Crop'],
+ ['Mara',0xc78c63,0x64654c,0x323d48,0x17120f,'Spectacles'],
+ ['Ivo',0x7b4a36,0xbc9d62,0x4e615b,0x17120f,'Crop'],
+ ['Sel',0xb67a58,0x476079,0x56483b,0x9a958e,'Crop'],
+ ['Ner',0xb37f60,0x90523a,0x39434e,0x17120f,'Twist Spectacles'],
+ ['Kira',0x916047,0x536d52,0x4d4740,0x17120f,'Pony'],
+ ['Ari',0xc28560,0x345d66,0x645745,0x17120f,'Twist'],
+ ['Jo',0x81523c,0x775469,0x3d5058,0x17120f,''],
+ ['Nico',0xb17956,0x88734a,0x534333,0x9a958e,'Crop Spectacles']
 ]
+// What people call them. The wardrobe keeps the names of the sculpted faces.
+const residentNames=['Yuki','Kenji','Chiyo','Tetsuo','Genzo','Isamu','Aiko','Ryota','Fumiko','Kyuzo']
 const residentLines=[
- 'Welcome to Mango Crossing. The produce hall is on the main street, across from the bakery.',
- 'Have a look around. You can rest at Palm House.',
- 'Good day! Try the bakery. The bread is still warm.',
- 'Passing through? The repair shop is up the street, past the inn.',
- 'Take a break in the shade. There’s room for everyone.',
- 'Welcome to Orchid Flats. Our cloth market is up the lane, before the shrine.',
+ 'Irasshai! Welcome. The produce hall is on the main street, across from the mochi shop.',
+ 'Yo. Have a look around. You can rest at Matsu House.',
+ 'Konnichiwa! Try the mochi. They pounded it this morning.',
+ 'Passing through? The repair shop is up the street, past the ryokan.',
+ 'Maa, sit in the shade of the sakura. There is room for everyone.',
+ 'Yokoso. Our cloth market is up the lane, before the shrine.',
  'Looking for pottery? Follow the kiln smoke, west of the square.',
- 'We’ve just opened the studio. Come on in.',
- 'The cloth market is by the dye racks. You can\u2019t miss the colours.',
- 'Hello, traveler. The road is yours to explore.'
+ 'We have just opened the studio. Dozo, come in.',
+ 'The cloth market is by the dye racks. You can\u2019t miss the indigo.',
+ 'Hello, tabibito. Bow at the torii before you walk through it.'
 ]
 // The atlas stores one skin per quadrant. Profile weights are Blender shape
 // keys. Stable choices keep the two sessions in the same wardrobe and face.
@@ -92,7 +94,7 @@ function residentTakes(asset){
 // correction is applied to the brow card and its individually modelled hairs.
 const residentArch=[[1.2,.5,-.28],[-.53,-.89,.34],[1.54,.71,.22],[-.72,-.26,-.44],
  [.62,-.86,.41],[-.49,.28,-.37],[1.1,-.26,.33],[.91,.96,-.28],[1.21,-.62,.42],[-.68,-1.01,-.26]]
-const residentIris=[0x775435,0x634530,0x826444,0x462e23,0x727563,0x503728,0x503525,0x594131,0x67462f,0x657365]
+const residentIris=[0x231b13,0x1d1711,0x261e16,0x1b1510,0x2a241c,0x1e1812,0x241c13,0x1c1610,0x221a12,0x2c261e]
 function dressResidentEyes(m,index){
  const mat=m.material
  mat.roughness=.22;mat.envMapIntensity=.83
@@ -114,7 +116,8 @@ function dressResidentEyes(m,index){
     float rings=clamp(detail.r*8.2,.19,1.17);
     vec3 iris=irisPigment*rings*rim*pupil+vec3(.004,.003,.002);
     float upperLid=.73+.21*smoothstep(-.12,.08,uvIris.y);
-    diffuseColor.rgb=upperLid*mix(detail*.91,iris,disc);
+    float veins=dot(detail,vec3(.3,.5,.2));
+    diffuseColor.rgb=upperLid*mix(mix(detail,vec3(veins),.75)*.93,iris,disc);
    #endif
   `)
  }
@@ -127,6 +130,7 @@ function fitPortrait(m,style,index){
  const mat=m.material=m.material.clone()
  const g=m.geometry=m.geometry.clone(),{position:p,uv}=g.attributes
  if(name==='Resident')sculptResident(m,index)
+ if(name!=='Fingernails'){NihonDress.reshape(m,index);NihonDress.trim(m,index)}
  const dye=new T.Color(style[2]),denim=new T.Color(style[3]),tint=new Float32Array(p.count*3)
  const cool=style[5].includes('Wave')||style[5].includes('Pony')
  for(let i=0;i<p.count;i++){
@@ -161,7 +165,8 @@ function fitPortrait(m,style,index){
    const socket=smooth((z-.042)/.027)*Math.exp(-(((abs(x)-.032)/.024)**2+((y-1.612)/.015)**2))
    const cheek=smooth((z-.052)/.023)*Math.exp(-(((abs(x)-.044)/.021)**2+((y-1.582)/.022)**2))
    const ao=(y<1.32?1:neck*temple*(1-.21*socket))*(g.attributes.color?.getX(i)??1)
-   tint.set([ao*(1+.044*cheek),ao*(1-.087*cheek),ao*(1-.09*cheek)],i*3)
+   const lip=NihonDress.woman(index)?smooth((z-.08)/.012)*Math.exp(-((x/.021)**4)-(((y-1.5475)/.0075)**4)):0
+   tint.set([ao*(1+.044*cheek),ao*(1-.087*cheek-.4*lip),ao*(1-.09*cheek-.36*lip)],i*3)
   }else if(cloth){
    const mix=smooth((y-.907)/.112)
    for(let c=0;c<3;c++){
@@ -184,7 +189,7 @@ function fitPortrait(m,style,index){
  if(hair){
   mat.transparent=false;mat.opacity=1;mat.alphaTest=name==='Lashes'?.22:.34
   mat.depthWrite=true;mat.side=T.DoubleSide
-  mat.color.set(name==='Wave'?0xb38c73:name==='Pony'?0xb59a87:0xe6d5c7)
+  mat.color.set(name==='Pony'?0x3a302b:0x4a3f39)
   mat.bumpMap=mat.map;mat.bumpScale=.00063;mat.roughness=.84
   if(index===4||index===9)mat.color.setRGB(2.2,2.05,1.85)
  }
@@ -194,10 +199,10 @@ function fitPortrait(m,style,index){
   const grey=index===4||index===9
   if(name==='BrowFibers'){
    mat.side=T.DoubleSide;mat.vertexColors=true
-   mat.color.setScalar(grey?2.3:1.12).lerp(hairTint,.21)
+   mat.color.setScalar(grey?2.3:.42).lerp(hairTint,.21)
   }else{
    mat.alphaTest=[.31,.23,.35,.24,.28,.26,.32,.37,.29,.24][index]
-   mat.color.setScalar(grey?2:1).lerp(hairTint,.26)
+   mat.color.setScalar(grey?2:.45).lerp(hairTint,.26)
   }
  }
  if(family==='Shoes')mat.color.set(index%2?0x574339:0x7c664d)
@@ -319,7 +324,7 @@ async function buildVillagers(){
   let size=[.95,1.044,.969,1.012,.978,1.026,.948,1.004,.977,.991][id]
   figure.scale.set(size*(.977+.054*sin(id*8.9)),size,size)
   root.updateMatrixWorld(true)
-  let selected=new Set(['Resident','ResidentFar','CloseDetail','Iris','Lashes','Mouth','BrowFibers','Shoes',...style[5].split(' ')]),skeleton,bones={},lod=[]
+  let selected=new Set(['Resident','ResidentFar','Iris','Lashes','Mouth','BrowFibers',...style[5].split(' ').filter(Boolean)]),skeleton,bones={},lod=[]
   for(const item of ['Linen','Stripe','Cotton','Shoes']){
    if(selected.has(item)&&figure.getObjectByName(item+'Far'))selected.add(item+'Far')
   }
@@ -338,10 +343,11 @@ async function buildVillagers(){
      x:new V(1,0,0).applyQuaternion(inv),y:new V(0,1,0).applyQuaternion(inv),z:new V(0,0,1).applyQuaternion(inv)}
    }
   })
+  lod.push(...NihonDress.make(lod.find(o=>o.name==='Resident'),id,!!style.bare))
   let shadow=mesh(root,shadowGeo,mat,0,.023,0)
   for(let s of [-1,1])mesh(shadow,shadowGeo,mat,s*.11,.003,.032).scale.set(.42,1,.67)
   const path=route.map(([x,z])=>new V(x,solidY(x,z),z))
-  list.push({id,town,root,figure,shadow,path,size,bones,lod,eyes:lod.find(o=>o.name==='Iris'),face:lod.find(o=>o.name==='Resident'),playback:createResidentPlayer(figure,typeof residentPersonality==='function'?residentPersonality(takes,id,figure):takes),name:style[0],speed:.76+.083*(id%4),tmp:new T.Quaternion()})
+  list.push({id,town,root,figure,shadow,path,size,bones,lod,eyes:lod.find(o=>o.name==='Iris'),face:lod.find(o=>o.name==='Resident'),playback:createResidentPlayer(figure,typeof residentPersonality==='function'?residentPersonality(takes,id,figure):takes),name:style.who||residentNames[id],speed:.76+.083*(id%4),tmp:new T.Quaternion()})
   const r=list[list.length-1]
   assembleResident(r)
   figure.rotation.y=PI // front on -Z, like every other character
@@ -563,7 +569,9 @@ function poseResident(r,look,dt=0){
   const w=weights[name]
   if(w>weights[dominant])dominant=name
   let act=actions[name],duration=act.getClip().duration
-  act.setEffectiveWeight(w>.00008?w:0)
+  // A greeting is a bow: the face speaks, the arms stay at the sides.
+  const bw=name==='Greet'?0:name==='Idle'?w+weights.Greet:w
+  act.setEffectiveWeight(bw>.00008?bw:0)
   const face=s.features[name]
   // Let the longer Blender performance continue through ordinary walking
   // and pauses. Preserve most of each interacting pose and all urgent ones.
@@ -593,7 +601,7 @@ function poseResident(r,look,dt=0){
  s.dominant=dominant
  // Restore the mixer samples before adding look and ground offsets. The
  // property mixer skips writes on consecutive frames of the same pose.
- if(s.cleanHead){r.bones.Head.node.quaternion.copy(s.cleanHead);r.bones.Pelvis.node.position.y=s.cleanH}
+ if(s.cleanHead){r.bones.Head.node.quaternion.copy(s.cleanHead);r.bones.Chest.node.quaternion.copy(s.cleanChest);r.bones.Pelvis.node.position.y=s.cleanH}
  const eyes=r.eyes
  if(eyes&&s.sampleEye)for(let i=0;i<s.sampleEye.length;i++)eyes.morphTargetInfluences[i]=s.sampleEye[i]
  for(const lid of s.lids)if(lid.last!==null)lid.o.morphTargetInfluences[lid.k]=lid.last
@@ -608,6 +616,9 @@ function poseResident(r,look,dt=0){
  }
  ;(s.cleanHead??=new T.Quaternion()).copy(r.bones.Head.node.quaternion)
  s.cleanH=r.bones.Pelvis.node.position.y
+ ;(s.cleanChest??=new T.Quaternion()).copy(r.bones.Chest.node.quaternion)
+ const bow=weights.Greet*smooth(s.hello/.55)*(1-smooth((s.hello-1.15)/.7))
+ if(bow>.001){r.bones.Chest.node.quaternion.premultiply(r.tmp.setFromAxisAngle(r.bones.Chest.x,.46*bow));r.bones.Head.node.quaternion.premultiply(r.tmp.setFromAxisAngle(r.bones.Head.x,.24*bow))}
  let head=r.bones.Head
  if(look)head.node.quaternion.premultiply(r.tmp.setFromAxisAngle(head.y,look*.68))
  // 2.24: a resident you are talking to talks back with face, head and hands.

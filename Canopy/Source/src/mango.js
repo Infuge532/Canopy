@@ -1,4 +1,4 @@
-// Mission 3, Mango Crossing. The free roam village becomes an occupied town: walk
+// Mission 3, Mankatsuji. The free roam village becomes an occupied town: walk
 // in unarmed, find out what it builds, then take it back street by street. The
 // town's own people play the villagers. They can never be hurt here. Soldiers use
 // the same rival roster, aim, damage and ragdolls as Mission 2.
@@ -58,7 +58,7 @@ const Mango=(()=>{
   if(abs(u)<34&&abs(v)>35&&abs(v)<50)return 1
   const [d]=along(u<0?west:east,u,v);return d>5&&d<17&&abs(u)>32&&abs(u)<62?1:0
  }
- const sites=[{name:'Mango Crossing',x:X0,z:Z0},{name:'General Store',x:X0-20.9,z:Z0+1.2},{name:'Produce Hall',x:X0-6,z:Z0-13.8},{name:'Forge',x:X0+14.6,z:Z0+1.4},{name:'Palm Knoll',x:X0-49,z:Z0+13},{name:'East Road',x:X0+40,z:Z0-3}]
+ const sites=[{name:'Mankatsuji',x:X0,z:Z0},{name:'General Store',x:X0-20.9,z:Z0+1.2},{name:'Produce Hall',x:X0-6,z:Z0-13.8},{name:'Forge',x:X0+14.6,z:Z0+1.4},{name:'Palm Knoll',x:X0-49,z:Z0+13},{name:'East Road',x:X0+40,z:Z0-3}]
  // One clock runs the whole day: 0 is sunrise, .5 is sunset.
  const hours={'m-watch':.032,'m-market':.075,'m-shop':.1,'m-quiet':.12,'m-hall':.16,'m-houses':.21,'m-press':.27,'m-walk':.35,'m-wire':.43,'m-square':.512,'m-night':.53}
  let sky=.03,wantSky=.03,lampsLit=false
@@ -103,7 +103,7 @@ const Mango=(()=>{
  function build(){
   if(root)return
   const before=seed;seed=19441224
-  root=new T.Group();root.name='Mango Crossing, occupied';scene.add(root)
+  root=new T.Group();root.name='Mankatsuji, occupied';scene.add(root)
   const p=(u,v)=>[X0+u,Z0+v],halo=s=>{root.add(s);halos.push(s)}
   // What the soldiers brought: a gate at each road, stores, wire and flags.
   let g=group(root);let k=RidgeKit.make(g,wall)
@@ -163,8 +163,8 @@ const Mango=(()=>{
  function kids(){
   if(young.length)return
   for(const [i,look] of [6,8].entries()){
-   const style=residentWardrobe[look].slice();style[0]=i?'Tomo':'Mina';style[2]=i?0x8a5a3c:0x5d7a86;style[5]=i?'Crop Linen':'Pony Stripe'
-   const r=makeResident({name:'Mango Crossing'},look,[[X0,Z0],[X0,Z0]],style,young)
+   const style=residentWardrobe[look].slice();style.who=i?'Tomo':'Mina';style.bare=true;style[2]=i?0x8a5a3c:0x5d7a86;style[5]=i?'Crop':'Pony'
+   const r=makeResident({name:'Mankatsuji'},look,[[X0,Z0],[X0,Z0]],style,young)
    Object.assign(r,{hermit:true,slot:villagers.length+40+i})
    r.root.scale.setScalar(i?.66:.72);r.bones.Head.node.scale.setScalar(1.17);calm(r)
   }
@@ -551,7 +551,7 @@ const Mango=(()=>{
   machine.root.rotation.set(on?-.16:0,PI,on?.2:0);machine.wheel.position.set(on?-1.5:-1.05,on?.62:2.28,on?.7:-.12);machine.wheel.rotation.set(0,on?.5:0,on?1.15:0);machine.ram.position.y=on?1.32:1.95;machine.ram.rotation.z=on?.35:0
   for(const g of [machine.body,machine.wheel,machine.ram])for(const o of g.children){o.userData.own??=o.material;o.material=on?MangoKit.mats().char:o.userData.own}
  }
- // Who is where in each chapter. Mara keeps the shop through all of it.
+ // Who is where in each chapter. Chiyo keeps the shop through all of it.
  const store=(x,z)=>[-20.9-x*.995-z*.0998,1.2+x*.0998-z*.995]
  const WALKERS=['lina','teo','sel','kira','ari','jo','ner','nico']
  function staging(id){

@@ -9,9 +9,13 @@ function buildHomeDoor(c){
  for(const side of [-1,1]){
   const leaf=group(scene,c.x+side*.879,c.h,z)
   leaf.userData.dynamic=true
-  for(let i=0;i<6;i++)part(leaf,i%3===0?lumber:splitWood,-side*(.074+i*.146),1.134,0,.144,2.258,.067)
-  for(let y of [.19,1.1,2.063])part(leaf,lumber,-side*.438,y,0,.85,.129,.102)
-  for(let y of [.18,2.06])part(leaf,blackMetal,-side*.116,y,.061,.23,.063,.029)
+  // A lattice door: cedar frame, paper above, boards below.
+  const post=Nihon.mat('beam'),X=-side*.44
+  part(leaf,Nihon.mat('shoji'),X,1.45,0,.8,1.5,.014);part(leaf,Nihon.mat('sugi'),X,.37,0,.8,.68,.04)
+  for(const e of [-.415,0,.415])part(leaf,post,X+e,1.134,0,e?.066:.03,2.258,.067)
+  for(const y of [.05,.74,2.22])part(leaf,post,X,y,0,.87,.09,.075)
+  for(let i=1;i<6;i++)part(leaf,post,X,.74+i*.245,0,.82,.022,.04)
+  for(const e of [-.21,.21])part(leaf,post,X+e,1.48,0,.022,1.45,.04)
   if(side<0)part(leaf,splitWood,.865,1.135,.044,.065,2.252,.034)
   part(leaf,blackMetal,-side*.746,1.05,.074,.07,.26,.079)
   part(leaf,iron,-side*.712,1.15,.119,.14,.041,.038)

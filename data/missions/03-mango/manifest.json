@@ -1,14 +1,14 @@
 {
  "id": "mango",
- "title": "Mango Crossing",
+ "title": "Mankatsuji",
  "number": "03",
  "locked": false,
- "location": "Mango Crossing",
+ "location": "Mankatsuji",
  "startTime": "05:50",
  "synopsis": "Walk into an occupied village without a gun, find out what it builds, and give it back to the people who live there.",
- "result": "Mango Crossing is free. The press is gone, and the squad has a list of nine machines.",
+ "result": "Mankatsuji is free. The press is gone, and the squad has a list of nine machines.",
  "card": [
-  "MANGO CROSSING",
+  "MANKATSUJI",
   "THE JUNGLE HALF OF JAPAN",
   "0550 HOURS"
  ],
