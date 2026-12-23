@@ -41,7 +41,7 @@ check('2.21: powers work in PvP',()=>has('LegendPowers.arena(p,m)','LegendKills.
 check('2.22: takedowns, gun feel, mantling and first-person death',()=>has('const DuelKills=','const GunFeel=','const Mantle=','const DeathView='))
 check('2.22: gun and building finish',()=>has('const GunFinish=','const BuildFinish='))
 check('2.22: Sluice map, Duel mode and win sequence',()=>has('const Sluice=','const Match=','Match.duel()'))
-check('2.22: co-op turns other versions away',()=>has('m.protocol!==22','protocol:22,',"label='canopy-pacific-v11'"))
+check('2.22: co-op turns other versions away',()=>has('m.protocol!==22','protocol:22,',"label='canopy-pacific-v12'"))
 check('2.22: white weapon bar',()=>has('const GunBar=','id="gunBar"','GunBar.paint()','id="throws"'))
 check('2.22: 14 more guns with powers',()=>has("{name:'Rivet Gun'","{name:'Yellowjacket'","{name:'Storm Crown'","{name:'Starfall'",'const PIN=36,FLARE=37'))
 check('2.22: powers wired into shots, reloads and enemy aim',()=>has('LegendPowers.pierce(from,dir,limit,gun)','LegendPowers.after(from,dir,point','LegendPowers.aim(propIndex','LegendPowers.reloaded()','LegendPowers.lure(a,enemy)','LegendPowers.charging(propIndex)'))

@@ -75,7 +75,7 @@ jungle=false
 }
 // Mission 2: close jungle beside the route, and a deep ring around the station
 // that soldiers form up in. Same rules as above: brush hides, trunks block.
-if(ridgeLand?.wild&&abs(cx-230)<70&&cz>-150&&cz<140){
+if(ridgeLand?.wild&&ridgeLand.near(cx,cz)){
 jungle=true
 let trunks=[...items.values()].filter(v=>v.kind==='wood').flatMap(v=>v.list.map(([m])=>[m.elements[12]+cx,m.elements[14]+cz]))
 for(let i=0;i<9;i++)for(let j=0;j<9;j++){
@@ -202,11 +202,11 @@ for(let m of t.root.children)if(m.isInstancedMesh&&!m.userData.nearTree){
 let {kind,hi,lo,bounds}=m.userData
 let range=hypot(x-clamp(x,bounds.min.x,bounds.max.x),z-clamp(z,bounds.min.z,bounds.max.z))
 if(kind==='grass'||kind==='plant'){compactUnderstory(m,t,x,z,range);continue}
-m.visible=range<({brush:41,wood:42+(Ambush.reach||Ridge.reach),stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
+m.visible=range<({brush:41,wood:42+(Ambush.reach||Front().reach),stone:27,landmark:51,blossom:31,drape:34})[kind]*(prefs.detail===2?1:prefs.detail?.83:.67)
 m.geometry=kind==='wood'?lo:range<(kind==='landmark'?6:3)?hi:lo
 if(kind==='wood'){
  let near=m.userData.near,visible=m.visible
- let close=[4.8,8.5,13][prefs.detail],far=[23,27,33][prefs.detail]+(Ambush.reach||Ridge.reach)
+ let close=[4.8,8.5,13][prefs.detail],far=[23,27,33][prefs.detail]+(Ambush.reach||Front().reach)
  m.count=0
  if(near)near.count=0
  for(let [mat,c,part] of m.userData.trees){

@@ -68,7 +68,7 @@ function lodgeSteps(x,z){
  if(lots)for(const t of lots)if(t.raise){const y=lodgeDeck(t,x,z);if(y!==undefined)return y}
 }
 function lotRoad(x,z){
- let lots=lotGrid.get(lotKey(x,z)),d=99
+ let lots=lotGrid.get(lotKey(x,z)),d=ridgeLand?.road(x,z)??99
  if(!lots)return d
  for(let t of lots){
   if(t.lodge){

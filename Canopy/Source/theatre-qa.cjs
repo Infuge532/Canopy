@@ -43,7 +43,7 @@ report.legacyBindings=true
   await click('chooseJapan')
   await page.waitForTimeout(300);await photo('missions')
   report.locked=await page.locator('#missionList button:disabled').count()
-  assert.equal(report.locked,3)
+  assert.equal(report.locked,1)
   await page.locator('#missionList button:enabled').first().click()
   assert(await check("$('missionContinue').hidden"))
   await page.selectOption('#missionDifficulty','2')

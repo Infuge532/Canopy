@@ -320,7 +320,7 @@ function takedownTarget(reach=takedownReach,sliding=false){
  const p=player.root.position,look=new V(-sin(yaw),0,-cos(yaw))
  let best=null,near=reach
  for(const a of everybody()){
-  if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.partnerHeld||a.condition?.yielded)continue
+  if(a===player||a.hp<=0||a.fall||!a.root.visible||a.partner||a.ally||a.villager&&Mango.active||a.partnerHeld||a.condition?.yielded)continue
   const v=a.root.position.clone().sub(p)
   if(abs(v.y)>.7)continue
   v.y=0

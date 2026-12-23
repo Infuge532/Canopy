@@ -141,7 +141,7 @@ const Occupation=(()=>{
   ironDark=surface('rusty_corrugated_iron',0x28201a);reed=surface('wooden_rough_planks',0xad9859)
   straw=surface('hessian_380',0x907854);cloth=surface('hessian_380',0x88845e)
   light=flat(0xffffff);light.color.setRGB(5.9,1.026,.087)
-  flag=std(0xffffff,{side:T.DoubleSide,map:canvasTex(288,184,(p,w,h)=>{
+  flag=std(0xffffff,{name:'Occupation flag',side:T.DoubleSide,map:canvasTex(288,184,(p,w,h)=>{
     p.fillStyle='#e2d9be';p.fillRect(0,0,w,h);p.fillStyle='#982824';p.beginPath();p.arc(w/2,h/2,h*.292,0,TAU);p.fill()
   })})
   paint.push(...signs.map(plaque))

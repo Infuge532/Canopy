@@ -100,7 +100,7 @@ const Ridge=(()=>{
   scene.environmentIntensity*=1+1.25*night
   scene.fog.density=mix(.0115,.0135,night)+weather*.0035
  }
- const land={height,clear:roomy,deck,light,sites,wild,perch}
+ const land={height,clear:roomy,deck,light,sites,wild,perch,near:(x,z)=>abs(x-X0)<70&&z>-150&&z<140,road:()=>99}
  let active=false
  function arm(on){
   on=!!on
@@ -110,7 +110,7 @@ const Ridge=(()=>{
  }
 
  // --- scenery --------------------------------------------------------------
- let bridge=[],debris,rails=[],railDesc=[],river,riverMap,fireSpots=[],fireGlow,flareGlow,flareLamp,ladderUp,officerKit,sashSprites=[]
+ let bridge=[],debris,rails=[],railDesc=[],river,riverMap,fireSpots=[],fireGlow,flareGlow,flareLamp,ladderUp,officerSet,sashSprites=[]
  let root,door,lamp,beam,pool,spot,room,antenna,plans,plateProp,antennaGlow,paperMap,glints=[],built=[]
  const solidsOf=[]
  // Collision is listed once and raised again every time the mission starts.
@@ -238,7 +238,7 @@ const Ridge=(()=>{
   part(door,lumber,.62,1.04,0,1.22,2.06,.07)
   for(const y of [.35,1.7])part(door,iron,.6,y,.05,1.1,.07,.02)
   searchlight()
-  officerKit=officerArt();officerKit.visible=false;root.add(officerKit)
+  officerSet=officerArt();officerSet.visible=false;root.add(officerSet)
   flareGlow=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff5a3c,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));flareGlow.visible=false;root.add(flareGlow)
   flareLamp=new T.PointLight(0xff5638,0,95,1.1);root.add(flareLamp)
   for(let i=0;i<3;i++){
@@ -330,7 +330,7 @@ const Ridge=(()=>{
   g.traverse(o=>{if(o.isMesh)o.castShadow=true})
   return g
  }
- function wearOfficer(a,raised=0){
+ function wearOfficer(a,raised=0,officerKit=officerSet){
   if(!a?.root.visible||a.hp<=0&&!raised){officerKit.visible=false;return}
   officerKit.visible=true
   const cap=officerKit.getObjectByName('cap'),blade=officerKit.getObjectByName('sword'),turn=new T.Quaternion().setFromAxisAngle(upAxis,a.root.rotation.y)
@@ -397,17 +397,17 @@ const Ridge=(()=>{
  }
  // The campaign map. Two sectors get their green ring in the closing shot.
  let marked=0
- function drawMap(p,w,h){
+ function drawMap(p,w,h,marks=marked){
   p.fillStyle='#d9c79b';p.fillRect(0,0,w,h)
   for(let i=0;i<700;i++){p.fillStyle=i%2?'#8b74441c':'#fff6d81c';p.fillRect(hash(i)*w,hash(i+50)*h,22,2)}
   p.strokeStyle='#5c4c30';p.lineWidth=2
   for(let i=0;i<11;i++){p.globalAlpha=.28;p.beginPath();for(let x=0;x<=w;x+=8)p.lineTo(x,40+i*64+26*sin(x*.011+i*.7)+9*sin(x*.037+i));p.stroke()}
   p.globalAlpha=1;p.strokeStyle='#3e6f82';p.lineWidth=7;p.beginPath();for(let y=0;y<=h;y+=8)p.lineTo(560+70*sin(y*.011)+20*sin(y*.04),y);p.stroke()
   p.strokeStyle='#2b2317';p.lineWidth=5;p.strokeRect(14,14,w-28,h-28)
-  const spots=[[170,560,'BAMBOO VALLEY'],[330,330,'RED RIDGE'],[200,140,''],[480,470,''],[640,250,''],[430,110,''],[760,520,''],[820,330,''],[860,120,'']]
+  const spots=[[170,560,'BAMBOO VALLEY'],[330,330,'RED RIDGE'],[480,470,marks>2?'MANGO CROSSING':''],[200,140,''],[640,250,''],[430,110,''],[760,520,''],[820,330,''],[860,120,'']]
   p.textAlign='center';p.font='bold 30px Georgia'
   for(const [i,[x,y,name]] of spots.entries()){
-   const on=i<marked
+   const on=i<marks
    p.lineWidth=on?9:4;p.strokeStyle=on?'#2c8a3a':'#8f2c20';p.beginPath();p.arc(x,y,on?46:30,0,TAU);p.stroke()
    p.fillStyle=on?'#2c8a3a':'#8f2c20';p.beginPath();p.arc(x,y,8,0,TAU);p.fill()
    if(name){p.fillStyle='#2a2116';p.fillText(name,x,y+86)}
@@ -550,7 +550,8 @@ const Ridge=(()=>{
   const s=Campaign.current,m={kind:'ridge-fx',fx,p:p?[p.x,p.y,p.z].map(v=>Math.round(v*100)/100):null,...extra}
   play(m);if(s?.room?.host)s.room.send(m)
  }
- function effects(s,dt){
+ // The part that needs no ridge, so any mission can use it.
+ function stepFx(dt){
   for(const q of timers.splice(0)){if((q.t-=dt)<=0)q.f();else timers.push(q)}
   for(const b of birds){b.age+=dt;if(b.age<0)continue;b.g.position.addScaledVector(b.v,dt);b.g.rotation.y=Math.atan2(-b.v.x,-b.v.z);const f=.85*sin(b.age*b.k);b.l.rotation.z=f;b.r.rotation.z=-f;if(b.age>4.5)b.g.removeFromParent()}
   birds=birds.filter(b=>b.age<=4.5)
@@ -565,6 +566,9 @@ const Ridge=(()=>{
   }
   if(close&&marker!==close&&player.hp>0){toast('Grenade!   /   Move');tone(900,900,.08,.09);tone(900,900,.08,.09,.14)}
   marker=close
+ }
+ function effects(s,dt){
+  stepFx(dt)
   // Fires, lanterns and the river.
   const flick=.82+.12*sin(now*11.3)+.1*sin(now*17.1+1)
   const at=s.cinema?camera.position:player.root.position,f=fireSpots.reduce((a,b)=>a.distanceToSquared(at)<b.distanceToSquared(at)?a:b)
@@ -589,7 +593,7 @@ const Ridge=(()=>{
   for(const b of birds)b.g.removeFromParent();for(const o of bombs)o.art.removeFromParent()
   birds=[];bombs=[];timers=[];marker=null
   for(const o of [...craftLive.values()])if(o.id>9e5&&o.side===2)craftRemove(o)
-  if(flareGlow){flareGlow.visible=false;flareLamp.intensity=0;officerKit.visible=false}
+  if(flareGlow){flareGlow.visible=false;flareLamp.intensity=0;officerSet.visible=false}
  }
 
  // --- soldiers -------------------------------------------------------------
@@ -1193,7 +1197,7 @@ const Ridge=(()=>{
      for(const [a,z] of walkers)if(a){a.root.position.set(a.root.position.x,0,z-go*1.05);a.root.position.y=deck(X0,clamp(a.root.position.z,-8.9,8.9))??DECK;a.root.rotation.y=0;animateActor(a,dt,1.05);StoryCast.relax(a,dt);StoryCast.face(a,dt)}
     }
     const chop=Math.max(0,sin((t-2.5)*5.2))
-    if(axe.root.visible){const p=at(-.99,-9.3).setY(DECK+1.25);reachFor(axe,1,new V(p.x-.1,p.y+.55*chop,p.z-.14));officerKit.visible=false}
+    if(axe.root.visible){const p=at(-.99,-9.3).setY(DECK+1.25);reachFor(axe,1,new V(p.x-.1,p.y+.55*chop,p.z-.14));officerSet.visible=false}
     if(t>2.4&&t<4.3&&Math.floor((t-2.5)*5.2/TAU)!==Math.floor((t-dt-2.5)*5.2/TAU)){noise(760,.5,.1);particles(at(-.95,-9.2).setY(DECK+1.2),false,4)}
     if(t>=4.3&&fell<1){fell=1;noise(240,.8,.9);noise(1400,.6,.5);noise(620,.6,.7,.35);tone(120,40,.5,.8);for(let i=0;i<6;i++)particles(at(rand(-1,1),rand(-8,0)).setY(DECK+.4),false,5);axe.root.visible=axe.shadow.visible=mate.root.visible=mate.shadow.visible=true}
     // Jackson holds on to what is left of the bridge, and to you.
@@ -1269,7 +1273,7 @@ const Ridge=(()=>{
     else look(b.clone().addScaledVector(out,11).add(new V(0,2,0)).setY(Math.max(ground(b.x+out.x*11,b.z+out.z*11)+2.1,b.y+1.6)),boss.root.position.clone().add(new V(0,1.25,0)),mix(46,58,run/2.8))
    },
    close(s){
-    troop(false);officerKit.visible=false;mates.clear()
+    troop(false);officerSet.visible=false;mates.clear()
     const n=s.room?.local||0,p=safe(-2.4+1.5*(n%3),-72.6-1.3*Math.floor(n/3));place(player,p.x,p.z);yaw=PI/2-.1;pitch=-.04
     ammo=propCapacity[propIndex];player.hp=Math.max(player.hp,100)
     if(!Campaign.guest()){s.flags['r-hold']=true;Campaign.enter(s.index+1)}
@@ -1408,6 +1412,8 @@ const Ridge=(()=>{
  return {arm,roof,blinded,begin,complete,targets,sees,hold,shields,cast,foes,wake,get active(){return active},get root(){return root},
   // Distant trees are drawn while the fight comes out of them.
   get reach(){const s=active&&Campaign.current;return s&&(holding(s.step?.id)||s.cinema==='ridge-flares')?13:['r-camp','r-lamp','r-duel'].includes(s.step?.id)?7:0},
-  use:()=>active&&(Ladders.on||Ladders.grab()),release:()=>active&&Ladders.drop(),
+  use:()=>active&&(Ladders.on||Ladders.grab()),release:()=>active&&Ladders.drop(),block:()=>false,
+  // Shared with the later missions.
+  kit:{rustle,flock,whistle,bomb,play,later,stepFx,quiet,look,reachFor,plate,officerArt,wearOfficer,drawMap,get bombs(){return bombs}},
   debug:{towers,bend,at,battles,TOTAL,wild,stream,hang,setBridge,cue,ids,get broken(){return broken},get clock(){return clock},get bombs(){return bombs},set clock(v){clock=v},set sending(v){sending=v},get sent(){return sent},get killed(){return killed},get sky(){return sky},set sky(v){sky=wantSky=v}}}
 })()

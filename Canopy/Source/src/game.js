@@ -225,7 +225,7 @@ if(a.player&&jump>0&&bridgeZone(X,Z,.245)&&base<trenchRim(Z)-.39){
  let clearance=max(0,trenchRim(Z)-.08-1.72*stance-base)
  if(jump>clearance){jump=clearance;up=min(0,up)}
 }
-if(!a.player&&a!==basinPeer&&typeof inVillage==='function'&&inVillage(X,Z,4))return true
+if(!a.player&&a!==basinPeer&&!Mango.active&&typeof inVillage==='function'&&inVillage(X,Z,4))return true
 p.set(X,base+(a.player?jump:0),Z);return stuck||X!==x||Z!==z}
 function updatePlayer(dt){
 if(basin?.pvp&&player.hp<=0){player.vel.set(0,0,0);return}
@@ -350,7 +350,7 @@ let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.sca
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
  if(a.villager){residentHit(a,amt,source||player,point,surface,kind);return}
  if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
- if(a.ally&&(Ambush.shields(a,source,point)||Ridge.shields(a,point)))return
+ if(a.ally&&(Ambush.shields(a,source,point)||Front().shields(a,point)))return
 if(a===player&&!basin?.pvp){
  if(takedown)return // the player cannot act during the takedown
  fieldHealth.enforce()
@@ -513,15 +513,15 @@ let p=a.root.position,rad=hypot(p.x,p.z)
 a.think-=dt;a.cool-=dt;a.roam-=dt
 if(a.think<=0||a.target?.hp<=0){
 // Rivals are bolder at night and pick fights from further off.
-a.target=null;let closest=Ambush.active?Ambush.sees:a.ridge?Ridge.sees(a):skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
-for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):a.ridge?Ridge.targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
+a.target=null;let closest=Ambush.active?Ambush.sees:a.ridge?Front().sees(a):skill.range*(!Campaign.active&&Economy.night()?1.35:1),origin=eye(a)
+for(let b of Campaign.active?(Ambush.active?Ambush.targets(a):a.ridge?Front().targets(a):StoryEncounter.targets()):basin?(basin.duo?[player,basinPeer]:[player]):actors){
 if(a===b||b.hp<=0||a.camp&&b.camp===a.camp||unseenBehind(a,b))continue
 let d=craftReach(a,b,dist(a,b))
 if(d>=closest||(!b.player&&!b.partner&&!b.ally&&d>8.75))continue
 if(fieldHealth.screen(origin,eye(b))<runRules.rivals.dense){a.target=b;closest=d}}
 a.think=rand(.22,.35)*skill.tempo}
 if(a.roam<=0){a.wander=rand(0,TAU);a.roam=rand(.85,2.9);a.strafe=rand(-1,1)}
-if(a.target&&typeof inVillage==='function'&&inVillage(a.target.root.position.x,a.target.root.position.z,2))a.target=null
+if(a.target&&!Mango.active&&typeof inVillage==='function'&&inVillage(a.target.root.position.x,a.target.root.position.z,2))a.target=null
 let enemy=a.target,dest=new V(cos(a.wander),0,sin(a.wander)),angle=0
 fieldHealth.focus(a,enemy)
 // A Mirage decoy near the target takes its place: walked at and shot at, never hurt.
@@ -566,7 +566,7 @@ if(!enemy)angle=Math.atan2(-dest.x,-dest.z)
 a.reaction=max(0,a.reaction-dt)
 a.vel.lerp(dest.multiplyScalar((enemy?2.28*skill.speed:Ambush.fighting?3.3:1.31)*conditionStride(a)*(1-2.6*a.reaction)),min(1,dt*6))
 if(Ambush.fighting){Ambush.hold(a,dt);angle=Ambush.face(a,angle)}
-else if(a.ridge)angle=Ridge.hold(a,dt,angle)
+else if(a.ridge)angle=Front().hold(a,dt,angle)
 if(moveActor(a,dt)){a.wander+=1.41;a.strafe=-a.strafe;if(basin&&!enemy&&a.navTime<=0){a.navTurn=(actors.indexOf(a)%2?1:-1)*1.36;a.navTime=.87}}
 a.wetStep-=dt*a.vel.length()
 if(p.y<0&&a.wetStep<=0&&a.vel.length()>.45){splash(p.x,p.z,.71);a.wetStep=1.21}
@@ -603,8 +603,8 @@ $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
 fieldHud()
 if(unarmed&&!carrying&&!useFX){
- setText('weaponLabel',clinch?'GRAPPLE':'UNARMED COMBAT')
- setText('ammo','');setText('ammoLabel',clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
+ setText('weaponLabel',Mango.basket?'MANGO BASKET':clinch?'GRAPPLE':'UNARMED COMBAT')
+ setText('ammo','');setText('ammoLabel',Mango.basket?'':clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
 }
 if(basin)basinHud()
 trailHud();craftDrawMarks();bleedHud();GunBar.paint()

@@ -142,7 +142,7 @@ const Economy=(()=>{
   if(basin)return basin.clock%basinCycle
   return freeLit?freeClock%basinCycle:0
  }
- function night(){return (!!basin||freeLit)&&phaseNow()>=basinDay}
+ function night(){return Mango.lamps||(!!basin||freeLit)&&phaseNow()>=basinDay}
  function clock(dt){
   // Free Roam gets the survival day and night once the drop has happened.
   const story=typeof Campaign!=='undefined'&&Campaign.active||typeof TheatreWorld!=='undefined'&&TheatreWorld.active
@@ -157,7 +157,7 @@ const Economy=(()=>{
   const n=night()
   if(n!==wasNight){
    wasNight=n
-   if(state==='play'&&!Skydive.cinema)toast(n?'Night falls   /   Shops close and patrols grow bolder':'Dawn   /   The village shops are open')
+   if(state==='play'&&!Skydive.cinema&&!Mango.active)toast(n?'Night falls   /   Shops close and patrols grow bolder':'Dawn   /   The village shops are open')
   }
   if(!basin?.guest)for(const r of villagers){
    if(!r.hp||!r.home)continue
@@ -316,7 +316,7 @@ const Economy=(()=>{
  }
  function prompt(){
   focus=null
-  if(state!=='play'||!built||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt)return
+  if(state!=='play'||Mango.active||!built||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt)return
   // Compete with the other prompts on the same reach score they use.
   const shown=!$('pick').hidden
   let best=Infinity
@@ -508,7 +508,7 @@ const Economy=(()=>{
   hud.box.hidden=!show
   if(show){
    hud.cash.textContent='$'+cash
-   let line=night()?'Night   /   shops closed':''
+   let line=night()&&!Mango.active?'Night   /   shops closed':''
    if(job){
     let where=''
     if(job.kind==='clear'){

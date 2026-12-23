@@ -36,7 +36,7 @@ const Campaign=(()=>{
   $('menu').inert=false;state='paused'
   s={mission,difficulty:prefs.difficulty,room,mode,index:0,flags:{},stats:{shots:0,rescued:0,boarded:0,damage:0,food:0,walked:0},caption:null,captionTime:0,cinema:false,stageTime:0,progress:0,skip:'',saved:0,scale:room?.tier||MissionRoom.tier(1),call:DATA.squad.callsigns[room?.local||0],members:room?.list()||[],hint:'',done:false}
   check=null
-  Ridge.arm(mission.id==='ridge')
+  Ridge.arm(mission.id==='ridge');Mango.arm(mission.id==='mango')
   TheatreWorld.enable(true)
   resetRound()
   $('help').hidden=true;overlay.visible=true
@@ -110,8 +110,9 @@ const Campaign=(()=>{
   if(a==='KeyN')return true
   if(s.cinema){if(!repeat&&(a==='Space'||a==='KeyE')){if(s.room&&typeof SquadPlay!=='undefined')SquadPlay.vote();else handler('skip')};return true}
   const st=present()
-  if(a==='Space'&&Ridge.release())return true
-  if(a==='KeyE'&&!repeat&&!(st?.action&&!s.blocked&&distance()<=st.radius)&&Ridge.use())return true
+  if(Front().block(a,repeat))return true
+  if(a==='Space'&&Front().release())return true
+  if(a==='KeyE'&&!repeat&&!(st?.action&&!s.blocked&&distance()<=st.radius)&&Front().use())return true
   if(a==='KeyE'&&st?.action&&distance()<=st.radius&&!collapse&&!carrying&&!traversal&&!rolling){
    if(st.id==='gate'){keys.add(a);return true}
    if(!repeat)activate(s.room?.local||0)
@@ -124,7 +125,7 @@ const Campaign=(()=>{
   return {chapter:st.chapter,title:st.title,objective:typeof MissionJobs!=='undefined'?MissionJobs.objective(s,st):s.objective||st.objective,distance:Number.isFinite(dist)?dist:0,call:s.call,
    hint:s.hint||(!s.cinema&&!s.blocked&&st.action&&dist<=st.radius?'['+keyName('KeyE')+'] '+st.action:''),
    caption:s.caption,counter:s.counter,progress:s.progress,cinema:!!s.cinema,skip:s.skip,saved:s.saved>0,dead:!!collapse||!player.hp,
-   stats:[{name:'Time',value:Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},{name:'Enemies defeated',value:kills},{name:'Shots fired',value:s.stats.shots},...(s.mission.id==='ridge'?[{name:'Times spotted',value:s.stats.spotted||0}]:[{name:'Men rescued',value:s.stats.rescued+'/10'},{name:'Boarded',value:s.stats.boarded+'/10'}]),{name:'Squad size',value:s.members.length||1},{name:'Damage received',value:Math.round(s.stats.damage)},{name:'Food consumed',value:s.stats.food},{name:'Distance',value:Math.round(s.stats.walked)+' m'},{name:'Difficulty',value:['Easy','Normal','Hard','Veteran'][s.difficulty]},{name:'Score',value:Math.round((100*(s.mission.id==='ridge'?(s.done?10:0):s.stats.boarded)+25*kills)*s.scale.count*(1+s.difficulty*.25))}],
+   stats:[{name:'Time',value:Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},{name:'Enemies defeated',value:kills},{name:'Shots fired',value:s.stats.shots},...(s.mission.id==='ridge'?[{name:'Times spotted',value:s.stats.spotted||0}]:s.mission.id==='mango'?[{name:'Villagers walked out',value:(s.stats.saved||0)+'/8'},{name:'Times noticed',value:s.stats.spotted||0}]:[{name:'Men rescued',value:s.stats.rescued+'/10'},{name:'Boarded',value:s.stats.boarded+'/10'}]),{name:'Squad size',value:s.members.length||1},{name:'Damage received',value:Math.round(s.stats.damage)},{name:'Food consumed',value:s.stats.food},{name:'Distance',value:Math.round(s.stats.walked)+' m'},{name:'Difficulty',value:['Easy','Normal','Hard','Veteran'][s.difficulty]},{name:'Score',value:Math.round((100*(s.mission.id==='ridge'?(s.done?10:0):s.stats.boarded)+25*kills)*s.scale.count*(1+s.difficulty*.25))}],
    scale:s.scale.count,guest:guest(),chapters:s.mission.steps.at(-1).chapter,result:s.mission.result}
  }
  function frame(dt){
@@ -155,7 +156,7 @@ const Campaign=(()=>{
   if(typeof Briefing!=='undefined')Briefing.hide()
   if(typeof ObjectiveSite!=='undefined')ObjectiveSite.hide()
   if(!preserve){s.room?.close();StoryLobby.dispose()}
-  TheatreWorld.enable(false);Ridge.arm(false)
+  TheatreWorld.enable(false);Ridge.arm(false);Mango.arm(false)
   prefs.difficulty=old.difficulty;prefs.waypoint=old.waypoint
   entrance=old.entrance;patrols=old.patrols
   s=null;check=null;state='menu';resetRound();state='menu'

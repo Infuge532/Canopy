@@ -37,9 +37,11 @@ const TheatreWorld=(()=>{
  }
  // Dense jungle where the ambush comes from.
  const wild=(x,z)=>x< -82.2&&x> -114&&z>42.5&&z<86&&huts.every(([a,b])=>Math.abs(x-a)>6.6||Math.abs(z-b)>7)
- function reloadField(){
+ const reloadField=()=>reload(t=>field(t.cx,t.cz,75)<=0)
+ // Drop the loaded forest tiles that match, so they grow again on the current land.
+ function reload(test){
   lastCell=''
-  for(let [id,t] of regions)if(field(t.cx,t.cz,75)<=0){
+  for(let [id,t] of regions)if(test(t)){
    for(let key of t.ids||[])if(woods.get(key)?.tile===t){forgetTimber(key);woods.delete(key)}
    scene.remove(t.root);t.ground?.dispose()
    for(let m of t.root.children)if(m.isInstancedMesh)m.dispose()
@@ -78,5 +80,5 @@ const TheatreWorld=(()=>{
   setBasinLight(region.dawn+Math.min(.12,elapsed/15120))
   scene.fog.density+=region.fog+weather*.007
  }
- return {enable,box,temporary,remove,frame,field,shelf,wild,get landmarks(){return ridgeLand?ridgeLand.sites:region.sites},get active(){return active},get root(){return root},get obstacles(){return walls.size},rain(n){weather=clamp(n)}}
+ return {enable,reload,box,temporary,remove,frame,field,shelf,wild,get landmarks(){return ridgeLand?ridgeLand.sites:region.sites},get active(){return active},get root(){return root},get obstacles(){return walls.size},rain(n){weather=clamp(n)}}
 })()

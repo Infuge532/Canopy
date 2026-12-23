@@ -388,7 +388,7 @@ const TownLife=(()=>{
  // ---------- prompts and the E key
  function prompt(){
   focus=null
-  if(state!=='play'||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt||meleeFX||takedown||Crates.busy||basin?.guest)return
+  if(state!=='play'||Mango.active||carrying||traversal||collapse||Skydive.cinema||Skydive.air||restingAt||meleeFX||takedown||Crates.busy||basin?.guest)return
   let best=Infinity
   if(fieldFocus)best=min(best,inReach(fieldFocus.position,2.95))
   if(nearItem)best=min(best,inReach(nearItem.g.position,2.6))
@@ -442,6 +442,7 @@ const TownLife=(()=>{
 
  // ---------- per frame
  function step(dt){
+  if(Mango.active){if(say)say.style.opacity=0;if(tag)tag.hidden=true;return}
   ui()
   if(state!=='play'){if(say)say.style.opacity=elapsed<sayUntil?1:0;return}
   const target=aimedAt()

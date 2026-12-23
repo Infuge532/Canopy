@@ -655,6 +655,8 @@ function poseResident(r,look,dt=0){
 }
 function stepVillagers(dt){
  if(!villagers.length)return
+ // During Mission 3 the town's people belong to the story.
+ if(Mango.active){Mango.people(dt);return}
  let playerPos=player.root.position
  welcomeUntil=max(0,welcomeUntil-dt)
  for(let r of villagers){

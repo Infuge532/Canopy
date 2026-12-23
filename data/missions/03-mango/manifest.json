@@ -1,0 +1,24 @@
+{
+ "id": "mango",
+ "title": "Mango Crossing",
+ "number": "03",
+ "locked": false,
+ "location": "Mango Crossing",
+ "startTime": "05:50",
+ "synopsis": "Walk into an occupied village without a gun, find out what it builds, and give it back to the people who live there.",
+ "result": "Mango Crossing is free. The press is gone, and the squad has a list of nine machines.",
+ "card": [
+  "MANGO CROSSING",
+  "THE JUNGLE HALF OF JAPAN",
+  "0550 HOURS"
+ ],
+ "start": {
+  "x": -199,
+  "z": 111,
+  "near": [
+   -199,
+   111
+  ],
+  "yaw": -1.45
+ }
+}

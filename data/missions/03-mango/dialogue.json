@@ -1,0 +1,1155 @@
+{
+ "arrive": [
+  {
+   "id": "m03-arrive-01",
+   "speaker": "Able",
+   "text": "Those are kids.",
+   "subtitle": "Those are kids.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 9,
+   "playerTurn": 0
+  },
+  {
+   "id": "m03-arrive-02",
+   "speaker": "Elias",
+   "text": "Small fingers. Fewer mistakes.",
+   "subtitle": "Small fingers. Fewer mistakes.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 12
+  },
+  {
+   "id": "m03-arrive-03",
+   "speaker": "Hayes",
+   "text": "What are they carrying?",
+   "subtitle": "What are they carrying?",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 15.6
+  },
+  {
+   "id": "m03-arrive-04",
+   "speaker": "Elias",
+   "text": "Plates. The same kind we found on the ridge.",
+   "subtitle": "Plates. The same kind we found on the ridge.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 18.2
+  },
+  {
+   "id": "m03-arrive-05",
+   "speaker": "Jackson",
+   "text": "Nobody fires until those people are clear. I don't care what it costs us.",
+   "subtitle": "Nobody fires until those people are clear. I don't care what it costs us.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 23.2
+  }
+ ],
+ "sneak": [
+  {
+   "id": "m03-sneak-01",
+   "speaker": "Jackson",
+   "text": "Two on the lane, two at the gate. Get behind the granary. Quiet.",
+   "subtitle": "Two on the lane, two at the gate. Get behind the granary. Quiet.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "dress": [
+  {
+   "id": "m03-dress-01",
+   "speaker": "Elias",
+   "text": "Straw hat, basket of mangoes. Nobody looks twice at somebody working.",
+   "subtitle": "Straw hat, basket of mangoes. Nobody looks twice at somebody working.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m03-dress-02",
+   "speaker": "Baker",
+   "text": "Leave the rifle. I'll get it to you. Don't ask how.",
+   "subtitle": "Leave the rifle. I'll get it to you. Don't ask how.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ]
+  },
+  {
+   "id": "m03-dress-02b",
+   "speaker": "Baker",
+   "text": "Leave the rifle. I'll get it to you. Don't ask how.",
+   "subtitle": "Leave the rifle. I'll get it to you. Don't ask how.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "playerTurn": 1
+  }
+ ],
+ "market": [
+  {
+   "id": "m03-market-01",
+   "speaker": "Elias",
+   "text": "Walk. Don't run. The baker, the man at the well, the smith. They'll know.",
+   "subtitle": "Walk. Don't run. The baker, the man at the well, the smith. They'll know.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "sel": [
+  {
+   "id": "m03-sel-01",
+   "speaker": "Sel",
+   "text": "Don't look at me. Buy bread. My boy is in the hall, with six guards.",
+   "subtitle": "Don't look at me. Buy bread. My boy is in the hall, with six guards.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "teo": [
+  {
+   "id": "m03-teo-01",
+   "speaker": "Teo",
+   "text": "The one with the ledger is Captain Arai. He counts us at dawn, at noon and at dark.",
+   "subtitle": "The one with the ledger is Captain Arai. He counts us at dawn, at noon and at dark.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "ivo": [
+  {
+   "id": "m03-ivo-01",
+   "speaker": "Ivo",
+   "text": "The big press is in my forge. When it runs, nobody can hear a thing. Not even a shot.",
+   "subtitle": "The big press is in my forge. When it runs, nobody can hear a thing. Not even a shot.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "counting": [
+  {
+   "id": "m03-counting-01",
+   "speaker": "Arai",
+   "text": "Forty two. Forty three. Forty four. One is missing.",
+   "subtitle": "Forty two. Forty three. Forty four. One is missing.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "known": [
+  {
+   "id": "m03-known-01",
+   "speaker": "Villager",
+   "text": "Go to Mara, in the general store. She has been waiting for somebody.",
+   "subtitle": "Go to Mara, in the general store. She has been waiting for somebody.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "look": [
+  {
+   "id": "m03-look-01",
+   "speaker": "Guard",
+   "text": "You. Slow down. What is your number?",
+   "subtitle": "You. Slow down. What is your number?",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "caught": [
+  {
+   "id": "m03-caught-01",
+   "speaker": "Guard",
+   "text": "This one has no number!",
+   "subtitle": "This one has no number!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "lantern": [
+  {
+   "id": "m03-lantern-01",
+   "speaker": "Mara",
+   "text": "They are not our army. Our army went home.",
+   "subtitle": "They are not our army. Our army went home.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 0.8
+  },
+  {
+   "id": "m03-lantern-02",
+   "speaker": "Mara",
+   "text": "These men wear a lantern on the collar. Black.",
+   "subtitle": "These men wear a lantern on the collar. Black.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 5.6
+  },
+  {
+   "id": "m03-lantern-03",
+   "speaker": "Able",
+   "text": "Where are your people?",
+   "subtitle": "Where are your people?",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 10.4,
+   "playerTurn": 0
+  },
+  {
+   "id": "m03-lantern-04",
+   "speaker": "Mara",
+   "text": "The hall. The two houses on the south lane. And the forge, where the press is.",
+   "subtitle": "The hall. The two houses on the south lane. And the forge, where the press is.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 13
+  },
+  {
+   "id": "m03-lantern-05",
+   "speaker": "Mara",
+   "text": "We punch the wrong holes when they look away. A few every day.",
+   "subtitle": "We punch the wrong holes when they look away. A few every day.",
+   "emotion": "proud",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 20.4
+  },
+  {
+   "id": "m03-lantern-06",
+   "speaker": "Baker",
+   "text": "Brought your rifle. It was under the rice.",
+   "subtitle": "Brought your rifle. It was under the rice.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 27
+  },
+  {
+   "id": "m03-lantern-06b",
+   "speaker": "Baker",
+   "text": "Brought your rifle. It was under the rice.",
+   "subtitle": "Brought your rifle. It was under the rice.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 27,
+   "playerTurn": 1
+  }
+ ],
+ "quiet": [
+  {
+   "id": "m03-quiet-01",
+   "speaker": "Jackson",
+   "text": "Every guard outside, one at a time. When the press runs, nobody hears a thing.",
+   "subtitle": "Every guard outside, one at a time. When the press runs, nobody hears a thing.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "running": [
+  {
+   "id": "m03-running-01",
+   "speaker": "Hayes",
+   "text": "Press is running. Now.",
+   "subtitle": "Press is running. Now.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "heard": [
+  {
+   "id": "m03-heard-01",
+   "speaker": "Hayes",
+   "text": "They heard that! More coming out of the inn!",
+   "subtitle": "They heard that! More coming out of the inn!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "yardclear": [
+  {
+   "id": "m03-yardclear-01",
+   "speaker": "Jackson",
+   "text": "Street is ours. Hall next.",
+   "subtitle": "Street is ours. Hall next.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "hall": [
+  {
+   "id": "m03-hall-01",
+   "speaker": "Hayes",
+   "text": "Six inside, and workers at the benches. Watch your shots.",
+   "subtitle": "Six inside, and workers at the benches. Watch your shots.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "hallclear": [
+  {
+   "id": "m03-hallclear-01",
+   "speaker": "Villager",
+   "text": "My children. They are in the houses on the south lane.",
+   "subtitle": "My children. They are in the houses on the south lane.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "houses": [
+  {
+   "id": "m03-houses-01",
+   "speaker": "Jackson",
+   "text": "Two houses, families in both. Clear them and cut everybody loose.",
+   "subtitle": "Two houses, families in both. Clear them and cut everybody loose.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "thanks": [
+  {
+   "id": "m03-thanks-01",
+   "speaker": "Villager",
+   "text": "Thank you. Thank you. Go, there are more.",
+   "subtitle": "Thank you. Thank you. Go, there are more.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m03-thanks-02",
+   "speaker": "Baker",
+   "text": "Heads down until we come back for you.",
+   "subtitle": "Heads down until we come back for you.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ]
+  },
+  {
+   "id": "m03-thanks-02b",
+   "speaker": "Baker",
+   "text": "Heads down until we come back for you.",
+   "subtitle": "Heads down until we come back for you.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "playerTurn": 1
+  }
+ ],
+ "press": [
+  {
+   "id": "m03-press-01",
+   "speaker": "Elias",
+   "text": "That press made every plate on the ridge.",
+   "subtitle": "That press made every plate on the ridge.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m03-press-02",
+   "speaker": "Hayes",
+   "text": "Not for much longer.",
+   "subtitle": "Not for much longer.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "fuse": [
+  {
+   "id": "m03-fuse-01",
+   "speaker": "Hayes",
+   "text": "Fuse is lit! Everybody out!",
+   "subtitle": "Fuse is lit! Everybody out!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "ledger": [
+  {
+   "id": "m03-ledger-01",
+   "speaker": "Elias",
+   "text": "He writes everything down. Every hour. Every name.",
+   "subtitle": "He writes everything down. Every hour. Every name.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 0.8
+  },
+  {
+   "id": "m03-ledger-02",
+   "speaker": "Elias",
+   "text": "Nine machines. This is the parts list.",
+   "subtitle": "Nine machines. This is the parts list.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 5.4
+  },
+  {
+   "id": "m03-ledger-03",
+   "speaker": "Elias",
+   "text": "Last page. Enemy unit. Six men.",
+   "subtitle": "Last page. Enemy unit. Six men.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 9.8
+  },
+  {
+   "id": "m03-ledger-04",
+   "speaker": "Baker",
+   "text": "There's five of us standing here.",
+   "subtitle": "There's five of us standing here.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 13.8
+  },
+  {
+   "id": "m03-ledger-04b",
+   "speaker": "Baker",
+   "text": "There's five of us standing here.",
+   "subtitle": "There's five of us standing here.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 13.8,
+   "playerTurn": 1
+  },
+  {
+   "id": "m03-ledger-05",
+   "speaker": "Elias",
+   "text": "And Miller.",
+   "subtitle": "And Miller.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 17.2
+  },
+  {
+   "id": "m03-ledger-06",
+   "speaker": "Hayes",
+   "text": "Nobody's seen Miller. He never left the plane.",
+   "subtitle": "Nobody's seen Miller. He never left the plane.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 19.8
+  },
+  {
+   "id": "m03-ledger-07",
+   "speaker": "Jackson",
+   "text": "Then somebody's been counting from above.",
+   "subtitle": "Then somebody's been counting from above.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 24.4
+  },
+  {
+   "id": "m03-ledger-08",
+   "speaker": "Elias",
+   "text": "This plate isn't code. It's a question. How many men?",
+   "subtitle": "This plate isn't code. It's a question. How many men?",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 28.4
+  },
+  {
+   "id": "m03-ledger-09",
+   "speaker": "Jackson",
+   "text": "Get these people out of here. Now.",
+   "subtitle": "Get these people out of here. Now.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 34
+  }
+ ],
+ "walk": [
+  {
+   "id": "m03-walk-01",
+   "speaker": "Jackson",
+   "text": "Eight people, down the west road to the trees. Stay close to them.",
+   "subtitle": "Eight people, down the west road to the trees. Stay close to them.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "ambush": [
+  {
+   "id": "m03-ambush-01",
+   "speaker": "Hayes",
+   "text": "Both sides! Keep them down!",
+   "subtitle": "Both sides! Keep them down!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "walkhalf": [
+  {
+   "id": "m03-walkhalf-01",
+   "speaker": "Baker",
+   "text": "Keep moving. You're doing great. Better than me.",
+   "subtitle": "Keep moving. You're doing great. Better than me.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ]
+  },
+  {
+   "id": "m03-walkhalf-01b",
+   "speaker": "Baker",
+   "text": "Keep moving. You're doing great. Better than me.",
+   "subtitle": "Keep moving. You're doing great. Better than me.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "playerTurn": 1
+  }
+ ],
+ "walkdone": [
+  {
+   "id": "m03-walkdone-01",
+   "speaker": "Mara",
+   "text": "I am staying. It is my shop.",
+   "subtitle": "I am staying. It is my shop.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  },
+  {
+   "id": "m03-walkdone-02",
+   "speaker": "Hayes",
+   "text": "She's staying.",
+   "subtitle": "She's staying.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "wire": [
+  {
+   "id": "m03-wire-01",
+   "speaker": "Hayes",
+   "text": "Arai comes back at dark to count them. He'll bring trucks. Three charges, east road.",
+   "subtitle": "Arai comes back at dark to count them. He'll bring trucks. Three charges, east road.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "trucks": [
+  {
+   "id": "m03-trucks-01",
+   "speaker": "Hayes",
+   "text": "Headlights. Four trucks.",
+   "subtitle": "Headlights. Four trucks.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 2.2
+  },
+  {
+   "id": "m03-trucks-02",
+   "speaker": "Elias",
+   "text": "That's Arai. He's early. He's never early.",
+   "subtitle": "That's Arai. He's early. He's never early.",
+   "emotion": "low",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 5.2
+  },
+  {
+   "id": "m03-trucks-03",
+   "speaker": "Jackson",
+   "text": "Let the first two in. Then shut the door behind them.",
+   "subtitle": "Let the first two in. Then shut the door behind them.",
+   "emotion": "firm",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 9.6
+  }
+ ],
+ "square": [
+  {
+   "id": "m03-square-01",
+   "speaker": "Jackson",
+   "text": "Two in, two out. Hayes, wait for it.",
+   "subtitle": "Two in, two out. Hayes, wait for it.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "now": [
+  {
+   "id": "m03-now-01",
+   "speaker": "Hayes",
+   "text": "They're on the charges! Hit the plunger!",
+   "subtitle": "They're on the charges! Hit the plunger!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "door": [
+  {
+   "id": "m03-door-01",
+   "speaker": "Jackson",
+   "text": "Door's shut. Now hold this square!",
+   "subtitle": "Door's shut. Now hold this square!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "late": [
+  {
+   "id": "m03-late-01",
+   "speaker": "Hayes",
+   "text": "They got through! All four of them!",
+   "subtitle": "They got through! All four of them!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "north": [
+  {
+   "id": "m03-north-01",
+   "speaker": "Elias",
+   "text": "Whistles. North side, behind the inn!",
+   "subtitle": "Whistles. North side, behind the inn!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "south": [
+  {
+   "id": "m03-south-01",
+   "speaker": "Hayes",
+   "text": "South lane! Coming through the cottages!",
+   "subtitle": "South lane! Coming through the cottages!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "bookkeeper": [
+  {
+   "id": "m03-bookkeeper-01",
+   "speaker": "Arai",
+   "text": "Five. Only five. Then take them away from my count.",
+   "subtitle": "Five. Only five. Then take them away from my count.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "araidown": [
+  {
+   "id": "m03-araidown-01",
+   "speaker": "Hayes",
+   "text": "He was counting. Right to the end.",
+   "subtitle": "He was counting. Right to the end.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "after": [
+  {
+   "id": "m03-after-01",
+   "speaker": "Jackson",
+   "text": "That's all of them. Go and sit down. That's an order.",
+   "subtitle": "That's all of them. Go and sit down. That's an order.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ],
+ "night": [
+  {
+   "id": "m03-night-01",
+   "speaker": "Mara",
+   "text": "It is not much. Take it. Take two.",
+   "subtitle": "It is not much. Take it. Take two.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 2.4
+  },
+  {
+   "id": "m03-night-02",
+   "speaker": "Baker",
+   "text": "Best pay I've had all year.",
+   "subtitle": "Best pay I've had all year.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo"
+   ],
+   "at": 6.8
+  },
+  {
+   "id": "m03-night-02b",
+   "speaker": "Baker",
+   "text": "Best pay I've had all year.",
+   "subtitle": "Best pay I've had all year.",
+   "emotion": "wry",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "pair",
+    "group"
+   ],
+   "at": 6.8,
+   "playerTurn": 1
+  },
+  {
+   "id": "m03-night-03",
+   "speaker": "Elias",
+   "text": "They'll come back here, Captain. If we leave the machines standing.",
+   "subtitle": "They'll come back here, Captain. If we leave the machines standing.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 12
+  },
+  {
+   "id": "m03-night-04",
+   "speaker": "Jackson",
+   "text": "Then we don't leave them standing. Not here, not anywhere.",
+   "subtitle": "Then we don't leave them standing. Not here, not anywhere.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 18.2
+  },
+  {
+   "id": "m03-night-05",
+   "speaker": "Jackson",
+   "text": "When this is done, I want nothing left that anybody could ever switch back on.",
+   "subtitle": "When this is done, I want nothing left that anybody could ever switch back on.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 24
+  },
+  {
+   "id": "m03-night-06",
+   "speaker": "Elias",
+   "text": "The plates go out by water. Black Creek.",
+   "subtitle": "The plates go out by water. Black Creek.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 36.6
+  },
+  {
+   "id": "m03-night-07",
+   "speaker": "Jackson",
+   "text": "Then that's where we go.",
+   "subtitle": "Then that's where we go.",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ],
+   "at": 41.4
+  }
+ ],
+ "mercy": [
+  {
+   "id": "m03-mercy-01",
+   "speaker": "Jackson",
+   "text": "Hold your fire! Those are farmers!",
+   "subtitle": "Hold your fire! Those are farmers!",
+   "emotion": "",
+   "audio": null,
+   "viseme": null,
+   "squadSize": [
+    "solo",
+    "pair",
+    "group"
+   ]
+  }
+ ]
+}

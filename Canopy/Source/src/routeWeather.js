@@ -89,15 +89,15 @@ const RouteWeather=(()=>{
  }
  function tick(s,dt){
   if(s.cinema==='ending'){if(rain)rain.visible=false;return}
-  if(s.cinema&&!Ridge.active||!s.step||!player?.root||s.done)return
+  if(s.cinema&&!Front().active||!s.step||!player?.root||s.done)return
   const {id}=s.step,chapter=s.mission.id==='bamboo'?s.step.chapter:0,p=player.root.position
   t+=dt;quiet-=dt;rumble-=dt;radio-=dt;nextDrop-=dt
   const dark=s.step.haze??(chapter===3?.58:chapter===4?1:chapter>=5?.72:0)
   haze=mix(haze,dark,1-Math.exp(-dt*.25))
   const falling=s.step.rain??(id==='return'?.78:id==='home'?1:chapter===7?.47:0)
   storm=mix(storm,falling,1-Math.exp(-dt*.144))
-  const roof=storm>.002&&(Ridge.roof(s.cinema?camera.position:p)||lotBuilding(p.x,p.z,8)||camps.find(c=>abs(c.x-p.x)<12&&abs(c.z-p.z)<12))
-  const sheltered=roof&&(Ridge.active||abs(p.x-roof.x)<3.8&&p.z-roof.z<4.14&&p.z-roof.z>-3.09)
+  const roof=storm>.002&&(Front().roof(s.cinema?camera.position:p)||lotBuilding(p.x,p.z,8)||camps.find(c=>abs(c.x-p.x)<12&&abs(c.z-p.z)<12))
+  const sheltered=roof&&(Front().active||abs(p.x-roof.x)<3.8&&p.z-roof.z<4.14&&p.z-roof.z>-3.09)
   const amount=sheltered||stride.deep?0:storm
   air(dt)
   if(amount>.01)build()

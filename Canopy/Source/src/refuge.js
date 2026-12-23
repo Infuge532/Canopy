@@ -248,6 +248,7 @@ function residentContact(ray,best,melee){
 // Residents take the same damage, wounds and reactions as soldiers. `point`
 // and `surface` come from the shot; a blast has neither.
 function residentHit(r,n,a=player,point=null,surface=null,kind=null){
+ if(Mango.active){Mango.hurt(r,a);return}
  if(!r.hp||r===meleeFX?.held)return
  if(a===player)GunFeel.mark(n===105?'head':'body')
  if(basin?.guest&&!r.hermit){tagBasin({t:'civil',i:r.id,n,w:surface?.gun||0,u:surface?.u||undefined,anchor:surface?.anchor});return}

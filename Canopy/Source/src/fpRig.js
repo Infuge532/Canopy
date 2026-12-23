@@ -22,6 +22,7 @@ function travelHands(dt){
  for(let b of braceHands){b.palm.visible=b.arm.visible=false;b.palm.scale.x=-b.side*.825}
  if(!traversal){
   if(Crates.busy){Crates.hands(dt);return}
+  if(Mango.hands(dt))return
   if(!rolling&&!restingAt&&!collapse&&!carrying&&!meleeFX&&!bearGrip&&!heldToken){
    if(lensGait.water>.001&&!useFX&&pickupTime<=0)strokeHands()
    else if(!useFX&&pickupTime<=0&&!reload)strideHands(dt)

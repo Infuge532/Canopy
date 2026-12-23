@@ -154,7 +154,7 @@ function stepExchange(dt){
  if(e.t>=1){exchange=null;if(keys.has('Mouse0'))beginPunch()}
 }
 function brawlHands(dt,bob,breath){
- let show=unarmed&&!carrying&&!restingAt&&!collapse&&!traversal&&!rolling&&!useFX&&pickupTime<=0
+ let show=unarmed&&!Mango.basket&&!carrying&&!restingAt&&!collapse&&!traversal&&!rolling&&!useFX&&pickupTime<=0
  const take=show&&exchange?capturedExchange.pose(exchange.side,exchange.t):null
  if(take&&player?.hp>0&&!stride.prone&&!stride.swim)brawlGesture(player,exchange.side,exchange.t,clasp,take)
  for(let {side,palm,arm} of fists){

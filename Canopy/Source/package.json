@@ -25,6 +25,8 @@
     "test:lodges": "node build.cjs --out=Checks/Lodge.html --qa && node lodge-qa.cjs",
     "test:knife": "node build.cjs --out=Checks/Knife.html --qa && node knife-qa.cjs",
     "test:ridge": "node build.cjs --out=Checks/Ridge.html --qa && node ridge-play-qa.cjs && node ridge-rules-qa.cjs && node ridge-duo-qa.cjs",
+    "test:mango": "node build.cjs --out=Checks/Mango.html --qa && node mango-play-qa.cjs && node mango-rules-qa.cjs && node mango-duo-qa.cjs",
+    "look:mango": "node build.cjs --out=Checks/Mango.html --qa && node mango-look-qa.cjs",
     "look:ridge": "node build.cjs --out=Checks/Ridge.html --qa && node ridge-look-qa.cjs all",
     "raw": "node build.cjs --raw",
     "test": "node build.cjs --out=Checks/After.html --qa && node trench-qa.cjs && node brawl-qa.cjs && node effects-qa.cjs && node rooms-qa.cjs"
