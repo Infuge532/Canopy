@@ -2,6 +2,7 @@
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
+const local=path.join(require('node:os').homedir(),'Downloads/Google Chrome.app/Contents/MacOS/Google Chrome')
 const out=path.resolve('../../evidence/1/interface')
 fs.mkdirSync(out,{recursive:true})
 const report={errors:[]}
@@ -20,7 +21,7 @@ for(let legacy of [{},{KeyM:'KeyM',KeyN:'KeyN',KeyV:'KeyV',KeyG:'KeyG'},{KeyI:'K
 }
 report.legacyBindings=true
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+ const browser=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--enable-unsafe-swiftshader']})
  const page=await browser.newPage({viewport:{width:1440,height:900}})
  const check=s=>page.evaluate(s=>window.inspectWorld(s),s)
  const wait=s=>page.waitForFunction(s=>window.inspectWorld(s),s,{timeout:85000})
