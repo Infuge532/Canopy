@@ -9,7 +9,7 @@ const [,,file='Checks/Looks.html',label='now',list]=process.argv
   const c=all[0];await c.q("startBasin('solo');0");await c.until("state==='play'&&player.hp>0",20000)
   await c.q("Skydive.reset?.();actors.slice(1).forEach(a=>{a.hp=0;a.root.visible=false});sanitize();0");await c.p.waitForTimeout(1500)
   if(process.env.PROBE)console.log('probe',await c.q(process.env.PROBE))
-  const n=await c.q('gunCards.length'),guns=list?list.split(',').map(Number):Array.from({length:n},(_,i)=>i)
+  const guns=list?list.split(',').map(Number):await c.j('gunIds')
   const spot=await c.j("(()=>{for(let i=0;i<4000;i++){const x=14+(i%60)*.5,z=14+Math.floor(i/60)*.5;if(bank(x,z)>3&&!reserved(x,z,2)&&!solids.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.5))return [x,z]}return [12,12]})()")
   await c.q(`place(player,${spot[0]},${spot[1]});yaw=2.2;pitch=0;prefs.immortal=true;0`);await c.p.waitForTimeout(800)
   for(const i of guns){

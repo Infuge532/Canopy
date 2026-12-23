@@ -1,15 +1,15 @@
 // Camera-local prop art, with one authored glove rig shared across variants.
 // Names, magazines and handling for every gun. Models and finds are in arsenal.js.
-const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas','tempest','dragonbreath','eclipse','wraith','leviathan',
- 'kestrel','boar','cricket','hornet','bulldog','ranger','jackal','mantis','condor','drover','badger','gator','rhino','falcon','longbow','mule','frostbite','bloodmoon','stormcaller','singularity',
- 'rivet','flare','brushcutter','harpoon','yellowjacket','ricochet','ironwood','mirage','tidecaller','lantern','bramble','hydra','stormcrown','starfall'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7,40,12,5,50,12,20,7,28,32,25,15,30,36,20,8,7,5,75,8,8,50,36,30,32,4,18,1,45,1,36,10,100,30,6,40,80,8,5,3],propStock=propCapacity.slice()
+const propNames=['','pistol','smg','sniper','magnum','trench','sawed','viper','hammer','blackwater','midas','','dragonbreath','eclipse','wraith','leviathan',
+ 'kestrel','boar','cricket','hornet','bulldog','ranger','jackal','mantis','condor','drover','badger','gator','rhino','falcon','longbow','mule','frostbite','bloodmoon','','singularity',
+ 'rivet','flare','brushcutter','harpoon','yellowjacket','ricochet','ironwood','','','lantern','','hydra','stormcrown','starfall'],propCapacity=[30,12,40,6,6,6,2,30,100,10,7,40,12,5,50,12,20,7,28,32,25,15,30,36,20,8,7,5,75,8,8,50,36,30,32,4,18,1,45,1,36,10,100,30,6,40,80,8,5,3],propStock=propCapacity.slice()
 // Per-gun handling, indexed like propNames: rifle, pistol, SMG, sniper.
 // The rifle hits harder and holds its damage at range. The SMG fires much
 // faster, kicks less and fades past close range. A sniper hit always drops a rival.
 // Guns 11 to 15, 32 to 35 and 40 to 49 are the legendary and mythic finds (see gunCards in arsenal.js).
 const gunWait=[.118,.245,.066,.95,.4,.82,.26,.135,.088,.38,.32,.082,.3,1.15,.068,.2,.075,.36,.055,.075,.105,.21,.092,.088,.15,.55,.42,.75,.1,.7,.5,.1,.07,.1,.1,.9,.2,.5,.062,.9,.07,.26,.12,.11,.7,.065,.095,.55,1.1,1.2],gunKick=[.67,.53,.26,.95,1.15,1.5,1.9,.86,.6,.98,1.45,.55,1.35,1.3,.42,.8,.5,1.35,.2,.34,.5,.62,.5,.4,.95,1,1.25,1.5,.7,.85,1.1,.55,.32,.5,.45,1.2,.5,1,.24,1.1,.3,.6,.62,.5,1.4,.26,.7,1.3,1.25,1.4],gunReach=[68,68,68,150,68,40,26,68,68,120,68,95,44,220,120,200,45,68,45,60,60,90,64,80,110,100,40,80,80,150,180,70,70,90,110,120,55,60,45,40,55,70,75,85,35,55,75,40,200,150],scopeFov=9
 // Reload speed, and the guns that keep firing while the trigger is down.
-const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95,1.05,.62,.7,1.2,1,1.2,.9,1.3,1.1,1,1,1.1,.95,.85,.7,.7,.65,.5,.95,.8,.8,1.15,1.05,1.1,.8,1,1.1,1.05,.8,1.15,1.1,.45,.9,.65,1.1,.5,.7,.75,.7],gunAuto=new Set([0,2,7,8,11,12,14,16,18,19,20,22,23,24,28,31,32,33,34,38,40,42,43,45,46]),gunScoped=new Set([3,9,13,15,29,30,48])
+const gunReload=[1,1.1,1.05,.8,.72,.66,.85,.92,.44,.9,.95,1.05,.62,.7,1.2,1,1.2,.9,1.3,1.1,1,1,1.1,.95,.85,.7,.7,.65,.5,.95,.8,.8,1.15,1.05,1.1,.8,1,1.1,1.05,.8,1.15,1.1,.45,.9,.65,1.1,.5,.7,.75,.7],gunAuto=new Set([0,2,7,8,12,14,16,18,19,20,22,23,24,28,31,32,33,38,40,42,45]),gunScoped=new Set([3,9,13,15,29,30,48])
 const gunTone=[1,1.14,1.46,.66,.74,.56,.5,.84,.78,.72,.58,.9,.52,.6,1.2,.7,1.35,.6,1.6,1.35,1,.92,1.12,1.06,.78,.72,.6,.52,.74,.8,.66,.95,1.3,.86,.95,.45,1.5,.8,1.5,.55,1.45,1.2,.8,1,.5,1.4,.75,.5,.62,.4],gunLoud=[1,.9,.62,1.25,1.15,1.35,1.45,1.08,1,1.1,1.4,1.05,1.4,1.5,.85,1.2,.7,1.3,.55,.7,.85,1.05,.9,.95,1.15,1.15,1.3,1.4,1.1,1.05,1.2,.95,.75,1.05,1.05,1.4,.55,.9,.6,.8,.7,.95,1.1,.95,1.35,.7,1.1,1.35,1.45,.6]
 // Share of the rifle's damage each bullet or pellet does.
 const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2,1.55,.55,9.5,2.3,6,.62,2.4,.55,.8,1.25,1.7,.95,1.15,1.8,3.2,.36,4.5,1.35,4,5,1.1,1.15,1.4,1.9,4.5,1.1,1,.5,2.2,.78,1.3,1.05,1.25,.4,.7,1.1,.42,7,2]
@@ -17,7 +17,7 @@ const gunHit=[1,1,.72,1,2.1,.42,.37,1.3,1.08,4.2,5.2,1.55,.55,9.5,2.3,6,.62,2.4,
 // much they lose by the end: [start, span, loss]. Range tune-ups stretch it.
 const gunFade={2:[14,26,.45],5:[9,22,.8],6:[4,11,.8],12:[12,24,.7],
  16:[10,20,.5],18:[10,20,.5],19:[16,24,.45],20:[14,24,.4],22:[24,30,.25],26:[8,20,.8],32:[22,30,.3],
- 38:[10,20,.5],40:[16,26,.4],44:[8,20,.75],45:[14,24,.4],47:[10,22,.7]}
+ 38:[10,20,.5],40:[16,26,.4],45:[14,24,.4],47:[10,22,.7]}
 // far stretches the distances where the SMG and shotguns start to fade (Range tune-up).
 function gunPower(amount,gun,distance,hp=100,count=1,far=1){
  // A round that came through a wall has less left (smash.js).
@@ -202,7 +202,7 @@ function variantFrame(dt){
  rig.visible=false
  const selected=propIndex||1,hold=gunHold[selected],long=hold?!!hold.long:selected!==1
  if(compactFrame){compactFrame.visible=selected===2&&!Gunsmith.hasScope(2);fieldGlyph.visible=glass&&zoom>.67}
- for(let k=1;k<viewModels.length;k++)viewModels[k].visible=k===selected
+ for(let k=1;k<viewModels.length;k++)if(viewModels[k])viewModels[k].visible=k===selected
  // 2.25: ReloadWorks poses the gun and the support hand through a reload.
  const RW=typeof ReloadWorks!=='undefined',cycle=reload>0&&!RW?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
  let w=inspectWeight,motion=min(1,player.vel.length()/4)*(1-zoom),walkBeat=motion*sin(walk)

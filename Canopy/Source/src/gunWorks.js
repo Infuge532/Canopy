@@ -164,7 +164,6 @@ const GunWorks=(()=>{
    k.tube('black',b*1.25,tip-.07,tip+.07,y,0,b*1.25,24);k.lathe(s.m,[[0,tip+.056],[.0178,tip+.056],[.0178,tip+.064],[.013,tip+.078],[0,tip+.078]],y,0,36);k.hole(b*.8,tip-.0745,y);return
   }
   if(t==='star'){k.sector(s.a,.0215,.0265,0,TAU,tip+.026,tip+.034,y);for(let i=0;i<5;i++){const a=i*TAU/5+PI/2,o=k.box(i%2?s.f:s.a,.034*cos(a),y+.034*sin(a),tip+.03,.007,.024,.012,.002);o.rotation.z=a-PI/2}k.lathe(s.m,[[b*.6,tip-.01],[b*1.1,tip-.01],[b*1.25,tip-.006],[b*1.25,tip+.05],[0,tip+.05]],y,0,32);k.hole(b*.6,tip-.01,y)}
-  if(t==='thorn'){prongHider(k,y,b,tip,s.m);for(let i=0;i<11;i++){const a=i*2.4,o=k.lathe(s.a,[[0,0],[.0026,.001],[.0003,.02],[0,.02]],0,0,6);o.position.set(b*1.1*cos(a),y+b*1.1*sin(a),tip+.03+i*.026);o.rotation.set(-PI/2+.6,0,a-PI/2,'ZXY')}}
   if(t==='lantern'){k.tube(s.a,.011,tip+.015,tip+.075,y);for(let i=0;i<6;i++){const a=i*TAU/6+PI/6;k.tube(s.f,.0018,tip+.008,tip+.082,y+.0165*sin(a),.0165*cos(a),.0018,8)}for(const z of [tip+.004,tip+.08])k.sector(s.f,b,.0195,0,TAU,z,z+.006,y,0,.0008);k.lathe(s.f,[[b*.7,tip-.012],[b*1.2,tip-.012],[.0185,tip+.004],[0,tip+.004]],y,0,28);k.hole(b*.7,tip-.012,y)}
   if(t==='maw'){k.lathe(s.m,[[.026,tip-.034],[.034,tip-.034],[.0365,tip-.03],[.0365,tip-.012],[.034,tip-.006],[.025,tip+.066],[.02,tip+.072],[0,tip+.072]],y,0,40);k.lathe('bore',[[.0262,tip-.0338],[.02,tip+.03],[0,tip+.03]],y,0,32);k.sector(s.a,.0255,.029,0,TAU,tip-.0365,tip-.0335,y);k.sector(s.a,.0275,.0295,0,TAU,tip+.036,tip+.04,y);for(let i=0;i<3;i++){const a=i*TAU/3+PI/2,o=k.box('ceramic',.036*cos(a),y+.036*sin(a),tip,.012,.008,.1,.003);o.rotation.z=a-PI/2}}
  }
@@ -1090,7 +1089,6 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
   7:{kind:'ak',m:'blue',f:'wood',a:'steel',len:.545,hand:-.31,mag:'curve',magCol:'worn',stock:'wood',top:'irons',tip:'brake',gripWood:1,skin:1,cal:'7.62x39'},
   // 2.26: the camp and legendary rifles that were still hand-made blocks.
   9:{kind:'ar',m:'blue',f:'black',a:'red',len:.6,hand:-.4,mag:'box',stock:'precision',top:'scope',tip:'supp',hg:'rib',wrap:-.2,cal:'.308 WIN'},
-  11:{kind:'battle',m:'anod',f:'carbon',a:'glowOrange',len:.655,hand:-.44,mag:'box',stock:'skeleton',top:'reflex',tip:'brake',hg:'hex',big:1.15,glow:1,gripCol:'black'},
   12:{kind:'shotgun',m:'enamel',f:'enamel',a:'glowOrange',len:.52,hand:-.36,mag:'drum',magCol:'brass',stock:'fixed',top:'irons',tip:'dragon',bore:1.55,glow:1,gripCol:'black',rib:1,alias:{rubber:'black',blue:'black'}},
   13:{kind:'bolt',m:'anod',f:'black',a:'glowOrange',len:.84,hand:-.48,mag:'box',stock:'precision',top:'scope',scopeRing:1,tip:'brake',big:1.7,bipod:1,knob:1,bore:1.25,glow:1,barrel:'steel'},
   14:{kind:'ar',m:'obsidian',f:'obsidian',a:'glowMythic',len:.62,hand:-.3,mag:'curve',stock:'skeleton',top:'reflex',tip:'halo',hg:'rib',glow:1},
@@ -1111,16 +1109,13 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
   31:{kind:'ak',f:'wood',stock:'wood',top:'irons',tip:'brake'},
   32:{kind:'smg',slab:1,mag:'stick',magLen:.18,magCurve:.03,stock:'collapsible',top:'red'},
   33:{kind:'ar',mag:'stanag',stock:'fixed',top:'holo',hg:'rib'},
-  34:{kind:'battle',top:'red',hg:'hex'},
+  34:{/* shelved: Stormcaller */kind:'battle',top:'red',hg:'hex'},
   35:{kind:'launcher',stock:'fixed'},
   38:{kind:'smg',stock:'fold'},
   39:{kind:'classic'},
   40:{kind:'smg',stock:'fold',top:'red'},
   42:{kind:'lmg',stock:'fixed',top:'red',wide:1,alias:{glowRed:'glowOrange'}},
-  43:{kind:'ar',mag:'stanag',top:'red',hg:'hex'},
-  44:{kind:'shotgun',stock:'fixed'},
   45:{kind:'smg',mag:'stick',magCurve:.02,stock:'fold',top:'red'},
-  46:{kind:'lmg',stock:'fixed',wide:1,hg:'solid'},
   47:{kind:'shotgun',stock:'fixed'},
   48:{kind:'bolt',stock:'precision',scopeRing:1},
   49:{kind:'launcher',stock:'fixed',hg:'hex'}}

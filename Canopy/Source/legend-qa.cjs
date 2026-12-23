@@ -1,4 +1,4 @@
-// Eclipse and Tempest kills: the look of the body, the Eclipse loot and its sale.
+// Eclipse and Storm Crown kills: the look of the body, the Eclipse loot and its sale.
 // npm run test:legend. The shots are fired through the game's own trigger.
 const assert=require('node:assert/strict'),failed=[]
 const check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+String(e.message).slice(0,500))}}
@@ -21,7 +21,7 @@ require('./camp-harness.cjs')('Checks/Legend.html',async({q,p,shot,start,errors}
    hold(a,gap){const x=cq.o.x-sin(cq.yaw)*gap,z=cq.o.z-cos(cq.yaw)*gap;a.root.position.set(x,stairY(x,z),z);a.root.rotation.y=cq.yaw+PI;a.vel.set(0,0,0);a.think=1;a.target=null;a.cool=9},
    aimAt(p){const t=p.clone().sub(camera.position);yaw=Math.atan2(-t.x,-t.z);pitch=Math.atan2(t.y,hypot(t.x,t.z))}}
  })();0`)
- await q(`for(const i of [3,11,13])Arsenal.give(i,true);
+ await q(`for(const i of [3,13,48])Arsenal.give(i,true);
   window.kill=(a,gun,gap)=>{cq.clear();cq.player();cq.put(a,gap);kq.live(()=>chooseVariant(gun));for(let i=0;i<45;i++){cq.hold(a,gap);kq.step(1)}
    let n=0;while(a.hp>0&&n<12){cq.hold(a,gap);const c=a.chest.getWorldPosition(new V());c.y-=.04;cq.aimAt(c);ammo=propCapacity[propIndex];fireWait=reload=0;kq.step(1);cq.aimAt(c);kq.live(()=>{shoot=true;attack();shoot=false});n++;for(let i=0;i<6&&a.hp>0;i++)kq.step(1)}
    return n}
@@ -53,15 +53,15 @@ require('./camp-harness.cjs')('Checks/Legend.html',async({q,p,shot,start,errors}
  await q('kill(A,3,9);kq.step(300);0');s=await j("[A.legend||0,kept(A)?.legend||0,mats(kept(A)).filter(k=>k.startsWith('legend')).length]")
  check('the plain sniper leaves a plain body',()=>assert.deepEqual(s,[0,0,0]))
 
- // ---- Tempest
- await q('window.A=actors[2];window.n=kill(A,11,9);kq.step(22);look(A.fall.nodes.Hips.p.clone());0')
+ // ---- Storm Crown
+ await q('window.A=actors[2];window.n=kill(A,48,9);kq.step(22);look(A.fall.nodes.Hips.p.clone());0')
  s=await j('[n,A.hp,A.legend,new Set(mats(A)).size,mats(A)[0]]')
- check('two Tempest shots, and the body is electric',()=>assert.deepEqual(s,[2,0,2,1,'legend2|']))
- s=await j('LegendKills.inspect()');check('arcs and light are on',()=>{assert.ok(s.bolts>5);assert.ok(s.lamp>0)});await shot('legend-tempest-falling')
+ check('one Storm Crown shot, and the body is electric',()=>assert.deepEqual(s,[1,0,2,1,'legend2|']))
+ s=await j('LegendKills.inspect()');check('arcs and light are on',()=>{assert.ok(s.bolts>5);assert.ok(s.lamp>0)});await shot('legend-storm-falling')
  await q('kq.step(280);window.bod=kept(A);look(bod.position.clone(),2.4);0');s=await j('[bod.legend,new Set(mats(bod)).size,mats(bod)[0],LegendKills.inspect().bolts>0]')
- check('it goes on crackling once it lies still',()=>assert.deepEqual(s,[2,1,'legend2|',true]));await shot('legend-tempest')
+ check('it goes on crackling once it lies still',()=>assert.deepEqual(s,[2,1,'legend2|',true]));await shot('legend-storm')
  s=await j("(()=>{const k=['shard','blackcoin','corona','umbra','crown'],a=k.map(qty).join();look(bod.position.clone(),1.7);kq.live(()=>supplies(.016));const l=$('pickName').textContent;kq.live(()=>Economy.use());return [l,a===k.map(qty).join()]})()")
- check('Tempest bodies have ordinary loot',()=>assert.deepEqual(s,['Search body',true]))
+ check('electric bodies have ordinary loot',()=>assert.deepEqual(s,['Search body',true]))
 
  // ---- villagers and grenades after the kill
  await q('window.R=villagers[0];kill(R,13,8);kq.step(20);0');s=await j('[R.hp,R.legend,new Set(mats(R)).size]');check('villagers black out too',()=>assert.deepEqual(s,[0,1,1]))

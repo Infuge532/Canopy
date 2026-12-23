@@ -295,7 +295,7 @@ const Crates=(()=>{
   const got=c.got={items:[],cash:0,...(typeof c.loot==='function'?c.loot():c.loot)}
   // Any box that does not roll its own gun still might hold one.
   if(!('gun' in got))got.gun=rollGun('box',GUN_CHANCE.box)
-  if(got.gun!==undefined&&Arsenal.has(got.gun)){got.cash+=Math.round(rand(90,160));delete got.gun}
+  if(got.gun!==undefined&&(!gunCards[got.gun]||Arsenal.has(got.gun))){got.cash+=Math.round(rand(90,160));delete got.gun}
   clearInside(c)
   const list=[]
   if(got.gun!==undefined){
@@ -702,7 +702,7 @@ const Crates=(()=>{
  const GUN_CHANCE={crate:.6,arms:1,drop:.6,stash:.5,cache:.35,lodge:1,box:.08}
  function rollGun(where='box',chance=1){
   if(Math.random()>=chance)return undefined
-  const odds=ODDS[where]||ODDS.box,left=gunCards.map((_,i)=>i).filter(i=>i&&i!==10&&!Arsenal.has(i))
+  const odds=ODDS[where]||ODDS.box,left=gunIds.filter(i=>i&&i!==10&&!Arsenal.has(i))
   let total=0;const w=left.map(i=>{const t=gunTier[i],same=left.filter(j=>gunTier[j]===t).length;const v=(odds[t]||0)/same;total+=v;return v})
   if(!total)return undefined
   let r=Math.random()*total

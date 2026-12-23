@@ -14,7 +14,7 @@ const Match=(()=>{
  let bag=[]
  function kit(){
   // Both sides get the same two guns, changed every second round.
-  if(bag.length<2)bag=shuffled(gunCards.map((c,i)=>i).filter(i=>gunTier[i]<4))
+  if(bag.length<2)bag=shuffled(gunIds.filter(i=>gunTier[i]<4))
   const a=bag.pop(),b2=bag.findIndex(i=>GunFeel.kinds[i]!==GunFeel.kinds[a]);return [a,bag.splice(max(0,b2),1)[0]]
  }
  const tell=m=>{room().link.send(m);hear(m)}

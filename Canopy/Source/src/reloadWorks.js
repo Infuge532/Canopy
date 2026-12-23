@@ -19,10 +19,10 @@
 // gun's reload rate (and, for shell-at-a-time guns, by how many are missing).
 const ReloadWorks=(()=>{
  const SPAN=1.56
- const PISTOL=new Set([1,10,16,17,36,37,41]),TUBE=new Set([5,26,27,44,47]),BOLT=new Set([3,13,29,30,48])
- const SHELLS=new Set([5,6,12,26,27,44,47]),NINE=new Set([1,2,10,16,18,19,20,32,38,40,45,41]),CELLS=new Set([35,49])
+ const PISTOL=new Set([1,10,16,17,36,37,41]),TUBE=new Set([5,26,27,47]),BOLT=new Set([3,13,29,30,48])
+ const SHELLS=new Set([5,6,12,26,27,47]),NINE=new Set([1,2,10,16,18,19,20,32,38,40,45,41]),CELLS=new Set([35,49])
  const CLEAR=new Set(['stanag','stick','curve','ak','box','short','bull','drum','core'])
- const guns=new Map(),TRACED=new Set([28,42,46])
+ const guns=new Map(),TRACED=new Set([28,42])
  let tracerM=null
  const tracerMat=()=>tracerM??=std(0xc8231a,{roughness:.5,metalness:.2})
  let plan=null,lastAmmo=-1,lastGun=-1,lastWeapon=-1,M=null

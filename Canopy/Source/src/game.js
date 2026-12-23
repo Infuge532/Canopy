@@ -325,7 +325,7 @@ tether(leftSleeve,freeHand.position,new V(-.42,-.441,-.033))}
 weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(!compactActive&&rig.visible){GunMotion.pose(rig,0);ScopeGlass.hold(rig,0,0);GunMotion.aimHand();Arsenal.issued()}if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();GunFeel.frame(dt);applyFingerDynamics(dt);trailHands();centerScreenArtwork()
 if(spy>.3)for(let g of overlay.children)if(!g.isLight&&g.visible){trailHidden.push(g);g.visible=false}
 }
-function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;if(typeof ReloadWorks!=='undefined')ReloadWorks.begin();else clack();aim=false;LegendPowers.reloaded()}}
+function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;if(typeof ReloadWorks!=='undefined')ReloadWorks.begin();else clack();aim=false}}
 function obstacle(origin,dir,limit){
 let nearest=wallRay(origin,dir,limit),den=dir.x*dir.x+dir.z*dir.z
 if(den>.001&&!LodgeLand.hollow(origin.x,origin.y,origin.z))for(let o of solids){
@@ -403,8 +403,9 @@ LegendKills.mark(a,surface?.gun,source)
 a.dead=.001;startFall(a,source);if(amt===105)breakCostume(a)
 }}
 function attack(){
+// A Starfall trigger held through the countdown stays held, and charges once it ends.
+if(basin?.pvp&&Arena.locked()&&shoot&&weapon===2&&player.hp>0&&LegendPowers.charging(propIndex))return
 if(basin?.pvp&&(Arena.locked()||DuelKills.held||DuelKills.ambush())){shoot=false;return}
-if(LegendPowers.stunned())return
 if(traversal?.ladder)return
 // Sliding or in the air: checked before the sprint lock, since both start from a run.
 if(weapon===1&&!unarmed&&!carrying&&!meleeFX&&!takedown&&!basin?.paused){
@@ -532,22 +533,19 @@ if(a.roam<=0){a.wander=rand(0,TAU);a.roam=rand(.85,2.9);a.strafe=rand(-1,1)}
 if(a.target&&!Mango.active&&typeof inVillage==='function'&&inVillage(a.target.root.position.x,a.target.root.position.z,2))a.target=null
 let enemy=a.target,dest=new V(cos(a.wander),0,sin(a.wander)),angle=0
 fieldHealth.focus(a,enemy)
-// A Mirage decoy near the target takes its place: walked at and shot at, never hurt.
-const lure=LegendPowers.lure(a,enemy),aimAt=lure||enemy
 if(enemy){
-let delta=aimAt.root.position.clone().sub(p);delta.y=0;let d=delta.length();delta.normalize()
+let delta=enemy.root.position.clone().sub(p);delta.y=0;let d=delta.length();delta.normalize()
 dest.copy(delta).multiplyScalar(d>(a.standoff||10)?1:d<3?-.56:.06).addScaledVector(new V(-delta.z,0,delta.x),a.strafe*.64)
 angle=Math.atan2(-delta.x,-delta.z)
 if(a.cool<=0&&(!Ambush.fighting||Ambush.exposed(a))&&elapsed>2.4&&elapsed-a.seenAt>=a.reactionDelay){
-let origin=eye(a),v=eye(aimAt).sub(origin),l=v.length()
-const cover=fieldHealth.screen(origin,eye(aimAt))
+let origin=eye(a),v=eye(enemy).sub(origin),l=v.length()
+const cover=fieldHealth.screen(origin,eye(enemy))
 if(cover<runRules.rivals.dense){
 let right=new V(cos(yaw),0,-sin(yaw)),pan=right.dot(p.clone().sub(player.root.position).normalize())
 if(!Ambush.active||Ambush.audible())fxShot(true,pan,1/(1+dist(player,a)*.09));a.flare=.09;if(typeof fieldDisplay!=='undefined')fieldDisplay.ping?.(a)
 let chance=fieldHealth.chance(a,enemy,d,cover,skill)*(1-.52*stress)*(1+(Campaign.current?.scale?.accuracy||0));a.attempts++
-let hits=rnd()<chance,point=eye(aimAt);point.y-=.25
-if(hits&&lure)particles(point,false,4)
-else if(hits){
+let hits=rnd()<chance,point=eye(enemy);point.y-=.25
+if(hits){
  const surface=enemy.player||enemy.partner||enemy.ally?null:clothRay(enemy,new T.Ray(origin,point.clone().sub(origin).normalize()),l+.61)
  damage(enemy,enemy.player||enemy.partner?rand(7,13)*skill.power:rand(15,25),a,surface?.point||point,surface)
 }

@@ -113,7 +113,7 @@ function restoreSurvivor(d){
  belt.splice(0,4,...d.belt)
  propStock.splice(0,propStock.length,...d.propStock,...propCapacity.slice(d.propStock.length));propIndex=d.propIndex;Arsenal.load(d.guns);if(!Arsenal.has(propIndex))propIndex=0;compactActive=propIndex>0
  loadoutRestore(d.loadout)
- unarmed=d.unarmed===true;weapon=d.weapon;ammo=d.ammo;Gunsmith.load(d.gunParts)
+ unarmed=d.unarmed===true;weapon=d.weapon;ammo=propIndex===d.propIndex?d.ammo:propStock[propIndex];Gunsmith.load(d.gunParts)
  previousTool=Number.isInteger(d.previousTool)&&d.previousTool>=1&&d.previousTool<=6?d.previousTool:2
  previousVariant=validGun(d.previousVariant)?d.previousVariant:0
  $('fieldKeys').dataset.active=unarmed?'unarmed':propNames[propIndex]
@@ -384,7 +384,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==22||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==23||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

@@ -224,10 +224,10 @@ const GunFinish=(()=>{
  // The first gun at once, the rest one at a time between frames.
  let queue=null
  function step(){
-  queue??=gunCards.map((_,i)=>i)
+  queue??=gunIds.slice()
   if(!queue.length)return
   const wants=queue.includes(propIndex)?propIndex:queue[0]
   if(now(wants))queue=queue.filter(i=>i!==wants)
  }
- return {fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunCards.length}}
+ return {fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunIds.length}}
 })()

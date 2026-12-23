@@ -280,7 +280,7 @@ const Bots=(()=>{
   return clamp(1.3-d/reach)*(gunScoped.has(g)&&d<7?.45:1)/time
  }
  function loadout(style,map){
-  const ok=k=>gunCards.map((c,i)=>i).filter(i=>gunTier[i]<4&&kind(i)===k&&i!==10)
+  const ok=k=>gunIds.filter(i=>gunTier[i]<4&&kind(i)===k&&i!==10)
   const from=(...k)=>pickOne(k.flatMap(ok).filter(i=>!pick.includes(i)))
   const big=map!=='ruins',pick=[]
   if(style==='rush'){pick.push(from('smg','shotgun'));pick.push(from('rifle'));pick.push(from('pistol'))}

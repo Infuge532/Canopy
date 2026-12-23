@@ -137,7 +137,7 @@ const GunFeel=(()=>{
 // 2.27: every gun has a voice of its own, made from recordings of real guns (an
 // AR-15 for the AR-07, an AK-47 for the Viper, a Mosin for the Sniper) and, for
 // the legendary and mythic ones, what they do: the Singularity swallows its own
-// shot, the Tempest arcs, the Hydra fires three heads. tools/audio/sound/guns.py
+// shot, the Hydra fires three heads. tools/audio/sound/guns.py
 // makes them. Each has three close takes, and one recorded from far away that
 // takes over as the shooter gets farther off.
 const GunSound=(()=>{

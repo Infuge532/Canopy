@@ -7,8 +7,8 @@ const [,,file='Checks/Reload.html']=process.argv
  const {browser,all,errors}=await openArena({file,names:['Juniper'],width:640,height:360})
  const c=all[0],bad=[];let worst=[0,'']
  await c.q("startBasin('solo');0");await c.until("state==='play'&&player.hp>0",60000)
- const n=await c.q('gunCards.length')
- for(let i=0;i<n;i++)for(const left of [0,1]){
+ const n=await c.j('gunIds')
+ for(const i of n)for(const left of [0,1]){
   await c.q(`sanitize();Arsenal.give(${i},true);weapon=2;unarmed=false;propIndex=${i};compactActive=${i}!==0;ammo=${left};swap=reload=0;0`)
   if(left&&await c.q(`propCapacity[${i}]`)<2)continue
   await c.p.waitForTimeout(40)

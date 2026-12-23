@@ -4,10 +4,10 @@
 // time, up to three levels. Everything bought lasts for one game: a new game
 // starts with plain guns, and a saved game brings back its own.
 const Gunsmith=(()=>{
- const GUNS=['Rifle','Pistol','SMG','Sniper',...gunCards.slice(4).map(c=>c.name)],ALL=GUNS.map((_,g)=>g)
+ const GUNS=['Rifle','Pistol','SMG','Sniper',...gunCards.slice(4).map(c=>c?.name)],ALL=gunIds
  const without=(...l)=>ALL.filter(g=>!l.includes(g))
  const PARTS={
-  scope:{name:'Scope',price:120,guns:without(...gunScoped,5,6,12,26,27,35,37,39,44,47,49),about:()=>'Zooms in closer when you aim.'},
+  scope:{name:'Scope',price:120,guns:without(...gunScoped,5,6,12,26,27,35,37,39,47,49),about:()=>'Zooms in closer when you aim.'},
   silencer:{name:'Silencer',price:150,guns:without(6),about:()=>'Nobody hears you shoot.'},
   mag:{name:'Bigger mag',price:90,guns:without(4,6,37,39,49),about:g=>base[g]+' → '+bigMag(g)+' rounds before a reload.'}
  }
@@ -195,7 +195,7 @@ const Gunsmith=(()=>{
  }
  function build(){
   if(art)return
-  art=[partsFor(rig,0),...ALL.slice(1).map(g=>viewModels[g]&&partsFor(viewModels[g],g))]
+  art=GUNS.map((_,g)=>g?viewModels[g]&&partsFor(viewModels[g],g):partsFor(rig,0))
  }
  function step(){
   if(!built){built=true;apply()}

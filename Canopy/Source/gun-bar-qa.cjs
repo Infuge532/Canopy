@@ -47,13 +47,13 @@ require('./camp-harness.cjs')('Checks/GunBar.html',async({p,q,start,browser,erro
  check('grenade in hand',()=>{assert.ok(s.pic);assert.equal(s.ammo,'04');assert.deepEqual(s.active,['toss0'])})
  await pick('trailStock[mySide()-1]=[0,2]');await draw();s=await look();await photo('spent')
  check('no grenades left shows a dot',()=>assert.deepEqual(s.spent,['toss0']))
- await q("trailStock[mySide()-1]=[4,3];loadout.splice(0,5,0,5,8,11,10);0");await pick('holdSlot(2)');await draw();s=await look();await photo('big',true);await photo('big-close')
+ await q("trailStock[mySide()-1]=[4,3];loadout.splice(0,5,0,5,8,33,10);0");await pick('holdSlot(2)');await draw();s=await look();await photo('big',true);await photo('big-close')
  check('three figure magazine',()=>{assert.equal(s.cap,'100');assert.equal(s.drawn,s.ammo.length)})
 
  // Every gun: a real picture, and the right fire mode.
  const sheet=await q(`(async()=>{
   const out=[];loadout.splice(0,5,0,null,null,null,null)
-  for(let i=0;i<gunCards.length;i++){
+  for(const i of gunIds){
    kq.live(()=>chooseVariant(i));kq.step(40)
    for(let n=0;n<40&&!GunBar.ready(i);n++){now+=.02;kq.live(()=>hud());await new Promise(r=>setTimeout(r,15))}
    kq.live(()=>hud());const im=$('gunArt').querySelector('img')
@@ -61,7 +61,7 @@ require('./camp-harness.cjs')('Checks/GunBar.html',async({p,q,start,browser,erro
    out.push({i,name:gunCards[i].name,held:propIndex===i,w:im?.naturalWidth||0,h:im?.naturalHeight||0,src:im?.src||'',auto:$('modeAuto').classList.contains('on')===gunAuto.has(i),cap:$('ammoLabel').textContent===String(propCapacity[i])})
   }
   return out})()`)
- check('every gun has a picture and the right numbers',()=>{assert.equal(sheet.length,50);for(const g of sheet)assert.ok(g.held&&g.w>80&&g.h>20&&g.auto&&g.cap,JSON.stringify({...g,src:''}))})
+ check('every gun has a picture and the right numbers',()=>{assert.equal(sheet.length,45);for(const g of sheet)assert.ok(g.held&&g.w>80&&g.h>20&&g.auto&&g.cap,JSON.stringify({...g,src:''}))})
  {const t=await browser.newPage();await t.setViewportSize({width:1260,height:720})
   await t.setContent('<body style="margin:0;background:#28313f;color:#fff;font:13px Arial;display:grid;grid-template-columns:repeat(6,1fr);gap:6px">'+sheet.map(g=>'<div style="height:112px;text-align:center"><div style="height:88px;display:grid;place-items:center"><img style="max-width:190px;max-height:84px" src="'+g.src+'"></div>'+g.i+' '+g.name+'</div>').join(''));await t.waitForTimeout(300);await t.screenshot({path:'Checks/gunbar-all.png'});await t.close()}
 
