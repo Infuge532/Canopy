@@ -140,7 +140,7 @@ const Hearing=(()=>{
   const g=STEP*LEVEL[how]*carry(d,range)*(friend?.4:1)*foot
   if(g<.004)return
   const v=place(new V(pos.x,pos.y+.1,pos.z),g,occl,d);if(!v)return
-  boots(v,surface,how,1,foot>=.6?closeness(d):0)
+  boots(v,surface,how,1,foot>=.6?closeness(d):0);if(Smash.crunch(pos))SoundBank.play('glassStep',v.out,{gain:1.3,rate:.92+Math.random()*.16,at:v.at})
   if((how==='sprint'||how==='run')&&s){s.gearStep=(s.gearStep||0)+1;if(s.gearStep%2===0&&d<RANGE.gear)kit(v,how==='sprint'?.6:.4)}
  }
  // Your own steps: the same recordings, centred and softer, left and right in turn.
@@ -148,7 +148,7 @@ const Hearing=(()=>{
  function own(p,speed,low,prone,surface){
   if(!ready())return
   const how=gait(speed,low,prone),v=flat(OWN*LEVEL[how],.13*(side=-side))
-  boots(v,surface,how,1,how==='sprint'||how==='run'?.7:.35)
+  boots(v,surface,how,1,how==='sprint'||how==='run'?.7:.35);if(Smash.crunch(p))SoundBank.play('glassStep',v.out,{gain:1.1,rate:.92+Math.random()*.16,at:v.at})
   if(how==='sprint'&&side>0)kit(v,.35)
  }
  // Your own landing, and any other single footfall the game asks for.

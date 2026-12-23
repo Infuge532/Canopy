@@ -87,5 +87,6 @@ Transport, wardrobe, props, runway and flight control tracks are original projec
 | Footsteps, map beds, map noises, gear (`steps`, `maps`, `kit`, `amb_meridian`, `amb_drydock` in Canopy/Source/assets) | USC / Sunset Editorial "Red Library" on [archive.org](https://archive.org/details/Red_Library_Footsteps_1). Cut, cleaned, balanced and looped. | CC0 |
 | Fifty gun sounds (`guns`) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), Still North Media. Repitched, layered and shaped per gun. | CC0 |
 | Power sounds (`fx`) | Generated for Canopy, some layered with the two libraries above. | Project work and CC0 |
+| Impact and breakage sounds (`impacts`) | Generated for Canopy; surface hits, wood and plaster are layered with the libraries above. Glass is fully generated. | Project work and CC0 |
 
 Full file list and rebuild steps: [tools/audio/sound/SOURCES.md](../tools/audio/sound/SOURCES.md).

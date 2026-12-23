@@ -10,7 +10,7 @@
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=29,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=30,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -178,7 +178,7 @@ const Arena=(()=>{
   if(m.t==='take'){grant(m.i,id);return}
   if(m.t==='grab'){if(Number.isInteger(m.v)&&b.players.has(m.v)&&m.v!==id)DuelKills.judge(m,id);return}
   if(m.t==='ping'){if(Number.isFinite(m.c))b.link.send({t:'pong',c:m.c,h:performance.now()},id);return}
-  if(['pose','shot','hit','died','door','power'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
+  if(['pose','shot','hit','died','door','power','smash'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
  }
  function guestGets(m){
   if(m.t==='no'){toBasinMenu(String(m.why||'Could not join that room.').slice(0,90));return}
@@ -220,13 +220,14 @@ const Arena=(()=>{
   if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id);return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
   if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
+  if(m.t==='smash'){if(!own)Smash.hear(m);return}
   // A hit on a bot is judged here, on the host, as a person's machine judges its own.
   if(m.t==='hit'&&b.isHost&&Bots.has(m.to))Bots.wound(m.to,+m.n,p,m)
   if(m.t==='hit'&&!own&&m.to!==me&&m.w===LegendPowers.FROST){const a=b.players.get(m.to)?.avatar;if(a?.hp>0)LegendPowers.chill(a)}
   if(m.t==='hit'){if(m.to===me&&m.life===life&&Number.isFinite(m.n)&&p.team!==mine()?.team)wound(clamp(m.n,0,400),p,m);else if(m.to!==me&&!own){const a=b.players.get(m.to)?.avatar;flinch(a,p,m.n);if(a&&m.life===a.generation&&Array.isArray(m.a))addClothMark(a,m.a)}return}
   if(m.t==='died'){
    const by=b.players.get(m.by)
-   if(!own&&p.avatar){LegendPowers.forget(p.avatar);fall(p,by);LegendKills.duel(p.avatar,m.w)}
+   if(!own&&p.avatar){LegendPowers.forget(p.avatar);fall(p,by,m);LegendKills.duel(p.avatar,m.w)}
    DuelKills.down(id,m.by)
    if(m.by===me&&by!==p&&m.w===LegendPowers.WRAITH)LegendPowers.ghostOn()
    feed(by,p,m.w,m.head)
@@ -292,7 +293,7 @@ const Arena=(()=>{
   // The 2.24 maps are built the first time a match is played on one.
   if(DuelMaps.has(b.map))DuelMaps.build(b.map)
   if(b.map==='sluice')Sluice.prepare()
-  Radiance.show(b.map);DuelMaps.show(b.map);MapMood.show(b.map)
+  Radiance.show(b.map);DuelMaps.show(b.map);MapMood.show(b.map);Smash.reset();Smash.show(b.map)
   // Own figure too: the replay and the winner shot need to show this player.
   for(const p of b.players.values()){dress(p);Real.body(p.avatar?.root)}
   Real.body(player.root);requestPlay(true)
@@ -384,7 +385,7 @@ const Arena=(()=>{
   Match.end(m);if(b.isHost)pushRoom()
  }
  function leavePlay(){
-  DuelKills.clear();Match.clear()
+  DuelKills.clear();Match.clear();Smash.reset();Smash.show('town')
   sanitize();captured=false;state='menu'
   if(document.pointerLockElement)document.exitPointerLock()
   releaseRagdoll(player);collapse=null;player.recovery=null;place(player,...startPos());overlay.visible=false
@@ -465,10 +466,10 @@ const Arena=(()=>{
   a.vel.lerp(new V(x,0,z).multiplyScalar(1000/span),1-Math.exp(-dt*14))
  }
  function flinch(a,p,n){if(a&&a.hp>0&&!a.fall&&p.avatar&&Number.isFinite(n))impactMotion(a,p.avatar,null,clamp(n,0,400))}
- function fall(p,by){
+ function fall(p,by,m){
   const a=p.avatar
   if(!a||a.hp<=0)return
-  a.hp=0;a.fallenLife=a.generation;a.replica=a.sample=null;hideKnife(a)
+  a.hp=0;a.fallenLife=a.generation;a.replica=a.sample=null;hideKnife(a);if(m?.head)a.fellTo='head'
   startFall(a,by?.id===me?player:by?.avatar||player)
  }
  function moveAvatars(dt){
@@ -487,8 +488,10 @@ const Arena=(()=>{
   const a=p.avatar,ok=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
   if(!a||state!=='play'||!gunCards[m.w]||!Array.isArray(m.to))return
   a.flare=.06
-  const from=a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):eye(a)
-  for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);if(to.distanceTo(camera.position)<3)fieldHearing.flyby(from,to)}
+  const from=a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):eye(a),o=ok(m.o)?new V(...m.o):from
+  // Its marks are left once, not again when a replay fires it a second time.
+  const fresh=!m.marked;m.marked=true
+  for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);fieldHearing.flyby(from,to);if(fresh){ImpactFX.remote(o,to,m.w);if(b.isHost&&p.bot)Smash.shot(o,to,m.w)}}
   const d=from.distanceTo(camera.position),right=new V(1,0,0).applyQuaternion(camera.quaternion)
   const way=from.clone().sub(camera.position).normalize()
   GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9,pos:from})
@@ -513,7 +516,7 @@ const Arena=(()=>{
  }
  function power(gun,amount,distance){
   const fade=gunPower(41,gun,distance,1000)/gunPower(41,gun,0,1000)
-  return (bite[gun]??0)*(amount===105?2:amount===28?.75:1)*fade
+  return (bite[gun]??0)*(amount===105?2:amount===28?.75:1)*fade*Smash.carry
  }
  function strike(a,amount,point,surface,gun,melee,dev){
   const p=a.who
@@ -550,6 +553,7 @@ const Arena=(()=>{
   LegendPowers.wounded(m?.w,source)
   player.hp=max(0,player.hp-n);lastDamage=elapsed;flashRed(.76)
   if(source)impactMotion(player,source,null,n)
+  jar(source,n)
   fieldHealth.notice(source,null)
   if(player.hp<=0)die(p,m)
  }
@@ -1039,7 +1043,7 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
+ return {say,bite:g=>bite[g],C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
   // No shooting for bots in the count before a match, a duel's freeze, or the end.
   locked4bots:()=>!b||b.phase!=='play'||Match.showing||b.mode!=='duel'&&performance.now()-startClock<COUNT*1000||Match.frozen(),hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],

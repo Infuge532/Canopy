@@ -289,7 +289,7 @@ const zooming=aim&&!unarmed&&!carrying&&weapon===2&&!reload&&!rolling&&!traversa
 zoom=GunFeel.aimStep(zooming,dt)
 camera.fov=80-contactWeight*4-zoom*41+runWeight*5.7+landing*2.2;if(typeof bodyCamera==='function')bodyCamera(dt,p,vel,framing,pan,contactWeight);weaponSpring.body(dt,p);if(typeof lensMount==="function")lensMount(dt,p,vel,framing,pan);if(restingAt)restCamera();if(rolling)rollCamera()
 if(compactActive&&weapon===2&&!unarmed)camera.fov+=glassFovShift(propIndex,zoom)
-craftLens(dt);protectEye(p);updateLamp();camera.updateProjectionMatrix()
+Jolt.apply(dt);craftLens(dt);protectEye(p);updateLamp();camera.updateProjectionMatrix()
 if(riverNoise)riverNoise.gain.setTargetAtTime(.018+.12/(1+max(bank(p.x,p.z),0)*.5)+.14/(1+hypot(p.x,p.z+14)*.3),audio.currentTime,.19)
 if(!(basin?.pvp&&Match.duel())&&(!basin||hunger>20)&&elapsed-lastDamage>(boost?2:6))player.hp=min(100,player.hp+dt*(boost?9:4))
 }
@@ -347,6 +347,11 @@ let r=rand(.081,.455);obj.scale.set(r,r*1.12,r);blood.push({obj,vel:new V(rand(-
 const tracerMat=flat(0xffda78,{transparent:true,opacity:.52}),tracerGeo=new T.BoxGeometry(.006,.006,1)
 function trace(a,b){
 let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
+// Being hit knocks the camera away from the shot and flecks its lens.
+function jar(source,n){
+ const p=source?.root?.position,side=p?Math.sign((p.x-camera.position.x)*cos(yaw)-(p.z-camera.position.z)*sin(yaw))||1:0
+ Jolt.add(clamp(.7+n/32,.7,2.4),side);if(n>4)Lens.blood(clamp(.35+n/90,.35,1.2))
+}
 function damage(a,amt,source,point,surface=null,kind=null,origin=null){
  if(a.villager){residentHit(a,amt,source||player,point,surface,kind);return}
  if(a.camp&&source?.camp===a.camp)return // camp and drop crews do not shoot each other
@@ -381,7 +386,7 @@ a.hp=headKill?0:max(0,a.hp-amt);impactMotion(a,source,point,amt)
 if(!a.player&&!(kind==='blast'&&a.hp<=0&&prefs.effects>1))bloodHit(a,amt,source,point,surface)
 if(a.player){
 $('hp').animate([{transform:'scale(1.22)',color:'#ff573b'},{transform:'scale(1)',color:'inherit'}],{duration:355})
-hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin)
+hurt=.76;lastDamage=elapsed;fieldHealth.notice(source,kind,origin);jar(source,amt)
 }else if(source){
 if(point&&takedown?.a!==a)particles(point,true,source.player?12:5)
 syncImpact(a,amt,point)
@@ -477,6 +482,8 @@ if(token)best=token.distance
 const chest=melee?null:Crates.hit(ray,best)
 if(chest)best=chest.distance
 let point=ray.at(best,new V())
+const kicked=melee&&!victim&&Smash.kick(from,dir,contact,limit)
+if(!melee)Smash.carry=Smash.through(contact,from,dir,best,gun)
 if(!melee)CharacterCore.pass(from,point,actors,player)
 if(chest)Crates.strike(chest,point)
 else if(token){hit=.15;$('mark').style.color='#ff642b';issueTrail({op:'shoot',id:token.o.id})}
@@ -494,7 +501,8 @@ else if(down)fallenContact(down,point,head,ray)
 else if(victim?.rival)Arena.strike(victim,amount,point,fabric&&{...fabric,gun},gun,melee)
 else if(victim&&melee)holdFrame(victim,point)
 else if(victim){damage(victim,amount,player,point,fabric&&{...fabric,gun,u})}
-else if(best<limit){if(melee)particles(point,false,3);else {leaveMark(contact,point);if(typeof fieldHearing!=="undefined")fieldHearing.impact(point)}}
+else if(best<limit){if(melee){if(!kicked){particles(point,false,3);ImpactFX.strike(contact,point,dir,{power:.4})}}else{leaveMark(contact,point,dir,Smash.force(gun));Smash.touch(contact,point,dir,34*Smash.force(gun))}}
+Smash.carry=1
 if(!melee&&best<limit)LegendPowers.stick(point,victim||resident?.r||down,gun)
 const onSurface=!melee&&best<limit&&!chest&&!token&&!wild&&!resident&&!winged&&!animal&&!settled&&!down&&!victim
 if(!melee&&victim&&!victim.ally)LegendPowers.landed(gun)
@@ -548,6 +556,9 @@ let tip=a.prop.localToWorld(new V(0,.01,-.59))
 CharacterCore.pass(origin,point,[enemy],a)
 if(typeof fieldHearing!=="undefined")fieldHearing.flyby(origin,point)
 trace(tip,point)
+// A miss goes on to hit something, and leaves its mark there.
+if(!hits&&d<45){const way=point.clone().sub(origin).normalize(),c=surfaceShot(origin,way,l+14)
+if(c.distance<l+13.9){const at=origin.clone().addScaledVector(way,c.distance);if(at.distanceTo(camera.position)<40)leaveMark(c,at,way);Smash.glass(origin,way,c.distance,0);Smash.touch(c,at,way,34)}}
 }
 a.cool=(Ambush.active?rand(1.05,2.3):rand(.43,.93))*skill.tempo*(1+.29*(a.condition?.body||0))}
 }
@@ -630,7 +641,7 @@ fieldHealth.enforce()
 if(basin){if(basin.paused)return;stepBasin(dt);if(basin.pvp&&Arena.step(dt)){elapsed+=dt;stepBits(dt);updateSteam(dt);return}if(basin.ended)return}
 if(Skydive.cinema){elapsed+=dt;Skydive.frame(dt);return}
 LodgeLand.look(player.root.position);elapsed+=dt;stepExpedition(dt);weaponSpring.advance(dt)
-updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);if(typeof CustomCast!=='undefined')CustomCast.step(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
+Smash.step(dt);updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(dt);if(typeof stepVillagers==='function')stepVillagers(dt);if(typeof CustomCast!=='undefined')CustomCast.step(dt);stepRooms(dt);stepHomeDoors(dt);if(!collapse)supplies(dt);updateSteam(dt);updateFoxes(dt)
 fireWait=GunFeel.cool(fireWait,dt);GunFeel.recoil(dt);swap=max(0,swap-dt);kick=GunFeel.kickNow();swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 GunFeel.reloadStep(dt)

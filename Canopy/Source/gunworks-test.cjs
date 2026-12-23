@@ -102,7 +102,7 @@ for(const id of ['yard','ruins','meridian','drydock'])check('PvP map '+id+': bui
 })
 check('new maps are only built by a PvP match, never in the solo world',()=>{
  assert.ok(!src('camp.js').includes('DuelMaps.build'),'camp.js builds them');assert.ok(src('pvp.js').includes('if(DuelMaps.has(b.map))DuelMaps.build(b.map)'))
- assert.ok(src('pvp.js').includes('VERSION=29'))
+ assert.ok(src('pvp.js').includes('VERSION=30'))
 })
 if(failed.length){console.log(failed.length+' failed');process.exit(1)}
 console.log('gunworks checks passed')

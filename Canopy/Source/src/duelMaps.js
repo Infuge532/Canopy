@@ -67,7 +67,7 @@ const DuelMaps=(()=>{
   water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope)$/,rubber:/^(rubber|tire|tyre)$/}
  function kindOf(mat){
   if(!mat)return null
-  if(!kindsReady&&M){kindsReady=true;for(const [k,v] of Object.entries(M))for(const [kind,re] of Object.entries(KIND))if(v&&typeof v==='object'&&re.test(k)&&!kinds.has(v))kinds.set(v,kind)}
+  if(M&&kindsReady!==Object.keys(M).length){kindsReady=Object.keys(M).length;for(const [k,v] of Object.entries(M))for(const [kind,re] of Object.entries(KIND))if(v&&typeof v==='object'&&re.test(k)&&!kinds.has(v))kinds.set(v,kind)}
   return kinds.get(Array.isArray(mat)?mat[0]:mat)||null
  }
  function underfoot(x,y,z){
@@ -311,19 +311,24 @@ const DuelMaps=(()=>{
     let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.updateMatrix();g.applyMatrix4(o.matrix)
     for(const n in g.attributes)if(!['position','normal','uv'].includes(n))g.deleteAttribute(n)
     if(!g.attributes.normal)g.computeVertexNormals();if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2))
-    if(!sets.has(o.material))sets.set(o.material,[]);sets.get(o.material).push(g);D.remove(o)}
+    if(!sets.has(o.material))sets.set(o.material,[]);const run=sets.get(o.material);Smash.pane(o);Smash.note(run.soft??=[],o,run.verts|=0,g,D.matrixWorld);run.verts+=g.attributes.position.count;run.push(g);D.remove(o)}
    for(const [mat,list] of sets){const g=U.mergeGeometries(list),n=g.attributes.position.count
     if(mat.userData.aged){const rim=new Float32Array(n*4),aged=new Float32Array(n*4),p=g.attributes.position;for(let i=0;i<n;i++){rim.set([9,9,18,18],i*4);aged.set([-1,0,0,p.getY(i)-floorY(p.getX(i),p.getZ(i))],i*4)}g.setAttribute('rim',new T.BufferAttribute(rim,4));g.setAttribute('aged',new T.BufferAttribute(aged,4))}
-    const o=mesh(D,g,mat);o.castShadow=!mat.transparent&&!mat.alphaTest&&mat.blending===T.NormalBlending&&!mat.userData.noShadow;o.receiveShadow=true}
+    const o=mesh(D,g,mat);Smash.merged(o,list.soft);o.castShadow=!mat.transparent&&!mat.alphaTest&&mat.blending===T.NormalBlending&&!mat.userData.noShadow;o.receiveShadow=true}
    D.updateMatrixWorld(true);for(const o of D.children)o.matrixAutoUpdate=false;D.matrixAutoUpdate=false
    if(typeof forts!=='undefined'){D.userData.reach=40;forts.push(D)}
   }
-  return {bulbs,feet:undefined,put,real:typeof Real!=='undefined'&&!!Real.pack,D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
+  // Empty bottles left standing in a row; they burst when shot.
+  const bottleGeo=[[.034,.17,.013,.09],[.041,.14,.015,.11],[.03,.2,.012,.07]].map(([r,h,n,k])=>new T.LatheGeometry([[0,0],[r,0],[r,h],[n,h+k*.45],[n,h+k]].map(p=>new T.Vector2(...p)),9))
+  const glassy=['#33502c','#5b3a1c','#7d9a94'].map(c=>M['bottle'+c]??=std(new T.Color(c),{roughness:.12,metalness:.1,envMapIntensity:1.6,transparent:true,opacity:.82}))
+  let bottleAt=0
+  const bottles=(u,y,w,n=3,gap=.17,a=0)=>{for(let i=0;i<n;i++){const k=bottleAt++,t=(i-(n-1)/2)*gap+.03*sin(k*5.1),b=block(u,w);Smash.soft('bottle',()=>{const o=mesh(b,bottleGeo[k%3],glassy[(k*2+(k>>2))%3],X+u+t*cos(a)-b.position.x,y,Z+w-t*sin(a)+.035*sin(k*2.7)-b.position.z);o.rotation.y=k},'glass')}}
+  return {bottles,bulbs,feet:undefined,put,real:typeof Real!=='undefined'&&!!Real.pack,D,dec,wuv,bev,dbev,bevGeo,segGeo,bar,sbar,ball,pipe,sag,floor,wall,st,fw,glow,fixture,flood,ladder,rail,aircon,vent,box3,many,casings,chips,green,haze,panels,done}
  }
  function build(id){
   const m=get(id);if(m.built)return m
   const L=lots[id];if(L.y===null)ground(L.x,L.z)
-  m.built=true;materials()
+  m.built=true;materials();Smash.open(id)
   const keep=seed;seed=51017+id.length*977
   const Y=L.y,X=L.x,Z=L.z,blocks=new Map(),before=new Set(scene.children)
   // Blocks of the lot, each merged on its own so it carries its own shadow.
@@ -355,10 +360,11 @@ const DuelMaps=(()=>{
    K.glow('warm',u,y-.02,w);lamps.push(new V(X+u,Y+y,Z+w));K.floor(M.pool,u,w,3.4,3.4,0,.02)}
   const bags=(u,w,len,rows=3,a=0)=>{const g=block(u,w),n=Math.max(2,Math.round(len/.6)),c=cos(a),s=sin(a);for(let r=0;r<rows;r++)for(let i=0;i<n-(r%2);i++){const t=(i-(n-1)/2+(r%2)*.5)*.6;sandbag(g,X+u+t*c-g.position.x,floorY(u,w)+.13+r*.24,Z+w-t*s-g.position.z,a)}barrier(g,X+u-g.position.x,floorY(u,w)+rows*.12,Z+w-g.position.z,len+.1,rows*.24,.5,a,'sand')}
   // A packing crate: boards in a frame of battens, on the block it always was.
-  const crate=(u,y,w,wu,h,d,a=0,b=.075)=>{const c=cos(a),q=sin(a),at=(x,yy,z,ww,hh,dd)=>P(M.planks,u+x*c+z*q,y+yy,w-x*q+z*c,ww,hh,dd,false,a),X2=wu/2,Z2=d/2,H=h/2,t=.022
+  const crate=(...v)=>Smash.soft('crate',()=>boxed(...v))
+  const boxed=(u,y,w,wu,h,d,a=0,b=.075)=>{const c=cos(a),q=sin(a),at=(x,yy,z,ww,hh,dd)=>P(M.planks,u+x*c+z*q,y+yy,w-x*q+z*c,ww,hh,dd,false,a),X2=wu/2,Z2=d/2,H=h/2,t=.022
    {const g=block(u,w);barrier(g,X+u-g.position.x,y,Z+w-g.position.z,wu,h,d,a)}P(M.wood,u,y,w,wu-t*2,h-.012,d-t*2,false,a)
    for(const k of [-1,1]){for(const e of [-1,1]){at(k*(X2-b/2),0,e*(Z2-t/2),b,h,t);at(k*(X2-t/2),0,e*(Z2-t-b/2),t,h,b);at(0,e*(H-b/2),k*(Z2-t/2),wu-b*2,b,t);at(k*(X2-t/2),e*(H-b/2),0,t,b,d-t*2-b*2);at(e*(X2-b/2),k*(H-.005),0,b,.012,d)}}}
-  const crates=(u,w,n=3,a=0)=>{const y=floorY(u,w);for(const [du,dy,dw,s] of [[-.42,0,0,0],[.42,0,0,.06],[0,.55,.02,-.05]].slice(0,n))crate(u+du*cos(a),y+dy+.275,w-du*sin(a)+dw,.8,.55,.82,a+s)}
+  const crates=(u,w,n=3,a=0)=>{const y=floorY(u,w);for(const [du,dy,dw,s] of [[-.42,0,0,0],[.42,0,0,.06],[0,.55,.02,-.05]].slice(0,n))crate(u+du*cos(a),y+dy+.275,w-du*sin(a)+dw,.8,.55,.82,a+s);if(n>2)K.bottles(u,y+1.1,w,3)}
   const jerseyGeo=len=>{const sh=new T.Shape();for(const [x,y] of [[-.3,0],[.3,0],[.3,.07],[.11,.3],[.08,.8],[-.08,.8],[-.11,.3],[-.3,.07]])x===-.3&&y===0?sh.moveTo(x,y):sh.lineTo(x,y);const g=new T.ExtrudeGeometry(sh,{depth:len,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:1,steps:1});g.translate(0,0,-len/2);return K.wuv(g)}
   const jersey=(u,w,len,a=0)=>{const y=floorY(u,w),g=block(u,w);barrier(g,X+u-g.position.x,y+.18,Z+w-g.position.z,len,.36,.6,a)
    const real=typeof Real!=='undefined'&&Real.pack,o=mesh(g,jerseyGeo(len),real?M.ghost:M.pale,X+u-g.position.x,y,Z+w-g.position.z);o.rotation.y=a+PI/2
@@ -698,7 +704,7 @@ const DuelMaps=(()=>{
    for(const g of [K.D,...blocks.values()])g.traverse(o=>{if(o.isMesh)Radiance.light(o.material)})
   }
   m.parts=scene.children.filter(o=>!before.has(o))
-  seed=keep
+  nameSkins(M);Smash.close();seed=keep
   return m
  }
  // The big maps are only drawn while a match is on them.

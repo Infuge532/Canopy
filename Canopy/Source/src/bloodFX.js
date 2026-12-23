@@ -106,6 +106,7 @@ function wallSplat(contact,point,dir,size){
  }else o.rotateZ(fxr(0,TAU))
  o.scale.set(size*1.35*mirror,size,1)
  o.visible=true;o.material.opacity=0;s.born=elapsed;s.live=true
+ WallBlood.drip(point,n,size)
 }
 function tickWallSplats(){
  for(const s of wallSplats)if(s.live){
@@ -466,6 +467,7 @@ function bloodHit(a,amount,source,point,surface){
  // A remote hit carries no surface; 105 is only ever a head shot.
  const zone=surface?CharacterCore.zone(surface):amount===105?'head':'torso'
  const near=camera.position.distanceToSquared(at)<bleedRange*bleedRange
+ b.zone=zone;b.zoneAt=elapsed;WallBlood.mist(at,dir,min(1.2,power),zone==='head')
 
  if(!lethal){
   // The body is pushed with the shot, harder with each wound, and recovers.
@@ -607,7 +609,7 @@ function updateBleeding(dt){
   if(q.wall)wallSplat(q.wall,q.p,q.dir,q.size)
   else groundSplats.add(q.x,q.z,q.size)
  }
- groundSplats.tick(dt);tickWallSplats();followBodies()
+ groundSplats.tick(dt);WallBlood.step(dt);tickWallSplats();followBodies()
  if((bleedClock+=dt)<.05)return
  const step=bleedClock;bleedClock=0
  for(const a of everybody()){
@@ -690,6 +692,7 @@ function copyStains(o,a){
 function resetBleeding(){
  groundSplats.clear();pending.length=0
  for(const s of wallSplats){s.live=false;s.mesh.visible=false}
+ WallBlood.clear()
 }
 
 // Player side: a lasting blood-red edge as health drops, pulsing with the

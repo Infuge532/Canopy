@@ -108,3 +108,7 @@ Needs numpy and ffmpeg. On the build Mac numpy is Intel only: `arch -x86_64 /usr
 - Guns_Misc/R12-26-Guns Cocking
 - Guns_Misc/R12-24-Rifle Cocking, Close
 - Guns_Misc/R12-25-Rifle Cocking
+
+## Impacts and breakage (`impacts`)
+
+Built by `impacts.py`. Surface hits and wood or plaster breaking are layered from the recordings listed above with generated parts. All glass, the near-miss crack and the ricochet are generated. Nothing new was downloaded.

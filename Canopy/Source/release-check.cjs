@@ -6,7 +6,7 @@ const html=fs.readFileSync(process.argv[2]||'../Canopy.html','utf8')
 const version=require('./package.json').version
 const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){failed.push(name);console.log('FAIL '+name+'  '+e.message.slice(0,300))}}
 const has=(...l)=>{for(const s of l)assert.ok(html.includes(s),'missing '+s)}
-check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.29.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
+check('version '+version+' in the title, game and desktop app',()=>{assert.equal(version,'2.30.0');assert.equal(require('./desktop/package.json').version,version);has('<title>Canopy '+version)})
 check('production build has no test hooks',()=>assert.ok(!html.includes('window.inspectWorld=')))
 // From 2.17.0
 check('2.17.0: close-up detail for the story cast',()=>has('const SoldierFinish='))
@@ -45,13 +45,14 @@ check('2.22: co-op turns other versions away',()=>has('m.protocol!==22','protoco
 check('2.22: white weapon bar',()=>has('const GunBar=','id="gunBar"','GunBar.paint()','id="throws"'))
 check('2.22: 14 more guns with powers',()=>has("{name:'Rivet Gun'","{name:'Yellowjacket'","{name:'Storm Crown'","{name:'Starfall'",'const PIN=36,FLARE=37'))
 check('2.22: powers wired into shots, reloads and enemy aim',()=>has('LegendPowers.pierce(from,dir,limit,gun)','LegendPowers.after(from,dir,point','LegendPowers.aim(propIndex','LegendPowers.reloaded()','LegendPowers.lure(a,enemy)','LegendPowers.charging(propIndex)'))
-check('2.22: duel hits pin and pull, co-op protocol 22, arena 29',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=29','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
+check('2.22: duel hits pin and pull, co-op protocol 22, arena 30',()=>has('LegendPowers.wounded(m?.w,source)',"protocol:22",'VERSION=30','[4,11,16,36,propCapacity.length].includes(d.propStock.length)'))
 // 2.24: modern guns, the conversation scene, the loadout screen, crates and PvP maps
 check('2.24.4: 1v1 final kill plays as it happened, then a side view of the slow round hitting',()=>has('room().size===1&&!s.calm?s.events.filter(e=>e.kind===\'shot\'','function bulletCam(dt)','function rewind(at)','B.phase===\'first\'&&s.clock>s.kill+1000','poseFall(a,dt*slow)','s.cut={...CUT,black:s.t+3.3','bloodHit(vic,60,eye'))
 check('2.25.0: real reloads for every gun, dropped mags, visible rounds',()=>has('const ReloadWorks=(()=>{','ReloadWorks.load(was,at,!reload)'))
 check('2.27.0: recorded footsteps, guns, powers and map sounds, each map with its own rooms',()=>{has('const SoundBank=(()=>{','const MapSound=(()=>{','function powerSound(','"snd_steps":"T2dnUw','"snd_guns":"T2dnUw','"snd_fx":"T2dnUw','"snd_kit":"T2dnUw','"snd_maps":"T2dnUw');assert(!html.includes('__STEPS__'))})
 check('2.26.0: gun motion, rebuilt reloads, long-range footsteps and two big maps in one build',()=>has('const GunMotion=(()=>{','function boltHand(g,turn,pull){','id="pvpMeridian"','id="pvpDrydock"','"amb_meridian":"T2dnUw','"amb_drydock":"T2dnUw'))
 check('2.27.1: free roam is back on the original map, and island saves still open',()=>{has('const moved=d?.p?.[0]<-600');assert.ok(!html.includes('const IsleSites='))})
+check('2.30.0: surface impacts, breakable glass and walls, wall blood',()=>has('const ImpactFX=','const Smash=','Smash.step(dt)','"snd_impacts":"T2dnUw'))
 check('2.29.0: real scopes, one-dot sights and sniper lasers',()=>has('const ScopeGlass=','const LaserSight=','LaserSight.frame();ScopeGlass.render()'))
 check('2.29.0: the AI hears footsteps, never crouched, prone or still',()=>has('const Ears=(()=>{','crouch:0,prone:0}','function listen(bot,e,look,','const heardSteps=a=>'))
 check('2.27.0: bots know The Meridian and Drydock: places, angles, rotations and cut-offs',()=>has('const BotMaps={','function choosePost(bot,ctx','function cutOff(bot,ctx,m){','function tread(a,b){'))

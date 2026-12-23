@@ -116,9 +116,9 @@ const Drydock=(()=>{
    // Hatch covers slid half off and left on the deck.
    K.bev(M.hullTop,3.75,UP+.065,s*9,2.05,.13,2.6,0,.03);for(const k of ends)K.bev(M.primer,3.75+k*.6,UP+.15,s*9,.09,.05,2.5,0,.01)
    // Cargo left in the hold: cover to cross behind.
-   PB(M.wood,3.3,.55,s*3.1,1.5,1.1,1.1,true,.1*s,0,.03);strap(3.3,.55,s*3.1,1.5,1.1,1.1,.1*s);PB(M.wood,3.45,1.42,s*3.15,1,.64,.9,true,-.1*s,0,.03)
-   PB(M.wood,-3.4,.5,s*4.1,1.3,1,1.3,true,-.12*s,0,.03);strap(-3.4,.5,s*4.1,1.3,1,1.3,-.12*s)
-   PB(M.wood,.9,.45,s*9.2,1.4,.9,1.1,true,.3*s,0,.03);strap(.9,.45,s*9.2,1.4,.9,1.1,.3*s);barrelRow(4.1,s*10.6);tarpHeap(-3.8,s*11.9,s)
+   Smash.soft('crate',()=>{PB(M.wood,3.3,.55,s*3.1,1.5,1.1,1.1,true,.1*s,0,.03);strap(3.3,.55,s*3.1,1.5,1.1,1.1,.1*s)});Smash.soft('crate',()=>PB(M.wood,3.45,1.42,s*3.15,1,.64,.9,true,-.1*s,0,.03))
+   Smash.soft('crate',()=>{PB(M.wood,-3.4,.5,s*4.1,1.3,1,1.3,true,-.12*s,0,.03);strap(-3.4,.5,s*4.1,1.3,1,1.3,-.12*s)})
+   Smash.soft('crate',()=>{PB(M.wood,.9,.45,s*9.2,1.4,.9,1.1,true,.3*s,0,.03);strap(.9,.45,s*9.2,1.4,.9,1.1,.3*s)});barrelRow(4.1,s*10.6);tarpHeap(-3.8,s*11.9,s)
    K.floor(M.oil,1.4,s*5.4,2.4,2,s,.014);K.floor(M.wet,-.4,s*7.4,3.4,2.6,.4,.013);K.floor(M.oil,-3,s*1.6,1.8,1.6,2,.014);K.floor(M.puddle,1.4,s*7.4,2.6,2,.9,.016);K.floor(M.litter,3.6,s*8,1.6,3,0,.013)
    for(const k of ends){bulb(k*4.1,2.62,s*12.2,'sodium',8,.9);K.bar([k*4.1,2.95,s*12.2],[k*4.1,2.68,s*12.2],.012,M.cable,4);cage(k*4.1,2.62,s*12.2)}
    chain([1.7,UP-.35,s*3.6],[2.2,.7,s*3.7],.02,.1);chain([-4.3,2.6,s*6.4],[-4.2,2.5,s*8],.35,.08)}
@@ -173,7 +173,7 @@ const Drydock=(()=>{
   for(const s of ends){
    container(-15.6,s*8.2,0,s>0?M.blue:M.red);container(15.4,s*12.6,0,s>0?M.green:M.orange);container(14.4,s*4.2,PI/2,M.grey)
    // Tall crates on the quay close the line from gate to gate.
-   PB(M.wood,-12.45,.85,s*9.2,1.7,1.7,1.5,true,.06*s,0,.03);strap(-12.45,.85,s*9.2,1.7,1.7,1.5,.06*s);PB(M.wood,-12.4,2.2,s*9.2,1.6,.98,1.2,true,-.05*s,0,.03)
+   Smash.soft('crate',()=>{PB(M.wood,-12.45,.85,s*9.2,1.7,1.7,1.5,true,.06*s,0,.03);strap(-12.45,.85,s*9.2,1.7,1.7,1.5,.06*s)});Smash.soft('crate',()=>PB(M.wood,-12.4,2.2,s*9.2,1.6,.98,1.2,true,-.05*s,0,.03))
    container(-15.6,s*16,0,M.orange);if(s>0)container(-15.6,s*16,0,M.grey,2.59);else container(-15.6,s*16,0,M.blue,2.59)
    crates(-11.4,s*13.6,3,.2*s);crates(11.8,s*9,2,-.3*s);pallet(-11.6,s*5,.1);tarpHeap(-11.6,s*5,s);sheetPile(11.6,s*16.4,0)
    reel(-13.6,s*3,.4*s);solid(-13.6,.55,s*3,1.3,1.1,1.3);tires(13,s*17.6,4);solid(13,.5,s*17.6,.85,1,.85,0,'rubber');drums(-11.8,s*18.6,[M.drumBlue,M.drumRed,M.drumOlive]);solid(-11.7,.45,s*18.8,1.3,.9,1.2)
@@ -204,7 +204,7 @@ const Drydock=(()=>{
   function strap(u,y,w,a,h,d,r2){for(const k of [-.3,.3]){K.bev(M.metal,u+k*a*cos(r2),y,w-k*a*sin(r2),.06,h+.02,d+.02,r2,.006)}K.wall(M.stencil,u+sin(r2)*(d/2+.012),y+.1,w+cos(r2)*(d/2+.012),a*.6,.18,r2,K.st('TALLIS-4'));K.wall(M.stencil,u-sin(r2)*(d/2+.012),y+.1,w-cos(r2)*(d/2+.012),a*.6,.18,r2+PI,K.st('OKRA LINE'))}
   function barrelRow(u,w){for(let i=0;i<3;i++)barrel(u-.1*(i%2),w-.62+i*.62,[M.drumOlive,M.drumRed,M.drumBlue][i],0);solid(u-.05,.45,w,.62,.9,1.9,0,'metal')}
   function drumsAt(u,w,y){for(const [a,b,m] of [[0,0,M.drumBlue],[.63,.08,M.drumOlive],[.28,.6,M.drumRed]])barrel(u+a,w+b,m,y);solid(u+.3,y+.45,w+.25,1.25,.9,1.15,0,'metal')}
-  function crateAt(u,w,y,a){if(K.real){crate(u,y+.6,w,1.4,1.2,1.4,a,.11);crate(u+.1,y+1.5,w,.9,.6,.9,a+.4,.08);K.wall(M.stencilDark,u+.713*sin(a),y+.6,w+.713*cos(a),.9,.225,a,K.st('OKRA LINE'));return}PB(M.wood,u,y+.6,w,1.4,1.2,1.4,true,a,0,.03);strap(u,y+.6,w,1.4,1.2,1.4,a);PB(M.wood,u+.1,y+1.5,w,.9,.6,.9,true,a+.4,0,.03)}
+  function crateAt(u,w,y,a){if(K.real){Smash.soft('crate',()=>{crate(u,y+.6,w,1.4,1.2,1.4,a,.11);K.wall(M.stencilDark,u+.713*sin(a),y+.6,w+.713*cos(a),.9,.225,a,K.st('OKRA LINE'))});crate(u+.1,y+1.5,w,.9,.6,.9,a+.4,.08);return}Smash.soft('crate',()=>{PB(M.wood,u,y+.6,w,1.4,1.2,1.4,true,a,0,.03);strap(u,y+.6,w,1.4,1.2,1.4,a)});Smash.soft('crate',()=>PB(M.wood,u+.1,y+1.5,w,.9,.6,.9,true,a+.4,0,.03))}
   function sheetPile(u,w,y){for(let i=0;i<9;i++){const o=K.bev(i%3?M.primer:M.steel,u+.06*sin(i*3),y+.1+i*.06,w+.07*cos(i*5),1.3-.03*i,.045,2.3-.1*(i%3),.05*sin(i*2),.006);void o}for(const e of ends)K.bev(M.timber,u,y+.04,w+e*.7,1.4,.09,.12,0,.01);solid(u,y+.32,w,1.35,.64,2.3,0,'metal')}
   function tarpHeap(u,w,s){const g=new T.BoxGeometry(1.7,1.1,1.5,12,8,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=(y+.55)/1.1;p.setXYZ(i,x*(1.08-.16*e)+.03*sin(z*13+y*7),y+(y>.5?.07*sin(x*5)+.06*sin(z*6):0),z*(1.08-.16*e)+.03*sin(x*15+y*9))}g.computeVertexNormals();geo(t.lay(g,u,.5,w,0,1.2),M.tarp,u,.53,w,.1*s);solid(u,.53,w,1.65,1.08,1.45,.1*s,'sand');for(const k of ends){curve([[u-.95,.05,w+k*.4],[u-.7,1.02,w+k*.42],[u,1.16,w+k*.4],[u+.7,1.02,w+k*.38],[u+.95,.05,w+k*.42]],.014,M.rope,20,5)}}
   function hatchDoor(u,w,s){const z=w-s*.1;K.bev(M.primer,u,1.05,z,.95,1.95,.08,0,.05);K.bev(M.hullIn,u,1.05,z+s*.02,1.12,2.12,.05,0,.04);const g=new T.TorusGeometry(.17,.02,8,22);K.dec(g,M.brassOld,u,1.1,z-s*.09);for(let i=0;i<3;i++){const a=i*PI/3;K.bar([u-.17*cos(a),1.1-.17*sin(a),z-s*.09],[u+.17*cos(a),1.1+.17*sin(a),z-s*.09],.012,M.brassOld,5)}for(const y of [.45,1.65])for(const k of ends)K.dbev(M.metal,u+k*.46,y,z-s*.05,.16,.07,.06,0,.01)}
