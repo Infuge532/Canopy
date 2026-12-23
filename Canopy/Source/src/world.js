@@ -21,7 +21,8 @@ function sluiceNear(x,z,pad=0){return abs(x-SLUICE.x)<=13+pad&&abs(z-SLUICE.z)<=
 // played on one, and the solo game never goes there.
 const DUEL_LOTS=[{id:'yard',x:420,z:70,hw:16,hd:22,y:null},{id:'ruins',x:540,z:70,hw:14,hd:14,y:null},
  // 2.26: two big ones with floors above floors. `dig` is how far the soil goes down.
- {id:'meridian',x:660,z:-70,hw:18,hd:26,y:null,dig:2.6},{id:'drydock',x:660,z:80,hw:18,hd:28,y:null,dig:3.7}]
+ {id:'meridian',x:660,z:-70,hw:18,hd:26,y:null,dig:2.6},{id:'drydock',x:660,z:80,hw:18,hd:28,y:null,dig:3.7},
+ {id:'laststop',x:790,z:0,hw:17,hd:27,y:null,dig:2}]
 function duelLotAt(x,z,pad=0){if(x<380)return null;for(const m of DUEL_LOTS)if(abs(x-m.x)<=m.hw+pad&&abs(z-m.z)<=m.hd+pad)return m;return null}
 function duelGround(x,z,level){
  for(const m of DUEL_LOTS){

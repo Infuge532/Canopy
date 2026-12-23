@@ -12,7 +12,8 @@ const MapSound=(()=>{
  // Echoes: how long (s), how bright (Hz), how much, and the pitches a steel room rings at.
  const ROOMS={
   hall:{long:2.3,top:4200,wet:.42},rooms:{long:.55,top:3000,wet:.22},loft:{long:.8,top:4500,wet:.13},pool:{long:1.5,top:6500,wet:.42},garden:{long:.7,top:3600,wet:.09},entry:{long:1.4,top:3800,wet:.32},
-  hold:{long:1.9,top:3400,wet:.46,steel:[96,143,211,318,476,713]},dock:{long:2.7,top:2600,wet:.34},deck:{long:1.1,top:2200,wet:.08}}
+  hold:{long:1.9,top:3400,wet:.46,steel:[96,143,211,318,476,713]},dock:{long:2.7,top:2600,wet:.34},deck:{long:1.1,top:2200,wet:.08},
+  ticket:{long:2.1,top:4600,wet:.4},platform:{long:2.6,top:3600,wet:.46},car:{long:.4,top:3800,wet:.24,steel:[131,204,297,433]},tunnel:{long:3.1,top:2300,wet:.5},shop:{long:.5,top:3200,wet:.2},plant:{long:1.1,top:2800,wet:.34}}
  // where(u,w,h): the room, and how much of the second bed is heard there.
  const MAPS={
   meridian:{beds:['meridian','meridian2'],level:.62,
@@ -39,7 +40,21 @@ const MapSound=(()=>{
     ['clank',[[-13.4,9,0],[16.9,6,19.6],[-16.9,6,-19.6],[3,2.8,-11]],.16,[14,30],50],
     ['drip',[[-7,-2.5,4],[7,-2.5,-4],[-2,-2.5,10],[2,-2.5,-10],[4,.1,7],[-4,.1,-7]],.42,[.6,2.4],24],
     ['horn',[[-120,8,90],[140,8,-60]],.3,[38,80],0],
-    ['wind',[[0,7,10],[0,7,-10],[-14,12,0]],.42,[10,22],60]]}}
+    ['wind',[[0,7,10],[0,7,-10],[-14,12,0]],.42,[10,22],60]]},
+  // 2.32: Last Stop. Wind down the stairs and a wet, humming dark, from the beds
+  // the other two maps already carry.
+  laststop:{beds:['meridian','drydock2'],level:.55,
+   where(u,w,h){
+    if(h>2.4&&abs(w)<13.4)return u>6.1?['shop',.35]:['ticket',.2]
+    if(abs(w)>20.4)return ['ticket',0]
+    if(u< -13.5)return ['car',.7]
+    if(u>11.3)return ['plant',1]
+    if(u>6.1)return ['tunnel',1]
+    return ['platform',.55]},
+   loops:[['hum',[16,1.4,11],.34,4],['hum',[16,1.4,-11],.34,4],['hum',[-10,1,6.6],.2,3],['hum',[-10,1,-6.6],.2,3],['trickle',[-8,.2,26.8],.5,7],['trickle',[-8,.2,-26.8],.5,7],['trickle',[14.6,.3,2.6],.4,5],['trickle',[14.6,.3,-2.6],.4,5]],
+   calls:[['drip',[[-5.6,0,2.2],[-5.6,0,-2.2],[7.6,0,4],[7.6,0,-4],[-.6,-1,19],[-.6,-1,-19],[2.6,0,8],[2.6,0,-8],[13,3.8,9]],.42,[.5,2],26],
+    ['groan',[[-15,1,6],[-15,1,-6],[-15,1,0]],.26,[14,30],40],['clank',[[8,2.7,15],[8,2.7,-15],[14.6,1,0]],.14,[16,34],40],
+    ['door',[[-8,2,30],[-8,2,-30]],.2,[24,48],45],['wind',[[-.6,1,26],[-.6,1,-26],[-8,3,28],[-8,3,-28]],.42,[9,20],60]]}}
  let on=null,bus=null,send=null,rooms={},room='',beds=null,loops=[],next=[],lot=null
  // One room's echo: a few early slaps, then a tail that darkens as it dies.
  function echoOf(R,seed){

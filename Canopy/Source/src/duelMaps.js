@@ -29,7 +29,7 @@ const DuelMaps=(()=>{
   }
  }
  // 2.26: the big maps, each in a file of its own, with floors above floors.
- const GRAND={meridian:Meridian,drydock:Drydock}
+ const GRAND={meridian:Meridian,drydock:Drydock,laststop:LastStop}
  for(const id in GRAND)INFO[id]=GRAND[id].info
  for(const id in lots){const G=GRAND[id];lots[id].floor=G?G.levels.at:floorOf(id);if(G)lots[id].levels=G.levels.all}
  const has=id=>!!lots[id]
@@ -61,10 +61,10 @@ const DuelMaps=(()=>{
  // blocks right under it (merged by material, so one ray is cheap). Used by
  // Hearing for every step heard on a PvP map. Null when nothing is found.
  let kindsReady=false;const feet={},kinds=new WeakMap(),probe=new T.Raycaster(),downward=new V(0,-1,0)
- const KIND={stone:/^(slab|plasterMoss|plasterBrick|mossWall|rubble|ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph|brick|rosy|plaster|quay|dockWall|dockFloor|verdigris)$/,
-  metal:/^(ghost|rusted|tealPaint|roofIron|steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable|hull\w*|shipWhite|deckPlate|primer|brassOld)$/,
-  tile:/^(marble\w*|terrazzo|mosaic)$/,grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root|teak|ebony|parquet|timber|thatch)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravel|gravelPatch|litter)$/,
-  water:/^(wet|pool|coolPool|oil)$/,cloth:/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope)$/,rubber:/^(rubber|tire|tyre)$/}
+ const KIND={stone:/^(slab|plasterMoss|plasterBrick|mossWall|rubble|ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|crack|form|line|lineY|hazard|stencil|stencilDark|STENCIL|glyph|brick|rosy|plaster|quay|dockWall|dockFloor|verdigris|statSlab|statConc|statPlaster|shopWall|enamel)$/,
+  metal:/^(ghost|rusted|tealPaint|roofIron|steel|galv|rail|shutter|louvre|blue|red|green|orange|grey|drum\w*|brass|farMetal|wire|navy|olive|yellow|yellowPaint|metal|cable|hull\w*|shipWhite|deckPlate|primer|brassOld|lino|train\w+|escStep|steelPole|railTop)$/,
+  tile:/^(marble\w*|terrazzo|mosaic|statFloor|hallFloor|statTile|statGreen|tactile)$/,grate:/^(mesh|chain|grille)$/,wood:/^(wood|planks|pallet|card|bark|root|teak|ebony|parquet|timber|thatch)$/,dirt:/^(earth|mud|moss|leaf)$/,gravel:/^(gravel|gravelPatch|litter|trackBed)$/,
+  water:/^(wet|pool|coolPool|oil|puddle)$/,cloth:/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope)$/,rubber:/^(rubber|tire|tyre)$/}
  function kindOf(mat){
   if(!mat)return null
   if(M&&kindsReady!==Object.keys(M).length){kindsReady=Object.keys(M).length;for(const [k,v] of Object.entries(M))for(const [kind,re] of Object.entries(KIND))if(v&&typeof v==='object'&&re.test(k)&&!kinds.has(v))kinds.set(v,kind)}

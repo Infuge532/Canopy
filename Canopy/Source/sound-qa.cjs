@@ -1,4 +1,4 @@
-// 2.27: the recorded sounds, in the running game: node sound-qa.cjs <qa build> [guns|meridian|drydock]
+// 2.27: the recorded sounds, in the running game: node sound-qa.cjs <qa build> [guns|meridian|drydock|laststop]
 // guns: all fifty are there, play clean and no two alike; every power has its sound.
 // a map: its own beds, rooms, echo and scenery; steps get louder as they come nearer.
 // Each run also records what the speakers got to Checks/sound-<part>.webm.
@@ -47,7 +47,7 @@ const failed=[],check=(name,fn)=>{try{fn();console.log('ok   '+name)}catch(e){fa
    const calls=await q("window.called={};{const pl=SoundBank.play;SoundBank.play=(n,...a)=>{called[n]=(called[n]||0)+1;return pl(n,...a)}};rec.start();0");void calls
    // Move an ear round the map: hold the camera still in each room.
    const L=await j(`(()=>{const L=DUEL_LOTS.find(l=>l.id==='${part}');return [L.x,L.y||0,L.z]})()`)
-   const spots=part==='meridian'?[['hall',0,1.5,4],['rooms',-14,1.5,10],['garden',9,1.5,14],['pool',13,0,0]]:[['hold',0,1.5,8],['dock',-7,-1.1,2],['deck',0,4.7,15]]
+   const spots=part==='laststop'?[['platform',-7,1.5,8],['car',-15,1.5,5],['tunnel',8,1.5,5],['ticket',-8,5.4,3]]:part==='meridian'?[['hall',0,1.5,4],['rooms',-14,1.5,10],['garden',9,1.5,14],['pool',13,0,0]]:[['hold',0,1.5,8],['dock',-7,-1.1,2],['deck',0,4.7,15]]
    for(const [room,u,h,w] of spots){const r=await p.evaluate(async([x,y,z])=>{const c=window.inspectWorld;c(`window.ear=new V(${x},${y},${z});window.heldAt??=(()=>{const g=camera.updateMatrixWorld.bind(camera);camera.updateMatrixWorld=(...a)=>{if(window.ear)camera.position.copy(window.ear);return g(...a)};return 1})();0`);await new Promise(r=>setTimeout(r,2600));return c("JSON.stringify([MapSound.room,MapSound.beds.map(g=>+g.gain.value.toFixed(2))])")},[L[0]+u,L[1]+h,L[2]+w]);console.log('     '+room,r);check('stands in the '+room,()=>assert.equal(JSON.parse(r)[0],room))
     for(const d of [14,7,2.5])for(let i=0;i<3;i++){await q(`Hearing.step(ear.clone().add(new V(0,-1.5,-${d})),'run',Hearing.surfaceAt(ear.x,ear.y-1.5,ear.z),false,null);0`);await p.waitForTimeout(290)}
     await q("GunSound.play({gun:7,level:.67});0");await p.waitForTimeout(900)}

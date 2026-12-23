@@ -8,8 +8,17 @@
 // Surfaces add that up in their shading. Outside the map it does nothing.
 const Radiance=(()=>{
  const blank=new T.Data3DTexture(new Uint8Array([255,0,0,0]),1,1,1);blank.format=T.RGBAFormat;blank.needsUpdate=true
- const uniforms={giMap:{value:blank},giMin:{value:new V()},giSize:{value:new V(1,1,1)},giOn:{value:0}}
- const head=`precision highp sampler3D;uniform sampler3D giMap;uniform vec3 giMin,giSize;uniform float giOn;
+ const uniforms={giMap:{value:blank},giMin:{value:new V()},giSize:{value:new V(1,1,1)},giOn:{value:0},
+  // Last Stop: how bright the lamps burn now, the passing train's headlamp (x,y,z,
+  // strength), its way, whether it is in, its middle and half length, and the room
+  // those two light (x from, x to, ceiling, floor).
+  giLamp:{value:1},giBeam:{value:new T.Vector4()},giRun:{value:new T.Vector4()},giRoom:{value:new T.Vector4()}}
+ const head=`precision highp sampler3D;uniform sampler3D giMap;uniform vec3 giMin,giSize;uniform float giOn,giLamp;uniform vec4 giBeam,giRun,giRoom;
+  vec3 giTrain(vec3 p,vec3 n){if(giBeam.w<=0.||p.x<giRoom.x||p.x>giRoom.y||p.y>giRoom.z+3.4)return vec3(0.);
+   float under=p.y<giRoom.z?1.:.16;vec3 d=p-giBeam.xyz;float f=d.z*giRun.x;vec3 c=vec3(0.);
+   if(f>.2){float side=length(d.xy)/(1.5+f*.42);c+=vec3(1.,.95,.84)*giBeam.w*26./(1.+f*f*.016)*(1.-smoothstep(.35,1.,side))*(.12+max(0.,dot(n,-normalize(d))));}
+   if(giRun.y>.5){float z=p.z-giRun.z,a=abs(p.x-giBeam.x),in1=1.-smoothstep(giRun.w-1.,giRun.w+2.5,abs(z));float bands=smoothstep(.18,.3,abs(fract(z/1.62)-.5));float face=max(0.,dot(n,normalize(vec3(giBeam.x-p.x,giRoom.w+1.4-p.y,0.))));c+=vec3(1.,.86,.62)*in1*(.35+.65*bands)*(.15+face)*5.5/(1.+a*a*.09);}
+   return c*under;}
   vec4 giAt(vec3 p,vec3 n){vec3 q=(p+n*.34-giMin)/giSize;if(giOn<.5||any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec4(1.,0.,0.,0.);return texture(giMap,q);}
  `
  const use=(at,normal)=>`{vec4 gi=giAt(${at},${normal});
@@ -17,7 +26,7 @@ const Radiance=(()=>{
    #if NUM_DIR_LIGHTS>0
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*directionalLights[0].color*gi.g*.95;
    #endif
-   reflectedLight.indirectDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*(gi.b*vec3(5.2,3.3,1.65)+gi.a*vec3(2.9,3.5,4.2));}`
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*((gi.b*vec3(5.2,3.3,1.65)+gi.a*vec3(2.9,3.5,4.2))*giLamp+giTrain(${at},${normal}));}`
  // Any plain material, for the pieces BuildFinish does not shade.
  function light(m){
   if(m.userData.gi||m.userData.aged||m.isMeshBasicMaterial||m.isPointsMaterial||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile)return m

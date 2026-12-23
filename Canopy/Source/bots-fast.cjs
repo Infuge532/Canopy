@@ -18,9 +18,9 @@ if(isMainThread){
 }else{
  const {map,matches,mode,level,ab}=workerData,D=JSON.parse(fs.readFileSync(path.join(__dirname,'Checks/world-'+map+'.json'))),g=D.gun
  const head=`const {min,max,abs,sin,cos,sqrt,hypot,PI}=Math,TAU=PI*2,clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
- const gunCards=Array(g.n).fill(0),gunTier=g.tier,gunKick=g.kick,gunWait=g.wait,gunPellets=g.pel,gunReach=g.reach,gunReload=g.rel,propCapacity=g.cap,gunAuto=new Set(g.auto),gunScoped=new Set(g.scoped),GunFeel={kinds:g.kinds,aimTime:i=>g.aim[i]}
+ const gunIds=g.ids,gunCards=Array(g.n).fill(0),gunTier=g.tier,gunKick=g.kick,gunWait=g.wait,gunPellets=g.pel,gunReach=g.reach,gunReload=g.rel,propCapacity=g.cap,gunAuto=new Set(g.auto),gunScoped=new Set(g.scoped),GunFeel={kinds:g.kinds,aimTime:i=>g.aim[i]}
  const Arena={power:(i,p,d)=>{const a=g.power[i][p],q=clamp(d/5,0,29.99),j=Math.floor(q);return mix(a[j],a[j+1],q-j)}}`
- const F={meridian:'Meridian',drydock:'Drydock'}[map]
+ const F={meridian:'Meridian',drydock:'Drydock',laststop:'LastStop'}[map]
  const code=head+'\n'+src('mapLevels')+'\n'+src(map)+'\n'+src('ears')+'\n'+src('botMaps')+'\n'+(process.env.BOTS?fs.readFileSync(process.env.BOTS,'utf8'):src('pvpBots'))+`
  const GY=D.Y,floorOf=(u,w,f)=>GY+LV.at(u,w,f===undefined?undefined:f-GY)
  const GM={X:D.X,Z:D.Z,END:D.END,EDGE:D.EDGE,zone:D.zone,floorAt:()=>D.zy,spawns:e=>D.spawns[e>0?1:0]}

@@ -5,12 +5,12 @@
 // 2.24.4: the host can also fill places with bots (pvpBots.js), or open a
 // practice room with no connection at all. Bots are players with `bot` set,
 // ids from 100 up, run on the host and heard of through the same messages.
-// VERSION is 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
+// VERSION is 32 since Last Stop came in. It was 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
 // `bot` flag on a player, which a 2.24.3 machine ignores (it shows the bot
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=31,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=32,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -564,7 +564,7 @@ const Arena=(()=>{
   body||=DuelKills.body||player
   player.hp=0;lastDamage=elapsed;flashRed(.76)
   killer=p&&p.id!==me?named(p):'';if(restingAt)restingAt=null
-  resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:m?.w===DEV?'  ·  '+DEV_NAME:'  ·  Knife'):''
+  resetRoll();firstPersonFall(body,source);if(m?.w===-1&&source)collapse.killer=source;$('downCause').textContent=killer?'Killed by '+killer+(m?.w>=0?'  ·  '+gunCards[m.w].name:m?.w===DEV?'  ·  '+DEV_NAME:'  ·  Knife'):m?.w===LastStopTrain.CODE?'Hit by the train':''
   say({t:'died',by:p?.id??me,w:m?.w??-2,head:!!m?.head})
   if(!b.isHost){feed(p||mine(),mine(),m?.w??-2,!!m?.head);DuelKills.down(me,p?.id??me)}
  }
@@ -665,7 +665,7 @@ const Arena=(()=>{
  // ---------- each tick and each network beat
  // True while the end of a match has taken over the screen.
  function step(dt){
-  Match.step(dt)
+  LastStopTrain.step(dt);Match.step(dt)
   if(Match.showing){if(Match.show.stage==='slow'){moveAvatars(dt);DuelKills.step(dt);return false}return true}
   if(!live())return false
   b.clock=0
@@ -719,7 +719,7 @@ const Arena=(()=>{
  function feed(by,p,gun,head){
   const row=document.createElement('div'),part=(text,css)=>{const s=document.createElement('span');s.textContent=text;if(css)s.style.color=css;row.append(s)}
   if(by&&by!==p)part(named(by),teamCss[by.team])
-  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:'fell');part(named(p),teamCss[p.team])
+  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:gun===LastStopTrain.CODE?'Hit by the train':'fell');part(named(p),teamCss[p.team])
   $('pvpFeed').prepend(row);while($('pvpFeed').childElementCount>4)$('pvpFeed').lastChild.remove()
   setTimeout(()=>row.remove(),5000)
  }
@@ -913,7 +913,7 @@ const Arena=(()=>{
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'Pick a slot, then a gun for it. You start every life with these three.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice
   const people=[...b.players.values()].filter(p=>!p.bot).length
-  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],['pvpMeridian',b.map==='meridian'],['pvpDrydock',b.map==='drydock'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
+  for(const [id,on,off] of [['pvpOne',b.size===1,people>2],['pvpTwo',b.size===2],['pvpTen',!duel],['pvpDuel',duel],['pvpRing',b.map==='ring'],['pvpSluice',b.map==='sluice'],['pvpYard',b.map==='yard'],['pvpRuins',b.map==='ruins'],['pvpMeridian',b.map==='meridian'],['pvpDrydock',b.map==='drydock'],['pvpLaststop',b.map==='laststop'],...Bots.LEVELS.map((l,i)=>['pvpLv'+i,b.level===i]),...TIMES.map((t,i)=>['pvpTime'+i,(b.time||0)===i])]){$(id).setAttribute('aria-pressed',String(on));$(id).disabled=!b.isHost||!!off}
   const teams=$('pvpTeams');teams.replaceChildren()
   for(const t of [0,1]){
    const box=make('div','pvpTeam');box.style.setProperty('--team',teamCss[t]);box.append(make('h3','',teamName[t]+(over?'  '+b.score[t]:'')))
@@ -1032,7 +1032,7 @@ const Arena=(()=>{
   if(n===1){for(const p of [...b.players.values()].reverse())if(b.players.size>2&&p.bot)dropBot(p.id,true);const l=[...b.players.values()];l.forEach((p,i)=>p.team=i%2)}
   pushRoom()
  }
- for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpYard','map','yard'],['pvpRuins','map','ruins'],['pvpMeridian','map','meridian'],['pvpDrydock','map','drydock']])$(id).onclick=()=>{
+ for(const [id,key,v] of [['pvpTen','mode','ten'],['pvpDuel','mode','duel'],['pvpRing','map','ring'],['pvpSluice','map','sluice'],['pvpYard','map','yard'],['pvpRuins','map','ruins'],['pvpMeridian','map','meridian'],['pvpDrydock','map','drydock'],['pvpLaststop','map','laststop']])$(id).onclick=()=>{
   if(!b?.isHost||b.phase==='play'||b[key]===v)return
   b[key]=v;unready()
   pushRoom()

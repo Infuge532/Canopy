@@ -61,7 +61,7 @@ async function openMap(file,map){
 const world=`(()=>{const M=GM,near=(x,z,r)=>abs(x-M.X)<M.EDGE[0]+1+r&&abs(z-M.Z)<M.EDGE[1]+1+r,n=gunCards.length,G=[...Array(n).keys()],o=x=>Object.fromEntries(G.map(i=>[i,x(i)]).filter(e=>e[1]!=null))
  return {X:M.X,Z:M.Z,Y:GY,END:M.END,EDGE:M.EDGE,zone:M.zone,zy:M.floorAt(M.zone.u,M.zone.w,M.zone.h),spawns:[M.spawns(-1),M.spawns(1)],
  walls:compound.filter(o=>near(o.x,o.z,o.w+o.d)).map(({x,z,low,high,w,d,c,s})=>({x,z,low,high,w,d,c,s})),solids:solids.filter(o=>near(o.x,o.z,o.r)&&o.top-o.bottom>.3).map(({x,z,r,bottom,top})=>({x,z,r,bottom,top})),
- gun:{n,tier:o(i=>gunTier[i]),kick:o(i=>gunKick[i]),wait:o(i=>gunWait[i]),pel:o(i=>gunPellets[i]),reach:o(i=>gunReach[i]),rel:o(i=>gunReload[i]),cap:o(i=>propCapacity[i]),auto:G.filter(i=>gunAuto.has(i)),scoped:G.filter(i=>gunScoped.has(i)),kinds:o(i=>GunFeel.kinds[i]),aim:o(i=>GunFeel.aimTime?.(i)),
+ gun:{ids:gunIds,n,tier:o(i=>gunTier[i]),kick:o(i=>gunKick[i]),wait:o(i=>gunWait[i]),pel:o(i=>gunPellets[i]),reach:o(i=>gunReach[i]),rel:o(i=>gunReload[i]),cap:o(i=>propCapacity[i]),auto:G.filter(i=>gunAuto.has(i)),scoped:G.filter(i=>gunScoped.has(i)),kinds:o(i=>GunFeel.kinds[i]),aim:o(i=>GunFeel.aimTime?.(i)),
  power:G.map(i=>Object.fromEntries([105,41,28].map(p=>[p,Array.from({length:31},(_,d)=>+Arena.power(i,p,d*5).toFixed(1))])))}}})()`
 module.exports={openMap,inPage}
 if(require.main===module)(async()=>{const {browser,c,errors}=await openMap(file,map)

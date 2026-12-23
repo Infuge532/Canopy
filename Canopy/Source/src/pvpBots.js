@@ -217,7 +217,7 @@ const Bots=(()=>{
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top}
   const [bx,bz]=colOf(b),hint=k=>{const [i,j]=colOf(k),x=abs(i-bx),z=abs(j-bz);return g.s*(max(x,z)+.414*min(x,z))}
   seen[a]=stamp;cost[a]=0;from[a]=-1;push(a,hint(a))
-  let n=0
+  let n=0;const late=W?.map==='laststop'&&LastStopTrain.danger()
   while(heap.length&&n++<most){
    const [,k]=pop()
    // Each square is opened once: equal costs rounded to 32 bits would otherwise
@@ -227,7 +227,7 @@ const Bots=(()=>{
    const l=g.link[k]
    for(let d=0;d<8;d++){
     if(!(l>>d&1))continue
-    const m=g.to[k*8+d],c=cost[k]+g.s*(d%2?1.414:1)*(g.wet[m]?2.5:1)*(g.edge[m]?1:1.04)+(extra?extra(m):0)
+    const m=g.to[k*8+d],c=cost[k]+g.s*(d%2?1.414:1)*(g.wet[m]?2.5:1)*(g.edge[m]?1:1.04)+(extra?extra(m):0)+(late&&(()=>{const p=at(m);return LastStopTrain.trench(p.x,p.y,p.z)})()?30:0)
     if(shut[m]===stamp||seen[m]===stamp&&c>=cost[m])continue
     seen[m]=stamp;cost[m]=c;from[m]=k;push(m,c+hint(m))
    }
@@ -1195,6 +1195,8 @@ const Bots=(()=>{
   const rate=l>.05?30:46,k=1-Math.exp(-dt*rate)
   if(!ctx.rooted){bot.vx+=(wx*speed-bot.vx)*k;bot.vz+=(wz*speed-bot.vz)*k}
   let x=bot.x+bot.vx*dt,z=bot.z+bot.vz*dt
+  // Last Stop: nobody steps down in front of a train they can hear.
+  if(W.map==='laststop'&&!LastStopTrain.trench(bot.x,bot.y,bot.z)&&LastStopTrain.trench(x+Math.sign(bot.vx)*.35,W.floor(x+Math.sign(bot.vx)*.35,z,bot.y),z)&&LastStopTrain.danger()){x=bot.x;z=bot.z;bot.vx=bot.vz=0}
   ;[x,z]=slide(x,bot.y,z);[x,z]=W.bound(x,z)
   const c=cell(x,z),y=W.floor(x,z,bot.y+.4)
   if(c<0||!Number.isFinite(y)||y-bot.y>.45||y-bot.y<-.9){x=bot.x;z=bot.z;bot.vx*=.3;bot.vz*=.3}

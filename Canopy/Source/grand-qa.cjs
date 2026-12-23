@@ -7,8 +7,9 @@ const check=(n,f)=>{try{f();console.log('ok   '+n)}catch(e){failed.push(n);conso
 // Ways through, as (across, height, along) from one spawn to the other.
 const WAYS={
  meridian:{lobby:[[0,0,14],[3.5,0,0],[0,0,-14]],balcony:[[0,3.2,13],[6,3.2,6],[-6,3.2,-6],[0,3.2,-13]],rooms:[[-8.8,0,14],[-15,0,6],[-15,0,-6],[-8.8,0,-14]],terrace:[[13,0,17],[9,0,3],[13,0,-17]],pool:[[13,0,10],[13,-1.4,0],[13,0,-10]],upstairs:[[-14.5,3.2,15],[-9,3.2,0],[-14.5,3.2,-15]]},
- drydock:{hold:[[-7,0,9],[2,0,0],[-7,0,-9]],under:[[7.3,-2.6,13.5],[1.3,-2.6,0],[7.3,-2.6,-13.5]],deck:[[13,0,0],[4,3.2,8],[0,3.2,0],[-4,3.2,-8],[-13,0,0]],stairs:[[0,0,4],[-1.7,3.2,12],[0,3.2,0],[-1.7,3.2,-12],[0,0,-4]],west:[[-12,0,12],[-10,0,-1.8],[-12,0,-12]],east:[[11,0,12],[10,0,1.8],[11,0,-12]]}}
-const HIGH=3.2,LOW={meridian:-1.4,drydock:-2.6}[map]
+ drydock:{hold:[[-7,0,9],[2,0,0],[-7,0,-9]],under:[[7.3,-2.6,13.5],[1.3,-2.6,0],[7.3,-2.6,-13.5]],deck:[[13,0,0],[4,3.2,8],[0,3.2,0],[-4,3.2,-8],[-13,0,0]],stairs:[[0,0,4],[-1.7,3.2,12],[0,3.2,0],[-1.7,3.2,-12],[0,0,-4]],west:[[-12,0,12],[-10,0,-1.8],[-12,0,-12]],east:[[11,0,12],[10,0,1.8],[11,0,-12]]},
+ laststop:{platform:[[-10.4,0,17],[-7,0,2],[-10.4,0,-17]],train:[[-15.1,0,14],[-15.1,0,0],[-15.1,0,-14]],hall:[[-7,3.8,11],[-4.6,3.8,2.4],[-7,3.8,-11]],crossing:[[-3,-.6,14.9],[2.6,0,17],[2.6,0,2],[2.6,0,-17],[-3,-.6,-14.9]],escalator:[[2.6,0,17],[5.1,3.8,11],[2.6,3.8,0],[5.1,3.8,-11],[2.6,0,-17]],tunnel:[[2.6,0,17],[7.8,0,17.4],[7.8,0,0],[7.8,0,-17.4],[2.6,0,-17]],shops:[[-7,3.8,11],[7,3.8,6.6],[13,3.8,1],[10,0,-1.4],[7.8,0,-12],[2.6,0,-17]]}}
+const HIGH=map==='laststop'?3.8:3.2,LOW={meridian:-1.4,drydock:-2.6,laststop:-1.1}[map]
 ;(async()=>{const {browser,all,errors}=await openArena({file,names:['Juniper'],width:960,height:600}),c=all[0]
 try{
  if(part==='land'){
@@ -27,7 +28,7 @@ try{
    const ends=GM.spawns(1).concat(GM.spawns(-1)).map(p=>seen.has(Bots._t.cell(p.x,p.z,GY)));return {ok,reach:seen.size,by,ends,off:off.length,where:off.filter((_,i)=>i%Math.ceil(off.length/14)===0)}})()`)
   console.log('     floor',JSON.stringify(flood))
   check('all spawns stand free and join up',()=>assert.ok(flood.ends.every(Boolean)))
-  check('there is ground to walk on three heights',()=>{assert.ok(flood.by['3']>150,'high '+flood.by['3']);assert.ok(flood.by[String(Math.round(LOW))]>60||flood.by[LOW.toFixed(0)]>60,'low')})
+  check('there is ground to walk on three heights',()=>{assert.ok(flood.by[HIGH.toFixed(0)]>150,'high '+flood.by[HIGH.toFixed(0)]);assert.ok(flood.by[String(Math.round(LOW))]>60||flood.by[LOW.toFixed(0)]>60,'low')})
   const fair=await c.j(`(()=>{let n=0,bad=0;const T=Bots._t,at=[];for(const k of reached){const p=T.at(k),m=T.cell(p.x,2*GM.Z-p.z,p.y);n++;if(!reached.has(m)||abs(T.at(m).y-p.y)>.3){bad++;if(at.length<200)at.push(pt(k))}}return [n,bad,at.filter((_,i)=>i%17===0)]})()`)
   console.log('     same at both ends: '+(fair[0]-fair[1])+' of '+fair[0]+' standing places',JSON.stringify(fair[2]));check('both ends are the same ground, but for the odd half-metre',()=>assert.ok(fair[1]<fair[0]*.05))
   const ways=await c.j(`(()=>{const out={},T=Bots._t;for(const [name,pts] of Object.entries(${JSON.stringify(WAYS[map])})){const S=GM.spawns(1)[0],E=GM.spawns(-1)[0],l=[[S.x-GM.X,0,S.z-GM.Z],...pts,[E.x-GM.X,0,E.z-GM.Z]].map(p=>T.standAt(GM.X+p[0],GM.Z+p[2],GY+p[1]));let miss=null;const path=[];for(let i=0;i<l.length-1;i++){const r=T.route(l[i],l[i+1],null,60000);if(!r){miss=[i,pt(l[i]),pt(l[i+1])];break}path.push(...T.corners(r))}

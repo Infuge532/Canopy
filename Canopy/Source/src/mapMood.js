@@ -15,7 +15,9 @@ const MapMood=(()=>{
   yard:{...base,sky:'overcast_soil',turn:3.4,env:.86,sun:1.25,fog:[0x959da2,.0085],look:[.84,.42,.034],low:0xeaf2f8},
   ruins:{...base,sky:'misty_morning',turn:1.1,gain:1.25,env:.95,sun:2.1,tint:0xffeed0,fog:[0x9aa39b,.0135],look:[.8,.36,.032],low:0xeef7f0},
   meridian:{...base,sky:'overcast',turn:4.1,env:.92,sun:2.7,tint:0xfff1dc,fog:[0xa6a89f,.009],look:[.8,.42,.038],low:0xeef5f0},
-  drydock:{...base,sky:'overcast_soil',turn:5.2,env:.86,sun:1.35,fog:[0x8f999f,.0092],look:[.82,.42,.036],low:0xe8f1f6}}
+  drydock:{...base,sky:'overcast_soil',turn:5.2,env:.86,sun:1.35,fog:[0x8f999f,.0092],look:[.82,.42,.036],low:0xe8f1f6},
+  // Under the street at night: next to no sky, the lamps do the work.
+  laststop:{...base,sky:'overcast_soil',turn:1.4,env:.9,sun:1.2,fog:[0x7f8a8c,.0125],key:.21,look:[.8,.44,.044],low:0xe6f0f2}}
  let id=null,forced=false,m=null,photo=null,env=null,kept=null,wanted=null
  const on=()=>!!m
  const picture={value:new T.Texture()},envs=new Map(),balance={}
