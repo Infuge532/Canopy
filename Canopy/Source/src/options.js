@@ -82,7 +82,7 @@ if(key==='cameraStyle'&&(prefs.cameraStyle===2)!==(input.value==='2')){
 }
 prefs[key]=input.type==='checkbox'?input.checked:Number(input.value)
 applySettings(true,Object.hasOwn(profiles.eco,key))}
-$('quality').onclick=$('lobbySettings').onclick=()=>{$('options').showModal();$('options').scrollTop=0}
+$('quality').onclick=()=>FrontBar.settings()
 $('options').addEventListener('close',()=>{if(bindingCapture){bindingCapture=null;showBindings()}})
 addEventListener('resize',fitRender)
 

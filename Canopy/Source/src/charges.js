@@ -13,7 +13,8 @@ for(let i=0;i<23;i++)mesh(guideDots,guideShape,guideColor)
 const stickyLimit=100,burstStep=6
 let burstLeft=burstStep
 const endless=kind=>!!kind&&prefs.endlessSticky
-function newStock(){trailStock=[[4,3],[4,3]]}
+const tossKit=[4,3] // grenades and sticky bombs everyone starts with
+function newStock(){trailStock=[tossKit.slice(),tossKit.slice()]}
 function holsterToken(){
  if(!heldToken)return
  $('fieldKeys').dataset.active=weapon===2?propNames[propIndex]:''

@@ -7,8 +7,8 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
   const panel=root.querySelector('.lb-panel')
   const modeBack=document.createElement('button')
   modeBack.className='lb-tool';modeBack.id='lobbyModeBack';modeBack.type='button'
-  modeBack.textContent='←  Modes'
   byId('lobbyUpdates').prepend(modeBack)
+  modeBack.innerHTML='<kbd>Esc</kbd>Modes'
   modeBack.onclick=()=>{if(!busy)Theatre.home(realm==='arena'?'chooseArena':'chooseCanopy')}
   const previous=byId('saveShelf'),previousButton=byId('previousGames')
   const auth=byId('lobbyAuth'), modes=byId('lobbyModes'), pvpModes=byId('lobbyPvpModes'), join=byId('lobbyJoinForm')
@@ -40,7 +40,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
   function setRealm(next){
     realm=root.dataset.realm=next
     const arena=realm==='arena'
-    byId('lobbyTitle').textContent=arena?'PvP Arena':'Canopy'
+    byId('lobbyTitle').textContent=arena?'PvP Arena':'Survival'
     byId('lobbyLead').textContent=arena?'1v1 or 2v2, against friends or bots. Three guns each, first to 10 kills or a round by round duel.':
       'Gather supplies by day and keep the fire burning after dark, alone or with a friend.'
     if(arena&&!arenaName.value){const known=name||recall(nameKey)||recall(lastKey);if(validName.test(known))arenaName.value=known}
@@ -85,7 +85,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
     byId('lobbyCancel').hidden=next!==waiting
     modeBack.hidden=next!==auth&&next!==modes&&next!==pvpModes
     byId('lobbyMaps').hidden=next!==pvpModes
-    byId('lobbyUpdates').hidden=next===waiting
+    byId('lobbyUpdates').hidden=byId('frontBar').inert=next===waiting
     say(message)
     focusFirst()
   }
@@ -111,10 +111,12 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
     root.hidden=false
     menu.inert=true
     room.value=roomCode.textContent=''
+    FrontBar.mount(root,'play',{loadout:()=>{const at=realm;lobbyHide();Arena.bench(()=>lobbyShow('',at))}})
     showScreen(realm==='arena'?pvpModes:name?modes:auth,message)
   }
   function lobbyHide(){
     attempt++
+    byId('frontBar').inert=false
     root.hidden=true
     menu.inert=false
     pass.value=room.value=roomCode.textContent=''
@@ -163,7 +165,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
         return invalid(pass,'Incorrect passphrase. Please try again.')
       }
       name=record.name;setSaveProfile(name,saveKey)
-      byId('lobbyPlayer').textContent=nick.value=name
+      byId('lobbyPlayer').textContent=nick.value=name;FrontBar.name(name)
       try{localStorage.setItem(lastKey,name)}catch{}
       showScreen(modes)
     }catch{
@@ -182,7 +184,7 @@ const {lobbyShow,lobbyHide,lobbyStatus,lobbyIsOpen,lobbyRetry,lobbyMap}=(()=>{
   }
   byId('lobbySignOut').onclick=()=>{
     name='';setSaveProfile('',null);byId('savedList').replaceChildren()
-    byId('lobbyPlayer').textContent=''
+    byId('lobbyPlayer').textContent='';FrontBar.name('')
     room.value=roomCode.textContent=''
     authMode(false)
   }
