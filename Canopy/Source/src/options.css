@@ -169,7 +169,7 @@
 /* The glass is part of the view and remains visible with the HUD off. */
 #glassView{position:fixed;inset:0;overflow:hidden;pointer-events:none;display:grid;place-items:center;contain:strict;background:radial-gradient(ellipse closest-side,#09111300 54%,#03080a35 100%,#02060880 170%)}
 #glassLens{position:static;inset:auto;width:100vmin;height:100vmin;display:block}
-#glassView[data-frame="halo"] #glassLens{border-radius:50%;box-shadow:0 0 0 100vmax #040709f8}
+#glassView[data-frame="scope"]{background:none}
 #glassView[data-frame="prism"] #glassLens{width:84vmin;height:84vmin}
 #glassView:not([hidden])~#hud :is(#slots,#fieldKeys,#pauseHint,#compass,#bagKey,#pack,#stat,#survival,#nav){visibility:hidden}
 #glassView:not([hidden])~#hud :is(#health,#mag){opacity:.77}

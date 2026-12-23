@@ -164,6 +164,8 @@ const Arsenal=(()=>{
    // Coated optics: near-black glass that takes a blue-violet or amber cast at an angle.
    glass:new T.MeshPhysicalMaterial({color:0x05080c,metalness:0,roughness:.04,envMapIntensity:1.5,specularIntensity:1,ior:1.9,iridescence:.9,iridescenceIOR:1.7,iridescenceThicknessRange:[210,210]}),
    glowRed:flat(0xff4a2c),glowGreen:flat(0x9dff6a),
+   // Dot sights: a clear coated window you see the world through, and the one lit dot on it.
+   window:std(0x356575,{metalness:.6,roughness:.12,transparent:true,opacity:.13,depthWrite:false,envMapIntensity:1.3}),
    // Legendary and mythic finishes.
    carbon:lacquer(0x1b1c1e,.2,.42,{map:weave,bumpMap:weave,bumpScale:.0004}),enamel:lacquer(0x5e0a07,.35,.32),
    obsidian:lacquer(0x0b0c10,.75,.24,{clearcoat:1,clearcoatRoughness:.05}),
@@ -178,6 +180,7 @@ const Arsenal=(()=>{
   for(const [kind,names] of Object.entries({metal:'blue worn anod grey',steel:'steel brass gold',polymer:'black ivory shell hull hullGreen rubber fde od',wood:'wood dark',paint:'red scale enamel obsidian ceramic ice jacket tide carbon',soft:'tape'}))for(const n of names.split(' '))GunFinish.coat(M[n],kind)
   // Under brass and gold there is only more of the same.
   for(const n of ['brass','gold'])GunFinish.bare(M[n],n==='gold'?0xffdf94:0xe2c48a,.55)
+  M.glowRed.color.setRGB(1.15,.012,.006)
   for(const n in M)if(!M[n].transparent)GunFinish.fade(M[n])
   return M
  }

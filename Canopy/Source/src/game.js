@@ -294,7 +294,7 @@ if(riverNoise)riverNoise.gain.setTargetAtTime(.018+.12/(1+max(bank(p.x,p.z),0)*.
 if(!(basin?.pvp&&Match.duel())&&(!basin||hunger>20)&&elapsed-lastDamage>(boost?2:6))player.hp=min(100,player.hp+dt*(boost?9:4))
 }
 function hands(dt){
-restoreTrailHands();GunMotion.step(dt)
+restoreTrailHands();GunMotion.step(dt);ScopeGlass.off()
 if(reload||aim||shoot||meleeFX)inspection=0
 inspection=max(0,inspection-dt);inspectWeight=mix(inspectWeight,inspection>0?1:0,1-Math.exp(-dt*9))
 let movement=(jump?.14:1)*min(1,player.vel.length()/4)*(1-zoom),bob=movement*sin(walk)*.014,breath=.004*sin(2*now)*(1-zoom),r=typeof ReloadWorks!=='undefined'?0:sin(PI*clamp(reload/1.56)),d=sin(PI*clamp(swap/.34)),lower=clamp((-pitch-.74)*1.2)
@@ -322,7 +322,7 @@ if(blade.visible){
 lockContact()
 tether(foreSleeve,blade.localToWorld(rightCuff.clone()),new V(.44,-.45,-.041))
 tether(leftSleeve,freeHand.position,new V(-.42,-.441,-.033))}
-weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(!compactActive&&rig.visible){GunMotion.pose(rig,0);GunMotion.aimHand();Arsenal.issued()}if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();GunFeel.frame(dt);applyFingerDynamics(dt);trailHands();centerScreenArtwork()
+weaponSpring.pose();fieldHands(dt,bob,breath,d);animateKit(dt,bob,breath,d);if(!compactActive&&rig.visible){GunMotion.pose(rig,0);ScopeGlass.hold(rig,0,0);GunMotion.aimHand();Arsenal.issued()}if(typeof reloadHands==='function')reloadHands(dt);variantFrame(dt);brawlHands(dt,bob,breath);travelHands(dt);if(rolling)rollHands();GunFeel.frame(dt);applyFingerDynamics(dt);trailHands();centerScreenArtwork()
 if(spy>.3)for(let g of overlay.children)if(!g.isLight&&g.visible){trailHidden.push(g);g.visible=false}
 }
 function refill(){if(!carrying&&weapon==2&&ammo<(propCapacity[propIndex])&&!reload){reload=1.56;if(typeof ReloadWorks!=='undefined')ReloadWorks.begin();else clack();aim=false;LegendPowers.reloaded()}}

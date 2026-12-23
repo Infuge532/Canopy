@@ -167,9 +167,10 @@ function strideHands(dt){
   o.position.x+=x*gain;o.position.y+=y*gain;o.position.z+=z*gain
   o.rotation.x+=pitch*gain;o.rotation.y+=pan*gain;o.rotation.z+=bank*gain
  }
- if(rig.visible)offset(rig,1)
+ const loose=1-ScopeGlass.power // with an eye to the scope the gun stays on the eye
+ if(rig.visible)offset(rig,loose)
  if(viewRig.visible){
-  offset(viewRig,(propIndex===1||gunHold[propIndex]&&!gunHold[propIndex].long)?.51:.81)
+  offset(viewRig,(propIndex===1||gunHold[propIndex]&&!gunHold[propIndex].long?.51:.81)*loose)
   for(let {side,palm,arm} of viewHands)tether(arm,palm.getWorldPosition(new V()),new V(side*.381,-.428,-.03))
  }
  if(blade.visible){

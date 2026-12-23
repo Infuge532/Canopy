@@ -61,7 +61,7 @@ const GunWorks=(()=>{
   if(s.under==='afg')afg(k,y,held-.035,kitCol)
   if(s.under==='vfg')vertical(k,y,held-.07,kitCol)
   if(s.light)light(k,y,hand+.03,glow?acc:null)
-  if(s.laser)laser(k,y,hand,aim)
+  if(s.laser||s.top==='scope'||s.top==='lpvo')laser(k,y,hand,glow?s.m:'black')
   if(s.bipod)bipod(k,y,hand,glow?s.m:'black')
   if(s.shield){
    // Vented heat shield over the barrel, on two bands.
@@ -821,14 +821,15 @@ const [p,r]=at(1);k.side(mag,F([[p[0]-.0045,p[1]+.004],[r[0]+.0045,r[1]+.004],[r
   k.lathe('rubber',[[E*.86,z1-.013],[E*1.03,z1-.013],[E*1.05,z1-.011],[E*1.05,z1+.0025],[E*1.0,z1+.0045],[E*.88,z1+.0045],[E*.86,z1+.002],[E*.86,z1-.013]],sy,0,40)
   k.gear(m,E*1.02,36,z1-.071,z1-.056,sy,0,.045);{const o=k.side(m,F([[z1-.069,0],[z1-.058,0],[z1-.0595,.0085],[z1-.0675,.0085]],.0015),.0042,0,.0008);o.position.set(-E*.62,sy+E*.78,0);o.rotation.z=.67}
   if(big)for(let i=0;i<5;i++)k.sector(m,R*.985,R*1.018,0,TAU,hood+.01+i*.0058,hood+.0125+i*.0058,sy,0,.0004)
+  k.g.userData.eye=[0,sy,z1+.002,E*.865] // the glass the eye looks into (scopeGlass.js)
   if(ring)k.sector(acc,R*1.0,R*1.045,0,TAU,z0+.02,z0+.025,sy,0,.0006)
   // Turret saddle and the three turrets, knurled, with engraved scales.
   k.side(m,F([[-.012,sy-.014],[.034,sy-.014],[.036,sy+.0125],[.031,sy+.0175],[-.009,sy+.0175],[-.014,sy+.0125]],.004),.0305,0,.0042)
   const turret=(axis,q,R1,h)=>{
    const at=(o,a)=>{if(axis==='y')o.position.set(0,sy+a,.011);else o.position.set(q*a,sy,.011)}
-   const turn=(col,p)=>{const o=k.lathe(col,p,0,0,32);if(axis==='y')o.rotation.x=-PI/2;else o.rotation.y=q*PI/2;return o}
+   const turn=(col,p)=>{const o=k.lathe(col,p,0,0,24);if(axis==='y')o.rotation.x=-PI/2;else o.rotation.y=q*PI/2;return o}
    at(turn(m,[[0,0],[R1*.95,0],[R1*.95,.0035],[R1*1.12,.0038],[R1*1.12,.0072],[R1*.9,.0076],[0,.0076]]),axis==='y'?.0165:.0145)
-   {const o=k.gear(m,R1,30,-h/2,h/2,0,0,.06);if(axis==='y')o.rotation.x=-PI/2;else o.rotation.y=q*PI/2;at(o,(axis==='y'?.0165:.0145)+.0076+h/2)}
+   {const o=k.gear(m,R1,24,-h/2,h/2,0,0,.06);if(axis==='y')o.rotation.x=-PI/2;else o.rotation.y=q*PI/2;at(o,(axis==='y'?.0165:.0145)+.0076+h/2)}
    at(turn(m,[[0,0],[R1*.93,0],[R1*.93,.0012],[R1*.8,.002],[0,.002]]),(axis==='y'?.0165:.0145)+.0074+h)
    for(let i=0;i<20;i++){const a=i*TAU/20,H=(axis==='y'?.0165:.0145)+.0055;k.box('ivory',axis==='y'?R1*1.125*cos(a):q*H,axis==='y'?sy+H:sy+R1*1.125*sin(a),.011+(axis==='y'?R1*1.125*sin(a):R1*1.125*cos(a)),axis==='y'?.0004:.0018,axis==='y'?.0018:.0004,.0004,.0001)}
   }
@@ -848,11 +849,12 @@ const [p,r]=at(1);k.side(mag,F([[p[0]-.0045,p[1]+.004],[r[0]+.0045,r[1]+.004],[r
   const z=hand+.07;k.side(col,F([[z-.015,y-.0245],[z+.015,y-.0245],[z+.0125,y-.034],[z+.0115,y-.084],[z+.0155,y-.0965],[z+.012,y-.1],[z-.012,y-.1],[z-.0155,y-.0965],[z-.0115,y-.084],[z-.0125,y-.034]],.003),.0235,0,.0068)
   for(let i=0;i<6;i++)k.box(col,0,y-.043-i*.0072,z,.0246,.0034,.0246,.0016);k.gear('steel',.0046,14,.0105,.0145,y-.0285,z,.1,'x')
  }
- function laser(k,y,hand,aim){
+ function laser(k,y,hand,col){
   const z=hand+.04,b=y+RAIL.ar
-  k.side('fde',F([[z-.027,b+.004],[z+.027,b+.004],[z+.027,b+.018],[z+.022,b+.022],[z-.022,b+.022],[z-.027,b+.018]],.002),.031,0,.0022);k.side('black',F([[z-.022,b-.0035],[z+.022,b-.0035],[z+.022,b+.005],[z-.022,b+.005]],.0012),.0262,0,.001)
+  k.side(col,F([[z-.027,b+.004],[z+.027,b+.004],[z+.027,b+.018],[z+.022,b+.022],[z-.022,b+.022],[z-.027,b+.018]],.002),.031,0,.0022);k.side('black',F([[z-.022,b-.0035],[z+.022,b-.0035],[z+.022,b+.005],[z-.022,b+.005]],.0012),.0262,0,.001)
   for(const q of [-.0075,.0075]){k.gear('black',.0056,18,z-.0305,z-.0262,b+.013,q,.07);k.lens('glass',.0042,z-.0306,b+.013,q,-1,.2)}
-  k.box('glowRed',0,b+.009,z-.0275,.0026,.0026,.001,.0004);k.gear('black',.0052,16,.0155,.0205,b+.0125,z+.01,.1,'x');k.box('rubber',0,b+.0222,z+.006,.012,.0016,.016,.0007)
+  k.g.userData.laser=[-.0075,b+.013,z-.0315] // where the beam leaves (laserSight.js)
+  k.gear('black',.0052,16,.0155,.0205,b+.0125,z+.01,.1,'x');k.box('rubber',0,b+.0222,z+.006,.012,.0016,.016,.0007)
  }
  function bipod(k,y,hand,col){
   // Folded legs: a pivot block, telescoping tubes with notches, rubber feet.
@@ -922,11 +924,10 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
   k.run(m,arch(hw+.0014,wb,wt+.0014,.01,.005),z-.0285,z-.0195,0,.0011)
   k.run(m,arch(hw+.001,wb,wt+.001,.0096,.0038),z+.0195,z+.0275,0,.0011)
   for(let i=0;i<3;i++)k.box(m,0,wt+.0004,z-.0105+i*.0105,.021,.0016,.0042,.0007)
-  // Window: tinted glass on the front frame, the dot and ring on it.
+  // Window: tinted glass on the front frame, one dot on it.
   if(!rig){
-  k.box('glass',0,(wb+wt)/2-.001,z-.022,hw*2-.006,wt-wb-.004,.0012,.0004)
-  k.box(acc,0,cy+.002,z-.021,.0018,.0018,.0006,.0003)
-  for(let i=0;i<12;i++){const a=i*TAU/12,o=k.box(acc,.0048*cos(a),cy+.002+.0048*sin(a),z-.0208,.0013,.0005,.0004,.0001);o.rotation.z=a+PI/2}}
+  k.box('window',0,(wb+wt)/2-.001,z-.022,hw*2-.006,wt-wb-.004,.0012,.0004)
+  k.tube('glowRed',.0014,z-.0212,z-.0206,cy+.0035,0,.0014,24)}
   // Controls: two rubber buttons on the rear face, a night-vision switch.
   for(const q of [-1,1])k.box('rubber',q*.0085,wb-.006,z+.0335,.009,.0055,.0034,.0015)
   k.box('steel',-.0105,wb-.0005,z+.033,.003,.0024,.0024,.0006)
@@ -941,8 +942,8 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
   k.side(m,F([[z-.0255,wb-.0075],[z+.0205,wb-.0075],[z+.0225,wb+.002],[z-.018,wb+.002],[z-.0255,wb-.003]],.003),.0278,0,.0024)
   k.run(m,arch(hw,wb,wt,.0082,.0026),z-.019,z+.021,0,.0008)
   k.run(m,arch(hw+.0013,wb,wt+.0013,.0092,.0042),z-.0215,z-.0145,0,.0009);k.run(m,arch(hw+.0009,wb,wt+.0009,.0088,.0033),z+.016,z+.0225,0,.0009)
-  k.box('glass',0,(wb+wt)/2,z-.0165,hw*2-.0045,wt-wb-.0045,.0012,.0004)
-  k.box(acc,0,cy,z-.0157,.0017,.0017,.0006,.0003)
+  k.box('window',0,(wb+wt)/2,z-.0165,hw*2-.0045,wt-wb-.0045,.0012,.0004)
+  k.tube('glowRed',.0014,z-.0159,z-.0153,cy+.0035,0,.0014,24)
   k.gear(m,.0068,22,.0132,.0185,wb-.0005,z+.003,.07,'x');k.box('bore',.0186,wb-.0005,z+.003,.0004,.0012,.0085,.0002);for(const d of [-.004,.006])k.box('rubber',-.0143,wb-.0028,z+d,.0018,.0048,.0068,.0008)
   for(const q of [-1,1])for(const d of [-.0125,.0125])k.screw(q*.0138,wb-.0042,z+d,q,.0014)
  }
@@ -1069,7 +1070,7 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
  function pistolDot(k,y,acc){
   k.side('black',F([[.038,y+.0172],[.0805,y+.0172],[.0805,y+.0215],[.0775,y+.0245],[.038,y+.0245]],.0016),.0235,0,.0016)
   k.run('black',arch(.0125,.0235,.0425,.0062,.0024),.0395,.0475,y,.0008);for(const q of [-1,1])k.side('black',F([[.0465,y+.0235],[.0675,y+.0235],[.0475,y+.0345]],.0015),.0022,q*.0114,.0006)
-  k.box('glass',0,y+.0325,.0432,.0205,.0165,.0008,.0003);k.box(acc,0,y+.0335,.0438,.0013,.0013,.0005,.0002)
+  k.box('window',0,y+.0325,.0432,.0205,.0165,.0008,.0003);k.tube(acc,.0011,.0436,.044,y+.0335,0,.0011,20)
   for(const q of [-1,1])k.post('steel',.0017,y+.0242,y+.0249,.0605,q*.0072,12);k.box('rubber',-.0119,y+.0212,.0595,.0012,.0042,.0068,.0005)
  }
  // The AR-07's 40-round magazine (gunsmith part), a little wider than the 30

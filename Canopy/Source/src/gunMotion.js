@@ -180,7 +180,8 @@ const GunMotion=(()=>{
  const h=new V()
  function rightHand(i,palm){
   if(!BOLT.has(i)||reload>0||!viewModels[i]?.userData.bolt)return
-  const w=bolt(i).hand;if(w<.001)return
+  // Behind the scope that hand would pass right in front of the eye.
+  const w=bolt(i).hand*(1-smooth(zoom/.4));if(w<.001)return
   const m=viewModels[i],g=m.userData.bolt;g.updateMatrix();m.updateMatrix()
   h.copy(knob(i)).applyMatrix4(g.matrix).applyMatrix4(m.matrix);h.x+=.03;h.y-=.046;h.z+=.05
   palm.position.lerp(h,w);palm.rotation.x+=.28*w;palm.rotation.z-=.5*w;palm.rotation.y+=.12*w

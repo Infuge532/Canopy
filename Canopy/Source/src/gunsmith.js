@@ -31,7 +31,7 @@ const Gunsmith=(()=>{
  const baseWait=gunWait.slice(),baseReload=gunReload.slice(),baseKick=gunKick.slice()
  const baseSpread=Object.fromEntries(Object.entries(gunPellets).map(([g,p])=>[g,p[1]]))
  const blank=()=>({own:{},on:{},lv:{}})
- let profile=blank(),art=null,scopeView=null,built=false
+ let profile=blank(),art=null,built=false
 
  // Older versions kept parts on the device for every game.
  try{localStorage.removeItem('canopy.gunsmith.v1')}catch{}
@@ -41,8 +41,10 @@ const Gunsmith=(()=>{
  function level(g,k){const n=profile.lv[id(g,k)];return Number.isInteger(n)?Math.max(0,Math.min(MAX,n)):0}
  function gun(){return weapon===2&&!unarmed?propIndex:-1}
  function quiet(){const g=gun();return g>=0&&fitted(g,'silencer')}
- function scoped(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')&&zoom>.55&&state==='play'}
- function aimFov(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')?20:39}
+ function aimFov(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')?scopeAround:39}
+ // For the view through a fitted scope (scopeGlass.js): is one on, and where its eyepiece is.
+ const hasScope=g=>!gunScoped.has(g)&&fitted(g,'scope')
+ function scopeEye(g){const o=art?.[g]?.scope;return o&&[o,o.userData.eye]}
  // Damage and range levels of one gun as one number, sent with each shot so a
  // partner's upgrades count on the host too. See gunBoostOf in viewProps.js.
  function code(g){return Number.isInteger(g)&&g>=0&&g<GUNS.length?level(g,'damage')*4+level(g,'range'):0}
@@ -173,7 +175,8 @@ const Gunsmith=(()=>{
    // 2.24: elevation and windage turrets, an eyepiece ring.
    const up=new T.Mesh(new T.CylinderGeometry(r*s*.62,r*s*.62,r*s*1.1,18),black);up.position.copy(c).addScaledVector(f.dir,len*s*.04);up.position.y+=r*s*1.35;up.userData.gunsmith=true;up.frustumCulled=false;sc.add(up)
    const side=new T.Mesh(new T.CylinderGeometry(r*s*.55,r*s*.55,r*s*1.1,18),black);side.position.copy(up.position);side.position.y-=r*s*1.35;const across=new V(-f.dir.z,0,f.dir.x);side.position.addScaledVector(across,r*s*1.3);side.quaternion.setFromUnitVectors(new V(0,1,0),across);side.userData.gunsmith=true;side.frustumCulled=false;sc.add(side)
-   const eye=new T.Mesh(new T.TorusGeometry(r*s*1.2,r*s*.14,6,24),rubberBand);eye.quaternion.setFromUnitVectors(new V(0,0,1),f.dir);eye.position.copy(c).addScaledVector(f.dir,-len*s*.5);eye.userData.gunsmith=true;eye.frustumCulled=false;sc.add(eye)
+   const eye=new T.Mesh(new T.TorusGeometry(r*s*1.2,r*s*.14,10,64),rubberBand);eye.quaternion.setFromUnitVectors(new V(0,0,1),f.dir);eye.position.copy(c).addScaledVector(f.dir,-len*s*.5);eye.userData.gunsmith=true;eye.frustumCulled=false;sc.add(eye)
+   const back=c.clone().addScaledVector(f.dir,-len*s*.53);sc.userData.eye=[back.x,back.y,back.z,r*s*1.08]
    out.scope=sc
   }
   // Extended magazine: a long box hanging under the middle of the gun. The
@@ -193,12 +196,6 @@ const Gunsmith=(()=>{
  function build(){
   if(art)return
   art=[partsFor(rig,0),...ALL.slice(1).map(g=>viewModels[g]&&partsFor(viewModels[g],g))]
-  const css=document.createElement('style')
-  css.textContent='#gsScope{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(circle at 50% 50%,#0000 0 31vh,#000 31.4vh);transition:opacity .08s}'+
-   '#gsScope:before,#gsScope:after{content:"";position:absolute;left:50%;top:50%;background:#000c}'+
-   '#gsScope:before{width:62vh;height:1.5px;transform:translate(-50%,-50%)}#gsScope:after{height:62vh;width:1.5px;transform:translate(-50%,-50%)}'
-  document.head.appendChild(css)
-  scopeView=document.createElement('div');scopeView.id='gsScope';scopeView.style.opacity=0;document.body.appendChild(scopeView)
  }
  function step(){
   if(!built){built=true;apply()}
@@ -206,9 +203,6 @@ const Gunsmith=(()=>{
   if(!art)return
   for(const g of ALL){const a=art[g];if(!a)continue;for(const p in a)a[p].visible=fitted(g,p)}
   const dot=rig.children.find(o=>o.isGroup&&o.children.some(c=>c.renderOrder===4));if(dot)dot.visible=!fitted(0,'scope')
-  const on=scoped()&&!collapse&&!Skydive.cinema
-  scopeView.style.opacity=on?1:0
-  if(on){rig.visible=false;viewRig.visible=false;$('crosshair').hidden=true}
  }
 
  // ---------- the bench, shown in the talk panel of the town's gunsmith
@@ -325,6 +319,6 @@ const Gunsmith=(()=>{
   }
   apply()
  }
- function inspect(){return {own:profile.own,on:profile.on,lv:profile.lv,cap:propCapacity.slice(),wait:gunWait.slice(),reload:gunReload.slice(),kick:gunKick.slice(),art:!!art,scoped:scoped(),quiet:quiet()}}
- return {step,quiet,aimFov,shotSound,give,buy,tune,toggle,level,tunePrice,code,spare,count,label,isSmith,smithOf,shop,inspect,PARTS,TUNES,MAX,GUNS,SMITH,reset,save,load}
+ function inspect(){return {own:profile.own,on:profile.on,lv:profile.lv,cap:propCapacity.slice(),wait:gunWait.slice(),reload:gunReload.slice(),kick:gunKick.slice(),art:!!art,scoped:hasScope(gun())&&zoom>.55&&state==='play',quiet:quiet()}}
+ return {step,quiet,aimFov,hasScope,scopeEye,shotSound,give,buy,tune,toggle,level,tunePrice,code,spare,count,label,isSmith,smithOf,shop,inspect,PARTS,TUNES,MAX,GUNS,SMITH,reset,save,load}
 })()

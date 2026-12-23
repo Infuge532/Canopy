@@ -44,11 +44,13 @@ const reflection=new T.WebGLRenderTarget(768,432,{type:T.HalfFloatType})
 const mirror=camera.clone(),reflectionVP=new T.Matrix4()
 const renderFrame=new T.Scene(),flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const pixel=new T.Vector2()
+// Where the scope's glass sits in the picture: centre, radius, how far up it is (scopeGlass.js).
+const ScopeGlassView={value:new T.Vector4(.5,.5,.3,0)}
 const grade=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
 faint:{value:new T.Vector4()}, // eyelids 0 open to 1 shut, blur, lost colour
 wearCam:{value:new T.Vector4()},wearLens:{value:new T.Vector4()},toneMappingExposure:{value:1},damageLens:{value:0},contactTex:{value:null},angular:{value:new T.Vector2()},lensBlur:{value:0},daylightGain:{value:1},submerged:{value:0},
 heat:{value:new T.Vector4()},heatMotion:{value:0},sunDepth:{value:null},lightView:{value:new T.Matrix4()},lens:{value:new T.Vector2()},sunVector:{value:new V()},
-tex:{value:film.texture},depthMap:{value:film.depthTexture},pixel:{value:pixel},clock:leavesTime,aiming:{value:0},expose:{value:1.0},quality:{value:1},
+tex:{value:film.texture},depthMap:{value:film.depthTexture},pixel:{value:pixel},clock:leavesTime,aiming:{value:0},scopeLens:ScopeGlassView,expose:{value:1.0},quality:{value:1},
 // The PvP maps' picture (mapMood.js): on, saturation, contrast, grain.
 mood:{value:new T.Vector4(0,1,0,0)},moodLow:{value:new T.Color(1,1,1)},moodHigh:{value:new T.Color(1,1,1)},moodKey:{value:.2},meterTex:{value:null},haloA:{value:null},haloB:{value:null}},
 vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -61,7 +63,7 @@ uniform vec2 angular;uniform sampler2D contactTex;
 uniform vec2 lens;
 uniform vec3 sunVector;
 uniform sampler2D sunDepth;
-uniform sampler2D tex,depthMap;uniform float clock,aiming,expose,quality;uniform vec2 pixel;
+uniform sampler2D tex,depthMap;uniform float clock,aiming,expose,quality;uniform vec2 pixel;uniform vec4 scopeLens;
 float distFor(float z){
  if(z<.47)return .015*5./(5.-z/.42*4.985);
  return .032*160./(160.-z*159.968);
@@ -91,9 +93,11 @@ void main(){
  }
  float raw=texture2D(depthMap,u).r;
  bool gun=raw<.47;
+ // Inside the scope's glass is a finished picture: keep it sharp and unshaded.
+ bool glass=scopeLens.w>.01&&length((u-scopeLens.xy)*vec2(pixel.y/pixel.x,1.))<scopeLens.z;
  float depth=distFor(raw);
  if(lensBlur>.5&&dot(angular,angular)>0.00000009){
-   vec2 sweep=angular*mix(.52,1.,smoothstep(.015,.82,r))*(gun?.55:1.);
+   vec2 sweep=angular*mix(.52,1.,smoothstep(.015,.82,r))*(glass?.2:gun?.55:1.);
    col=col*.36+.22*(texture2D(tex,u+sweep*.48).rgb+texture2D(tex,u-sweep*.48).rgb)
        +.1*(texture2D(tex,u+sweep).rgb+texture2D(tex,u-sweep).rgb);
  }
@@ -103,6 +107,7 @@ void main(){
      if(focus<1.)focus=8.;
      float coc=aiming*smoothstep(.002,.17,r)*(gun?.00298:
        .00213*smoothstep(.021,.24,abs(1./max(.2,focus)-1./max(.2,depth))));
+     coc=glass?0.:max(coc,scopeLens.w*aiming*.0052);
      if(coc>.00019){
       vec2 a=vec2(0.,.94);
       mat2 spin=mat2(-.737,.676,-.676,-.737);
@@ -114,6 +119,7 @@ void main(){
       col=mix(col,defocus*.125,min(.92,coc*540.));
      }
    }
+   if(!glass){
    vec4 fx=texture2D(contactTex,u);
    float sameSurface=1.-smoothstep(.032,.25,abs(fx.a-depth)/max(.1,depth));
    if(mood.x>.5){
@@ -125,6 +131,7 @@ void main(){
      col+=fx.g*vec3(.081,.078,.068);
    }
    col+=vec3(1.,.862,.61)*fx.b*(.12+.88*sameSurface)*(gun?0.:1.);
+   }
  }
  if(submerged>.001){
    vec3 extinction=exp(-vec3(.205,.081,.062)*min(18.,depth+.51)*submerged);
@@ -228,11 +235,9 @@ renderer.shadowMap.needsUpdate=old
 water.visible=true;skyGroup.position.copy(camera.position)
 }
 refreshMirror.value=shouldReflect?1-smooth((margin-10)/7):0
+LaserSight.frame();ScopeGlass.render()
 renderer.setRenderTarget(film);renderer.clear()
-// Looking through the sniper scope cuts through most of the jungle haze.
-const airHaze=scene.fog.density
-if(scopedIn())scene.fog.density*=1-.74*smooth(zoom)
-renderer.render(scene,camera);scene.fog.density=airHaze
+renderer.render(scene,camera)
 handCam.updateProjectionMatrix()
 let e=handCam.projectionMatrix.elements
 if(poseDepth&&blade.visible&&meleeFX?.held){

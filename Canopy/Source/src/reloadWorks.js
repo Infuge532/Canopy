@@ -914,7 +914,7 @@ const ReloadWorks=(()=>{
    let h=c?left?c.left:c.right:easeHand(left?g.restL:g.restR,left?tail.left:tail.right)
    if(left&&slide)h=shift(h,0,0,slide)
    // Between shots the firing hand leaves the grip to work a bolt.
-   if(!left&&!c&&g.style==='bolt'){const b=GunMotion.bolt(i);if(b.hand>.001){const w=boltHand(g,b.turn,b.pull);h={p:h.p.clone().lerp(w.p,b.hand),q:h.q.clone().slerp(w.q,b.hand),f:b.hand>.5?w.f:h.f,e:h.e}}}
+   if(!left&&!c&&g.style==='bolt'){const b=GunMotion.bolt(i);b.hand*=1-smooth(zoom/.4);if(b.hand>.001){const w=boltHand(g,b.turn,b.pull);h={p:h.p.clone().lerp(w.p,b.hand),q:h.q.clone().slerp(w.q,b.hand),f:b.hand>.5?w.f:h.f,e:h.e}}}
    placeHand(g,palm,arm,h.e,h,left)
   }
  }

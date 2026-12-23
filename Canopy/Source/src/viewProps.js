@@ -193,13 +193,13 @@ function chooseVariant(i){
 function variantFrame(dt){
  let on=compactActive&&rig.visible&&!traversal&&!rolling&&!restingAt&&!collapse&&!useFX&&pickupTime<=0
  const glass=on&&(propIndex===2||gunScoped.has(propIndex))&&!unarmed&&state==='play'&&swap<.15
- const shade=glass?showGlass(propIndex):hideGlass()
- viewRig.visible=on&&!(gunScoped.has(propIndex)&&shade>.84)
+ glass?showGlass(propIndex):hideGlass()
+ viewRig.visible=on
  for(let {arm} of viewHands)arm.visible=viewRig.visible
  if(!on){if(compactActive)rig.visible=false;return}
  rig.visible=false
  const selected=propIndex||1,hold=gunHold[selected],long=hold?!!hold.long:selected!==1
- if(compactFrame){compactFrame.visible=selected===2;fieldGlyph.visible=glass&&zoom>.67}
+ if(compactFrame){compactFrame.visible=selected===2&&!Gunsmith.hasScope(2);fieldGlyph.visible=glass&&zoom>.67}
  for(let k=1;k<viewModels.length;k++)viewModels[k].visible=k===selected
  // 2.25: ReloadWorks poses the gun and the support hand through a reload.
  const RW=typeof ReloadWorks!=='undefined',cycle=reload>0&&!RW?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
@@ -207,7 +207,6 @@ function variantFrame(dt){
  viewRig.position.set(mix(long?.163:.112,0,zoom)+.009*walkBeat-.045*arc-.077*w,
     mix(long?-.158:-.123,long?-.135:-.095,zoom)+.004*sin(now*2)+.008*motion*cos(2*walk)-.107*runWeight-.035*arc-.048*landing+.08*w,
     (long?-.476:-.49)+.046*kick*GunFeel.back()+.073*zoom-.04*w+.03*arc)
- if(glass&&gunScoped.has(propIndex))viewRig.position.y-=shade*.136
  Arsenal.frame(selected,cycle)
  viewRig.rotation.set(.043+.075*kick*GunFeel.tip()-.092*runWeight+.3*arc+up*.013+swayY*.11,
     ((long?.166:.202)+swayX*.22)*(1-zoom)+.34*arc+runWeight*.48+1.02*w,
@@ -224,6 +223,7 @@ function variantFrame(dt){
   viewRig.rotation.x-=frameBlend*.043
  }
  GunMotion.pose(viewRig,selected)
+ ScopeGlass.hold(viewRig,propIndex,selected===2||hold&&!gunScoped.has(selected)?0:.043)
  for(let {side,palm,arm} of viewHands){
   const support=side<0
   let r=support?reach:0
@@ -278,8 +278,10 @@ function shadeFieldGlass(m){
 // in-game artwork, with a single cached 2D surround for the circular view.
 // How far each found scope zooms in.
 const gunGlass={9:-22,13:-27,15:-20,29:-20,30:-23,48:-24}
+const scopeAround=46 // what the eye sees past a scope, in degrees
 function glassFovShift(index,v){
- return gunGlass[index]?gunGlass[index]*smooth(v):index===3?(scopeFov-39)*smooth(v):index===2?13*v:0
+ // Scoped: only the glass magnifies (scopeGlass.js), so the view barely narrows.
+ return gunScoped.has(index)?(scopeAround-39)*smooth(v):index===2&&!Gunsmith.hasScope(2)?13*v:0
 }
 function hideGlass(){
  const node=$('glassView')
@@ -290,7 +292,9 @@ function showGlass(index){
  const full=gunScoped.has(index),w=smooth((zoom-(full?.19:.11))/(full?.66:.62))
  if(w<.004)return hideGlass()
  const host=$('glassView'),lens=$('glassLens')
- const mode=full?'halo':'prism'
+ // A scope draws itself in the eyepiece; this only clears the HUD round it.
+ if(ScopeGlass.fits(index)){host.dataset.frame='scope';lens.style.visibility='hidden';host.style.opacity='1';host.hidden=false;return w}
+ const mode='prism'
  const size=min(1536,max(832,Math.round(min(innerWidth,innerHeight)*min(devicePixelRatio,1.5))))
  host.dataset.frame=mode
  const nativeFrame=!full&&!!compactFrame
@@ -298,7 +302,7 @@ function showGlass(index){
  if(!nativeFrame&&(lens.dataset.cached!==mode||lens.width!==size)){
   lens.dataset.cached=mode
   lens.width=lens.height=size
-  paintGlass(lens.getContext('2d'),size,full)
+  paintGlass(lens.getContext('2d'),size)
  }
  host.hidden=false
  host.style.opacity=w>.997?'1':w.toFixed(3)
@@ -306,55 +310,11 @@ function showGlass(index){
  lens.style.transform=flight<.001?'none':'scale('+(1-flight*.075).toFixed(3)+')'
  return w
 }
-function paintGlass(c,size,full){
+function paintGlass(c,size){
  if(!c)return
  c.save();c.scale(size/1000,size/1000);c.translate(500,500)
- function paint(gradient,...stops){
-  for(let [pos,ink] of stops)gradient.addColorStop(pos,ink)
-  return gradient
- }
- function radial(radius,...stops){return paint(c.createRadialGradient(0,0,0,0,0,radius),...stops)}
  function stroke(r,ink,w,a=0,b=TAU){
   c.beginPath();c.arc(0,0,r,a,b);c.strokeStyle=ink;c.lineWidth=w;c.stroke()
- }
- if(full){
-  // Diffuse graphite, two stepped bands and a soft reflected highlight.
-  const shell=paint(c.createLinearGradient(110,-500,-150,480),
-   [0,'#424542'],[.12,'#292d2b'],[.34,'#171b1b'],[.64,'#131617'],[.86,'#212321'],[1,'#31332e'])
-  const rim=paint(c.createLinearGradient(-350,-440,290,450),
-   [0,'#75766b'],[.26,'#343634'],[.6,'#171916'],[.85,'#444841'],[1,'#232423'])
-  stroke(465,'#080a0a',80)
-  stroke(469,shell,52)
-  stroke(493,'#0f1111',9)
-  stroke(486,rim,3.4)
-  stroke(475,'#080b0bb0',5)
-  stroke(471,'#62635955',2)
-  stroke(449,'#101213',17)
-  stroke(457,rim,3)
-  stroke(441,'#090d0c',11)
-  stroke(435,'#272b27',2.4)
-  stroke(432,'#080a09',6)
-  // An irregular, deliberately muted finish. The local sequence leaves the
-  // map, wildlife and round seed identical for every graphics preset.
-  let value=125
-  function sample(){value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296}
-  for(let i=0;i<22000;i++){
-   let a=sample()*TAU,r=436+sample()*55
-   c.fillStyle=i%3?'#06070338':'#ede7db20'
-   c.fillRect(cos(a)*r,sin(a)*r,.65+sample()*1.5,.65+sample())
-  }
-  for(let i=0;i<105;i++){
-   let a=sample()*TAU,r=sample()>.6?457:485
-   stroke(r+sample()*3-1,'#dedad14d',sample()*1.6,a,a+sample()*.027)
-  }
-  c.save();c.beginPath();c.arc(0,0,431,0,TAU);c.clip()
-  c.fillStyle=radial(431,[0,'#c1c1b900'],[.61,'#a8b8b903'],[.82,'#20303012'],[.94,'#1e292843'],[.991,'#0e1413ba'],[1,'#080908ee'])
-  c.fillRect(-436,-436,872,872)
-  c.fillStyle=paint(c.createLinearGradient(-200,-410,210,410),
-   [0,'#ede8da1d'],[.26,'#e7eee402'],[.73,'#14202000'],[1,'#83979216'])
-  c.fillRect(-436,-436,872,872)
-  stroke(426,'#e2e2cd35',2,3.72,4.95)
-  c.restore()
  }
  // The same tiny red artwork as the base game. No luminous chevrons,
  // status lights or extra graphics. A simple fallback protects older art.
@@ -365,7 +325,6 @@ function paintGlass(c,size,full){
   c.drawImage(glyph,-22,-22,44,44)
   c.shadowBlur=0;c.drawImage(glyph,-22,-22,44,44)
  }else{
-  stroke(14,'#ff452c',1.6)
   c.fillStyle='#ff412a';c.beginPath();c.arc(0,0,2.2,0,TAU);c.fill()
  }
  c.restore()

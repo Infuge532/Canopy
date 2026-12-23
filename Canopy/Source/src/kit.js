@@ -32,11 +32,10 @@ collar(head,rubber,0,0,.0021,r*.57,.0007,.0001,6)
 }
 function cable(g,m,points,r=.002){
 mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new V(...p))),28,r,7,false),m)}
-// The AR-07's reticle: a red ring and dot, drawn over everything in the optic.
+// The AR-07's reticle: one red dot and the soft light round it, no ring.
 function kitReticle(optic){
-const ret=canvasTex(256,256,g=>{g.strokeStyle='#ff4020';g.lineWidth=8;g.beginPath();g.arc(128,128,82,0,TAU);g.stroke()
-g.fillStyle='#ff2400';g.beginPath();g.arc(128,128,14,0,TAU);g.fill()
-for(let i=0;i<4;i++){g.translate(128,128);g.rotate(PI/2);g.fillRect(-4,64,8,55);g.translate(-128,-128)}})
+const ret=canvasTex(256,256,g=>{const glow=g.createRadialGradient(128,128,10,128,128,52);glow.addColorStop(0,'#ff240066');glow.addColorStop(.4,'#ff24001c');glow.addColorStop(1,'#ff240000')
+g.fillStyle=glow;g.fillRect(0,0,256,256);g.fillStyle='#ff2400';g.beginPath();g.arc(128,128,15,0,TAU);g.fill()})
 let point=mesh(optic,new T.PlaneGeometry(.019,.019),flat(0xffffff,{transparent:true,map:ret,depthWrite:false}),0,0,.028)
 point.material.color.setRGB(3.15,1.03,1);point.renderOrder=4}
 function kitRifle(g){

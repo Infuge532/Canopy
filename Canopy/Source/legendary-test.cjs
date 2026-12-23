@@ -68,8 +68,8 @@ check('new guns: how many chest hits drop a rival',()=>{
 check('auto, scoped and pellets',()=>{
  for(const g of [11,12,14])assert.ok(w.gunAuto.has(g),'auto '+g)
  for(const g of [13,15])assert.ok(w.gunScoped.has(g)&&w.gunGlass[g]<0,'scope '+g)
- assert.equal(JSON.stringify(w.gunPellets[12]),'[10,0.05]');assert.ok(w.glassFovShift(13,1)<0)
- assert.equal(w.glassFovShift(9,1),-22,'Blackwater scope unchanged')
+ assert.equal(JSON.stringify(w.gunPellets[12]),'[10,0.05]');assert.equal(w.glassFovShift(13,1),7,'the view round a scope barely narrows')
+ assert.equal(w.gunGlass[9],-22,'Blackwater scope unchanged')
 })
 check('backpack numbers for the AR-07 are exact',()=>{
  const s=A.stats(0);assert.equal(Math.round(s.body),41);assert.equal(Math.round(s.rate),508);assert.equal(s.reach,68);assert.equal(s.kills,3)
