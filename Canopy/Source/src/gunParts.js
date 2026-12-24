@@ -138,7 +138,7 @@ const GunParts=(()=>{
  }
  function grips(i){
   const s=spec(i),k=kind(i)
-  if(i===4)return three(i,'grip','Walnut grip',['Rubber grip',WEIGHT,coat('grip',{wood:'rubber',dark:'black'}),size('grip',grow(1.1,1.02,1.06,[0,0,.09]))],['Ivory grip',LIGHT,coat('grip',{wood:'ivory',dark:'ivory'})])
+  if(i===4)return three(i,'grip','Walnut grip',['Rubber grip',WEIGHT,coat('grip',{wood:'rubber',dark:'black'}),size('grip',grow(1.1,1.02,1.06,[0,0,.09]))],['Tan grip',LIGHT,coat('grip',{wood:'fde',dark:'fde'})])
   if(i===10)return three(i,'grip','Ivory grips',['Rubber grips',WEIGHT,coat('grip',{ivory:'rubber'}),size('grip',grow(1.12,1,1,[0,0,0]))],['Walnut grips',LIGHT,coat('grip',{ivory:'wood'})])
   if(!works(i)&&i!==8||carved(i)||k==='shotgun'&&s.stock==='wood')return null
   if(i===8)return three(i,'grip','Standard grip',['Rubber grip',WEIGHT,coat('grip','rubber'),size('grip',grow(1.12,1.02,1.08,[0,0,.17]))],['Walnut grip',LIGHT,coat('grip','wood')])
