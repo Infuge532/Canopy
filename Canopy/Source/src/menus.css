@@ -233,10 +233,35 @@ button.th-card:is(:hover,:focus-visible,[data-pad-focus]):is(:before,:hover) can
 #pvpStats u{position:relative;grid-column:1/-1;height:4px;background:#ffffff2b;text-decoration:none}
 #pvpStats u:before{content:"";display:block;width:var(--v);height:100%;background:#fff;transition:width .2s ease-out}
 #pvpStats u:after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--w);width:2px;background:var(--fe-gold);opacity:var(--o,0)}
+/* Changing parts: names you can press, and the parts that fit under the gun. */
+button.gbTag{border:0;margin:0;font-family:inherit;font-weight:inherit;text-align:left;cursor:pointer;pointer-events:none}
+.parts button.gbTag{pointer-events:auto}
+.gbTag:is(.over,.on),.parts button.gbTag:hover{background:#fff;color:#111315}.gbTag.on{background:var(--fe-gold);color:#111315}
+.gbTag.free{background:#0d0f11b3;color:var(--fe-dim);outline:1px dashed #ffffff59;outline-offset:-1px}.gbTag.free.on{background:var(--fe-gold);color:#111315;outline:0}.gbTag.free.over{background:#fff;color:#111315}
+#pvpRoom:not(.parts) .gbTag.free{visibility:hidden}.gbWires circle.free{fill:none;stroke:#ffffff80;stroke-dasharray:2 2}
+#pvpRoom:not(.parts) .gbWires .free{display:none}
+#pvpBig.onPart{cursor:pointer}
+#pvpParts{grid-row:3;grid-column:2/-1;align-self:end;min-width:0;animation:feIn .22s var(--fe-ease)}
+.parting :is(#pvpRows,#pvpKit,#pvpStats){display:none!important}
+.ptHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ptHead h3{margin:0;min-width:5.2em;text-align:center;font-size:26px;line-height:1.1;font-weight:700;color:#fff}.ptHead span{color:var(--fe-dim);font-size:17px}
+#pvpRoom .ptHead button{border:0;background:var(--fe-card);box-shadow:inset 0 0 0 1px var(--fe-line);color:#fff;font:600 18px/1 Barlow,sans-serif;padding:7px 13px 9px;cursor:pointer}
+#pvpRoom .ptHead .ptTurn{font-size:24px;padding:2px 12px 6px}#pvpRoom .ptHead .ptReset{margin-left:auto}#pvpRoom .ptHead button:hover{background:#fff;color:#111315}
+.ptRow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:3px}
+#pvpRoom .ptCard{position:relative;flex:1 1 0;min-width:142px;max-width:236px;display:grid;grid-template-rows:clamp(48px,9.4vh,92px) 1fr;margin:0;padding:6px 12px 10px;border:0;text-align:left;cursor:pointer;color:#fff;font:inherit;background:linear-gradient(180deg,#1b1e23f2,#0f1114f2);box-shadow:inset 0 0 0 1px #ffffff1f;transition:box-shadow .15s,background .15s}
+#pvpRoom .ptCard:is(:hover,:focus-visible){background:linear-gradient(180deg,#2c3037f5,#181b1ff5);box-shadow:inset 0 0 0 2px #fff;outline:0}
+#pvpRoom .ptCard[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffffff3d,inset 0 -4px 0 var(--fe-gold)}
+#pvpRoom .ptCard[aria-pressed=true]:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px #fff,inset 0 -5px 0 var(--fe-gold)}
+.ptPic{position:relative;display:grid;place-items:center;min-height:0}.ptPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:feIn .2s ease-out;filter:drop-shadow(0 4px 5px #000a)}
+.ptNone{font-style:normal;color:#ffffff4d;font-size:17px}
+.ptText{display:block}.ptText b{display:block;font-size:19px;line-height:1.15;font-weight:700}
+.ptLines{display:block;margin-top:3px;font-size:16px;line-height:1.22;color:var(--fe-dim)}.ptLines i{display:block;font-style:normal}.ptLines .up{color:#8fe6a6}.ptLines .down{color:#ff9d84}
+.ptCard em{position:absolute;right:9px;top:7px;padding:1px 7px 3px;background:var(--fe-gold);color:#111315;font-style:normal;font-weight:700;font-size:14px;line-height:1.2}
+#pvpRoom:not(.parts) .pvpOnlyParts{display:none}
 #pvpRoom.duel :is(.pvpColumn,#pvpArms){opacity:.75}
 #pvpStatus{margin-left:auto;text-align:right}
 #pvpRoom #pvpReady{min-width:170px}
-#pvpRoom[data-page=match] :is(#pvpApart,.pvpOnlyGuns,#pvpBack),#pvpRoom[data-page=guns] #pvpLeave,#pvpRoom.solo :is(#pvpLeave,#pvpReady,#pvpStatus){display:none}
+#pvpRoom[data-page=match] :is(#pvpApart,.pvpOnlyGuns,.pvpOnlyParts,#pvpBack),#pvpRoom[data-page=guns] #pvpLeave,#pvpRoom.solo :is(#pvpLeave,#pvpReady,#pvpStatus){display:none}
 
 /* ---------- start screen and pause */
 #menu{padding:0 var(--fe-side);display:flex;flex-direction:column;isolation:isolate;background:linear-gradient(90deg,#0b0c0ef2 0,#0b0c0eb3 34%,#0b0c0e59 70%),linear-gradient(0deg,#0b0c0ecc,transparent 36%)}
@@ -321,8 +346,8 @@ button.th-card:is(:hover,:focus-visible,[data-pad-focus]):is(:before,:hover) can
 
 /* ---------- smaller windows */
 @media(max-width:1250px){#pvpKit>div{width:96px}.pvpSet{grid-template-columns:1fr 1.2fr;align-content:start}.pvpArms{grid-column:1/-1}#pvpArms{grid-template-columns:repeat(3,1fr)}#pvpStats{grid-template-columns:repeat(2,minmax(170px,1fr))}}
-@media(max-width:1000px){.feMaps{grid-template-columns:repeat(4,minmax(0,1fr))}#pvpLoad{grid-template-columns:clamp(180px,28vw,260px) minmax(0,1fr);grid-template-rows:auto minmax(190px,1fr) auto auto;grid-template-areas:"head head" "col stage" "col rows" "col kit"}#pvpBig{grid-row:2;grid-column:2}#pvpKit{justify-self:start;flex-wrap:wrap}.optGroups{grid-template-columns:1fr}#bindingList{grid-template-columns:1fr}#frontBar .fb-end span{display:none}}
+@media(max-width:1000px){.feMaps{grid-template-columns:repeat(4,minmax(0,1fr))}#pvpLoad{grid-template-columns:clamp(180px,28vw,260px) minmax(0,1fr);grid-template-rows:auto minmax(190px,1fr) auto auto;grid-template-areas:"head head" "col stage" "col rows" "col kit"}#pvpBig{grid-row:2;grid-column:2}#pvpParts{grid-row:3/5;grid-column:2}#pvpKit{justify-self:start;flex-wrap:wrap}.optGroups{grid-template-columns:1fr}#bindingList{grid-template-columns:1fr}#frontBar .fb-end span{display:none}}
 @media(max-width:700px){.th-grid,#theatreCampaign,.pvpSet,.lb-fields{grid-template-columns:1fr}.th-card{min-height:220px}#frontBar .fb-brand{display:none}.feMaps{grid-template-columns:1fr 1fr}.feKeys kbd{display:none!important}}
 @media(max-height:760px){#pvpBigAbout,#lobbyLead,#pvpSub{font-size:17px}#pvpRows div{font-size:18px}#lobby .lb-row{padding:6px 16px 10px;margin-bottom:6px}.pvpPlayer{min-height:38px}.pvpSet{gap:14px 26px}.pvpPick{gap:3px}#pvpRoom .pvpMode button{padding:4px 11px 6px;font-size:18px}}
-@media(max-height:600px){#pvpBigAbout,#pvpKit .pvpPic{display:none}#pvpKit>div{height:auto}#pvpRoom .pvpSlot{height:70px}#pvpSub,#lobbyLead{display:none}}
+@media(max-height:600px){.ptPic{display:none}#pvpRoom .ptCard{grid-template-rows:1fr}#pvpBigAbout,#pvpKit .pvpPic{display:none}#pvpKit>div{height:auto}#pvpRoom .pvpSlot{height:70px}#pvpSub,#lobbyLead{display:none}}
 @media(prefers-reduced-motion:reduce){html body *{animation-duration:1ms!important;transition-duration:1ms!important}}

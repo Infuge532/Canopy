@@ -108,12 +108,12 @@ const DeathView=(()=>{
  }
  function gunCopy(i){
   if(!props)build()
-  let g=props.guns.get(i)
+  const fit=basin?.pvp&&GunParts.on[i]?GunParts.mine(i):null,id=i+GunParts.key(fit);let g=props.guns.get(id)
   if(!g){
    // The older models carry a turn of their own, so a parent lays them down.
-   g=group(scene);const side=group(g),o=gunSubject(i);o.visible=true;side.add(o);side.rotation.z=PI/2
+   g=group(scene);const side=group(g),o=gunSubject(i,fit);o.visible=true;side.add(o);side.rotation.z=PI/2
    g.updateWorldMatrix(true,true);const box=new T.Box3().setFromObject(o),mid=box.getCenter(new V());side.position.set(-mid.x,-box.min.y,-mid.z)
-   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true}});props.guns.set(i,g);g.visible=false
+   o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.castShadow=true}});props.guns.set(id,g);g.visible=false
   }
   return g
  }

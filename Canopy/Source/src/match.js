@@ -341,6 +341,7 @@ const Match=(()=>{
   const p=eye.root.position,knife=eye.knifePose>=1,ads=eye.aimPose||0
   camera.position.set(p.x,p.y+1.645*(1-.32*(eye.lowPose||0)),p.z);camera.rotation.set(eye.lookPitch||0,eye.root.rotation.y,0,'YXZ')
   weapon=knife?1:2;if(propIndex!==(eye.viewIndex||0)){propIndex=eye.viewIndex||0;compactActive=propIndex!==0;ammo=propCapacity[propIndex]}
+  GunParts.wear(propIndex,eye.who?.fits?.[propIndex]||null)
   swap=0;meleeFX=useFX=null;unarmed=false;yaw=eye.root.rotation.y;pitch=eye.lookPitch||0;zoom=knife?0:ads;reload=eye.reloadPose?1.56*(1-eye.reloadPose):0;overlay.visible=true;player.hp=100;player.vel.copy(eye.vel)
   camera.fov=mix(prefs.fov??80,typeof Gunsmith!=='undefined'?Gunsmith.aimFov():39,zoom)+(compactActive&&!knife?glassFovShift(propIndex,zoom):0);camera.updateProjectionMatrix()
  }
@@ -370,6 +371,7 @@ const Match=(()=>{
   return best||{x:Arena.spots[0][0],z:Arena.spots[0][1],yaw:0}
  }
  function begin3(){ // the winner
+  GunParts.rewear()
   const s=show,b=room();s.stage='win';overlay.visible=false;zoom=reload=0;weapon=2;collapse=null;DeathView.reset();$('down').hidden=true;player.root.visible=player.shadow.visible=false
   const list=[...b.players.values()].filter(p=>p.team===s.won),at=stagePlace();s.at=at;s.cast=[]
   for(const p of b.players.values()){const a=p.id===Arena.me?Arena.double():p.avatar;if(!a)continue;releaseRagdoll(a);hideKnife(a);a.fall=null;a.root.visible=a.shadow.visible=false;a.hp=0}
@@ -420,7 +422,7 @@ const Match=(()=>{
   }
  }
  // The score counts, the room or the next match: every way out passes here.
- function clear(){hideBullet();$('blackout').style.background='';document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
+ function clear(){hideBullet();GunParts.rewear();$('blackout').style.background='';document.body.classList.remove('matchEnd');watched=null;show=r=told=final=null;tape=[];events=[];count=blank();for(const k of ['Show','Kit','Clock','Note','Tag','Skip','Stats','Buttons'])$m(k).hidden=true;if(Sluice.built)Sluice.showZone(false);DuelMaps.hideZones()}
  $('matchAgain').onclick=()=>{Arena.again()}
  $('matchGuns').onclick=()=>Arena.leavePlay()
  $('matchQuit').onclick=()=>toBasinMenu()

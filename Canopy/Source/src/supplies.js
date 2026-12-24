@@ -246,7 +246,7 @@ function toggleBadge(on){
  $('nav').style.filter=on?'drop-shadow(0 0 5px #d5ac52)':''
 }
 function updateLamp(){
- fieldLamp.visible=lampOn&&state==='play'&&!collapse
+ fieldLamp.visible=(lampOn||GunParts.light(propIndex)&&weapon===2&&!unarmed)&&state==='play'&&!collapse
  if(!fieldLamp.visible)return
  fieldLamp.intensity=22
  fieldLamp.position.copy(camera.position);fieldLamp.target.position.copy(camera.position).add(forward())

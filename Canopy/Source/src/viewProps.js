@@ -37,7 +37,7 @@ const gunUpCode=u=>Number.isInteger(u)&&u>0&&u<16?u:0
 function gunBoostOf(u){return 1+.08*(gunUpCode(u)>>2)}
 function gunFarOf(u){return 1+.1*(gunUpCode(u)&3)}
 function gunShotCode(g){return typeof Gunsmith!=='undefined'?Gunsmith.code(g):0}
-const gunReachOf=g=>gunReach[g]*gunFarOf(gunShotCode(g))
+const gunReachOf=g=>gunReach[g]*gunFarOf(gunShotCode(g))*(typeof GunParts!=='undefined'?GunParts.far(g):1)
 function scopedIn(){return compactActive&&gunScoped.has(propIndex)&&weapon===2&&!unarmed&&zoom>.35}
 // Patrols are normally hidden past 33 m. The sniper scope and spyglass see further.
 function patrolSight(){return scopedIn()?gunReach[propIndex]-10:spy>.2?95:33}
@@ -96,13 +96,17 @@ function remoteVariant(a,index){
  if(!a.models){
   a.models={old:a.prop.children.slice(),clones:[null]}
  }
- if(index&&!a.models.clones[index]&&viewModels[index]){
-  const prop=index<4?viewModels[index].clone():Arsenal.worldModel(index),hand=index===1||!!gunHold[index]&&!gunHold[index].long
+ // In a match a rival's gun carries the parts they picked (gunParts.js).
+ const fit=basin?.pvp&&a.who?.fits?.[index]||null,made=GunParts.key(fit),keys=a.models.keys??=[]
+ if(a.models.clones[index]&&(keys[index]||'')!==made){a.models.clones[index].removeFromParent();a.models.clones[index]=null}
+ if((index||fit)&&!a.models.clones[index]&&(viewModels[index]||fit)){
+  keys[index]=made
+  const prop=GunParts.world(index,fit),hand=index===1||!!gunHold[index]&&!gunHold[index].long
   prop.visible=true;a.prop.add(prop)
   prop.position.y-=hand?.02:0;prop.position.z-=hand?.038:0
   a.models.clones[index]=prop
  }
- for(let m of a.models.old)if(m!==a.spark)m.visible=!index
+ for(let m of a.models.old)if(m!==a.spark)m.visible=!index&&!a.models.clones[0]
  for(const [k,o] of a.models.clones.entries())if(o)o.visible=k===index
 }
 function propReset(){
@@ -194,14 +198,14 @@ function chooseVariant(i){
 }
 function variantFrame(dt){
  let on=compactActive&&rig.visible&&!traversal&&!rolling&&!restingAt&&!collapse&&!useFX&&pickupTime<=0
- const glass=on&&(propIndex===2||gunScoped.has(propIndex))&&!unarmed&&state==='play'&&swap<.15
+ const framed=propIndex===2&&!GunParts.sighted(2),glass=on&&(framed||gunScoped.has(propIndex))&&!unarmed&&state==='play'&&swap<.15
  glass?showGlass(propIndex):hideGlass()
  viewRig.visible=on
  for(let {arm} of viewHands)arm.visible=viewRig.visible
  if(!on){if(compactActive)rig.visible=false;return}
  rig.visible=false
  const selected=propIndex||1,hold=gunHold[selected],long=hold?!!hold.long:selected!==1
- if(compactFrame){compactFrame.visible=selected===2&&!Gunsmith.hasScope(2);fieldGlyph.visible=glass&&zoom>.67}
+ if(compactFrame){compactFrame.visible=selected===2&&framed&&!Gunsmith.hasScope(2);fieldGlyph.visible=glass&&zoom>.67}
  for(let k=1;k<viewModels.length;k++)if(viewModels[k])viewModels[k].visible=k===selected
  // 2.25: ReloadWorks poses the gun and the support hand through a reload.
  const RW=typeof ReloadWorks!=='undefined',cycle=reload>0&&!RW?1-reload/1.56:0,arc=sin(PI*cycle),reach=smooth((cycle-.08)/.28)*(1-smooth((cycle-.51)/.29))
@@ -218,14 +222,14 @@ function variantFrame(dt){
   const w=smooth(zoom)*(1-arc)
   viewRig.rotation.x-=.043*w;viewRig.position.y=mix(viewRig.position.y,-hold.sight-.0035,w)
  }
- if(selected===2&&compactFrame){
+ if(selected===2&&framed&&compactFrame){
   // Retain the same existing zoom path and follow the authored hand pose.
   const frameBlend=smooth(zoom)
   viewRig.position.y+=frameBlend*(.135-compactFrame.position.y)
   viewRig.rotation.x-=frameBlend*.043
  }
  GunMotion.pose(viewRig,selected)
- ScopeGlass.hold(viewRig,propIndex,selected===2||hold&&!gunScoped.has(selected)?0:.043)
+ ScopeGlass.hold(viewRig,propIndex,selected===2&&framed||hold&&!gunScoped.has(selected)?0:.043)
  for(let {side,palm,arm} of viewHands){
   const support=side<0
   let r=support?reach:0
@@ -283,7 +287,7 @@ const gunGlass={9:-22,13:-27,15:-20,29:-20,30:-23,48:-24}
 const scopeAround=46 // what the eye sees past a scope, in degrees
 function glassFovShift(index,v){
  // Scoped: only the glass magnifies (scopeGlass.js), so the view barely narrows.
- return gunScoped.has(index)?(scopeAround-39)*smooth(v):index===2&&!Gunsmith.hasScope(2)?13*v:0
+ return gunScoped.has(index)?(scopeAround-39)*smooth(v):index===2&&!Gunsmith.hasScope(2)&&!GunParts.sighted(2)?13*v:0
 }
 function hideGlass(){
  const node=$('glassView')

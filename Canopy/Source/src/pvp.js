@@ -5,12 +5,14 @@
 // 2.24.4: the host can also fill places with bots (pvpBots.js), or open a
 // practice room with no connection at all. Bots are players with `bot` set,
 // ids from 100 up, run on the host and heard of through the same messages.
-// VERSION is 32 since Last Stop came in. It was 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
+// VERSION is 33 since guns carry other parts: `fit` tells what each player has on
+// theirs, and what they do is worked out by the player who shoots. It was 32 since
+// Last Stop came in. It was 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
 // `bot` flag on a player, which a 2.24.3 machine ignores (it shows the bot
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=32,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=33,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -143,7 +145,7 @@ const Arena=(()=>{
  }
  function close(){
   if(!b)return
-  DuelKills.clear();Match.clear();Bots.clear()
+  DuelKills.clear();Match.clear();Bots.clear();GunParts.equip({})
   for(const p of b.players.values())stowAvatar(p)
   for(const i of items)if(i.g)scene.remove(i.g)
   items=[];b=null
@@ -178,7 +180,7 @@ const Arena=(()=>{
   if(m.t==='take'){grant(m.i,id);return}
   if(m.t==='grab'){if(Number.isInteger(m.v)&&b.players.has(m.v)&&m.v!==id)DuelKills.judge(m,id);return}
   if(m.t==='ping'){if(Number.isFinite(m.c))b.link.send({t:'pong',c:m.c,h:performance.now()},id);return}
-  if(['pose','shot','hit','died','door','power','smash'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
+  if(['pose','shot','hit','died','door','power','smash','fit'].includes(m.t)){m.f=id;for(const q of b.players.keys())if(q&&q!==id)b.link.send(m,q);both(m,id)}
  }
  function guestGets(m){
   if(m.t==='no'){toBasinMenu(String(m.why||'Could not join that room.').slice(0,90));return}
@@ -217,7 +219,9 @@ const Arena=(()=>{
   const own=id===me
   if(!own&&(m.t==='shot'||m.t==='died'||m.t==='hit'))Match.event(m.t,id,m)
   if(m.t==='pose'){if(!own)readPose(p,m);return}
-  if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id);return}
+  if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id,GunParts.sum(m.w,p.fits?.[m.w]).quiet);return}
+  // The parts on a player's guns; anything that does not fit is left out.
+  if(m.t==='fit'){if(!own&&!p.bot&&Array.isArray(m.g)){p.fits={};for(const g of m.g.slice(0,3)){const f=Array.isArray(g)&&GunParts.clean(g[0],g[1]);if(f)p.fits[g[0]]=f}}return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
   if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
   if(m.t==='smash'){if(!own)Smash.hear(m);return}
@@ -371,7 +375,11 @@ const Arena=(()=>{
   meleeFX=null;reload=0;swap=0;useFX=null;unarmed=false
   // Duels use stock guns: parts and tune-ups from another game stay out.
   if(typeof Gunsmith!=='undefined')Gunsmith.reset()
-  Arsenal.arm(kit);propReset()
+  // Your own guns come with the parts you picked; a duel's guns are the same for both.
+  const fits={};if(!Match.kit)for(const i of kit){const f=GunParts.mine(i);if(f)fits[i]=f}
+  Arsenal.arm(kit);GunParts.equip(fits);propReset()
+  if(mine())mine().fits=fits
+  say({t:'fit',g:Object.entries(fits).map(([i,f])=>[+i,f])})
   for(let i=0;i<propStock.length;i++)propStock[i]=propCapacity[i]
   ammo=propCapacity[0];weapon=2;dressings=Match.kit?0:2
   loadout.splice(0,5,kit[0]??null,kit[1]??null,kit[2]??null,Match.kit?null:'aid',null)
@@ -385,7 +393,7 @@ const Arena=(()=>{
   Match.end(m);if(b.isHost)pushRoom()
  }
  function leavePlay(){
-  DuelKills.clear();Match.clear();Smash.reset();Smash.show('town')
+  DuelKills.clear();Match.clear();Smash.reset();Smash.show('town');GunParts.equip({})
   sanitize();captured=false;state='menu'
   if(document.pointerLockElement)document.exitPointerLock()
   releaseRagdoll(player);collapse=null;player.recovery=null;place(player,...startPos());overlay.visible=false
@@ -487,15 +495,15 @@ const Arena=(()=>{
  function hearShot(p,m){
   const a=p.avatar,ok=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
   if(!a||state!=='play'||!gunCards[m.w]||!Array.isArray(m.to))return
-  a.flare=.06
+  const fit=GunParts.sum(m.w,p.fits?.[m.w]);a.flare=fit.dim?0:.06
   const from=a.prop?.visible?a.prop.localToWorld(new V(0,.01,-.59)):eye(a),o=ok(m.o)?new V(...m.o):from
   // Its marks are left once, not again when a replay fires it a second time.
   const fresh=!m.marked;m.marked=true
-  if(fresh&&p.team!==mine()?.team)Minimap.heard(p.id,a.root.position)
+  if(fresh&&!fit.quiet&&p.team!==mine()?.team)Minimap.heard(p.id,a.root.position)
   for(const v of m.to.slice(0,4))if(ok(v)){const to=new V(...v);trace(from,to);fieldHearing.flyby(from,to);if(fresh){ImpactFX.remote(o,to,m.w);if(b.isHost&&p.bot)Smash.shot(o,to,m.w)}}
   const d=from.distanceTo(camera.position),right=new V(1,0,0).applyQuaternion(camera.quaternion)
   const way=from.clone().sub(camera.position).normalize()
-  GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9,pos:from})
+  GunSound.play({gun:m.w,pan:clamp(right.dot(way),-1,1),level:.62*gunLoud[m.w],dist:d,inside:fieldHearing.inside,blocked:d>2&&wallRay(camera.position,way,d-.6)<d-.7,works:d<9,pos:from,hush:fit.hush})
  }
 
  // ---------- shooting each other
@@ -815,21 +823,30 @@ const Arena=(()=>{
  // Escape, or B on a controller: one step out at a time.
  function stepBack(){
   if(page!=='guns')return
-  if(GunBench.apart)GunBench.take(false);else if(rack)toRack(false);else if(solo)leaveBench();else toPage('match')
+  if(PartPicker.spot)PartPicker.close();else if(GunBench.apart)GunBench.take(false);else if(rack)toRack(false);else if(solo)leaveBench();else toPage('match')
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
- const photo=i=>{const box=make('div','pvpPic');if(kitPhotos['gun'+i]){const im=make('img');im.alt='';im.draggable=false;im.src=kitPhotos['gun'+i];box.append(im)}return box}
+ const photo=(i,fit)=>{const box=make('div','pvpPic'),src=fit&&fitPhoto(i,fit)||kitPhotos['gun'+i];if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;box.append(im)}return box}
+ // The small picture of a gun with the parts you picked, one per gun.
+ const fitPhotos=new Map()
+ function fitPhoto(i,fit){
+  const k=GunParts.key(fit),had=fitPhotos.get(i);if(had?.k===k)return had.src
+  let src='';try{const g=gunSubject(i,fit);if(g){photoGun('fit'+i,g,320,208,[.1,-PI/2,.2]);src=kitPhotos['fit'+i]||'';delete kitPhotos['fit'+i]}}catch(e){console.warn('Gun picture',i,e)}
+  fitPhotos.set(i,{k,src});return src
+ }
+ // The parts on a gun as it is shown here: a duel's guns are standard.
+ const fitOf=i=>b?.mode==='duel'?null:GunParts.mine(i)
  // Numbers as they are in the arena: damage from the table above, the rest from
  // the tables the guns themselves use. `low` marks the ones where less is better.
  function figures(i){
-  const pel=gunPellets[i]?.[0]||1,fade=gunFade[i],climb=(.12+.42*gunKick[i])*(gunWait[i]>.3?2.6:1)
+  const S=GunParts.stock,q=GunParts.sum(i,PartPicker.trying(i)||fitOf(i)),pel=gunPellets[i]?.[0]||1,fade=gunFade[i],wait=S.gunWait[i]/q.rate,far=(fade?fade[0]:gunReach[i])*q.reach,aims=GunFeel.aimTime(i)*q.aim*1000,again=1.56/(S.gunReload[i]*q.reload),climb=(.12+.42*S.gunKick[i]*q.kick)*(wait>.3?2.6:1)
   return [['Damage',bite[i]*pel,160,pel>1?Math.round(bite[i])+' × '+pel:String(Math.round(bite[i]))],
-   ['Range',fade?fade[0]:gunReach[i],150,Math.round(fade?fade[0]:gunReach[i])+' m'],
-   ['Fire rate',60/gunWait[i],1000,Math.round(60/gunWait[i])+' rpm'],
-   ['Magazine',propCapacity[i],60,String(propCapacity[i])],
-   ['Aim time',GunFeel.aimTime(i)*1000,500,Math.round(GunFeel.aimTime(i)*1000)+' ms',true],
+   ['Range',far,150,Math.round(far)+' m'],
+   ['Fire rate',60/wait,1000,Math.round(60/wait)+' rpm'],
+   ['Magazine',q.rounds,60,String(q.rounds)],
+   ['Aim time',aims,500,Math.round(aims)+' ms',true],
    ['Recoil',climb,2,climb.toFixed(2)+'°',true],
-   ['Reload',1.56/gunReload[i],3.2,(1.56/gunReload[i]).toFixed(1)+' s',true]]
+   ['Reload',again,3.2,again.toFixed(1)+' s',true]]
  }
  // A large picture, photographed the first time it is wanted. A finished picture
  // in assets/loadout takes its place. Without either, the small one is used.
@@ -844,7 +861,16 @@ const Arena=(()=>{
  // 2.24.8 armory: the gun the cursor is on (pointer, arrow keys or pad) stays
  // shown until another is chosen, so the Equip button always means that gun.
  // The gun on show is the real model, live, and comes apart (gunBench.js).
- GunBench.onchange(()=>{$('pvpApartText').textContent=GunBench.apart?'Put it back together':'Take the gun apart';if(GunBench.shown>=0)$('pvpBigFit').textContent=GunBench.fitted(GunBench.shown)})
+ GunBench.dress=i=>PartPicker.trying(i)||fitOf(i)
+ GunBench.onpart=(s,tag)=>partsOpen()&&PartPicker.open(s,tag)
+ // Parts can be changed while nothing is locked in: not once you are Ready.
+ const partsOpen=()=>page==='guns'&&GunBench.apart&&!rack&&!mine()?.ready&&b?.mode!=='duel'&&b?.phase!=='play'
+ PartPicker.setup({gun:()=>peek??picks[slot],may:partsOpen,paint:()=>{paintGun();hints()},done:()=>{paintRoom();hints()}})
+ function hints(){
+  const p=PartPicker.spot,on=partsOpen();$('pvpRoom').classList.toggle('parting',!!p);$('pvpRoom').classList.toggle('parts',on)
+  setText('pvpBrowse',p?'Next part':rack?'Browse':'Next gun');setText('pvpBackText',p?'Close parts':rack?'Close list':'Back');setText('pvpTry',p?'Try a part':'Change parts')
+ }
+ GunBench.onchange(()=>{if(!GunBench.apart)PartPicker.close();hints();$('pvpApartText').textContent=GunBench.apart?'Put it back together':'Take the gun apart';if(GunBench.shown>=0)$('pvpBigFit').textContent=GunBench.fitted(GunBench.shown)})
  // What everyone carries beside the three guns.
  const KIT=[['knife','Knife'],['toss0','Grenade'],['toss1','Sticky bomb'],['aid','Bandage']]
  function kitPhoto(k){
@@ -868,7 +894,7 @@ const Arena=(()=>{
  // A card for the gun in slot k, on the loadout page and in the room.
  function slotCard(k,id){
   const i=picks[k],dev=devHere(k),card=make('button','pvpSlot'+(dev?' dev':'')),label=dev?DEV_NAME:gunCards[i].name
-  card.type='button';card.dataset.pvp=id+k;card.append(photo(i),make('b','',label),make('kbd','',keyName('Digit'+(k+2))))
+  card.type='button';card.dataset.pvp=id+k;card.append(photo(i,fitOf(i)),make('b','',label),make('kbd','',keyName('Digit'+(k+2))))
   card.setAttribute('aria-label','Slot '+(k+1)+', '+label);return card
  }
  function paintGun(){
@@ -879,7 +905,7 @@ const Arena=(()=>{
   setText('pvpBigName',name)
   setText('pvpBigAbout',isDev?'Testing only. Locks onto the nearest rival and goes through walls. Shown as Dev Test Gun in the kill feed. Press \\ to remove.':i===GOLD?'Cannot be picked. It lies in the middle of the Village map.':about(i))
   setText('pvpBigClass',isDev?'Testing tool':className[GunFeel.kinds[i]]||'Gun');setText('pvpBigTier',isDev?'Testing':tierNames[gunTier[i]]||'')
-  setText('pvpBigAmmo',propCapacity[i]===1?'1 round':propCapacity[i]+(gunPellets[i]?' shells':' rounds'));setText('pvpBigFit',GunBench.fitted(i))
+  const rounds=GunParts.sum(i,PartPicker.trying(i)||fitOf(i)).rounds;setText('pvpBigAmmo',rounds===1?'1 round':rounds+(gunPellets[i]?' shells':' rounds'));setText('pvpBigFit',GunBench.fitted(i))
   for(const el of [$('pvpBig'),$('pvpRows')]){el.dataset.tier=gunTier[i];el.classList.toggle('dev',isDev)}
   const box=$('pvpStats'),was=figures(own),rows=figures(i)
   if(box.childElementCount!==rows.length)box.replaceChildren(...rows.map(()=>{const r=make('div');r.append(make('span'),make('b'),make('em'),make('u'));return r}))
@@ -903,7 +929,7 @@ const Arena=(()=>{
   if(locked)rack=false
   root.dataset.page=page;root.dataset.map=b?.map||'';root.classList.toggle('solo',!b);root.classList.toggle('duel',duel);root.classList.toggle('racked',rack)
   $('pvpMatch').hidden=page!=='match';$('pvpLoad').hidden=page!=='guns';$('pvpRack').hidden=!rack;$('pvpChange').disabled=locked
-  setText('pvpBrowse',rack?'Browse':'Next gun');setText('pvpBackText',rack?'Close list':'Back')
+  if(!partsOpen())PartPicker.close();hints()
   if(b)paintMatch(own,over,duel)
   if(page==='guns'){
    $('pvpSlots').replaceChildren(...[0,1,2].map(k=>{const card=slotCard(k,'slot');card.setAttribute('aria-pressed',String(k===slot));card.disabled=duel;card.onclick=()=>k===slot?toRack(true):toSlot(k);return card}))
@@ -966,6 +992,7 @@ const Arena=(()=>{
  function toSlot(k){
   if(b?.mode==='duel')return
   k=(k+3)%3;if(k===slot)return
+  PartPicker.close()
   slot=k;peek=null;tone(520,520,.04,.06);paintRoom();if(page==='guns'&&!rack)focusSlot()
  }
  function browse(step,fresh){
@@ -1001,6 +1028,8 @@ const Arena=(()=>{
   if(fresh&1){const el=document.activeElement;if($('pvpRoom').contains(el)&&el.matches('button:enabled'))el.click();else page==='guns'&&!rack?focusSlot():rack?browse(0):walk(0)}
   if(rack){if(fresh&64)shiftKind(-1);else if(fresh&128)shiftKind(1)}
   else if(page==='match'&&fresh&192)walk(fresh&64?-1:1)
+  else if(partsOpen()&&fresh&192)PartPicker.move(fresh&64?-1:1)
+  if(PartPicker.spot){if(fresh&48)PartPicker.turn(fresh&16?-1:1);return}
   if(m&48&&(fresh&48||t>padNext)){padNext=t+(fresh&48?350:145);const d=m&16?-1:1;if(page==='match')walk(d);else if(rack)browse(d);else if(fresh&48)toSlot(slot+d)}
  }
  addEventListener('keydown',e=>{
@@ -1011,6 +1040,8 @@ const Arena=(()=>{
   else if(guns&&c==='KeyF'){if(!e.repeat)GunBench.take()}
   else if(guns&&c==='KeyC'){if(!e.repeat)toRack(!rack)}
   else if(c==='Escape'){if(guns&&!e.repeat)stepBack();else return}
+  else if(guns&&PartPicker.spot&&(c==='ArrowUp'||c==='ArrowDown'))PartPicker.turn(c==='ArrowUp'?-1:1)
+  else if(partsOpen()&&(c==='ArrowLeft'||c==='ArrowRight'))PartPicker.move(c==='ArrowLeft'?-1:1)
   else if(guns&&(c==='ArrowUp'||c==='ArrowDown'))rack?browse(c==='ArrowUp'?-1:1):toSlot(slot+(c==='ArrowUp'?-1:1))
   else if(rack&&(c==='ArrowLeft'||c==='ArrowRight'))shiftKind(c==='ArrowLeft'?-1:1)
   else if(rack&&c==='Tab'&&$('pvpRack').contains(el))shiftKind(e.shiftKey?-1:1)

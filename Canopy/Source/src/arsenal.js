@@ -78,7 +78,7 @@ const gunHold={
  13:{long:true,r:[.038,-.086,.2],l:[-.044,-.072,-.25],sight:.1},
  14:{long:true,r:[.037,-.08,.19],l:[-.043,-.062,-.19],sight:.1},
  15:{long:true,r:[.037,-.08,.2],l:[-.043,-.064,-.22],sight:.1},
- 16:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 16:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.092},
  17:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
  18:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
  19:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.13],sight:.1},
@@ -103,7 +103,7 @@ const gunHold={
  38:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
  39:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.2],sight:.084},
  40:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
- 41:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.105},
+ 41:{r:[.031,-.06,.126],l:[-.038,-.055,.104],sight:.092},
  42:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.17],sight:.1},
  45:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.1],sight:.1},
  47:{long:true,r:[.037,-.08,.198],l:[-.043,-.064,-.15],sight:.086},
@@ -240,15 +240,20 @@ const Arsenal=(()=>{
  // What each moving group is called when a gun is laid out in parts (gunBench.js).
  const GROUPS={slide:'Slide',mag:'Magazine',bolt:'Bolt',drum:'Cylinder',barrels:'Barrels',hammer:'Hammer',belt:'Ammo belt'}
  let piecing=null
+ // Parts picked in the Loadout (gunParts.js), while a gun with them is built:
+ // spec changes the shape, paint the finish of a part, warp its size.
+ let fitting=null
+ const SOLID=new Set('blue steel black worn anod grey fde od wood dark brass gold obsidian enamel ceramic ice jacket carbon ivory scale tape shell red'.split(' '))
+ const painted=(tag,mat)=>{const p=fitting?.paint?.[tag];return p&&(p[mat]||SOLID.has(mat)&&p['*'])||mat}
  function bench(){
   const g=new T.Group(),m={...materials()}
   let host=g,tag='Receiver',base=tag
   // Only while a gun is built to come apart: name everything made since the last call.
   const stamp=()=>{if(piecing)g.traverse(o=>{if(o.isMesh)o.userData.part??=o.parent!==host&&GROUPS[o.parent.name]||tag})}
   piecing?.unshift(stamp)
-  const on=(geo,mat,x=0,y=0,z=0)=>mesh(host,geo,m[mat],x,y,z)
+  const on=(geo,mat,x=0,y=0,z=0)=>mesh(host,geo,m[painted(tag,mat)],x,y,z)
   const uvScale=(geo,k)=>{const u=geo.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*k,u.getY(i)*k);return geo}
-  const kit={g,
+  const kit={g,put:on,
    into(o){stamp();host=o||g;tag=o?GROUPS[o.name]||tag:base;return kit},
    // The part of the gun being made from here on.
    as(name){stamp();tag=name;if(host===g)base=name;return kit},
@@ -375,7 +380,7 @@ const Arsenal=(()=>{
  const build={
   // .44 Magnum: six-inch barrel with a full lug, fluted cylinder, walnut grip.
   // 2.26: rounded frame, a crowned muzzle, side plate and screws, checkering.
-  4(){
+  4(fit){
    const k=bench(),y=.062,{F,slot,checker}=GunWorks.parts
    k.as('Barrel').lathe('steel',[[.0058,-.2612],[.0088,-.2625],[.0112,-.2605],[.0116,-.258],[.0116,-.05],[0,-.05]],y,0,36);k.lathe('bore',[[.0058,-.2611],[.0053,-.235],[0,-.235]],y,0,24)
    k.side('steel',F([[-.2505,y-.004],[-.05,y-.002],[-.05,y-.031],[-.228,y-.0275],[-.246,y-.0215],[-.2505,y-.014]],.005,4),.0188,0,.0052)
@@ -395,7 +400,7 @@ const Arsenal=(()=>{
    const drum=k.part('drum',0,y-.003,-.008),shape=new T.Shape(),R=.0315
    for(let i=0;i<=144;i++){const a=i*TAU/144,f=max(0,cos(a*6))**2.4,r=R-.0052*f;shape[i?'lineTo':'moveTo'](r*cos(a),r*sin(a))}
    const flutes=new T.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:true,bevelThickness:.0035,bevelSize:.0024,bevelOffset:-.0024,bevelSegments:2});soften(flutes,.6);flutes.translate(0,0,-.0355)
-   mesh(drum,flutes,materials().steel);k.into(drum);k.lathe('steel',[[0,.0095],[R-.0002,.0095],[R,.0105],[R,.0335],[R-.0012,.035],[0,.035]],0,0,48);for(let i=0;i<6;i++){const a=(i+.5)*TAU/6;k.box('bore',(R+.0001)*cos(a),(R+.0001)*sin(a),.0225,.0006,.0036,.0065,.0002).rotation.z=a}k.lathe('steel',[[0,.034],[.009,.034],[.0085,.0375],[0,.0378]],0,0,12);k.into()
+   k.into(drum);k.put(flutes,'steel');k.lathe('steel',[[0,.0095],[R-.0002,.0095],[R,.0105],[R,.0335],[R-.0012,.035],[0,.035]],0,0,48);for(let i=0;i<6;i++){const a=(i+.5)*TAU/6;k.box('bore',(R+.0001)*cos(a),(R+.0001)*sin(a),.0225,.0006,.0036,.0065,.0002).rotation.z=a}k.lathe('steel',[[0,.034],[.009,.034],[.0085,.0375],[0,.0378]],0,0,12);k.into()
    // The six cartridges are drawn by ReloadWorks, so they can be fired, ejected and reloaded.
    const hammer=k.part('hammer',0,y-.012,.07);k.into(hammer).side('blue',F([[-.006,0],[.002,.034],[.012,.0405],[.026,.0465],[.0315,.0415],[.021,.034],[.0135,.024],[.012,0]],.002),.0078,0,.0014).position.z=0;for(let i=0;i<5;i++)k.box('bore',0,.0442-i*.0009+.0004,.0215+i*.0021,.0066,.0006,.0008,.0001).rotation.x=.4;k.into()
    k.as('Trigger').guard('steel',-.004,.062,y-.044,.042);k.side('steel',F([[.022,y-.042],[.0315,y-.042],[.0275,y-.054],[.0295,y-.0715],[.0245,y-.0735],[.0215,y-.058]],.0018),.0082,0,.0024)
@@ -403,11 +408,12 @@ const Arsenal=(()=>{
    k.as('Grip').side('wood',[[.0605,y-.0205],[.0885,y-.0165],[.1015,y-.0335],[.1035,y-.0585],[.1115,y-.086],[.1305,y-.128],[.1385,y-.1495],[.1245,y-.1605],[.0925,y-.158],[.0845,y-.1325],[.0765,y-.1185],[.0745,y-.1015],[.0675,y-.0865],[.0675,y-.0705],[.0585,y-.0505]],.0325,0,.0095)
    k.side('steel',F([[.0905,y-.0165],[.099,y-.0245],[.1065,y-.0585],[.1145,y-.085],[.1345,y-.1285],[.1405,y-.1475],[.1365,y-.1485],[.111,y-.0865],[.1025,y-.0585],[.0955,y-.0305]],.0012),.0105,0,.001)
    for(const q of [-1,1]){checker(k,'dark',q*.0152,y-.106,.0985,.018,.036,q);k.pin('brass',.0062,.0022,y-.0665,.0845,q*.0148,24);k.pin('gold',.0042,.0006,y-.0665,.0845,q*.0161,5)}
+   if(fit?.sight)GunWorks.mount(k,fit.sight,{base:y+.0425,z:-.012,rail:[-.052,.026]})
    return k.g
   },
   // Sawed-off: two short barrels, outside hammers, a taped stub of a stock.
   // 2.26: rounded water table, engraved side plates, carved hammers, checkering.
-  6(){
+  6(fit){
    const k=bench(),y=.03,{F,slot,checker}=GunWorks.parts,barrels=k.part('barrels',0,y-.018,.02);k.into(barrels)
    for(const s of [-1,1]){k.lathe('blue',[[.0128,-.3508],[.0158,-.3512],[.0164,-.35],[.0166,-.3],[.0178,-.06],[.0178,0],[0,0]],.018,s*.0172,34);k.lathe('bore',[[.0128,-.3506],[.0126,-.3],[0,-.3]],.018,s*.0172,28);k.lathe('steel',[[.0127,-.3513],[.0157,-.3513],[.0157,-.3506],[.0127,-.3506],[.0127,-.3513]],.018,s*.0172,30)}
    k.run('blue',[[-.0048,-.004],[-.0056,.0022],[.0056,.0022],[.0048,-.004]],-.348,.0,.0338,.0006);for(let i=0;i<48;i++)k.box('bore',0,.0361,-.34+i*.0069,.0078,.0003,.0014,.0001)
@@ -428,10 +434,11 @@ const Arsenal=(()=>{
    k.as('Stock').side('wood',[[.108,y+.0065],[.146,y-.0035],[.176,y-.022],[.2145,y-.074],[.2365,y-.118],[.2125,y-.1345],[.188,y-.124],[.16,y-.082],[.134,y-.054],[.112,y-.0445]],.0365,0,.01)
    // Old friction tape, wound at a slant with its edges showing.
    for(let i=0;i<8;i++){const o=k.box('tape',0,y-.0525-i*.0092,.1685+i*.0071,.0392+.0006*(i%2),.0112,.0505,.0042);o.rotation.x=.92+.05*(i%3-1);o.rotation.z=.05*(i%2?1:-1)}
+   if(fit?.sight)GunWorks.mount(k,fit.sight,{base:y+.0325,z:.047,rail:[.016,.082]})
    return k.g
   },
   // Ridge Hammer: belt-fed machine gun with a finned barrel and an ammo box.
-  8(){
+  8(fit){
    const k=bench(),y=.042,{F,slot,grip,trigger,pins,selector,stock}=GunWorks.parts,hw=.0255
    // Barrel turned with cooling fins, a funnel flash hider with slots.
    const fins=[[0,-.655]];fins.push([.0105,-.655],[.0115,-.65],[.0115,-.522]);for(let i=0;i<19;i++){const z=-.515+i*.0175;fins.push([.0122,z-.0045],[.0184,z-.0035],[.0188,z-.0022],[.0188,z+.0042],[.0184,z+.0052],[.0122,z+.0062])}fins.push([.0122,-.17],[.0165,-.166],[.0165,-.15],[0,-.15]);k.as('Barrel').lathe('blue',fins,y,0,30)
@@ -467,12 +474,13 @@ const Arsenal=(()=>{
    k.as('Stock').side('black',F([[.216,y+.019],[.3,y+.0165],[.316,y+.03],[.428,y+.025],[.434,y-.104],[.426,y-.1115],[.396,y-.1115],[.316,y-.036],[.216,y-.0455]],.006,4),.0355,0,.0072,[slot(.378,y-.063,.046,.014,.0068,-.95)])
    for(const q of [-1,1]){k.side('red',F([[.336,y+.0055],[.418,y+.0015],[.419,y-.0165],[.336,y-.0125]],.004),.0022,q*.0179,.0008);for(let i=0;i<4;i++)k.box('bore',q*.0191,y-.0055,.349+i*.0185,.0003,.0125,.0022,.0002);k.gear('steel',.0062,24,q*.0162,q*.0193,y-.086,.413,.05,'x')}
    k.side('rubber',[[.434,y+.0265],[.447,y+.0255],...Array.from({length:12},(_,i)=>[[.4495,y+.018-i*.0102],[.4495,y+.012-i*.0102],[.447,y+.0112-i*.0102],[.447,y+.009-i*.0102]]).flat(),[.449,y-.1085],[.447,y-.1115],[.438,y-.1115]],.0365,0,.0024);k.side('steel',F([[.436,y+.027],[.452,y+.027],[.4545,y+.031],[.436,y+.0315]],.0015),.03,0,.001)
+   if(fit?.sight)GunWorks.mount(k,fit.sight,{base:y+.0585,z:-.012})
    return k.g
   },
   // Midas: an oversized gold automatic. Triangular slide, ivory grips.
   // 2.26: chamfered slide with an open port, a crowned barrel, engraved panels,
   // checkered ivory round a ruby star.
-  10(){
+  10(fit){
    const k=bench(),y=.062,{F,slot,checker}=GunWorks.parts
    k.as('Frame').side('gold',F([[-.224,y-.0125],[.094,y-.0125],[.1015,y-.022],[.098,y-.034],[.07,y-.0415],[-.03,y-.0455],[-.192,y-.037],[-.224,y-.027]],.004),.0285,0,.0042)
    for(const s of [-1,1]){k.side('gold',F([[-.2,y-.0195],[-.045,y-.0205],[-.038,y-.0275],[-.045,y-.0365],[-.185,y-.0305],[-.2,y-.027]],.004),.0014,s*.0144,.0006);for(let i=0;i<9;i++)k.box('bore',s*.0152,y-.0262,-.18+i*.0155,.0003,.0006,.0085,.0001).rotation.x=.6*(i%2?1:-1);k.box('bore',s*.0144,y-.0128,-.06,.0004,.0008,.3,.0001)}
@@ -498,6 +506,7 @@ const Arsenal=(()=>{
    }
    {const mg=k.part('mag');k.into(mg);k.side('steel',[[.066,y-.036],[.094,y-.036],[.113,y-.142],[.083,y-.146]],.017,0,.0015);k.side('gold',F([[.0765,y-.1455],[.1265,y-.1425],[.129,y-.1495],[.0775,y-.1535]],.002),.0292,0,.0024);k.into();k.g.userData.magKind='grip'}
    k.as('Hammer').side('black',F([[.0915,y-.004],[.1045,y+.0165],[.1155,y+.0205],[.1185,y+.0155],[.111,y+.0085],[.1035,y-.0055]],.0018),.0082,0,.0014);for(let i=0;i<4;i++)k.box('bore',0,y+.0196-i*.0009,.1085+i*.0023,.0068,.0006,.0008,.0001)
+   if(fit?.sight)GunWorks.pistolSight(k,fit.sight,y,.0165,.0085)
    return k.g
   }
  }
@@ -644,7 +653,7 @@ const Arsenal=(()=>{
   36:{m:'od',top:'brass',a:'glowRed',grip:'black',w:.032,len:.24,r:.012,out:.034,mag:.05,label:'RV-36',cal:'NAIL 40'},
   37:{m:'shell',top:'shell',a:'glowOrange',grip:'black',w:.032,len:.2,r:.019,out:.06,mag:0,label:'SIGNAL',cal:'26.5 MM'},
   41:{m:'obsidian',top:'ceramic',a:'glowOrange',grip:'carbon',w:.03,len:.23,r:.01,comp:.022,mag:.03,dot:1,cuts:1,glow:1}}
- for(const i of [16,17,36,37,41])build[i]=()=>typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),modernSide[i]):old[i]()
+ for(const i of [16,17,36,37,41])build[i]=fit=>typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),{...modernSide[i],...fit}):old[i]()
  const longSpecs={
   5:{},7:{},9:{},12:{},13:{},14:{},15:{},
   18:{m:'black',f:'black',a:'steel',len:.3,hand:-.2,mag:'stick',stock:'wire',top:'irons'},
@@ -675,7 +684,10 @@ const Arsenal=(()=>{
   49:{m:'obsidian',f:'ceramic',a:'glowStar',len:.5,hand:-.3,mag:'core',stock:'solid',top:'reflex',tip:'star',bore:1.8,wide:1.3,glow:1}}
  // 2.24: built as modern firearms by GunWorks (gunWorks.js); the old bench stays
  // for anything GunWorks has no spec for.
- for(const [i,s] of Object.entries(longSpecs))if(gunCards[i])build[i]=()=>typeof GunWorks!=='undefined'&&GunWorks.specs[i]?GunWorks.build(bench(),{...s,...GunWorks.specs[i],name:gunCards[i].name,holdZ:gunHold[i]?.l?.[2],sightAt:gunHold[i]?.sight}):longGun({...s,name:gunCards[i].name})
+ // The full parts list of a gun on GunWorks, as the game hands it out.
+ const homeSight=Object.fromEntries(Object.entries(gunHold).map(([i,h])=>[i,h.sight]))
+ const specOf=i=>i===0?GunWorks.AR07:i===1?issuedSide:i===2?{...smgSpec,sightAt:.1}:i===3?{...sniperSpec,...GunWorks.specs[3]}:modernSide[i]||{...longSpecs[i],...GunWorks.specs[i],name:gunCards[i].name,holdZ:gunHold[i]?.l?.[2],sightAt:homeSight[i]}
+ for(const [i,s] of Object.entries(longSpecs))if(gunCards[i])build[i]=fit=>typeof GunWorks!=='undefined'&&GunWorks.specs[i]?GunWorks.build(bench(),{...specOf(i),...fit}):longGun({...s,name:gunCards[i].name})
 
  // Merge each rigid group by material, keeping the parts that move apart.
  function bake(g){
@@ -735,9 +747,9 @@ const Arsenal=(()=>{
  const sniperSpec={m:'blue',f:'black',a:'steel',len:.575,hand:-.4,mag:'short',stock:'solid',top:'scope',tip:'brake',bipod:1,knob:1,name:'Sniper',cal:'.308 WIN'}
  const smgSpec={kind:'smg',m:'black',f:'black',a:'steel',len:.33,hand:-.2,mag:'stick',magLen:.19,stock:'fold',top:'none',tip:'comp',name:'SMG',cal:'9x19 MM'}
  // How each issued gun is built. The found ones are in `build`.
- const issuedBuild={1:()=>typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),issuedSide):pistol(),
-  2:()=>GunWorks.build(bench(),{...smgSpec}),
-  3:()=>typeof GunWorks!=='undefined'?GunWorks.build(bench(),{...sniperSpec,...GunWorks.specs[3]}):longGun(sniperSpec)}
+ const issuedBuild={1:fit=>typeof GunWorks!=='undefined'?GunWorks.sidearm(bench(),{...issuedSide,...fit}):pistol(),
+  2:fit=>GunWorks.build(bench(),{...smgSpec,...fit}),
+  3:fit=>typeof GunWorks!=='undefined'?GunWorks.build(bench(),{...sniperSpec,...GunWorks.specs[3],...fit}):longGun(sniperSpec)}
  function prepare(){
   for(const i of gunIds)if(i>=FIRST){const g=bake(build[i]());g.name=gunCards[i].name;g.visible=false;viewRig.add(g);viewModels[i]=g}
   if(viewModels[3]){viewModels[3].removeFromParent();const g=bake(issuedBuild[3]());g.name=gunCards[3].name;viewRig.add(g);viewModels[3]=g}
@@ -747,12 +759,60 @@ const Arsenal=(()=>{
   if(viewModels[2]&&typeof GunWorks!=='undefined'){viewModels[2].removeFromParent();const g=bake(issuedBuild[2]());g.name='SMG';g.position.set(0,-.012,.03);viewRig.add(g);viewModels[2]=g}
   if(typeof ReloadWorks!=='undefined')ReloadWorks.prepare()
  }
+ // A gun built with other parts on it. `fit` is GunParts' plan for it: spec,
+ // paint and warp, as above. Every mesh is named after the part it belongs to.
+ const inv=new T.Matrix4()
+ function craft(i,fit,bare){
+  piecing=[];fitting=fit||null
+  let g
+  try{
+   g=i?(build[i]||issuedBuild[i])(fit?.spec):bare?GunWorks.build(bench(),{...GunWorks.AR07,...fit?.spec}):GunWorks.issued(new T.Group(),fit?.spec)
+   for(const name of piecing)name()
+   if(fit?.drop?.size){const l=[];g.traverse(o=>{if(o.isMesh&&fit.drop.has(o.userData.part||'Receiver'))l.push(o)});for(const o of l)o.removeFromParent()}
+   if(fit?.drum)g.userData.drumAt=fit.drum
+   if(fit?.warp){
+    g.updateMatrixWorld(true)
+    const list=[];g.traverse(o=>{const w=o.isMesh&&fit.warp[o.userData.part||'Receiver'];if(w)list.push([o,w])})
+    // Sizes change in the gun's own frame, whatever group the mesh hangs in.
+    const home=new T.Matrix4().copy(g.matrixWorld).invert()
+    for(const [o,w] of list){
+     const up=new T.Matrix4().multiplyMatrices(home,o.parent.matrixWorld);o.updateMatrix()
+     o.geometry=o.geometry.clone().applyMatrix4(inv.copy(up).invert().multiply(w).multiply(up).multiply(o.matrix))
+     o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1)
+    }
+   }
+  }finally{piecing=null;fitting=null}
+  return g
+ }
+ // The same with its rigid parts merged, ready for the hands. The AR-07's own
+ // holo sight is not part of its body: it stays in the close-up rig.
+ function custom(i,fit){
+  const g=bake(craft(i,fit,true))
+  g.name=i===1?'Pistol':i===2?'SMG':i?gunCards[i].name:'AR-07 body'
+  if(i===2)g.position.set(0,-.012,.03)
+  if(!i){g.userData.modern=true;g.position.set(0,.008-.036,-.124)}
+  return g
+ }
+ // The AR-07 for somebody else's hands: one body, sight and all, in the frame
+ // the found guns use.
+ function worldRifle(fit){
+  const g=craft(0,fit),by=new Map(),out=new T.Group();g.updateMatrixWorld(true)
+  g.traverse(o=>{
+   if(!o.isMesh)return
+   const geo=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld)
+   for(const n in geo.attributes)if(!['position','normal','uv'].includes(n))geo.deleteAttribute(n)
+   if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(geo)
+   for(let p=o.parent;p;p=p.parent)if(p.userData.laser)out.userData.laser=[p.userData.laser[0],p.userData.laser[1],p.userData.laser[2]]
+  })
+  for(const [mat,list] of by){const o=mesh(out,U.mergeGeometries(list),worldPaint(mat),0,.028,.124);o.castShadow=true}
+  return out
+ }
  // The same gun, built again with every part kept apart by name: a Map of name
  // to group, all in the gun's own frame. The Loadout screen takes it to bits.
- function pieces(i){
-  piecing=[]
-  let g
-  try{g=i?(build[i]||issuedBuild[i])():GunWorks.issued(new T.Group());for(const name of piecing)name()}finally{piecing=null}
+ function pieces(i,fit){
+  const g=craft(i,fit)
+  // The SMG's sight is a copy of the rifle's, put on in viewProps.js.
+  if(i===2&&typeof compactFrame!=='undefined'&&compactFrame&&!fit?.spec?.top){const o=compactFrame.clone();o.position.sub(new V(0,-.012,.03));o.visible=true;o.traverse(m=>{m.userData={...m.userData,part:'Holo sight'}});for(const m of [...o.children])if(m.renderOrder===4)m.removeFromParent();g.add(o)}
   g.updateMatrixWorld(true)
   const sets=new Map(),out=new Map()
   g.traverse(o=>{
@@ -776,14 +836,14 @@ const Arsenal=(()=>{
   if(!paints.has(m)){const c=m.clone();if(!m.isMeshBasicMaterial){c.envMap=null;c.envMapIntensity=1}c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;paints.set(m,c)}
   return paints.get(m)
  }
- function worldModel(i){
-  if(!copies.has(i)){
-   const src=viewModels[i],hold=group(new T.Group())
+ function worldModel(i,src=viewModels[i]){
+  if(!copies.has(src)){
+   const hold=group(new T.Group())
    const o=src.clone();o.visible=true;hold.add(o)
    o.traverse(m=>{if(m.isMesh){if(m.userData.gunsmith){m.visible=false;return}m.material=worldPaint(m.material);m.castShadow=true;m.frustumCulled=true}})
-   copies.set(i,hold)
+   copies.set(src,hold)
   }
-  const c=copies.get(i).clone();c.visible=true;return c
+  const c=copies.get(src).clone();c.visible=true;return c
  }
 
  // ---------- moving parts, driven from the same timers as the shot and reload
@@ -896,7 +956,7 @@ const Arsenal=(()=>{
  }
  // The card's title for a gun just found.
  const foundTitle=i=>i===10?'One of a kind':gunTier[i]===6?'Mythic gun':gunTier[i]===5?'Legendary gun':'New gun'
- return {issued,has,list,give,arm,missing,bars,stats,details,foundTitle,prepare,worldModel,frame,showCard,step,reset,save,load,story,bench,materials,bake,pieces,
+ return {issued,reissue(){issuedBody=null},has,list,give,arm,missing,bars,stats,details,foundTitle,prepare,worldModel,frame,showCard,step,reset,save,load,story,bench,materials,bake,pieces,custom,worldRifle,specOf,homeSight,forget:src=>copies.delete(src),
   get owned(){return [...owned]}}
 })()
 

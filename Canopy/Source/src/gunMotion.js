@@ -221,7 +221,7 @@ const GunMotion=(()=>{
  function effects(dt,sprites){
   if(!star)shapes()
   for(const s of sprites)if(s&&s.material.map!==star){s.material.map=star;s.material.color.set(0xffffff);s.material.needsUpdate=true}
-  const shown=(compactActive?viewRig:rig).visible&&weapon===2&&!unarmed,quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet(),fresh=now-lightAt
+  const shown=(compactActive?viewRig:rig).visible&&weapon===2&&!unarmed,quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet()||GunParts.dim(propIndex),fresh=now-lightAt
   lamp.intensity=shown&&!quiet&&prefs.effects>=0&&fresh<.055?(1-fresh/.055)*.55*gunLoud[propIndex]:0
   if(lamp.intensity||puff&&shown){muzzle();lamp.position.copy(tip);lamp.position.z+=.05;lamp.position.y+=.05}
   if(puff&&shown&&prefs.effects>=0){
@@ -239,5 +239,5 @@ const GunMotion=(()=>{
   }
  }
  function reset(){at.fill(0);vel.fill(0);goal.fill(0);count=0;puff=0;wasSwap=wasZoom=wasLanding=wasHurt=0;lastGun=-1;if(smokes)for(const o of smokes)o.s.visible=false}
- return {step,pose,aimHand,parts,rightHand,shot,tap,effects,reset,bolt,knob,family,classes,BOLT,AK,get springs(){return at}}
+ return {forget:i=>knobs.delete(i),step,pose,aimHand,parts,rightHand,shot,tap,effects,reset,bolt,knob,family,classes,BOLT,AK,get springs(){return at}}
 })()

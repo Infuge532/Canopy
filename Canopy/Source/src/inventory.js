@@ -104,7 +104,8 @@ function prepareKitIcons(one){
 }
 function photoGun(id,g,w,h,angle){prepareKitIcons({id,g,w,h,angle})}
 // The gun alone, muzzle to the right, without hands or muzzle flash.
-function gunSubject(i){
+function gunSubject(i,fit){
+ if(fit)return GunParts.world(i,fit)
  if(i>3)return Arsenal.worldModel(i)
  if(i)return viewModels[i].clone()
  const g=rig.clone();g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);g.visible=true

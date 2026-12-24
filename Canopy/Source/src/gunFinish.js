@@ -229,5 +229,7 @@ const GunFinish=(()=>{
   const wants=queue.includes(propIndex)?propIndex:queue[0]
   if(now(wants))queue=queue.filter(i=>i!==wants)
  }
- return {fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunIds.length}}
+ // A gun built with other parts, aged as the rest are.
+ const age=g=>survey(g,bodies(g))
+ return {age,fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunIds.length}}
 })()

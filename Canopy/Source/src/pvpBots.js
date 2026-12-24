@@ -279,6 +279,8 @@ const Bots=(()=>{
  }
 
  // ---------- guns
+ // Bots carry standard guns, whatever parts this player has on theirs.
+ const {gunWait,gunKick,gunReload,gunPellets,gunScoped,propCapacity}=GunParts.stock
  const kind=g=>GunFeel.kinds[g]||'rifle'
  const cap=g=>propCapacity[g]||10
  const reloadTime=g=>1.56/(gunReload[g]||1)
@@ -1357,11 +1359,12 @@ const Bots=(()=>{
   if(hurt(s,clamp(n,0,400),by,{now}))die(s,from?.id??s.id,Number.isInteger(m.w)?m.w:-2,!!m.head,now)
  }
  // Gunfire from anybody: every bot near enough hears it.
- function gunfire(id){
+ // A suppressed gun carries only a short way.
+ function gunfire(id,quiet){
   if(!all.size)return
   const e=agents().find(a=>a.id===id);if(!e)return
   const now=performance.now()
-  for(const s of all.values())if(s.alive&&s.team!==e.team)heard(s,e,now)
+  for(const s of all.values())if(s.alive&&s.team!==e.team&&!(quiet&&hypot(e.x-s.x,e.z-s.z)>12))heard(s,e,now)
  }
  return {addWalls,patch,LEVELS,NAMES,has,begin,step,wound,gunfire,clear,forget,get all(){return all},
   // For bots-test.cjs: the brain with a mock map.
