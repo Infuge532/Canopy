@@ -70,6 +70,13 @@ check('2.24.6: bots shoot the host too (player id 0 was taken for no target)',()
 check('2.24.7: time of day for PvP maps and a sound bed for each map',()=>has('const TIMES=[null,.03,.22,.46,.53,.75]','id="pvpTime5"','pvpPhase=TIMES[b?.time]??','function mapAmbience(){','"amb_yard":"T2dnUw','"amb_ruins":"T2dnUw','"amb_sluice":"T2dnUw','"amb_night":"T2dnUw'))
 check('mode select with an Arena entry, and a full PvP loadout screen',()=>has('id="chooseArena"','--art-arena:url(data:image/jpeg;base64,/9j/','$(\'chooseArena\').onclick=','id="pvpEquip"','class="pvpRack"','function padRoom(t){'))
 check('the loadout shows the real gun model live, and a click takes it apart into named parts',()=>has('const GunBench=(()=>{','renderer.readRenderTargetPixels(target','function pieces(i){','GunBench.hands($(\'pvpBig\'))','if(!GunBench.show(i,pic)&&','id="pvpApart"'))
+check('every named grid area in the styles is a rectangle, or browsers drop the whole layout',()=>{
+ const css=html.slice(html.indexOf('<style>'),html.indexOf('</style>'))
+ for(const [,v] of css.matchAll(/grid-template-areas:([^;}]+)/g)){
+  const g=[...v.matchAll(/["']([^"']+)["']/g)].map(m=>m[1].trim().split(/\s+/)),at=new Map()
+  g.forEach((r,y)=>{assert.equal(r.length,g[0].length,'uneven rows in '+v);r.forEach((a,x)=>{if(/^\.+$/.test(a))return;const b=at.get(a)||at.set(a,{n:0,x0:x,x1:x,y0:y,y1:y}).get(a);b.n++;b.x0=Math.min(b.x0,x);b.x1=Math.max(b.x1,x);b.y1=y})})
+  for(const [a,b] of at)assert.equal(b.n,(b.x1-b.x0+1)*(b.y1-b.y0+1),a+' in '+v)
+ }})
 check('one tab bar over every menu: Play, Loadout, Settings on Q and E',()=>has('id="frontBar"','id="fbPlay"','id="fbLoadout"','id="fbSettings"','const FrontBar=(()=>{','--art-bench:url(data:image/jpeg;base64,/9j/'))
 check('2.24.10: bots take different lanes between lives and remember the match',()=>has('function findLanes(a,b){','function choosePlan(bot,ctx){','const MEMORY=[.3,.55,.78,.9],SLIP=[.3,.2,.13,.08]','function follow(bot,ctx){','intel:newIntel(),plan:null','2.24.10: somewhere on one of the lanes'))
 check('2.24.11: moving in the duel countdown, solid roofs, higher pull-ups in PvP, more props',()=>has('const k=s=>+keys.has(s),','rooted:duel&&rd?.phase===\'done\'','const most=()=>basin?.pvp?2.75:MOST','const grab=()=>basin?.pvp?2.15:1.45','function propsYard(){','P(slab,u,3.5,s*17.5,9.4,.24,5.3,true)','a survey team\'s kit'))
