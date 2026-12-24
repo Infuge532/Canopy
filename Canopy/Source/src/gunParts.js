@@ -41,8 +41,8 @@ const GunParts=(()=>{
  const against=(a,b)=>{const o={};for(const k of FX){const v=(a[k]??1)/(b?.[k]??1);if(abs(v-1)>.004)o[k]=v}for(const k of ['quiet','dim','laser','light','brace','fov'])if(a[k])o[k]=a[k];return o}
  const SIGHTS={irons:{name:'Iron sights',aim:.95},red:{name:'Red dot sight'},holo:{name:'Holo sight',aim:1.02,kick:.97},prism:{name:'Combat scope',aim:1.07,fov:26.5},lpvo:{name:'Scope',aim:1.13,fov:16},scope:{name:'Long-range scope',aim:1.2,fov:9}}
  const MUZZLES={none:{name:'No muzzle part'},hider:{name:'Flash hider',dim:1},comp:{name:'Compensator',kick:.95,aim:1.02},brake:{name:'Muzzle brake',kick:.9,aim:1.05},supp:{name:'Suppressor',quiet:1,dim:1,aim:1.07,reach:.87},
-  choke:{name:'Tight choke',spread:.8,aim:1.05},duck:{name:'Duckbill',spread:1.25,aim:.94},own:{name:'Muzzle'}}
- const UNDER={none:{name:'Nothing under it'},afg:{name:'Angled foregrip',aim:.95},vfg:{name:'Vertical foregrip',kick:.92,aim:1.04},stub:{name:'Hand stop',run:.9,kick:1.02},bipod:{name:'Bipod',aim:1.07,run:1.1,brace:1}}
+  choke:{name:'Tight choke',spread:.8,aim:1.05},duck:{name:'Duckbill',spread:1.25,aim:.94},own:{name:'Muzzle',kick:.93,aim:1.03}}
+ const UNDER={none:{name:'Nothing under it'},afg:{name:'Angled foregrip',aim:.95,kick:1.03},vfg:{name:'Vertical foregrip',kick:.92,aim:1.04},stub:{name:'Hand stop',run:.9,kick:1.02},bipod:{name:'Bipod',aim:1.07,run:1.1,brace:1}}
  const RAIL={none:{name:'Empty rail'},laser:{name:'Laser',aim:.94,laser:1},light:{name:'Weapon light',aim:1.02,light:1}}
  const STOCKS={collapsible:{name:'Carbine stock'},fixed:{name:'Fixed stock',kick:.94,aim:1.04,run:1.03},precision:{name:'Precision stock',kick:.87,aim:1.1,run:1.1},fold:{name:'Folding stock',aim:.93,run:.9,kick:1.1},wood:{name:'Wooden stock',kick:.95,aim:1.03,run:1.03}}
  const zoom=fov=>Math.tan(39*PI/360)/Math.tan(fov*PI/360)
@@ -241,8 +241,9 @@ const GunParts=(()=>{
  // What one part changes, in words: [text, 1 better, -1 worse, 0 neither].
  function words(i,s,o){
   const out=[],pc=v=>Math.round(abs(v-1)*100)+'%',f=o.fx
-  if(s==='sight'){const v=o.id==='std'?homeFov(i):f.fov;out.push([v?zoom(v).toFixed(1).replace('.0','')+'× zoom':'No zoom',0])}
+  if(s==='sight'){const v=o.id==='std'?homeFov(i):f.fov;out.push([v?zoom(v).toFixed(1).replace('.0','')+'× zoom':'No zoom',0]);if(['red','holo'].includes(o.top)&&spots(i).get('sight')[0].top==='irons')out.push(['Clear red dot',1])}
   if(o.type==='laser')out.push(['Red dot where you aim',1],['Rivals see it',-1])
+  if(o.type==='none'&&s==='rail'&&spots(i).get('rail')[0].type==='laser')out.push(['No beam for rivals to see',1])
   if(o.type==='light')out.push(['Lights up dark places',1])
   if(o.type==='supp')out.push(['Quiet, off their map',1]);if(o.type==='hider')out.push(['No muzzle flash',1])
   if(o.type==='bipod'||s==='under'&&i===8&&o.id!=='a')out.push(['Steady when crouched',1])
@@ -253,7 +254,7 @@ const GunParts=(()=>{
   if(f.reload)out.push(['Reloads '+pc(f.reload)+(f.reload>1?' faster':' slower'),f.reload>1?1:-1])
   if(f.reach)out.push(['Reaches '+pc(f.reach)+(f.reach>1?' farther':' less'),f.reach>1?1:-1])
   if(f.spread)out.push(['Pellets '+pc(f.spread)+(f.spread<1?' tighter':' wider'),0])
-  if(f.run)out.push(['Ready '+pc(f.run)+(f.run<1?' sooner':' later')+' after a sprint',f.run<1?1:-1])
+  if(f.run)out.push(['Fires '+pc(f.run)+(f.run<1?' sooner':' later')+' after a run',f.run<1?1:-1])
   return out
  }
 
