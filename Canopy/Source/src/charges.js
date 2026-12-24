@@ -287,8 +287,8 @@ function trailHud(){
  let info=[]
  if(h){
   setText('ammo',endless(h.kind)?'∞':String(h.craft?qty(h.craft):stack[h.kind]).padStart(2,'0'))
-  setText('ammoLabel',h.craft?'READY':h.kind?'STICKY':'GRENADE')
-  setText('weaponLabel',h.craft?kitNames[h.craft].toUpperCase():h.kind?'ADHESIVE   /   FIELD KIT':'TIMED   /   FIELD KIT')
+  setText('ammoLabel',h.craft?'Ready':h.kind?'Sticky':'Grenade')
+  setText('weaponLabel',h.craft?kitNames[h.craft]:h.kind?'Sticky bomb':'Grenade')
   $('status').hidden=$('pick').hidden=true
   $('fieldKeys').dataset.active=h.craft?'':h.kind?'sticky':'grenade'
   if(!h.craft)for(let k=0;k<=6;k++)$('slot'+k).classList.remove('active')

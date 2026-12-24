@@ -81,7 +81,7 @@ function drawSquadPaths(c,project,small=false){
  return routes
 }
 function mapSymbol(c,x,z,glyph,ink,r=12){
- c.save();c.translate(x,z);c.fillStyle='#081913f2';c.strokeStyle=ink;c.lineWidth=1.3
+ c.save();c.translate(x,z);c.fillStyle='#0b0c0ef2';c.strokeStyle=ink;c.lineWidth=1.5
  c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.stroke()
  c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle'
  c.font='bold '+(glyph.length===2?15:17)+'px Arial';c.fillText(glyph,0,1);c.restore()
@@ -195,7 +195,7 @@ function updateTrail(){
 const mapActions=['MapMain','MapView','MapNorth','KeyG','MapTab']
 let surveyRegion=false,surveyJob=null,surveyTerrain=null,surveyIndex=null,surveyHits=[],mapOrder=[]
 function mapPlayHint(){
- setText('pauseHint',keyName('MapMain')+'   MAP     ESC   PAUSE')
+ setText('pauseHint',keyName('MapMain')+'   Map     Esc   Pause')
 }
 function mapMode(region){
  surveyRegion=region
@@ -222,7 +222,7 @@ function mapListView(){
   let b=document.createElement('button'),glyph=document.createElement('b'),name=document.createElement('span'),meters=document.createElement('small')
   b.type='button';b.dataset.destination=i
   if(t.kind==='landmark'||t.kind==='village')b.className='mapTown'
-  glyph.textContent=t.tag;name.textContent=t.name;meters.textContent=Math.round(d)+' M'
+  glyph.textContent=t.tag;name.textContent=t.name;meters.textContent=Math.round(d)+' m'
   if(t.sign){let kanji=document.createElement('small');kanji.lang='ja';kanji.textContent=t.sign;name.append(kanji)}
   b.append(glyph,name,meters);b.onclick=()=>setSurveyPoint(i)
   list.append(b)
@@ -263,7 +263,7 @@ function openSurvey(){
  $('mapClose').focus({preventScroll:true})
  storyMap.sync()
  $('mapSheet').classList.toggle('occupied',storyMap.active())
- setText('mapTitle',storyMap.active()?'Japan · Field map':'Field map')
+ setText('mapTitle','Field map')
  setText('mapPlace',storyMap.area(player.root.position,outpostArea(player.root.position.x,player.root.position.z)||locationName(player.root.position.x,player.root.position.z)||zoneName||'Jungle basin'))
  setText('mapMini',$('nav').hidden?'Minimap off':'Minimap on')
  mapMode(false);mapListView();survey()
@@ -347,18 +347,18 @@ function renderSurvey(c){
  surveyHits=[]
  const clickable=(u,v,a,b,id)=>surveyHits.push({x:(u+X)*scale,y:(v+Z)*scale,w:a*scale,h:b*scale,id})
  const fill=(ink,x,y,w,h)=>{c.fillStyle=ink;c.fillRect(x,y,w,h)}
- const label=(value,x,y,color='#f8f2db',align='center',font='bold 17px Consolas')=>{
+ const label=(value,x,y,color='#f8f2db',align='center',font='19px Barlow')=>{
   c.fillStyle=color;c.textAlign=align;c.font=font;c.fillText(value,x,y)
  }
  c.save()
 
  c.save();c.beginPath();c.rect(-X,-Z,2*X,2*Z);c.clip()
- fill('#234333',-X,-Z,2*X,2*Z)
+ fill('#1b2420',-X,-Z,2*X,2*Z)
  if(map)c.drawImage(map.image,(map.x-x-map.span/2)*s,(map.z-z-map.span/2)*s,s*map.span,s*map.span)
- fill('#13211f33',-X,-Z,X*2,Z*2)
+ fill('#0b0c0e59',-X,-Z,X*2,Z*2)
  let grid=region?40:5
- for(let u=-X-(X+x*s)%(grid*s);u<=X;u+=grid*s)fill('#ffeebb32',u,-Z,1,Z*2)
- for(let v=-Z-(Z+z*s)%(grid*s);v<=Z;v+=grid*s)fill('#ffeebb32',-X,v,X*2,1)
+ for(let u=-X-(X+x*s)%(grid*s);u<=X;u+=grid*s)fill('#ffffff1f',u,-Z,1,Z*2)
+ for(let v=-Z-(Z+z*s)%(grid*s);v<=Z;v+=grid*s)fill('#ffffff1f',-X,v,X*2,1)
  for(let t of ditches){
   c.lineCap='round'
   for(let [stroke,w] of [['#201d15',25],['#b99363',19],['#49351d',9]]){
@@ -387,7 +387,7 @@ function renderSurvey(c){
   if(!edge&&!site.mission)v-=region?19:30
   avoid(u,v,14,14)
   c.save();c.setLineDash([6,7]);c.beginPath();c.moveTo(px,pz);c.lineTo(u,v)
-  c.strokeStyle='#ffcf71cc';c.lineWidth=2;c.stroke();c.restore()
+  c.strokeStyle='#ffbf34e0';c.lineWidth=2.5;c.stroke();c.restore()
  }
  const labels=[],objective=storyMap.task()
  const focus=objective?rim(objective,28):null
@@ -404,24 +404,24 @@ function renderSurvey(c){
  for(let [index,t] of storyMap.sites().entries()){
   let [u,v]=location(t)
   if(region&&t!==site&&t.kind!=='village'&&t.kind!=='landmark'){
-   c.beginPath();c.arc(u,v,4.3,0,TAU);c.fillStyle='#fcd593';c.fill();c.strokeStyle='#19271f';c.lineWidth=1.4;c.stroke()
+   c.beginPath();c.arc(u,v,4.3,0,TAU);c.fillStyle='#ffffff';c.fill();c.strokeStyle='#0b0c0e';c.lineWidth=1.4;c.stroke()
    clickable(u,v,12,12,index+1)
    continue
   }
   if(abs(u)>X+54||abs(v)>Z+48)continue
   let b=t.kind&&t.kind!=='landmark'&&t.kind!=='village'
   if(b&&!region){
-   fill('#15271ff2',u-48,v-38,96,76)
-   c.strokeStyle=t===site?'#ffd16a':'#e3c890';c.lineWidth=2;c.strokeRect(u-48,v-38,96,76)
-   fill('#997942',u-13,v+35,26,10)
+   fill('#17191cf2',u-48,v-38,96,76)
+   c.strokeStyle=t===site?'#ffbf34':'#ffffffb0';c.lineWidth=2;c.strokeRect(u-48,v-38,96,76)
+   fill('#ffffffb0',u-13,v+35,26,6)
   }
   let r=region?12:17
   if(abs(u)<X-r&&abs(v)<Z-r&&hypot(px-u,pz-v)>r+13&&(!focus||hypot(u-focus[0],v-focus[1])>r+14)){
-   c.fillStyle=t===site?'#ffd16a':t.kind==='landmark'||t.kind==='village'?'#9cf2cd':'#eac789'
-   c.strokeStyle='#182816';c.lineWidth=1.7
+   c.fillStyle=t===site?'#ffbf34':t.kind==='landmark'||t.kind==='village'?'#ffffff':'#c9cdd2'
+   c.strokeStyle='#0b0c0e';c.lineWidth=2
    c.beginPath();c.arc(u,v,r,0,TAU);c.fill();c.stroke()
    clickable(u,v,r+6,r+6,index+1)
-   label(t.tag,u,v+(region?5:6),'#101f18','center',region?'bold 14px Consolas':'bold 18px Consolas')
+   label(t.tag,u,v+(region?6:7),'#17191c','center',region?'16px Barlow':'21px Barlow')
   }
   avoid(u,v,b&&!region?48:r,b&&!region?39:r)
   if(abs(u)<X+5&&abs(v)<Z+5)labels.push([t.name,u,v,region?31:b?60:39,t===site,index+1])
@@ -429,12 +429,12 @@ function renderSurvey(c){
  if(site){
   let [u,v,edge]=rim(site,35)
   if(!edge&&!site.mission)v-=region?22:30
-  if(hypot(u-px,v-pz)>21&&!(site.mission&&edge))mapSymbol(c,u,v,site.mission?'★':'◆','#ffd16a',region?10:14)
+  if(hypot(u-px,v-pz)>21&&!(site.mission&&edge))mapSymbol(c,u,v,site.mission?'★':'◆','#ffbf34',region?10:14)
  }
  if(objective){
   const [u,v,edge]=focus
   if(!site?.mission||edge){
-   if(hypot(u-px,v-pz)>22)mapSymbol(c,u,v,'★','#ffcf6d',14)
+   if(hypot(u-px,v-pz)>22)mapSymbol(c,u,v,'★','#ffbf34',14)
    avoid(u,v,15,15)
   }
   labels.unshift([objective.name,u,v,edge?34:54,true])
@@ -470,26 +470,26 @@ function renderSurvey(c){
  }
  labels.sort((a,b)=>Number(b[4])-Number(a[4]))
  for(let [name,u,v,h,selected,id] of labels){
-   let text=name.toUpperCase()
-   c.font='bold 17px Consolas'
-   let w=c.measureText(text).width/2+10,tx=clamp(u,-X+w+5,X-w-5)
+   let text=name
+   c.font='19px Barlow'
+   let w=c.measureText(text).width/2+11,tx=clamp(u,-X+w+5,X-w-5)
    for(let [a,b] of [[tx,v+h],[tx,v-h],[tx,v+h+34],[tx,v-h-34],[tx+w+53,v],[tx-w-53,v]]){
     if(!free(a,b,w,14))continue
-    fill(selected?'#f9c971':'#101f1dee',a-w,b-14,2*w,28)
-    label(text,a,b+6,selected?'#132419':'#fff2d6')
+    fill('#17191cf2',a-w,b-14,2*w,28);if(selected){c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(a-w+1,b-13,2*w-2,26);fill('#ffbf34',a-w+2,b+9,2*w-4,4)}
+    label(text,a,b+(selected?5:7),'#ffffff')
     if(id)clickable(a,b,w,14,id)
     avoid(a,b,w,14);break
    }
   }
  c.save();c.translate(px,pz);c.rotate(-yaw)
- c.fillStyle=far?'#f0b75a':'#fff9d9';c.strokeStyle='#172427';c.lineWidth=3
+ c.fillStyle=far?'#ffbf34':'#ffffff';c.strokeStyle='#0b0c0e';c.lineWidth=3
  c.beginPath();c.moveTo(0,-19);c.lineTo(13,12);c.lineTo(0,6);c.lineTo(-13,12);c.closePath();c.fill();c.stroke();c.restore()
  c.restore()
  c.restore()
  const meters=region?(s*scale<1.1?100:50):10
  $('mapScale').style.width=max(48,meters*s*scale)+'px'
- setText('mapScale',meters+' M')
- setText('mapCoords',Math.round(abs(p.x))+' M '+(p.x<0?'W':'E')+'   ·   '+Math.round(abs(p.z))+' M '+(p.z<0?'N':'S')+(far?'  /  OUTSIDE REGION':''))
+ setText('mapScale',meters+' m')
+ setText('mapCoords',Math.round(abs(p.x))+' m '+(p.x<0?'W':'E')+'   ·   '+Math.round(abs(p.z))+' m '+(p.z<0?'N':'S')+(far?'   ·   Outside the region':''))
 }
 function drawCompass(c,angle){
  c.clearRect(0,0,780,104);c.save()
@@ -498,23 +498,23 @@ function drawCompass(c,angle){
  for(let i=start-55;i<=start+55;i+=5){
   let x=390+(i-deg)*8,t=((i%360)+360)%360
   c.globalAlpha=clamp((387-abs(x-390))/65)
-  c.fillStyle=t%45?'#d1ded4':'#fff7d8'
-  c.fillRect(Math.round(x)-1,12,2,t%15?10:18)
+  c.fillStyle='#fff';if(t%15)c.globalAlpha*=.55
+  c.fillRect(Math.round(x)-1,10,t%45?2:3,t%15?9:16)
   if(t%15)continue
   let card=t%45===0,label=card?['N','NE','E','SE','S','SW','W','NW'][t/45]:String(t)
-  c.font=card?'35px Barlow':'600 23px Consolas,monospace'
+  c.font=card?'42px Barlow':'25px Barlow'
   c.shadowColor='#020b06';c.shadowBlur=4;c.shadowOffsetY=3
-  c.lineWidth=4;c.strokeStyle='#071610';c.strokeText(label,x,61)
-  c.fillStyle=card?'#fffde9':'#f6f6ec';c.fillText(label,x,61)
+  c.lineWidth=4;c.strokeStyle='#0b0c0eb0';c.strokeText(label,x,56)
+  c.fillStyle=card?'#ffffff':'#d5d8dc';c.fillText(label,x,56)
   c.shadowBlur=c.shadowOffsetY=0
  }
- c.globalAlpha=1;c.fillStyle='#ffca6a';c.beginPath();c.moveTo(378,0);c.lineTo(402,0);c.lineTo(390,25);c.fill()
+ c.globalAlpha=1;c.fillStyle='#ffbf34';c.fillRect(387,0,6,30)
  if(typeof fieldDisplay!=='undefined'&&player){
   const [danger,ally,route]=fieldDisplay.palette()
   function marker(p,glyph,ink,row){
    const a=fieldDisplay.direction(p),delta=Math.atan2(sin(a),cos(a))*180/PI
    const x=clamp(390+delta*8,18,762)
-   c.fillStyle=ink;c.font='bold 23px Arial';c.lineWidth=5;c.strokeStyle='#041914'
+   c.fillStyle=ink;c.font='bold 23px Arial';c.lineWidth=5;c.strokeStyle='#0b0c0e'
    const symbol=abs(delta)>46?(delta<0?'◀':'▶'):glyph
    if(glyph==='!'){c.fillStyle=ink;c.beginPath();c.arc(x,row,14,0,TAU);c.fill();c.fillStyle='#061b16';c.font='bold 25px Arial';c.fillText(symbol,x,row+1);return}
    c.strokeText(symbol,x,row);c.fillText(symbol,x,row)

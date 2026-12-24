@@ -1,13 +1,12 @@
-#breachMenu{background:linear-gradient(145deg,#192b25fa,#0b1613fa);color:var(--milk);border:1px solid #cce0d34a;box-shadow:0 26px 76px #02070696;padding:27px;width:min(380px,93vw);max-height:95vh;cursor:auto}
-#breachMenu::backdrop{background:#05110e59;backdrop-filter:blur(3px)}
-#breachSite{color:#ffb080;letter-spacing:.135em}
-#breachTitle{display:flex;gap:13px;align-items:center;font:39px/1 Barlow,sans-serif;margin:11px 0 23px;text-transform:uppercase}
-#breachTitle svg{width:27px;stroke:var(--hot);stroke-width:2.7;fill:none}
-.breachList{display:grid;gap:7px}
-#breachMenu button{display:flex;align-items:center;gap:17px;width:100%;padding:12px 14px;min-height:48px;font:22px Barlow,sans-serif;background:#bedec010;border:1px solid #eaf8ec29;text-align:left;color:var(--milk)}
-#breachMenu kbd{padding:3px 6px;border:1px solid currentColor;font:700 12px monospace}
-.breachList button:after{content:'›';margin-left:auto}
-#breachMenu #cancelBreach{font-size:17px;justify-content:center;color:#bdd0c3;border-color:transparent;background:transparent;margin-top:12px;gap:9px;padding:4px;min-height:31px}
-#breachMenu button:is(:hover,:focus-visible),#breachMenu #cancelBreach:is(:hover,:focus-visible){background:var(--hot);color:#13201c;outline:none}
-#breachStrip{position:fixed;bottom:8vh;left:50%;transform:translateX(-50%);width:215px;padding:10px 0;text-align:center;font:700 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.18em;pointer-events:none;background:#07140ccd}
-#breachProgress{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--hot);transform-origin:left}
+/* A locked door: how to get through it, and how far along you are. */
+#breachMenu{box-sizing:border-box;width:min(calc(var(--q)*480),93vw);max-height:95vh;padding:calc(var(--q)*26) calc(var(--q)*28) calc(var(--q)*30);background:#111316f2;box-shadow:inset 0 -6px var(--fe-gold),0 24px 80px #0009;border:0;color:#fff;cursor:auto}
+#breachMenu::backdrop{background:#0b0c0e80;backdrop-filter:blur(3px)}
+#breachMenu #breachSite{padding:0;background:none;color:var(--dim);font:400 calc(var(--q)*20)/1.2 Barlow,sans-serif;letter-spacing:.01em;text-transform:none;white-space:normal}
+#breachTitle{display:flex;gap:calc(var(--q)*14);align-items:center;margin:calc(var(--q)*2) 0 calc(var(--q)*20);font:400 calc(var(--q)*58)/.95 Barlow,sans-serif;text-transform:uppercase}
+#breachTitle svg{width:calc(var(--q)*34);stroke:var(--fe-gold);stroke-width:2.7;fill:none}
+.breachList{display:grid;gap:calc(var(--q)*8)}
+#breachMenu button{display:flex;align-items:center;gap:calc(var(--q)*16);width:100%;min-height:calc(var(--q)*60);padding:calc(var(--q)*8) calc(var(--q)*18) calc(var(--q)*13);border:0;background:#1c1f23;box-shadow:inset 0 0 0 1px var(--fe-line);color:#fff;font:400 calc(var(--q)*25)/1.1 Barlow,sans-serif;letter-spacing:.01em;text-transform:none;text-align:left}
+#breachMenu button:is(:hover,:focus-visible){outline:none;color:#fff;background:#1c1f23;box-shadow:inset 0 0 0 2px #fff,inset 0 -6px var(--fe-gold)}
+#breachMenu #cancelBreach{min-height:0;margin-top:calc(var(--q)*14);padding:4px 0;background:none;box-shadow:none;font-size:calc(var(--q)*21)}#breachMenu #cancelBreach:is(:hover,:focus-visible){color:var(--fe-gold)}
+#breachStrip{position:fixed;bottom:19vh;left:50%;transform:translateX(-50%);box-sizing:border-box;width:calc(var(--q)*340);padding:calc(var(--q)*10) 0 calc(var(--q)*18);background:#0b0c0ee6;box-shadow:var(--line);text-align:center;font-size:calc(var(--q)*24);line-height:1.1;pointer-events:none}
+#breachProgress{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--q)*6);background:var(--fe-gold);transform-origin:left}

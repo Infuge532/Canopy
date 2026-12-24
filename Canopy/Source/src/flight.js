@@ -140,7 +140,7 @@ const Flight=(()=>{
   if(!craft){if(depart)Campaign.finish();else Campaign.enter(0);return}
   clearCrew()
   if(depart)TheatreWorld.rain(.14)
-  active=true;s.cinema=depart?'ending':'opening';s.flightTime=0;s.skip='SPACE   /   SKIP'
+  active=true;s.cinema=depart?'ending':'opening';s.flightTime=0;s.skip='Space   /   Skip'
   craft.visible=true;overlay.visible=player.root.visible=player.shadow.visible=false;$('hud').hidden=true;sanitize()
   showCrew(s,Math.min(21,Math.max(1,s.members.length)+1+(depart?10:0)))
   Lines.play(s,depart?'ending':'opening')

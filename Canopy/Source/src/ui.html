@@ -133,43 +133,43 @@ body{--hot:#f3b356}
    <div id="mapChoice" role="status"></div>
   </div>
  </div>
- <div id="mapGuide"><div class="mapLegend"><b>◆</b> Waypoint &nbsp; <b>✚</b> Supply &nbsp; <b>▲</b> Fire &nbsp; <b>●</b> Teammate</div><div><kbd>← →</kbd> Waypoint &nbsp; <kbd>Space</kbd> View &nbsp; <kbd>↑ ↓</kbd> Navigate</div></div>
+ <div id="mapGuide"><div class="mapLegend"><b>◆</b> Waypoint &nbsp; <b>✚</b> Supply &nbsp; <b>▲</b> Fire &nbsp; <b>●</b> Teammate</div><div><kbd>←</kbd><kbd>→</kbd> Waypoint &nbsp; <kbd>Space</kbd> View &nbsp; <kbd>↑</kbd><kbd>↓</kbd> List</div></div>
 </dialog>
 <div id="hud" hidden>
 <div id="vitalsEdge" aria-hidden="true"></div>
-<div id="quickWheel" hidden role="status"><canvas id="wheelDial" width="900" height="900"></canvas><div><span id="wheelCaption">EQUIPMENT</span><strong id="wheelName"></strong><small id="wheelTip">Release to select</small></div></div>
+<div id="quickWheel" hidden role="status"><canvas id="wheelDial" width="900" height="900"></canvas><div><span id="wheelCaption">Equipment</span><div id="wheelArt" aria-hidden="true"></div><strong id="wheelName"></strong><small id="wheelTip">Release to select</small></div></div>
 <div id="feed" aria-live="polite"></div>
 <div id="reloadDial" hidden aria-label="Reloading"></div>
 <div id="alertToken" hidden><span>!</span><strong id="alertRange"></strong></div>
-<div id="breathMeter" hidden>AIR <span id="airText"></span><i></i></div>
+<div id="breathMeter" hidden>Air <span id="airText"></span><i></i></div>
 <div id="survival" hidden><div id="sunPhase"></div><div id="sunLeft"></div><div id="cycleLine"></div><div id="teamInfo" hidden></div></div>
 <div id="partnerLabel" hidden></div><div id="teamWait" hidden></div>
 
 <div id="trailInfo" hidden role="status"></div>
-<div id="pullCue" hidden>Drag down or release &nbsp; LMB</div>
+<div id="pullCue" hidden>Drag down, or let go of <kbd>LMB</kbd></div>
 <div id="woodCue" hidden><div><kbd id="woodKey"></kbd><b id="woodAction"></b><span id="woodCount"></span></div><section><i></i><i></i><i></i></section></div>
 <div id="pick" hidden><kbd id="interactKey">E</kbd> <span id="pickName"></span></div>
 <button id="bagKey"><strong>I</strong>Inventory</button><div id="pack" hidden></div>
 <canvas id="compass" width="780" height="104"></canvas>
 <div id="stat" class="stat"><div><b id="alive">8</b><span class="mini">Rivals</span></div><div><b id="kills">0</b><span class="mini">Kills</span></div></div>
-<div id="fieldKeys" aria-label="Equipment and movement"><span id="hintKeyC"></span> <span id="hintKeyP"></span> <span id="hintDigit7"></span> <span id="hintDigit8"></span> <span id="hintDigit9"></span> <span id="hintKeyT"></span></div><div id="pauseHint" class="mini">M &nbsp; MAP &nbsp; / &nbsp; ESC &nbsp; PAUSE</div>
+<div id="fieldKeys" aria-label="Equipment and movement"><span id="hintKeyC"></span> <span id="hintKeyP"></span> <span id="hintDigit7"></span> <span id="hintDigit8"></span> <span id="hintDigit9"></span> <span id="hintKeyT"></span></div><div id="pauseHint" class="mini"></div>
 <div id="ping"></div><div id="impactArc" aria-hidden="true"></div><div id="startGrace" hidden></div>
-<div id="crosshair" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><svg id="mark" viewBox="0 0 40 40"><path d="M6 6l8 8m12 12l8 8M6 34l8-8m12-12l8-8" stroke="currentColor" stroke-width="2.8"/></svg>
+<div id="crosshair" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><svg id="mark" viewBox="0 0 40 40"><path d="M6 6L14 14M26 26L34 34M6 34L14 26M26 14L34 6" stroke="currentColor" stroke-width="2.8"/></svg>
 <div id="toast" role="status" class="tag" hidden></div><div id="status" class="tag" hidden></div>
 <div id="nav"><div id="area" class="mini"></div><span id="mapTarget" hidden></span><canvas width="270" height="270" id="topo"></canvas><kbd id="surveyHint">M</kbd></div>
-<div id="health"><div class="row"><b id="cross">✚</b><b id="hp">100</b><div id="stance"><span id="gait">Standing</span><div id="pace"></div></div></div><div class="rail"><div id="hpbar"></div></div><div id="appetite">HUNGER <b id="fed">100</b></div><div class="rail"><div id="foodRail"></div></div></div>
+<div id="health"><div class="row"><b id="cross">✚</b><b id="hp">100</b><div id="stance"><span id="gait">Standing</span><div id="pace"></div></div></div><div class="rail"><div id="hpbar"></div></div><div id="appetite">Hunger <b id="fed">100</b></div><div class="rail"><div id="foodRail"></div></div></div>
 <div id="gunBar">
 <div id="mag"><div id="magRow"><div id="gunArt"></div><div id="ammoArt"></div><div id="capArt"></div></div><div id="reloadBar"></div><span id="ammo"></span><span id="ammoLabel"></span><div id="weaponLabel" class="mini"></div>
 <div id="gunModes" aria-hidden="true"><kbd id="aimKey"></kbd><svg id="modeHip" viewBox="0 0 22 22" stroke-width="2"><circle cx="11" cy="11" r="9.5"/><path d="M11 1.5v5M11 15.500v5M1.500 11h5M15.500 11h5"/></svg><svg id="modeSight" viewBox="0 0 22 22" stroke-width="2"><path d="M4 16V5.500Q4 3 6.500 3h9Q18 3 18 5.500V16M1.500 18.500h19"/><circle cx="11" cy="10" r="1.200" fill="currentColor"/></svg><i class="bar"></i><svg id="modeAuto" viewBox="0 0 22 22" stroke-width="3" stroke-linecap="round"><path d="M7.500 3h7M7.500 8.300h7M7.500 13.600h7M7.500 18.900h7"/></svg><svg id="modeOne" viewBox="0 0 22 22" stroke="none"><path d="M4 11q2.500-3 6-3h8v6h-8q-3.500 0-6-3Z" fill="currentColor"/></svg></div></div>
 <i class="bar split first"></i><div id="slots">
-<div class="slot" id="slot0" aria-label="Unarmed combat"><span>0</span><svg aria-hidden="true" viewBox="0 0 48 40"><path d="M7 18v-7a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0Zm8-2V7a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8-1V6a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8 1V9a3 3 0 0 1 6 0v8l-6-1ZM8 23l5-1 2-2 5 1 3-2 3 1-4 1c-4 1-4 6 0 7l6 1-2-3-4-.5c-1-.3-1-2 0-2.5l9-5 7 2c2 5-1 9-5 13l-1 4H15l-1-5Z"/></svg><b>COMBAT</b></div>
+<div class="slot" id="slot0" aria-label="Unarmed combat"><span>0</span><svg aria-hidden="true" viewBox="0 0 48 40"><path d="M7 18v-7a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0Zm8-2V7a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8-1V6a3 3 0 0 1 6 0v9a3 3 0 0 1-6 0Zm8 1V9a3 3 0 0 1 6 0v8l-6-1ZM8 23l5-1 2-2 5 1 3-2 3 1-4 1c-4 1-4 6 0 7l6 1-2-3-4-.5c-1-.3-1-2 0-2.5l9-5 7 2c2 5-1 9-5 13l-1 4H15l-1-5Z"/></svg><b>Combat</b></div>
 <div class="slot" id="slot1"><span>1</span><svg viewBox="0 0 100 40"><path d="M8 18h32v-5h4v4h47Q84 30 48 28l-4-3v6h-4v-6H8z"/></svg></div>
 <div class="slot active" id="slot2"><span>2</span><svg viewBox="0 0 100 40"><path d="M1 14h21l4-3h10V8h9v3h22l4 3h15v2h12v3H75v2H56l4 12-10 2-5-13H34l-4 11-8-1 3-10h-8L4 29H1z"/></svg></div>
 </div><i class="bar split"></i>
 <div id="throws"><div class="toss" id="toss0"><span></span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 4h9l9 5-1 12-3-1 .600-8.500L24 9v3h-9z"/><path d="M13 13h13c4 3 6 7 6 12 0 7-5 12-12.500 12S7 32 7 25c0-5 2-9 6-12Z"/><path d="M8 21h23.500M8 29h23.500M15.500 13.500v23M23.500 13.500v23" stroke="#0007" stroke-width="1.500" fill="none"/></svg><small></small></div><div class="toss" id="toss1"><span></span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 11h22l3 4 4 1v8l-4 1-3 4H9l-3-4-4-1v-8l4-1z"/><circle cx="14" cy="20" r="5" fill="#0006"/><circle cx="26" cy="20" r="5" fill="#0006"/><circle cx="26" cy="20" r="2"/></svg><small></small></div></div>
 </div>
 </div>
-<div id="blackout"></div><div id="down" hidden><div id="downText">DOWNED</div><div id="downBar"></div><div id="downCause" aria-live="polite"></div><span id="downKey" class="mini">F8 &nbsp; / &nbsp; Reset</span></div><div id="menu"><aside id="lastView" hidden><div><b>LAST MOMENTS</b><span id="lastTime"></span></div><canvas width="480" height="270" id="lastClip"></canvas><div><i></i></div></aside>
+<div id="blackout"></div><div id="down" hidden><div id="downText">Down</div><div id="downBar"></div><div id="downCause" aria-live="polite"></div><span id="downKey" class="mini"></span></div><div id="menu"><aside id="lastView" hidden><div><b>Last moments</b><span id="lastTime"></span></div><canvas width="480" height="270" id="lastClip"></canvas><div><i></i></div></aside>
 <header><div class="row"><svg id="crest" viewBox="0 0 48 44"><path d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg><div>Canopy<br>v__CANOPY_VERSION__</div></div>
 <div id="tools"><button class="square" id="basinHome">Lobby</button><button class="square" id="mode" style="width:124px;font-size:15px" title="Toggle patrols for the next deployment">Patrols on</button><button id="quality" class="square" title="Health and graphics settings" aria-haspopup="dialog">Settings <span id="lookName">Low power</span></button><button id="mute" class="square" aria-label="Toggle sound" title="Toggle sound (U)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="speaker" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button class="square" id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></header>
 <main><div id="eyebrow" class="label">Jungle skirmish</div><h1 id="title">CANOPY</h1><div id="buildTag" class="label" style="opacity:.55;font-size:11px;letter-spacing:.12em">__CANOPY_VERSION__ v6</div>
@@ -232,7 +232,7 @@ body{--hot:#f3b356}
 <details><summary>Survival and exploration</summary><p>Survive ten nights. Supplies return at dawn. In a duo, use the Take key near a downed teammate to use a field dressing. Both players pause together. An orange exclamation marks a falling tree. In Free Roam, change the start location and patrols from the menu, then reset the round.</p></details></section>
 </div>
 <div id="load"><div role="status"><svg viewBox="0 0 48 44"><path d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg><div class="ld-kicker">Operation 01 &nbsp; / &nbsp; Canopy basin</div><strong>CANOPY</strong><p class="ld-intel">Patrols hold the river trails and the old stockade. Move through the jungle, find the cabins, and keep your squad alive until dark.</p><small>Entering the basin</small><i></i><div class="ld-steps" aria-hidden="true"><span>Terrain</span><span>Squad</span><span>Arms</span><span>Comms</span></div></div><div class="ld-tip" aria-hidden="true"><b>Intel</b><span>Hold Shift twice for a tactical sprint. It is louder.</span><span>A crouched shot drifts less. Prone drifts least.</span><span>Locked crates open to a shot through the padlock.</span><span>Villagers trade better when you have helped them.</span></div><div class="ld-grid" aria-hidden="true">Grid 48Q &nbsp; · &nbsp; Canopy basin &nbsp; · &nbsp; V__CANOPY_VERSION__</div><div class="ld-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
-<script>window.addEventListener("error",()=>{const el=document.getElementById("load");if(!el.hidden)el.textContent="Open in Chrome or Edge with hardware acceleration enabled."})</script><script type="module">/*SCRIPT*/</script>
+<script>window.addEventListener("error",()=>{const el=document.getElementById("load");if(!el.hidden)el.innerHTML='<div class="ld-stop" role="alert"><strong>Can&rsquo;t start</strong><p>Canopy needs Chrome or Edge with hardware acceleration turned on. You can turn it on in the browser&rsquo;s settings, under System.</p><button type="button" onclick="location.reload()">Try again</button></div>'})</script><script type="module">/*SCRIPT*/</script>
 <!-- Birds forest.ogg by Barracuda1983, public domain, https://commons.wikimedia.org/wiki/File:Birds_forest.ogg. Three.js engine and addons, MIT. Character and motion credits below. Terrain and sky by Poly Haven. Red Fox by Mint. Barlow Condensed by Jeremy Tribby.
 /*LICENSE*/ -->
 </body></html>

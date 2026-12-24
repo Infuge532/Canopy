@@ -240,9 +240,9 @@ const fieldMarks=[]
    const k=max(1,abs(u)/(X-16),abs(v)/(Z-16)),edge=k>1
    u/=k;v/=k
    mapSymbol(c,u,v,p.glyph,p.ink,edge?10:13)
-   if(p.name&&!edge){c.font='bold 13px Consolas';c.textAlign='center';c.fillStyle='#101f1dcc'
-    const tw=c.measureText(p.name.toUpperCase()).width/2+6;c.fillRect(u-tw,v+17,2*tw,19)
-    c.fillStyle=p.ink;c.fillText(p.name.toUpperCase(),u,v+31)}
+   if(p.name&&!edge){c.font='15px Barlow';c.textAlign='center';c.fillStyle='#17191ce6'
+    const tw=c.measureText(p.name).width/2+6;c.fillRect(u-tw,v+17,2*tw,19)
+    c.fillStyle=p.ink;c.fillText(p.name,u,v+31)}
   }
   c.restore()
  }

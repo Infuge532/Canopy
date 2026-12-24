@@ -240,7 +240,7 @@ const Ambush=(()=>{
   TrailNavigation.reset()
   if(!Rescue.crew()[0]?.root.visible)PrisonCast.finish()
   plan();scout();muster();deploySquad(s)
-  s.cinema='ambush';s.flightTime=0;s.skip='SPACE   /   SKIP'
+  s.cinema='ambush';s.flightTime=0;s.skip='Space   /   Skip'
   player.root.visible=player.shadow.visible=overlay.visible=false
   $('hud').hidden=true
   const n=Math.max(1,s.members.length)

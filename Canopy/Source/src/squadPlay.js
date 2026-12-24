@@ -15,7 +15,7 @@ const SquadPlay=(()=>{
  const time=s=>s.cinema==='rescue'?s.rescueTime:s.cinema?s.flightTime:s.stageTime
  function label(s){
   const n=s.members.length
-  s.skip=votes.size?'Waiting for squad to skip ('+votes.size+'/'+n+')':'SPACE   /   SKIP'
+  s.skip=votes.size?'Waiting for squad to skip ('+votes.size+'/'+n+')':'Space   /   Skip'
  }
  function check(s){
   if(!s.room||!s.cinema)return

@@ -231,7 +231,7 @@ const Arena=(()=>{
    DuelKills.down(id,m.by)
    if(m.by===me&&by!==p&&m.w===LegendPowers.WRAITH)LegendPowers.ghostOn()
    feed(by,p,m.w,m.head)
-   if(m.by===me&&by!==p){kills++;GunFeel.mark('kill');if(b.mode!=='duel')toast('You got '+named(p))}
+   if(m.by===me&&by!==p){kills++;GunFeel.mark('kill')}
    if(b.isHost&&b.phase==='play'){
     p.deaths++;if(by&&by!==p)by.kills++
     if(b.mode==='duel'){Match.fell(id);pushRoom();return}
@@ -685,7 +685,13 @@ const Arena=(()=>{
   Match.paint()
   if(!live())return
   const left=b.mode==='duel'?Match.count3:Math.ceil(COUNT-(elapsed-startAt)),el=$('pvpCount')
-  el.hidden=left<=0||state!=='play';if(left>0)setText('pvpCount',String(left))
+  el.hidden=left<=0||state!=='play'
+  if(left>0&&el.textContent!==String(left)){setText('pvpCount',String(left));el.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.7)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.35},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})}
+  // Where you are and what you play for, while the first count runs.
+  const intro=$('pvpIntro'),show=!el.hidden&&b.mode!=='duel'&&b.score[0]+b.score[1]===0&&player.hp>0
+  if(show&&intro.hidden){intro.firstChild.textContent=Minimap.title();intro.lastChild.textContent=(b.players.size>2?'2v2':'1v1')+', first to '+WIN}
+  intro.hidden=!show
+  if(called&&performance.now()>called){called=0;$('pvpCall').hidden=true}
   paintTags()
  }
  function beat(){
@@ -713,16 +719,28 @@ const Arena=(()=>{
  function paintScore(){
   const own=mine();if(!b||!own)return
   const t=own.team,names=k=>[...b.players.values()].filter(p=>p.team===k).map(p=>p.id===me?'You':p.name).join(' + ')||'…'
-  setText('pvpUs',names(t));setText('pvpThem',names(1-t));setText('pvpScore',b.score[t]+' : '+b.score[1-t])
+  const was=$('pvpScore').textContent;setText('pvpUs',names(t));setText('pvpThem',names(1-t));setText('pvpScore',b.score[t]+' : '+b.score[1-t])
   for(const [id,n] of [['pvpPipsUs',b.score[t]],['pvpPipsThem',b.score[1-t]]]){const el=$(id);el.hidden=b.mode!=='duel';if(el.childElementCount!==Match.TO)el.replaceChildren(...Array.from({length:Match.TO},()=>document.createElement('i')));[...el.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
   $('pvpHud').style.setProperty('--us',teamCss[t]);$('pvpHud').style.setProperty('--them',teamCss[1-t])
+  // The bars under the names fill toward the win.
+  const goal=b.mode==='duel'?Match.TO:WIN;$('pvpHud').style.setProperty('--own',clamp(b.score[t]/goal));$('pvpHud').style.setProperty('--other',clamp(b.score[1-t]/goal))
+  if(was!==$('pvpScore').textContent)$('pvpScore').animate([{scale:1.4},{scale:1}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})
  }
  function feed(by,p,gun,head){
-  const row=document.createElement('div'),part=(text,css)=>{const s=document.createElement('span');s.textContent=text;if(css)s.style.color=css;row.append(s)}
+  const row=document.createElement('div'),part=(text,css,cls)=>{const s=document.createElement('span');s.textContent=text;if(css)s.style.color=css;if(cls)s.className=cls;row.append(s)}
   if(by&&by!==p)part(named(by),teamCss[by.team])
-  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:gun===LastStopTrain.CODE?'Hit by the train':'fell');part(named(p),teamCss[p.team])
+  part(gun>=0&&gunCards[gun]?gunCards[gun].name+(head?' · head':''):gun===-1?'Knife':gun===DEV?DEV_NAME:gun===LastStopTrain.CODE?'Hit by the train':'fell','',head?'how head':'how');part(named(p),teamCss[p.team])
+  if(p.id===me)row.className='lost'
+  else if(by?.id===me){row.className='mine';call(p,gun,head)}
   $('pvpFeed').prepend(row);while($('pvpFeed').childElementCount>4)$('pvpFeed').lastChild.remove()
   setTimeout(()=>row.remove(),5000)
+ }
+ // Said big for a moment when you put a rival down.
+ let called=0,lastKill=-9e9
+ function call(p,gun,head){
+  const el=$('pvpCall'),t=performance.now();el.firstChild.textContent=t-lastKill<4500?'Double kill':head?'Headshot':gun===-1?'Knife kill':'Eliminated';el.lastChild.textContent=p.name
+  lastKill=t;called=t+1500;el.hidden=false
+  el.animate([{opacity:0,transform:'translateX(-50%) scale(1.5)'},{opacity:1,transform:'translateX(-50%) scale(1)',offset:.16},{opacity:1,transform:'translateX(-50%) scale(1)',offset:.82},{opacity:0,transform:'translate(-50%,-14px) scale(1)'}],{duration:1500,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'})
  }
  function paintTags(){
   const el=$('pvpMate'),pal=others().find(p=>p.team===mine()?.team&&p.avatar?.hp>0)

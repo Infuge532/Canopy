@@ -1018,7 +1018,7 @@ const Mango=(()=>{
   const c=scenes[id];if(!c||s.cinema===id)return
   build();root.visible=true;sanitize();if(carrying)requestField('drop',carrying);if(traversal?.ladder)traversal=null
   K().quiet();TheatreWorld.rain(0)
-  s.cinema=id;s.flightTime=0;s.skip='SPACE   /   SKIP';s.hint='';hideArai()
+  s.cinema=id;s.flightTime=0;s.skip='Space   /   Skip';s.hint='';hideArai()
   player.root.visible=player.shadow.visible=overlay.visible=false;$('hud').hidden=true;ObjectiveSite.hide()
   sweep();for(let i=0;i<8;i++){const a=crowd(i);a.root.visible=a.shadow.visible=false;a.march=0}
   for(const k of [0,1,2,3]){const a=mate(k);a.root.visible=a.shadow.visible=false}
