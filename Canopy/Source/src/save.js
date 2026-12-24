@@ -108,7 +108,7 @@ function restoreSurvivor(d){
  player.hp=prefs.immortal?100:d.hp;yaw=d.yaw;pitch=d.pitch;kills=d.kills;hunger=d.hunger;starve=d.starve
  dressings=d.dressings;guard=d.guard;boost=d.boost;intel=d.intel
  toggleBadge(d.badgeOn===true);lampOn=d.lampOn===true
- for(let k of Object.keys(kitInfo))stock[k]=d.stock[k]||0
+ for(let k of Object.keys(kitInfo))stock[k]=d.stock[k]??(k==='ram'?1:0)
  craftRestore(d.craft)
  belt.splice(0,4,...d.belt)
  propStock.splice(0,propStock.length,...d.propStock,...propCapacity.slice(d.propStock.length));propIndex=d.propIndex;Arsenal.load(d.guns);if(!Arsenal.has(propIndex))propIndex=0;compactActive=propIndex>0
@@ -384,7 +384,7 @@ function offerRestoredRoom(b,transfer=false){
 }
 async function restoreHandshake(b,m,fail){
  if(m.t==='hello'&&!b.greeted){
-  if(m.protocol!==24||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
+  if(m.protocol!==25||m.host!==!b.host||typeof m.name!=='string'||!/^[A-Za-z0-9_-]{2,16}$/.test(m.name)){
    fail('The room requires the same version of Canopy.');return
   }
   b.greeted=true;b.peerName=m.name

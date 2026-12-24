@@ -191,11 +191,8 @@ const GrandKit=(()=>{
    const holes=(o.holes||[]).slice().sort((p,q)=>p.s-q.s),topAt=o.top||(()=>y1),k0=au*3.7+aw*1.9
    const at=s=>[au+du*s,aw+dw*s]
    // `blast`: a thick wall that explosives knock lumps out of (smash.js).
-   const heavy=o.blast?Smash.masonry({L:len,y0,y1:o.top?y1+.05:y1,t:th,ang,color:o.blast.color,roof:o.blast.roof??!o.top,place:(s,y)=>new V(X+au+du*s,Y+y,Z+aw+dw*s),
-    hard:holes.filter(h=>h.kind==='door').flatMap(h=>[h.s-h.w/2,h.s+h.w/2]),levels:holes.flatMap(h=>[(h.y||0)+y0,...(h.kind==='door'?[(h.y||0)+y0+h.h]:[])]).filter(v=>v>y0+.1),
-    solid:(s,y)=>y<topAt(s)&&!holes.some(h=>abs(s-h.s)<h.w/2+(h.kind==='break'?.1:0)&&y>y0+(h.y||0)&&y<y0+(h.y||0)+h.h&&(h.kind!=='arch'||y<y0+(h.y||0)+h.h-h.w/2||hypot(s-h.s,y-(y0+(h.y||0)+h.h-h.w/2))<h.w/2))}):null
+   const heavy=o.blast||o.soft?Smash.masonry({L:len,y0,y1:o.top?y1+.05:y1,t:th,ang,color:(o.blast||o.soft).color,skin:o.soft?.skin||(o.soft?'plaster':'stone'),thin:!!o.soft,roof:o.soft?!o.soft.free:o.blast.roof??!o.top,place:(s,y)=>new V(X+au+du*s,Y+y,Z+aw+dw*s)}):null
    const put=(G,mat,u,w,s)=>heavy?heavy.within(()=>geo(heavy.cut(lay(G,u,0,w,ang,o.s||2.32),s),mat,u,0,w,ang)):geo(lay(G,u,0,w,ang,o.s||2.32),mat,u,0,w,ang)
-   if(o.soft){const run={at,len,ang,du,dw,holes,th};Smash.wall(o,run,{X,Y,Z,geo,lay,M});return run}
    // Cut the run between openings so each piece stays with its own block.
    const cuts=[0];for(let i=0;i<=holes.length;i++){const from=i?holes[i-1].s+holes[i-1].w/2:0,to=i<holes.length?holes[i].s-holes[i].w/2:len;if(i&&i<holes.length&&(from+to)/2-cuts.at(-1)>3.5)cuts.push((from+to)/2);while((i===holes.length?to:Math.max(from,to))-cuts.at(-1)>9&&to-from>2&&to-1-cuts.at(-1)>4)cuts.push(Math.max(from+.5,Math.min(to-.5,cuts.at(-1)+7)))}
    if(cuts.at(-1)<len-.01)cuts.push(len);else cuts[cuts.length-1]=len
@@ -221,14 +218,14 @@ const GrandKit=(()=>{
    // What stops people and bullets: the wall between openings, and over and
    // under each one.
    if(o.solid!==false){
-    const hold=heavy?heavy.within:fn=>fn(),kind=o.kind||'stone',slab=(s0,s1,lo,hi)=>{if(s1-s0<.03||hi-lo<.03)return;const n=o.top?Math.max(1,Math.round((s1-s0)/.8)):1;for(let i=0;i<n;i++){const p=mix(s0,s1,i/n),q=mix(s0,s1,(i+1)/n),m=(p+q)/2,[u,w]=at(m),H=o.top?Math.min(hi,topAt(m)):hi;if(H-lo>.05)hold(()=>solid(u,(lo+H)/2,w,q-p,H-lo,th,ang,kind))}}
+    const hold=heavy?heavy.within:fn=>fn(),kind=o.kind||(o.soft?heavy.piece.skin:'stone'),slab=(s0,s1,lo,hi)=>{if(s1-s0<.03||hi-lo<.03)return;const n=o.top?Math.max(1,Math.round((s1-s0)/.8)):1;for(let i=0;i<n;i++){const p=mix(s0,s1,i/n),q=mix(s0,s1,(i+1)/n),m=(p+q)/2,[u,w]=at(m),H=o.top?Math.min(hi,topAt(m)):hi;if(H-lo>.05)hold(()=>solid(u,(lo+H)/2,w,q-p,H-lo,th,ang,kind))}}
     let s=0;for(const h of holes){const l=h.s-h.w/2,rr=h.s+h.w/2,b=y0+(h.y||0),tp=b+h.h;slab(s,l,y0,y1)
      if(h.kind==='arch'){const R=h.w/2,sp=tp-R;for(let i=0;i<6;i++){const p=-R+i*R/3,q2=p+R/3,m=Math.max(abs(p),abs(q2)),y=sp+Math.sqrt(Math.max(0,R*R-Math.min(abs(p),abs(q2))**2));void m;slab(h.s+p,h.s+q2,y,y1)}}else slab(l,rr,tp,y1)
      if(h.y>0)slab(l,rr,y0,b);s=rr}
     slab(s,len,y0,y1)
    }
    if(heavy){const G=heavy.finish();if(G)heavy.within(()=>geo(G,o.edge||M.brick,au,0,aw,ang))}
-   return {at,len,ang,du,dw,holes,th,heavy:heavy?.piece}
+   return {at,len,ang,du,dw,holes,th,heavy:o.blast?heavy.piece:undefined}
   }
   // A strip along a wall run (skirting, dado, cornice) with gaps at the openings.
   // side 1 is the front face; `reach` is the height span it must miss openings in.
@@ -257,15 +254,16 @@ const GrandKit=(()=>{
    if(stringer)for(const k of [-1,1]){const c=dw,s2=-du,off=k*(wide/2+.03),A=[a[0]+c*off,h0-.02,a[1]+s2*off],E=[b[0]+c*off,h1-.02,b[1]+s2*off],g=new T.BoxGeometry(.05,.3,hypot(len,h1-h0));const o2=geo(lay(g,A[0],h0,A[2]),stringer,(A[0]+E[0])/2,(h0+h1)/2-.06,(A[2]+E[2])/2,ang);o2.rotation.set(-Math.atan2(h1-h0,len),ang,0,'YXZ')}
   }
   // Turned stone balusters under a moulded rail, from a to b (same height).
-  // Laid in sections of about a metre, each of which any gun can shoot out.
+  // The whole run is one thing that breaks: each baluster and each length of rail
+  // on its own, where it was hit, and what it held up comes down with it.
   const turned=new T.LatheGeometry([[.055,0],[.055,.05],[.035,.07],[.03,.12],[.062,.26],[.066,.33],[.04,.5],[.028,.58],[.045,.62],[.05,.68],[.05,.72]].map(p=>new T.Vector2(...p)),10)
   function balustrade(a,b,y,{h=.98,post=true,solidIt=true,mat=M.marblePale}={}){
    const len=hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),parts=Math.max(1,Math.round(len)),L=len/parts,n=Math.max(1,Math.round(L/.21)),at=v=>[mix(a[0],b[0],v),mix(a[1],b[1],v)]
-   for(let q=0;q<parts;q++)Smash.soft('rail',()=>{const [u,w]=at((q+.5)/parts)
+   Smash.soft('rail',()=>{for(let q=0;q<parts;q++){const [u,w]=at((q+.5)/parts)
     K.bev(mat,u,y+.06,w,L,.12,.24,ang,.02);K.bev(mat,u,y+h-.06,w,L,.12,.26,ang,.035)
     for(let i=0;i<n;i++){const [bu,bw]=at((q+(i+.5)/n)/parts);baluster(turned,bu,y+.12,bw,(h-.24)/.72,i*.7,mat)}
-    if(solidIt)solid(u,y+h/2,w,L,h,.2,ang)},'stone')
-   if(post)for(const e of [a,b])Smash.soft('rail',()=>{K.bev(mat,e[0],y+h/2+.02,e[1],.3,h+.06,.3,ang,.03);K.bev(mat,e[0],y+h+.09,e[1],.36,.09,.36,ang,.03);if(solidIt)solid(e[0],y+h/2,e[1],.2,h,.2,ang)},'stone')}
+    if(solidIt)solid(u,y+h/2,w,L,h,.2,ang)}
+   if(post)for(const e of [a,b]){K.bev(mat,e[0],y+h/2+.02,e[1],.3,h+.06,.3,ang,.03);K.bev(mat,e[0],y+h+.09,e[1],.36,.09,.36,ang,.03);if(solidIt)solid(e[0],y+h/2,e[1],.2,h,.2,ang)}},'stone')}
   function baluster(shape,u,y,w,tall,turn,mat=M.marblePale){const o=geo(shape.clone(),mat,u,y,w,turn);o.scale.y=tall;return o}
   // The lighter shapes of each scan do for the small stuff.
   const SMALL={fern_02:[2,3,2],grass_medium_01:[3,4,5,2,5,0],calathea_orbifolia_01:[3,4]}

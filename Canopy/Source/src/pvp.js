@@ -5,12 +5,13 @@
 // 2.24.4: the host can also fill places with bots (pvpBots.js), or open a
 // practice room with no connection at all. Bots are players with `bot` set,
 // ids from 100 up, run on the host and heard of through the same messages.
-// VERSION is 32 since Last Stop came in. It was 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
+// VERSION is 33 since things break where they are hit and everyone carries a
+// battering ram: the smash messages and the poses changed. It was 32 since Last Stop came in. It was 29 since the Outpost map was taken out. 28 came with the two big maps: the room message only gained an optional `level` and a
 // `bot` flag on a player, which a 2.24.3 machine ignores (it shows the bot
 // without its tag); every other message is unchanged.
 const flashRed=n=>{hurt=n}
 const Arena=(()=>{
- const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=32,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
+ const C={x:0,z:8},R=29,EDGE=R-.5,VERSION=33,WIN=10,DOWN=3,SAFE=1.5,COUNT=3
  // Midas lies in the middle of the ring and cannot be picked. Every other gun
  // can, Legendary and Mythic too. Their special powers work here
  // too (legendPowers.js), with the milder numbers in DUEL.
@@ -374,7 +375,8 @@ const Arena=(()=>{
   Arsenal.arm(kit);propReset()
   for(let i=0;i<propStock.length;i++)propStock[i]=propCapacity[i]
   ammo=propCapacity[0];weapon=2;dressings=Match.kit?0:2
-  loadout.splice(0,5,kit[0]??null,kit[1]??null,kit[2]??null,Match.kit?null:'aid',null)
+  // The battering ram is in the last slot, in duels and in First to 10.
+  stock.ram=1;loadout.splice(0,5,kit[0]??null,kit[1]??null,kit[2]??null,Match.kit?null:'aid','ram')
   if(kit[0]!==0)chooseVariant(kit[0])
   swap=.2
  }

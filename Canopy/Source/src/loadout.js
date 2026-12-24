@@ -39,8 +39,10 @@ function slotIn(e){
  if(i>=0)return i
  i=loadout.findIndex(k=>!ownEntry(k))
  if(i<0&&isGun(e)){
-  i=loadout.findLastIndex(k=>!isGun(k)&&k!==heldEntry())
-  if(i<0)i=loadout.findLastIndex(k=>!isGun(k))
+  // In a match the battering ram keeps its place.
+  const free=k=>!isGun(k)&&!(k==='ram'&&basin?.pvp)
+  i=loadout.findLastIndex(k=>free(k)&&k!==heldEntry())
+  if(i<0)i=loadout.findLastIndex(free)
   if(i<0)i=loadout.indexOf(heldEntry())
   if(i<0)i=4
  }

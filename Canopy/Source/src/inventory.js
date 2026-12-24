@@ -4,6 +4,7 @@ armor:'<path d="M16 8L29 7Q40 31 51 7L64 8L60 27L71 36L68 70H12L9 36L20 27Z" fil
 water:'<rect x="30" y="6" width="20" height="13" rx="3" fill="#949589"/><path d="M31 19C18 21 15 29 15 41V58Q15 70 40 70T65 58V41Q65 21 49 19Z" fill="#6a7551"/><path d="M24 38Q24 29 31 27" stroke="#a6af89" stroke-width="4" fill="none"/><path d="M14 42H66V53H14Z" fill="#b7a777"/><rect x="33" y="41" width="14" height="14" rx="2" fill="#44483b"/>',
 chart:'<path d="M5 20L27 12L51 20L75 11V60L51 69L27 61L5 69Z" fill="#cfbd8c"/><path d="M27 12V61L51 69V20Z" fill="#b3a273"/><path d="M11 26Q62 22 31 46T73 55" fill="none" stroke="#507570" stroke-width="4"/><path d="M55 28L65 38M55 38L65 28" stroke="#99412b" stroke-width="4"/>'}
 Object.assign(packIcons,{
+ ram:'<path d="M10 60L58 22" stroke="#3d4447" stroke-width="15"/><path d="M56 24L69 14" stroke="#a3a7a3" stroke-width="20"/><path d="M20 40Q16 28 28 32M40 26Q36 14 48 17" fill="none" stroke="#c08d38" stroke-width="5"/>',
  axe:'<path d="M20 75L43 11" stroke="#c49161" stroke-width="9"/><path fill="#b4bcb1" d="M24 6L68 19Q70 34 57 44L44 27L20 20Z"/>',
  fire:'<path fill="#ff7f3d" d="M25 61Q6 49 26 26L30 35Q44 18 38 4Q55 13 54 32L62 24Q75 51 52 61Z"/><path fill="#ffe6a6" d="M33 59Q27 50 44 34Q40 44 51 49L47 59Z"/><path d="M11 70L69 60M11 60L69 70" stroke="#bc9365" stroke-width="6"/>',
  can:'<rect x="17" y="15" width="46" height="54" rx="7" fill="#bb552c"/><path d="M16 17H64M16 66H64" stroke="#bbbca7" stroke-width="6"/><path d="M17 32H63V50H17Z" fill="#e9d8ae"/><ellipse cx="40" cy="13" rx="23" ry="6" fill="#979c91"/>',
@@ -12,10 +13,10 @@ Object.assign(packIcons,{
  meal:'<path d="M17 26L60 65" stroke="#f4dfb6" stroke-width="13"/><ellipse cx="46" cy="43" rx="25" ry="20" transform="rotate(40 46 43)" fill="#b56538"/><path d="M33 32L43 26M40 41L53 33M49 50L62 43" stroke="#623c24" stroke-width="4"/>',
  wood:'<path d="M16 59L51 20M35 67L68 31" stroke="#ae784e" stroke-width="18"/><path d="M16 59L17 58M35 67L36 66" stroke-linecap="round" stroke="#f0d49d" stroke-width="16"/>'
 })
-Object.assign(kitNames,{badge:'Relay insignia',lamp:'Field light',ration:'Trail mix',axe:'Wood axe',fire:'Campfire',can:'Canned beans',fruit:'Wild fruit',meal:'Roast',bird:'Game bird',wood:'Firewood'})
+Object.assign(kitNames,{badge:'Relay insignia',lamp:'Field light',ration:'Trail mix',axe:'Wood axe',ram:'Battering ram',fire:'Campfire',can:'Canned beans',fruit:'Wild fruit',meal:'Roast',bird:'Game bird',wood:'Firewood'})
 const kitInfo={
  badge:['Gold border for your navigation display.','Wear'],lamp:['Hands-free light for evening patrols.','Switch on'],ration:['Restores 25 hunger.','Eat'],
- axe:['Face a tree and chop three times.'],fire:['Place on open ground. Pack it up when empty.'],
+ axe:['Face a tree and chop three times.'],ram:['Breaks through walls, doors, rails and crates. Stone and heavy steel hold. Keep the attack button down to keep swinging.'],fire:['Place on open ground. Pack it up when empty.'],
  can:['Restores 38 hunger.','Eat'],fruit:['Restores 18 hunger.','Eat'],meal:['Restores 50 hunger.','Eat'],
  aid:['Restores 45 health.','Use'],armor:['Adds 60 protection.','Wear'],water:['Faster recovery for 75 seconds.','Drink'],
  chart:['Reveals patrols for 120 seconds.','Read'],bird:['Cook at a campfire for one serving.'],wood:['Three logs make a portable campfire.','Craft']}
@@ -30,6 +31,7 @@ const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">
 // All transforms apply to clones. The field renderer resumes on its previous target.
  function packSubject(k){
   if(k==='axe')return campArt.hatchet.clone()
+  if(k==='ram')return BatteringRam.build().clone()
   if(k==='fire'){
    let g=flameTemplate.clone()
    g.getObjectByName('roast')?.removeFromParent()
@@ -56,7 +58,7 @@ const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">
   if(g)for(let child of g.children)child.visible=true
   return g
  }
- const packAngles={armor:[1.15,.07,-.15],water:[.16,.29,.1],axe:[.08,-1.22,-.64],chart:[.99,-.22,.04],aid:[.65,.38,-.08],bird:[.23,1.24,.22],meal:[.89,.26,-.2],wood:[.54,-.61,.25],fire:[.32,-.2,0],can:[.24,-.12,.12]}
+ const packAngles={armor:[1.15,.07,-.15],water:[.16,.29,.1],axe:[.08,-1.22,-.64],ram:[.3,-1.15,-.42],chart:[.99,-.22,.04],aid:[.65,.38,-.08],bird:[.23,1.24,.22],meal:[.89,.26,-.2],wood:[.54,-.61,.25],fire:[.32,-.2,0],can:[.24,-.12,.12]}
 // Pass one gun to photograph only that, into kitPhotos[one.id].
 function prepareKitIcons(one){
  if(!one){if(slotPhotoReady||!viewModels[10])return;slotPhotoReady=true}
@@ -113,7 +115,7 @@ function gunSubject(i){
 }
 function stockReset(){
  for(let k in kitInfo)stock[k]=0
- Object.assign(stock,{axe:1,fire:1,can:1})
+ Object.assign(stock,{axe:1,fire:1,can:1,ram:Arsenal.story()?0:1})
  belt.splice(0,4,'axe','fire','can','aid')
  loadoutReset()
  hunger=85;$('inventory').hidden=true

@@ -451,7 +451,7 @@ const Economy=(()=>{
    pack.append(row('$','Cash','$'+cash,'','Store all',()=>{profile.cash+=cash;earn(-cash);writeProfile()},!cash))
    safe.append(row('$','Cash','$'+profile.cash,'','Take all',()=>{earn(profile.cash);profile.cash=0;writeProfile()},!profile.cash))
    for(const k of Object.keys(kitInfo)){
-    if(k==='axe'||k==='fire'||craftKinds.has(k))continue
+    if(k==='axe'||k==='ram'||k==='fire'||craftKinds.has(k))continue
     const n=qty(k),m=profile.items[k]||0
     if(n)pack.append(row(k,kitNames[k],'×'+n,'','Store',()=>{if(k==='aid')dressings--;else stock[k]--;profile.items[k]=(profile.items[k]||0)+1;writeProfile()}))
     if(m)safe.append(row(k,kitNames[k],'×'+m,'','Take',()=>{storeItem(k);profile.items[k]--;writeProfile()}))

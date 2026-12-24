@@ -63,7 +63,7 @@ if(h.instanceId!==undefined){let instance=new T.Matrix4();h.object.getMatrixAt(h
 let n=h.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix))
 if(n.dot(dir)>0)n.negate()
 const part=Smash.find(h.object,h.faceIndex)
-return {distance:h.distance,n,object:h.object,kind:h.object.userData.kind,piece:part?.piece||null,cell:part?.cell??-1,up:part?.piece.kind!=='crate',skin:part&&!part.piece.heavy?part.piece.skin:ImpactFX.skinOf(h.object)}}
+return {distance:h.distance,n,object:h.object,kind:h.object.userData.kind,piece:part?.piece||null,part,up:part?.piece.kind!=='crate',skin:ImpactFX.skinOf(h.object)}}
 return {distance:end,skin:'dirt',kind:from.y+dir.y*end<.001?'water':'earth',n:upAxis}}
 function leaveMark(contact,point,dir=null,power=1){
 if(contact.kind==='water'){splash(point.x,point.z,1.28);return}

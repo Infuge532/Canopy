@@ -282,11 +282,11 @@ const TownKit=(()=>{
     return zones[k]
    }
    const frameAt=(u,w,a=0)=>{const z=zone(u,w),g=group(z,v.x+u-z.position.x,0,v.z+w-z.position.z);g.rotation.y=a;return {g,X:v.x+u,Y:y,Z:v.z+w,a}}
-   for(const s of p.sites)Nihon.BUILD[s.type](frameAt(s.u,s.v,s.a),s)
-   for(const [kind,u,w,a,...rest] of p.props)Nihon.PROPS[kind](frameAt(u,w,a),...rest)
+   const homes=[];for(const s of p.sites)Smash.house(()=>{const f=frameAt(s.u,s.v,s.a);Nihon.BUILD[s.type](f,s);homes.push([f.g,softPiece])})
+   for(const [kind,u,w,a,...rest] of p.props)Smash.house(()=>Nihon.PROPS[kind](frameAt(u,w,a),...rest))
    for(const [i,k] of [[-1,-1],[1,-1],[-1,1],[1,1]].entries()){const z=zone(...k);Nihon.paving({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},p,k)}
-   for(const line of p.fences){const z=zone(line[1][0],line[1][1]);Nihon.fenceLine({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,line)}
-   {const z=zone(1,-1);Nihon.dressShops({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,v)}
+   for(const line of p.fences){const z=zone(line[1][0],line[1][1]);Smash.house(()=>Nihon.fenceLine({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,line))}
+   {const z=zone(1,-1);Smash.house(()=>Nihon.dressShops({g:group(z,v.x-z.position.x,0,v.z-z.position.z),X:v.x,Y:y,Z:v.z,a:0},t,v))}
    for(const [i,[u,w,girth]] of p.trees.entries())Nihon.PROPS[i?['matsu','sakura','momiji'][(i+t)%3]:'sakura'](frameAt(u,w),i?.75+girth*.32:1.75,i+t*20+1)
    // A ring bench under the great cherry tree.
    const [u,w]=p.trees[0],r=frameAt(u,w)

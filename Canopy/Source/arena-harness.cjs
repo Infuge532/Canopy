@@ -28,7 +28,7 @@ async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],wid
   p.on('pageerror',e=>{errors.push(name+' '+e.stack.slice(0,600));dead(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(name+' '+m.text().slice(0,300))})
   await p.goto(url.pathToFileURL(path.resolve(file)).href+'?classic',{timeout:95000})
-  await Promise.race([broke,p.waitForFunction(()=>window.inspectWorld&&document.querySelector('#load').hidden,null,{timeout:150000})])
+  await Promise.race([broke,p.waitForFunction(()=>{const l=document.querySelector('#load');if(/Could not load/.test(l?.innerText||''))throw Error('the game did not start');return window.inspectWorld&&l.hidden},null,{timeout:150000})])
   await p.evaluate(fakePeer)
   const q=s=>p.evaluate(x=>window.inspectWorld(x),s),j=async s=>JSON.parse(await q('JSON.stringify('+s+')'))
   const until=async(s,ms=20000)=>{try{await p.waitForFunction(x=>!!window.inspectWorld(x),s,{timeout:ms});return true}catch{console.log('   timed out',name,s);return false}}
@@ -50,4 +50,14 @@ async function startMatch(all){
  await all[0].until("$('pvpReady').textContent==='Start match'");await all[0].p.locator('#pvpReady').click()
  for(const c of all)await c.until("state==='play'&&elapsed>3.3")
 }
-module.exports={openArena,joinRoom,startMatch,fakePeer}
+// What is broken on a page, as the page's own `BK`: lost(p) counts what a piece
+// has lost, state(key) tells two pages apart, wallAt(p,s) looks for the clear
+// way through a wall at `s` metres along it (0 shut, 3 open head to foot).
+const breaks=`window.BK={
+ lost:p=>p.shards?p.shards.filter(s=>s.gone).length:(p.bodies||[]).reduce((n,b)=>n+(b.film?0:b.gone?1000:b.torn?b.cells.filter(c=>c.gone).length:0),0),
+ state:key=>JSON.stringify(Smash.pieces[key].map(p=>[p.kind,p.broken?1:0,BK.lost(p),p.kind==='pane'?Math.round(p.hp):0])),
+ spot:(p,s,out,up)=>p.frame.o.clone().addScaledVector(p.frame.d,s).addScaledVector(p.n,out).add(new V(0,p.frame.y0+up,0)),
+ wallAt:(p,s)=>{let best=0;for(const o of [0,-.25,.25,-.5,.5]){let n=0;for(const h of [.5,1,1.6])if(wallRay(BK.spot(p,s+o,.9,h),p.n.clone().negate(),1.8)>=1.79)n++;best=max(best,n)}return best},
+ clear:(p,s)=>[.95,-.95].every(z=>{const v=BK.spot(p,s,z,1.2);if(abs(solidY(v.x,v.z,v.y-.7)-v.y+1.2)>.3)return false;return !compound.some(o=>{if(p.walls.includes(o)||o.high<v.y-.9||o.low>v.y+.4)return false;const [u,w]=localWall(o,v.x,v.z);return abs(u)<o.w+.32&&abs(w)<o.d+.32})}),
+ walls:(key,heavy)=>{const out=[];Smash.pieces[key].forEach((p,i)=>{if(p.kind!=='wall'||!!p.heavy!==heavy||!p.frame||p.frame.y0>1||p.frame.y1<1.9||!p.n)return;for(let s=1.1;s<p.frame.L-1.1;s+=.5)if(BK.wallAt(p,s)===0&&BK.clear(p,s)){out.push([i,s]);break}});return out}};0`
+module.exports={openArena,joinRoom,startMatch,fakePeer,breaks}

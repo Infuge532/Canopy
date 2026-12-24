@@ -4,14 +4,14 @@
 // Everything here is local presentation drawn from fixed pools (one draw call a
 // pool), and Math.random only, so the seeded world is never disturbed.
 const ImpactFX=(()=>{
- const R=(a=0,b=1)=>a+(b-a)*Math.random(),ROWS=['stone','plaster','metal','wood','tile','cloth','glass'],COLS=3
+ const R=(a=0,b=1)=>a+(b-a)*Math.random(),ROWS=['stone','plaster','metal','wood','tile','cloth','glass'],COLS=6
  // size: metres across the drawn cell. chip: colour, how many, how big. dust: colour, puffs, size.
  const LOOK={
-  stone:{size:[.15,.22],chip:[0xa8a296,9,.014],dust:[0x85807a,4,.34],sound:'hitStone'},
-  plaster:{size:[.13,.2],chip:[0xb0a692,10,.013],dust:[0x8f897c,5,.36],sound:'hitPlaster'},
-  tile:{size:[.17,.26],chip:[0xd9d5ca,9,.013],dust:[0x8d8a84,3,.26],sound:'hitTile'},
-  metal:{size:[.075,.1],chip:null,dust:[0x8a8a88,1,.14],sparks:9,sound:'hitMetal'},
-  wood:{size:[.075,.115],chip:null,splinters:9,dust:[0x7d6749,3,.24],sound:'hitWood'},
+  stone:{size:[.13,.21],chip:[0xa8a296,9,.014],dust:[0x85807a,4,.34],sound:'hitStone'},
+  plaster:{size:[.12,.2],chip:[0xb0a692,10,.013],dust:[0x8f897c,5,.36],sound:'hitPlaster'},
+  tile:{size:[.14,.22],chip:[0xd9d5ca,9,.013],dust:[0x8d8a84,3,.26],sound:'hitTile'},
+  metal:{size:[.07,.092],chip:null,dust:[0x8a8a88,1,.14],sparks:9,sound:'hitMetal'},
+  wood:{size:[.095,.15],chip:null,splinters:9,dust:[0x7d6749,3,.24],sound:'hitWood'},
   cloth:{size:[.035,.05],chip:null,dust:[0xa79c84,3,.26],sound:'hitDirt'},
   rubber:{size:[.03,.04],chip:null,dust:[0x55534f,1,.14],sound:'hitDirt',row:'cloth'},
   glass:{size:[.17,.28],chip:null,glass:5,dust:null,sound:'hitGlass'},
@@ -29,51 +29,72 @@ const ImpactFX=(()=>{
   return known(k)
  }
 
- // ---------- holes: one sheet of pictures, with a height sheet for real craters
- const N=256
- function sheet(height){
-  const c0=document.createElement('canvas');c0.width=N*COLS;c0.height=N*ROWS.length
-  const c=c0.getContext('2d')
-  if(height){c.fillStyle='#808080';c.fillRect(0,0,c0.width,c0.height)}
-  let s=1
-  const r=(a=0,b=1)=>a+(b-a)*((s=s*16807%2147483647)/2147483647)
-  const blob=(rad,rough,col,n=26,sq=1)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<n;i++){const a=i/n*TAU,q=rad*(1-rough+2*rough*r());c.lineTo(cos(a)*q,sin(a)*q*sq)}c.closePath();c.fill()}
-  const ring=(rad,stops)=>{const g=c.createRadialGradient(0,0,0,0,0,rad);for(const [t,col] of stops)g.addColorStop(t,col);c.fillStyle=g;c.beginPath();c.arc(0,0,rad,0,TAU);c.fill()}
-  const crack=(len,w,col,from=0)=>{let a=r(0,TAU),x=cos(a)*from,y=sin(a)*from;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);for(let d=from;d<len;d+=9){a+=r(-.35,.35);x+=cos(a)*9;y+=sin(a)*9;c.lineTo(x,y)}c.stroke()}
-  ROWS.forEach((kind,j)=>{for(let i=0;i<COLS;i++){
-   s=9973*(j*COLS+i+1)
-   c.save();c.beginPath();c.rect(i*N,j*N,N,N);c.clip();c.translate(i*N+N/2,j*N+N/2);c.lineCap=c.lineJoin='round'
-   if(kind==='stone'||kind==='plaster'||kind==='tile'){
-    const pale={stone:'#b9b3a7',plaster:'#b3a994',tile:'#cdc8bc'}[kind],deep={stone:'#5b564d',plaster:'#6f644f',tile:'#6d675c'}[kind]
-    if(height){
-     blob(62,.2,'#6a6a6a');blob(52,.22,'#565656');blob(38,.22,'#404040');ring(24,[[0,'#050505'],[.6,'#141414'],[1,'#40404000']])
-     if(kind==='tile')for(let k=0;k<7;k++)crack(122,2.2,'#4a4a4a',30)
-    }else{
-     ring(112,[[0,'rgba(60,54,46,.42)'],[.5,'rgba(84,78,68,.2)'],[1,'rgba(90,84,74,0)']])
-     for(let k=0;k<(kind==='tile'?7:4);k++)crack(kind==='tile'?122:r(66,104),kind==='tile'?1.8:1.1,'rgba(38,33,27,.72)',28)
-     // A chipped face: pale fresh break, facets, then the dark hole.
-     blob(62,.2,pale);for(let k=0;k<16;k++){const a=r(0,TAU),q=r(10,50);c.fillStyle=k%2?'rgba(255,252,244,.2)':'rgba(40,34,27,.2)';c.beginPath();c.moveTo(cos(a)*q,sin(a)*q);c.lineTo(cos(a+.5)*(q+r(6,16)),sin(a+.5)*(q+12));c.lineTo(cos(a-.3)*(q+14),sin(a-.3)*(q+r(5,14)));c.fill()}
-     blob(33,.25,deep);ring(24,[[0,'#0b0907'],[.62,'#14110d'],[1,'rgba(30,26,20,0)']])
-    }
-   }else if(kind==='metal'){
-    if(height){ring(88,[[0,'#101010'],[.32,'#1c1c1c'],[.44,'#d8d8d8'],[.6,'#8c8c8c'],[.8,'#767676'],[1,'#808080']])}
-    else{ring(116,[[0,'rgba(24,24,24,.6)'],[.45,'rgba(36,35,34,.36)'],[1,'rgba(40,40,40,0)']]);blob(48,.12,'#a9aaa6');blob(39,.12,'#d5d6d1');blob(29,.12,'#17191a');blob(22,.1,'#020303')}
-   }else if(kind==='wood'){
-    // Split along the grain, which runs up the cell.
-    if(height){c.scale(.62,1);blob(66,.25,'#626262');blob(44,.25,'#464646');ring(28,[[0,'#060606'],[.7,'#181818'],[1,'#46464600']])}
-    else{for(let k=0;k<20;k++){const x=r(-26,26),l=r(36,112)*(1-abs(x)/50);c.strokeStyle=k%3?'rgba(214,180,128,.9)':'rgba(66,44,24,.85)';c.lineWidth=r(1.4,5);c.beginPath();c.moveTo(x,-l*r(.5,1));c.lineTo(x+r(-5,5),l*r(.5,1));c.stroke()}
-     blob(34,.28,'#8b6638');blob(26,.25,'#3a2613');blob(18,.2,'#0c0805')}
-   }else if(kind==='cloth'){
-    if(height)ring(60,[[0,'#101010'],[.7,'#4a4a4a'],[1,'#808080']])
-    else{ring(100,[[0,'rgba(30,26,20,.7)'],[1,'rgba(30,26,20,0)']]);for(let k=0;k<26;k++){const a=r(0,TAU);c.strokeStyle='rgba(50,42,30,.8)';c.lineWidth=3;c.beginPath();c.moveTo(cos(a)*34,sin(a)*34);c.lineTo(cos(a)*r(44,64),sin(a)*r(44,64));c.stroke()}blob(40,.16,'#070605')}
-   }else if(!height){ // glass: a clean hole in a white star, for panes that never fall
-    ring(70,[[0,'rgba(235,245,245,.75)'],[.5,'rgba(225,238,238,.3)'],[1,'rgba(225,238,238,0)']])
-    for(let k=0;k<17;k++)crack(r(60,124),r(.7,2),'rgba(236,246,246,.85)',8);for(const q of [26,48,80])for(let k=0;k<9;k++){const a=r(0,TAU);c.strokeStyle='rgba(236,246,246,.6)';c.lineWidth=1;c.beginPath();c.arc(0,0,q*r(.85,1.15),a,a+r(.2,.7));c.stroke()}
-    blob(12,.2,'#0a0d0d')
-   }
-   c.restore()
+ // ---------- holes: one sheet of pictures, with a height sheet for real craters.
+ // Drawn a pixel at a time from noise, so a chip in plaster has the ragged edge,
+ // the flat facets and the small dark bore of a real one, and no two look alike.
+ const N=224
+ let sheets=null
+ function sheet(height){return (sheets??=draw())[height?1:0]}
+ function draw(){
+  const W=N*COLS,H=N*ROWS.length,made=[0,1].map(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c}),[cc,hc]=made.map(c=>c.getContext('2d')),A=cc.createImageData(W,H),B=hc.createImageData(W,H)
+  let s=4211;const r=(a=0,b=1)=>a+(b-a)*((s=s*16807%2147483647)/2147483647)
+  // Smooth noise, from one small table.
+  const Q=64,tab=new Float32Array(Q*Q);for(let i=0;i<tab.length;i++)tab[i]=r()
+  const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=i&63,b=i+1&63,c=(j&63)*Q,d=(j+1&63)*Q;return (tab[a+c]*(1-u)+tab[b+c]*u)*(1-v)+(tab[a+d]*(1-u)+tab[b+d]*u)*v}
+  const fbm=(x,y)=>noise(x,y)*.55+noise(x*2.1+7,y*2.1+3)*.3+noise(x*4.3+1,y*4.3+9)*.15,step=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)}
+  // Flat facets: the nearest of a scatter of points, each with its own tilt.
+  const facets=n=>[...Array(n)].map(()=>[r(-1,1),r(-1,1),r(-1,1),r(-1,1),r()])
+  const near=(F,x,y)=>{let b=null,d=9;for(const f of F){const e=(f[0]-x)**2+(f[1]-y)**2;if(e<d){d=e;b=f}}return b}
+  const tone={stone:[122,116,106],plaster:[150,139,122],tile:[158,153,142]}
+  const out=(k,R0,G0,B0,a,h)=>{A.data[k]=R0;A.data[k+1]=G0;A.data[k+2]=B0;A.data[k+3]=clamp(a)*255;const v=clamp(h)*255;B.data[k]=B.data[k+1]=B.data[k+2]=v;B.data[k+3]=255}
+  ROWS.forEach((kind,row)=>{for(let col=0;col<COLS;col++){
+   const ox=r(0,60),oy=r(0,60),F=facets(17),big=r(.8,1.2),lean=r(-.35,.35),turn=r(0,TAU),bore=r(.06,.078),slip=r(-.06,.06)
+   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,k=((row*N+j)*W+col*N+i)*4,d=hypot(x,y),g=fbm(x*9+ox,y*9+oy),fine=noise(x*34+ox,y*34+oy)
+    if(d>=1){out(k,120,112,100,0,.5);continue}
+    const a=Math.atan2(y,x)
+    if(kind==='stone'||kind==='plaster'||kind==='tile'){
+     // Longer to one side, as a round that came in at a slant leaves it.
+     const wob=noise(cos(a)*1.7+ox+9,sin(a)*1.7+oy)*.62+noise(cos(a)*5+ox,sin(a)*5+oy)*.3+fine*.09,size=(.2+.36*wob)*big*(1+lean*cos(a-turn))*(kind==='tile'?1.08:1),q=d/size
+     const f=near(F,x*2.1,y*2.1),tilt=f[2]*(x-f[0]/2.1)+f[3]*(y-f[1]/2.1),B0=hypot(x-slip,y+slip)/bore/(.86+.3*noise(cos(a)*3+ox,sin(a)*3)),T0=tone[kind]
+     if(q<1.02){
+      const bowl=(1-q)**.72,shade=.78+.3*f[4]+.24*(g-.5)+.12*(fine-.5)-.32*bowl,hollow=step(1.5,.85,B0),m=shade*(1-.93*hollow)
+      out(k,T0[0]*m,T0[1]*m*(1-.03*bowl),T0[2]*m*(1-.07*bowl),step(1.02,.97,q),.5-.21*bowl-.05*(1-q)+tilt*.17*step(1,.8,q)+.035*(g-.5)-.26*hollow)
+     }else{
+      // Powder and soot round it, thin and patchy.
+      const halo=max(0,1-(q-1)/1.3)*step(1,.7,d),m=.72+.25*g;out(k,T0[0]*m,T0[1]*m,T0[2]*m,halo*halo*.34*step(.32,.62,g+.14*fine),.5)}
+    }else if(kind==='metal'){
+     // Punched clean through: a dished ring, bare metal, flaked paint.
+     const o=noise(cos(a)*2+ox,sin(a)*2+oy),q=d/(.215*(.94+.12*o)),flake=.36+.34*noise(cos(a)*2.4+ox+4,sin(a)*2.4+oy)+.07*fine,dish=max(0,1-d/.92)**2
+     if(q<1){const m=q>.8?46*(q-.8)*5:0;out(k,m+4,m+4,m+4,1,.02+.2*q**6)}
+     else{const lip=max(0,1-(q-1)/.42),bare=step(flake+.02,flake-.03,d),scr=.8+.32*noise(x*4+y*30+ox,y*4-x*30),v=(118+78*lip)*scr
+      out(k,mix(38,v,bare),mix(36,v*.99,bare),mix(33,v*.96,bare),bare?max(bare,.2):.42*max(0,1-(d-flake)/.42)**1.6*(.5+.5*g),.5-.24*dish+.17*lip*(.7+.5*o)-(bare&&d>flake-.05?.03:0))}
+    }else if(kind==='wood'){
+     // Split along the grain, which runs up the cell.
+     const lane=Math.floor((x+1)*15+.8*noise(y*3+ox,3)),L=(.2+.68*tab[(lane*7+col*13)&4095]**1.4)*max(0,1-(abs(x)/.33)**2)*(y<0?.75+.5*tab[(lane*11+5)&4095]:1),e=abs(y)/max(L,.001),pit=hypot(x*1.18,y*.84)/(.158*(.84+.36*noise(cos(a)*2.4+ox,sin(a)*2.4+oy))),fib=.7+.5*noise(x*46+ox,y*3.2+oy)
+     if(pit<1.12){const v=step(.72,1.12,pit);out(k,14+112*v*fib,9+74*v*fib,5+42*v*fib,1,.04+.3*v)}
+     else if(e<1&&L>.05){const up=1-e,m=fib*(.72+.45*tab[(lane*3+1)&4095]);out(k,186*m,140*m,88*m,step(1,.86,e)*.96,.42+.2*tab[(lane*5+2)&4095]-.12*up)}
+     else{const h=max(0,1-d/.5);out(k,58,40,24,h*h*.5*(.4+.8*g),.5)}
+    }else if(kind==='cloth'){
+     const q=d/(.3*(.75+.5*noise(cos(a)*3+ox,sin(a)*3+oy))),fray=noise(a*9+ox,d*3)
+     if(q<1)out(k,9,8,6,1,.1);else{const h=max(0,1-(q-1)/.9);out(k,64,55,40,h*(fray>.5?.85:.25)*step(1,.8,d),.5-.12*h)}
+    }else out(k,0,0,0,0,.5)
+   }}})
+  cc.putImageData(A,0,0);hc.putImageData(B,0,0)
+  // Hairline cracks, and the white star in a pane that never falls.
+  const c=cc,h=hc
+  ROWS.forEach((kind,row)=>{for(let col=0;col<COLS;col++){
+   const cx=(col+.5)*N,cy=(row+.5)*N,line=(from,len,w,ink,dig,wander=.34)=>{let a=r(0,TAU),x=cx+cos(a)*from,y=cy+sin(a)*from;for(const [g,color,lw] of [[c,ink,w],[h,dig,w*1.5]])if(color){g.strokeStyle=color;g.lineWidth=lw}
+    c.beginPath();h.beginPath();c.moveTo(x,y);h.moveTo(x,y);for(let d=from;d<len;d+=7){a+=r(-wander,wander);x+=cos(a)*7;y+=sin(a)*7;c.lineTo(x,y);h.lineTo(x,y)}c.stroke();if(dig)h.stroke()}
+   for(const g of [c,h]){g.save();g.beginPath();g.rect(col*N,row*N,N,N);g.clip()}
+   if(kind==='stone'||kind==='plaster')for(let k=0;k<(col+row)%4;k++)line(28,r(46,92),r(.6,1.2),'rgba(34,29,24,.6)','#5c5c5c')
+   if(kind==='tile')for(let k=0;k<4+col%3;k++)line(24,r(70,108),r(.8,1.5),'rgba(30,26,22,.75)','#505050',.16)
+   if(kind==='glass'){const g=c.createRadialGradient(cx,cy,0,cx,cy,62);for(const [t,q] of [[0,'rgba(235,245,245,.75)'],[.5,'rgba(225,238,238,.3)'],[1,'rgba(225,238,238,0)']])g.addColorStop(t,q);c.fillStyle=g;c.beginPath();c.arc(cx,cy,62,0,TAU);c.fill()
+    for(let k=0;k<17;k++)line(7,r(52,108),r(.7,2),'rgba(236,246,246,.85)',null);for(const q of [23,42,70])for(let k=0;k<9;k++){const a=r(0,TAU);c.strokeStyle='rgba(236,246,246,.6)';c.lineWidth=1;c.beginPath();c.arc(cx,cy,q*r(.85,1.15),a,a+r(.2,.7));c.stroke()}
+    c.fillStyle='#0a0d0d';c.beginPath();c.arc(cx,cy,10,0,TAU);c.fill()}
+   for(const g of [c,h])g.restore()
   }})
-  const t=new T.CanvasTexture(c0);t.colorSpace=height?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;return t
+  return made.map((q,i)=>{const t=new T.CanvasTexture(q);t.colorSpace=i?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;return t})
  }
  const HOLES=360,holes=[];let holeMesh=null,holeAt=0
  const tmp=new T.Object3D(),zAxis=new V(0,0,1),HIDE=new T.Matrix4().makeScale(0,0,0).setPosition(0,-900,0)
@@ -92,24 +113,29 @@ const ImpactFX=(()=>{
   return mat
  }
  function pool(geo,mat,n){const m=new T.InstancedMesh(geo,mat,n);for(let i=0;i<n;i++)m.setMatrixAt(i,HIDE);m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.raycast=()=>{};scene.add(m);return m}
+ // Drawn while the game loads, so that the first shot does not wait for it.
+ function warm(){
+  if(holeMesh)return
+  const mat=instanced(std(0xffffff,{map:sheet(false),bumpMap:sheet(true),bumpScale:3.4,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{cells:true}),g=new T.PlaneGeometry(1,1)
+  g.setAttribute('aCell',new T.InstancedBufferAttribute(new Float32Array(HOLES*2),2));holeMesh=pool(g,mat,HOLES);holeMesh.renderOrder=3
+ }
  function hole(contact,point,skin,scale=1){
   const row=ROWS.indexOf(LOOK[skin].row||skin);if(row<0)return
-  if(!holeMesh){
-   const mat=instanced(std(0xffffff,{map:sheet(false),bumpMap:sheet(true),bumpScale:5,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{cells:true}),g=new T.PlaneGeometry(1,1)
-   g.setAttribute('aCell',new T.InstancedBufferAttribute(new Float32Array(HOLES*2),2));holeMesh=pool(g,mat,HOLES);holeMesh.renderOrder=3
-  }
+  warm()
   const i=holeAt++%HOLES,n=contact.n,[a,b]=LOOK[skin].size,s=R(a,b)*scale
   tmp.position.copy(point).addScaledVector(n,.003);tmp.quaternion.setFromUnitVectors(zAxis,n)
   // Wood splits along its grain: up a post, along a plank. Anything else turns freely.
-  tmp.rotateZ(skin==='wood'?(contact.up===false?PI/2:0)+R(-.08,.08):R(0,TAU));tmp.scale.set(s,s,s);tmp.updateMatrix()
+  tmp.rotateZ(skin==='wood'?(contact.up===false?PI/2:0)+R(-.08,.08):R(0,TAU));tmp.scale.set(s*(Math.random()<.5?-1:1)*R(.86,1.14),s,s);if(tmp.scale.x<0){tmp.scale.x*=-1;tmp.rotateZ(PI)}tmp.updateMatrix()
   holeMesh.setMatrixAt(i,tmp.matrix);holeMesh.count=min(HOLES,max(holeMesh.count,i+1));holeMesh.instanceMatrix.needsUpdate=true
   const at=holeMesh.geometry.attributes.aCell;at.setXY(i,(Math.random()*COLS|0)/COLS,1-(row+1)/ROWS.length);at.needsUpdate=true
-  holes[i]={piece:contact.piece||null,cell:contact.cell}
+  // The bare stuff under the skin is never quite one colour; brick is red.
+  holeMesh.setColorAt(i,shade.set(skinTone.get(contact.object?.material)??0xffffff).multiplyScalar(R(.8,1.12)));holeMesh.instanceColor.needsUpdate=true
+  holes[i]={piece:contact.piece||null,body:contact.part?.body||Smash.bodyAt(contact),at:point.clone(),r:s*.3,m:tmp.matrix.clone()}
  }
  // Holes in something that has gone, or in one chunk of it.
- function dropHoles(piece,cell){
+ function dropHoles(piece,gone){
   if(!holeMesh)return
-  holes.forEach((h,i)=>{if(h?.piece===piece&&(cell===undefined||h.cell===cell)){holeMesh.setMatrixAt(i,HIDE);h.piece=null;holeMesh.instanceMatrix.needsUpdate=true}})
+  holes.forEach((h,i)=>{if(h?.piece===piece&&(!gone||gone(h))){holeMesh.setMatrixAt(i,HIDE);h.piece=null;holeMesh.instanceMatrix.needsUpdate=true}})
  }
 
  // ---------- loose pieces: they fly, bounce once or twice, and stay on the floor
@@ -222,7 +248,7 @@ const ImpactFX=(()=>{
   for(const o of dusts)if(o)o.live=false;if(dustMesh){dustMesh.count=0;dusts.length=0;dustAt=0}
   for(const o of sparks)o.live=false
  }
- return {strike,remote,hole,dropHoles,fling,puff,spark,sound,skinOf,step,clear,known,instanced,pool,HIDE,R,get stats(){return {holes:holes.filter(Boolean).length,glass:loose.glass?.list.length|0,wood:loose.wood?.list.length|0,chip:loose.chip?.list.length|0,dust:dusts.filter(o=>o?.live).length}}}
+ return {warm,strike,remote,hole,dropHoles,fling,puff,spark,sound,skinOf,step,clear,known,instanced,pool,HIDE,R,get stats(){return {holes:holes.filter(Boolean).length,glass:loose.glass?.list.length|0,wood:loose.wood?.list.length|0,chip:loose.chip?.list.length|0,dust:dusts.filter(o=>o?.live).length}}}
 })()
 
 // Specks on the lens of the worn camera: dust from a wall that burst beside

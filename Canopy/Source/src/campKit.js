@@ -88,7 +88,7 @@ const CampKit=(()=>{
   for(let i=0;i<n;i++){
    const a=(i+.5)*TAU/n,d=abs(Math.atan2(sin(a),cos(a))),back=abs(Math.atan2(sin(a-PI-.35),cos(a-PI-.35)))
    if(d<.21||back<.13)continue
-   fn(R*sin(a),R*cos(a),a,TAU*R/n,i,n)
+   Smash.house(()=>fn(R*sin(a),R*cos(a),a,TAU*R/n,i,n))
   }
  }
  function logs(f){
@@ -311,5 +311,9 @@ const CampKit=(()=>{
   Crates.mount('w'+i,7+i%3,wx,base+1.32,wz,c.face-PI/2)
   return f
  }
+ // Each thing in a camp breaks on its own. The sandbags and the fire stay.
+ const own=fn=>(...a)=>Smash.house(()=>fn(...a))
+ gate=own(gate);tower=own(tower);command=own(command);shelter=own(shelter);rack=own(rack);barrels=own(barrels);stack=own(stack)
+ netRoof=own(netRoof);cage=own(cage);truck=own(truck);boat=own(boat);landing=own(landing);washing=own(washing)
  return {build,THEMES,materials}
 })()

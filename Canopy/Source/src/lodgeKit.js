@@ -390,8 +390,8 @@ const LodgeKit=(()=>{
   CampKit.materials();extra().coalb??=std(0x120d0a)
   const g=group(scene,c.x,c.fl,c.z);g.name=c.name;g.userData.reach=6;c.group=g;g.rotation.y=c.a
   const f={g,X:c.x,Y:c.fl,Z:c.z,a:c.a}
-  const R=FORM[c.form](f,c),P=furnish(f,c,R)
-  yard(f,c)
+  // The house itself comes apart; the cellar under it is dug into the ground.
+  let R,P;Smash.house(()=>{R=FORM[c.form](f,c);P=furnish(f,c,R);yard(f,c)})
   if(c.cellar){dig(f,c);hatch(f,c)}
   const L=(u,w,a=0,y=0)=>({...pos(WP(f,u,y,w)),a:a+c.a})
   c.loot=L(P.loot[0],P.loot[1],P.loot[2]);c.inside=R

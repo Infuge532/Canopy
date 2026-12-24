@@ -180,11 +180,10 @@ const Meridian=(()=>{
    // The grand stair, with its runner and sloping rails.
    flight({a:[0,s*6],b:[0,s*12],h0:0,h1:UP,wide:4,mat:M.marblePale,runner:M.runner})
    for(const k of ends){const u=k*2.02,parts=8,each=3,L=hypot(6,UP)/parts,a=Math.atan2(UP,6)
-    // Eight sections, each of which can be shot out on its own.
-    for(let i=0;i<parts;i++)Smash.soft('rail',()=>{const v=(i+.5)/parts
+    Smash.soft('rail',()=>{for(let i=0;i<parts;i++){const v=(i+.5)/parts
      for(let j=0;j<each;j++){const q=(i+(j+.5)/each)/parts;baluster(slopeTurned,u,q*UP+.02,s*(6+6*q),1,j*.7)}
      for(const [dy,hh,ww] of [[.92,.12,.26],[.06,.14,.28]]){const o=K.bev(M.marblePale,u,v*UP+dy,s*(6+6*v),ww,hh,L,0,.035);o.rotation.set(-s*a,0,0,'YXZ')}
-     solid(u,v*UP+.3,s*(6+6*v),.18,1.2,.76)},'stone')
+     solid(u,v*UP+.3,s*(6+6*v),.18,1.2,.76)}},'stone')
     K.bev(M.marblePale,u,.62,s*5.86,.42,1.24,.42,0,.04);K.bev(M.marblePale,u,1.28,s*5.86,.52,.1,.52,0,.03);solid(u,.62,s*5.86,.42,1.24,.42);lampLady(u,1.33,s*5.86,k)
     K.bev(M.marblePale,u,UP+.56,s*12.02,.32,1.12,.32,0,.03);solid(u,UP+.56,s*12.02,.32,1.12,.32)}
    // The stair's back: panelling, the lift that never came back up.

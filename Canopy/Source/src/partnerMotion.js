@@ -30,7 +30,7 @@ function localGesture(){
  return [pitch,stance,jump,carrying?1:0,item?visibleItems.indexOf(item.kind):-1,
   item?clamp(item.age/max(.01,item.duration)):0,weapon,traversal?.phase??-1,pickupTime/.52,
   rolling?.phase??-1,rolling?.heading.x??0,rolling?.heading.z??0,
-  weapon===2&&!reload?clamp(zoom):0,knifeOut(),stride.slide>0&&!jump?1:0,Mantle.ledge()]
+  weapon===2&&!reload?clamp(zoom):0,knifeOut(),stride.slide>0&&!jump?1:0,Mantle.ledge(),BatteringRam.pose()]
 }
 function readGesture(a,g){
  if(!Array.isArray(g)||g.length<7||!g.every(Number.isFinite))return
@@ -45,6 +45,7 @@ function readGesture(a,g){
  a.remoteVault=g[7]>=0?clamp(g[7]):null
  a.remoteRoll=null
  a.aimPose=clamp(g[12]||0);a.knifePose=clamp(g[13]||0,0,2);a.sliding=g[14]===1;a.vaultLedge=a.remoteVault===null||a.remoteVault===undefined?null:g.length>15?clamp(g[15],-1,2.4):null
+ a.ramPose=clamp(g[16]||0,0,2)
  if(g.length>=12&&g[9]>=0&&g[9]<=1&&hypot(g[10],g[11])>.1){
   a.remoteRoll={phase:g[9],heading:new V(g[10],0,g[11]).normalize()}
  }
@@ -96,7 +97,7 @@ function slideBody(a,dt){
  poseLeg(a,1,at(.13,.13,-.98),upAxis.clone().addScaledVector(right,.2),q)
  poseLeg(a,0,at(-.16,.12,-.3),right.clone().multiplyScalar(-1).addScaledVector(upAxis,.8),q)
 }
-function hideKnife(a){if(a.killKnife)a.killKnife.visible=false;a.knifePose=a.stab=0}
+function hideKnife(a){if(a.killKnife)a.killKnife.visible=false;a.knifePose=a.stab=0;a.ramPose=0;if(a.ramModel)a.ramModel.visible=false}
 // The knife in the right fist, and the thrust the other player is making.
 function partnerKnife(a,dt){
  const out=a.knifePose>=1&&!a.remoteRoll&&!a.lifting&&!a.carrySupports&&!a.using&&a.remoteVault==null&&!(a.picking>0)
@@ -117,6 +118,7 @@ function partnerKnife(a,dt){
 function applyPartnerPose(a,dt){
  partnerReach(a,dt)
  partnerKnife(a,dt)
+ BatteringRam.partner(a,dt)
 }
 function partnerReach(a,dt){
  if(a.remoteRoll&&!a.lifting&&!a.carrySupports){

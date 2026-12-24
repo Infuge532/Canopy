@@ -711,7 +711,7 @@ await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves(
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
 warmGibs();basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
-grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition()
+grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition();ImpactFX.warm();for(const k of ['wood','plaster','stone','metal'])Fracture.core(k)
 if(typeof Flight!=='undefined')await Flight.prepare(model)
 await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()

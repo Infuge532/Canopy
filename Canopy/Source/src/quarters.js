@@ -74,7 +74,7 @@ function ringStores(){
   for(const [u,v,w,b] of [[-.42,0,.8,0],[.42,0,.8,.06],[0,.55,.8,-.05]])Smash.soft('crate',()=>{part(g,splitWood,x+u*c,y+v+.275,z-8-u*s,w,.55,.82,a+b,true);for(const k of [-1,1])part(g,lumber,x+u*c+k*.424*s,y+v+.275,z-8-u*s+k*.424*c,w-.02,.09,.03,a+b)})}
  const K=DuelMaps.kit({X:0,Y:0,Z:0,block:()=>g,floorY:(x,z)=>stairY(x,z)-.06,M:{...DuelMaps.materials(),planks:splitWood,wood:lumber}})
  for(const [x,z] of [[-7.5,16],[5.5,-6.6]])K.partition([x-.95,z],[x+.95,z],{h:1.9,wood:true,holes:[{s:.95,w:.8,y:.95,h:.6,fill:'boards'}]})
- consolidate(g);seed=keep
+ Smash.survey(g);consolidate(g);seed=keep
 }
 function quarters(c){
 let {x,z,h}=c,g=group(scene,x,h,z),cell=c.kind==='cells',wall=cell?plaster:lumber,frame=cell?cement:splitWood
@@ -157,5 +157,5 @@ supply(x+2.65,h+(cell?.342:.633),z+2,'aid')
 supply(x+X+W*.037,h+.866,z+Z+.29,'water')
 supply(x+X-W*.175,h+.88,z+Z+.194,'can')
 supply(x+X+W*.115,h+.88,z+Z-.222,'fruit')
-furnish(c,g);Clutter.house(c,g);consolidate(g)}
+furnish(c,g);Clutter.house(c,g);Smash.survey(g);consolidate(g)}
 

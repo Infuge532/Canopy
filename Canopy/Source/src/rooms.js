@@ -104,7 +104,7 @@ function wayhouse(c){
  supply(x+side*.349,h+.874,z-2.319,radio?'lamp':'badge')
  supply(x+side*2.064,h+.874,z-1.995,'ration')
  supply(x-side*2.63,h+.322,z+2.37,'water')
- consolidate(g)
+ Smash.survey(g);consolidate(g)
 }
 function moveShutter(d){
  for(let {s,shell,o} of d.leaves){

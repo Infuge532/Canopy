@@ -45,6 +45,16 @@ function setHomePanels(d,value,take){
   }
  }
 }
+// The battering ram opens a barred house. The host decides; a guest only feels it.
+function ramDoor(at){
+ for(const d of homeDoors){
+  if(d.phase!=='locked'&&d.phase!=='locking'||d.scene||hypot(at.x-d.point.x,at.z-d.point.z)>1.25||abs(at.y-d.point.y)>1.4)continue
+  ImpactFX.sound('woodBreak',d.point,1.3,60)
+  if(!basin?.guest){d.broken=true;d.phase='broken';setHomePanels(d,0);renderer.shadowMap.needsUpdate=true}
+  return 1
+ }
+ return 0
+}
 function resetRefuge(){
  resetBreach()
  for(let d of homeDoors){
@@ -62,7 +72,7 @@ function resetRefuge(){
   r.shadow.visible=true
  }
 }
-function weaponShown(){return player.hp>0&&!carrying&&!restingAt&&!useFX&&!bearGrip&&(!!heldToken||!unarmed&&(weapon===1||weapon===2||belt[weapon-3]==='axe'))}
+function weaponShown(){return player.hp>0&&!carrying&&!restingAt&&!useFX&&!bearGrip&&(!!heldToken||!unarmed&&(weapon===1||weapon===2||belt[weapon-3]==='axe'||BatteringRam.held()))}
 function localSight(r,a){
  if(!a||a.hp<=0)return false
  const p=r.root.position,q=a.root.position,dx=q.x-p.x,dz=q.z-p.z,dist2=dx*dx+dz*dz

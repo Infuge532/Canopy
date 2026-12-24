@@ -86,7 +86,7 @@ function registerTree(mesh,index,matrix,tile,kind){
 function fieldGloves(){
  axeCuff=glove(handTool,0,0,0,false,.81)
  addFittedSleeve(axeArm)
- prepareCarryHands()
+ prepareCarryHands();BatteringRam.prepare()
  handTool.visible=loadHands.visible=axeArm.visible=false
 }
 function buildField(){
@@ -186,6 +186,7 @@ function fieldHands(dt,bob,breath,dip){
  if(handTool.visible){
   forestryHands(bob,breath,dip)
  }
+ BatteringRam.hands(dt,bob,breath,dip)
  paintLoad(dt,bob,breath)
 }
 function fieldHud(){
@@ -273,7 +274,8 @@ function fieldUse(){
   fieldPrompt()
   if(fieldFocus?.type!=='tree')return toast('Stand close and face a tree')
   startChopping(fieldFocus)
- }else if(k==='fire')requestField('place')
+ }else if(k==='ram')BatteringRam.begin()
+ else if(k==='fire')requestField('place')
  else{fireWait=.32;useStored(k)}
 }
 function requestField(op,o,other){
@@ -440,7 +442,7 @@ function stepField(dt){
  if(useFX&&(useFX.age+=dt)>=useFX.duration)useFX=null
  loadoutStep()
  let time=fieldTime();flameClock.value=time;fireScreenHeight.value=film.height*.53
- advanceChopping(dt)
+ advanceChopping(dt);BatteringRam.step(dt)
  if(basin&&!collapse&&player.hp>0){
   let old=hunger
   hunger=max(0,hunger-dt*craftHunger()*(.107+.009*player.vel.length()))

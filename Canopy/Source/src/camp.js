@@ -140,7 +140,7 @@ const noWalls=[]
 function barrier(g,x,y,z,w,h,d,angle=0,m='wood'){
 let cx=g.position.x+x,cy=g.position.y+y,cz=g.position.z+z
 let o={x:cx,z:cz,low:cy-h/2,high:cy+h/2,w:w/2,d:d/2,c:cos(angle),s:sin(angle),m}
-compound.push(o);if(softPiece)softPiece.walls.push(o)
+compound.push(o);if(softPiece)softPiece.walls.push(o);else if(g.userData)(g.userData.barriers??=[]).push(o)
 let ex=abs(o.c)*o.w+abs(o.s)*o.d+.5,ez=abs(o.s)*o.w+abs(o.c)*o.d+.5
 for(let i=Math.floor((cx-ex)/4);i<=Math.floor((cx+ex)/4);i++)
  for(let j=Math.floor((cz-ez)/4);j<=Math.floor((cz+ez)/4);j++){

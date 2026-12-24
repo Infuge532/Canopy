@@ -257,7 +257,7 @@ function buildOutposts(){
   notes.push({point:new V(x-1.519,h+1.532,z-2.766),title:c.name+'   /   '+title,
     text:c.village?(market?'Open at sunrise. The morning market meets on the green.':'The neighbours gather in the village square before sunset.'):
      'Field record '+c.tag+'. The nearest village is '+villages.slice().sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0].name+'.'})
-  consolidate(g)
+  Smash.survey(g);consolidate(g)
   if(c.village&&home)buildHomeDoor(c)
  }
  TownKit.build()

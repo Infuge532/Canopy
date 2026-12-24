@@ -13,8 +13,10 @@ const faceMat=std(0xadada4,{map:maps.large_sandstone_blocks,normalMap:maps.large
 const mossMat=std(0xb2baa2,{map:maps.mossy_sandstone,normalMap:maps.mossy_sandstone_norm})
 for(let mat of [blockMat,faceMat,mossMat])stainable(mat)
 let slabs=[[],[],[]]
+// Every block of the temple can be blasted out of it; nothing smaller does it.
+const temple=Smash.temple(0x8d8f84)
 function slab(x,y,z,w,h,d,mat=0,rot=0){
-if(h>.64&&y<7.6)barrier(scene,x,y,z,w,h,d,rot,'stone')
+if(h>.64&&y<7.6)temple.walls.push(barrier(scene,x,y,z,w,h,d,rot,'stone'))
 let g=new B.RoundedBoxGeometry(w,h,d,2,min(.079,min(w,h,d)*.17))
 let p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv
 let f=rand(0,3),q=rand(0,3)
@@ -92,7 +94,8 @@ let y=abs(x-X)<1.89&&z<11.4?1.19+.162*Math.ceil((11.4-z)/.5):ground(x,z)
 put(litter,x,y+.019,z,s*.15,s*.15,s*.15,rnd()*TAU,rand(-.23,.23),rand(-.17,.17),choose([0xbf783e,0xffb95a,0x927243,0xc6a065]))}
 let m=0
 for(let data of [slabs[0],slabs[1],slabs[2],rootParts,stemParts]){
-let obj=mesh(scene,merge(data),[blockMat,faceMat,mossMat,rootMat,lam(0x615232)][m++]);obj.receiveShadow=obj.castShadow=true;obj.userData.kind=m<=3?'stone':'wood';structures.push(obj)}
+let obj=mesh(scene,merge(data),[blockMat,faceMat,mossMat,rootMat,lam(0x615232)][m++]);obj.receiveShadow=obj.castShadow=true;obj.userData.kind=m<=3?'stone':'wood';structures.push(obj)
+if(m<=3&&!obj.geometry.index){let start=0;const list=[];for(const g of data){const block=new T.Mesh(g);block.userData.piece=temple;Smash.note(list,block,start,g,obj.matrixWorld);start+=g.attributes.position.count}Smash.merged(obj,list)}}
 seed=1260339817
 let jade=batch(scanGeo.rock_moss_set_01[2],std(0x829552,{map:maps.mossy_rock,normalMap:maps.mossy_rock_norm}))
 roughStone(jade.mat)

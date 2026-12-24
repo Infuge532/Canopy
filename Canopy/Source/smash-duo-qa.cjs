@@ -1,7 +1,7 @@
 // Co-op: what either player breaks, both see broken. node smash-duo-qa.cjs [Arena]
 // Keep the game's actual duoLink, validation, snapshots and room protocol.
 // Local SDP exchange replaces public signaling. Each endpoint owns its WebGL world.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+const {chromium}=require('playwright'),{breaks}=require('./arena-harness.cjs'),assert=require('node:assert/strict'),fs=require('fs')
 async function signaling(){
  let rtc=window.pc=new RTCPeerConnection({iceServers:[]})
  const ch=rtc.createDataChannel('canopy-duo-v1',{negotiated:true,ordered:true,id:0})
@@ -25,7 +25,7 @@ async function signaling(){
  }
 }
 ;(async()=>{
- let b=await chromium.launch({channel:'chrome',headless:true,args:['--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+ let b=await chromium.launch({...(l=>fs.existsSync(l)?{executablePath:l}:{channel:'chrome'})(require('path').join(require('os').homedir(),'Downloads/Google Chrome.app/Contents/MacOS/Google Chrome')),headless:true,args:['--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
  let errors=[],log=[]
  try{
  const context=await b.newContext({viewport:{width:890,height:560}})
@@ -56,7 +56,7 @@ async function signaling(){
  await Promise.all([h,g].map(c=>c.until("state==='play'&&!basin.paused&&basin.clock>.1")))
  console.log('Connected',await h.q('basin.peerName'),await g.q('basin.peerName'))
 
- const st=c=>c.q("JSON.stringify(Smash.pieces.town.map(p=>[Math.round(p.hp),p.broken?1:0,p.shards?p.shards.filter(s=>s.gone).length:0]))"),wait=()=>h.p.waitForTimeout(700);let bad=0
+ for(const c of [h,g])await c.q(breaks);const st=c=>c.q("BK.state('town')"),wait=()=>h.p.waitForTimeout(700);let bad=0
  const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,x)}
  for(const c of [h,g])await c.q("window.PANES=Smash.pieces.town.filter(p=>p.kind==='pane');0")
  const start=await st(h);ok('same windows',start===await st(g))
@@ -64,6 +64,9 @@ async function signaling(){
  for(const [n,c,k,m] of [['host cracks a window',h,0,1],['guest cracks a window',g,1,1],['guest shatters it',g,1,4],['host shatters the guest\'s other',h,2,5]]){const was=await st(h);const hp=await fire(c,k,m);await wait();const a=await st(h);ok(n,a===await st(g)&&a!==was&&(m===1||String(hp).includes('shattered')),'hp '+hp)}
  await h.q("Smash.boom(PANES[8].c.clone(),3);0");await wait();ok('host explosion',await st(h)===await st(g))
  await g.q("Smash.boom(PANES[14].c.clone(),3);0");await wait();ok('guest explosion',await st(h)===await st(g))
+ // A house, by round, by ram and by grenade, from either side.
+ const at="const wall=p=>Smash.debug.bodies(p).filter(b=>b.ram&&!b.fixed&&!b.film&&b.type==='plate'&&abs(b.F.a[2][1])<.3&&b.hi-b.lo>1.2).sort((a,b)=>b.F.h[0]*b.F.h[1]-a.F.h[0]*a.F.h[1])[0],p=Smash.pieces.town.filter(p=>p.auto&&!p.heavy&&p.walls.length>20&&wall(p))[K],b=wall(p),c=new V(...b.F.c),n=new V(...b.F.a[2]);"
+ for(const [n,c,k,js] of [['host shoots a house',h,0,"for(let i=0;i<8;i++)resolveAttack(false,c.clone().addScaledVector(n,1),n.clone().negate(),30,0);"],['guest rams it',g,0,"c.y=b.lo+1.1;Smash.ram(c,n);"],['host rams another',h,2,"c.y=b.lo+1.1;Smash.ram(c,n);"],['guest blows up a third',g,3,"Smash.boom(c,5);"]]){const was=await st(h);await c.q('(()=>{'+at.replace('K',k)+js+'return 0})()');await wait();const a=await st(h);ok(n,a===await st(g)&&a!==was)}
  ok('no page errors',!errors.length,errors.slice(0,3).join(' | '));if(bad)process.exitCode=1
  }finally{await b.close()}
 })().catch(e=>{console.error(e.stack.slice(0,520));process.exitCode=1})
