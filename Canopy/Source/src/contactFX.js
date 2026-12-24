@@ -1,8 +1,9 @@
 // Three levels of entirely fictional, local presentation. All geometry and
 // timing here are visual. They never change player controls or the score.
 const dropCap=480,sprays=[],films=[],drops=[],dropletMatrix=new T.Object3D()
-const fxWet=std(0x60060c,{roughness:.24,metalness:.04,side:T.DoubleSide})
-const fxDark=std(0x290709,{roughness:.37}),fxLight=std(0xb69370,{roughness:.33})
+const fxWet=std(0x4c0504,{roughness:.22,side:T.DoubleSide})
+const fxDark=std(0x240404,{roughness:.37}),fxLight=std(0xb69370,{roughness:.33})
+for(const m of [fxWet,fxDark,fxLight])Radiance.light(m)
 const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),fxWet,dropCap)
 dropMesh.count=0;dropMesh.frustumCulled=false;dropMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(dropMesh)
 let surgeGeometry,dropIndex=0,filmIndex=0,sprayIndex=0,filmClock=0,priorFX
@@ -91,16 +92,16 @@ function contactSpray(p,large=false){
    s.mesh.castShadow=false;s.mesh.receiveShadow=false
   }
   s.mesh.position.copy(p);s.mesh.rotation.set(rand(-.6,.6),rand(0,TAU),rand(-1.2,1.2))
-  s.live=s.mesh.visible=true;s.age=0;s.size=large?.184:.094
+  s.live=s.mesh.visible=true;s.age=0;s.size=large?.1:.045
   s.mesh.scale.setScalar(.008);s.mesh.material.opacity=.92
  }
- let amount=(large?44:19)*(full?1:.45)
+ let amount=(large?70:30)*(full?1:.45)
  for(let j=0;j<amount;j++){
   let index=dropIndex++%dropCap,o=drops[index]??(drops[index]={p:new V(),v:new V()})
   o.live=true;o.p.copy(p);o.age=0
   let theta=rand(0,TAU),r=rand(.36,large?2.24:1.31)
   o.v.set(cos(theta)*r,rand(-.46,large?2:1.4),sin(theta)*r)
-  o.size=rand(.0028,large?.011:.008)
+  o.size=.0018+(large?.009:.0062)*Math.random()**3
  }
  if(full){
   if(!impactMap)impactPuff(p,0)
@@ -124,7 +125,7 @@ function wetSurface(p,r=.38){
  let film=films.find(f=>f.live&&hypot(p.x-f.x,p.z-f.z)<.49&&abs(f.y-y)<.23)
  if(film){
   film.base=film.radius;film.goal=min(.91,Math.sqrt(film.goal**2+r*r*.8))
-  film.age=0;film.duration=2.25;film.mesh.material.opacity=.94
+  film.age=0;film.duration=2.25;film.mesh.material.opacity=.97
   return film
  }
  let idx=filmIndex++%22
@@ -132,28 +133,32 @@ function wetSurface(p,r=.38){
  if(!film){
   let geo=new T.PlaneGeometry(2,2,20,20)
   geo.rotateX(-PI/2)
-  let material=std(0x470509,{roughness:.245,metalness:.025,transparent:true,opacity:.93,depthWrite:false,
+  let material=std(0x1f0202,{roughness:.2,transparent:true,opacity:.97,depthWrite:false,
     side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+  Radiance.light(material);const lit=material.onBeforeCompile
+  material.customProgramCacheKey=()=>'blood pool'
   material.onBeforeCompile=s=>{
-   s.vertexShader='varying vec2 vPool;\n'+s.vertexShader.replace('#include <begin_vertex>','vPool=uv*2.-1.;\n#include <begin_vertex>')
-   s.fragmentShader='varying vec2 vPool;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    float d=length(vPool),a=atan(vPool.y,vPool.x);
-    float rim=.77+.076*sin(3.*a)+.041*cos(7.*a)+.026*sin(17.*a)+.017*cos(31.*a)+.014*sin(57.*a);
+   lit(s)
+   s.vertexShader='varying vec3 vPool;\n'+s.vertexShader.replace('#include <begin_vertex>','vPool=vec3(uv*2.-1.,fract(modelMatrix[3].x*.37+modelMatrix[3].z*.61)*6.283);\n#include <begin_vertex>')
+   s.fragmentShader='varying vec3 vPool;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    float d=length(vPool.xy),a=atan(vPool.y,vPool.x);
+    // Pools find the low spots: a few broad lobes, a slightly uneven edge.
+    float k=vPool.z,rim=.75+.085*sin(2.*a+k)+.07*sin(3.*a+2.3*k)+.038*sin(5.*a+k*1.7)+.016*sin(9.*a-k)+.006*sin(19.*a+k);
     float vein=.5+.5*sin(58.*d+sin(a*7.)*2.+.72*sin(vPool.x*55.)+cos(vPool.y*35.));
     float wet=smoothstep(.0,.16,rim-d);
-    diffuseColor.a*=smoothstep(-.02,.04,rim-d+vein*.019);
+    diffuseColor.a*=smoothstep(-.02,.04,rim-d+vein*.006);
     if(diffuseColor.a<.025)discard;
-    diffuseColor.rgb*=.55+.5*wet+.17*vein;
+    diffuseColor.rgb*=mix(2.1,.8,smoothstep(0.,.42,rim-d));
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(.68,roughnessFactor+.075*vein,wet);
+    roughnessFactor=mix(.42,.1,wet);
     `)
   }
   let obj=mesh(scene,geo,material)
   obj.receiveShadow=true;obj.castShadow=false;obj.renderOrder=2;obj.frustumCulled=false
   film=films[idx]={mesh:obj}
  }
- Object.assign(film,{x:p.x,y,z:p.z,goal:r,base:.052,radius:.052,live:true,age:0,duration:3.7,tilt:rand(0,TAU)})
- film.mesh.position.set(p.x,y,p.z);film.mesh.visible=true;film.mesh.material.opacity=.92
+ Object.assign(film,{x:p.x,y,z:p.z,goal:r,base:.052,radius:.052,live:true,age:0,duration:6.5,tilt:rand(0,TAU)})
+ film.mesh.position.set(p.x,y,p.z);film.mesh.visible=true;film.mesh.material.opacity=.97
  fitFilm(film);return film
 }
 function fitFilm(f){

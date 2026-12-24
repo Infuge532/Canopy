@@ -8,16 +8,16 @@ const MapMood=(()=>{
  // it lights; sun, tint: the weak sun through cloud; fog [colour, density];
  // key: brightness the camera aims for; look [saturation, contrast, grain];
  // low, high: colour of the shadows and of the lights.
- const base={sky:'overcast_soil',turn:0,gain:1,env:.82,sun:1.5,tint:0xf3efe6,fog:[0x9aa09f,.011],key:.2,look:[.8,.4,.034],low:0xf0f6f7,high:0xfbfcfb,gun:.6}
+ const base={sky:'overcast_soil',turn:0,gain:1,env:.82,sun:1.5,tint:0xf3efe6,fog:[0x9aa09f,.011],key:.235,look:[.8,.4,.034],low:0xf0f6f7,high:0xfbfcfb,gun:.6}
  const MOODS={
-  ring:{...base,sky:'overcast',turn:2.2,env:.8,sun:2.5,tint:0xfff0d8,fog:[0x98a199,.014],look:[.82,.38,.03]},
-  sluice:{...base,sky:'overcast_soil',turn:.6,env:.86,sun:1.3,fog:[0x8f9a94,.013],low:0xecf6f1},
-  yard:{...base,sky:'overcast_soil',turn:3.4,env:.86,sun:1.25,fog:[0x959da2,.0085],look:[.84,.42,.034],low:0xeaf2f8},
-  ruins:{...base,sky:'misty_morning',turn:1.1,gain:1.25,env:.95,sun:2.1,tint:0xffeed0,fog:[0x9aa39b,.0135],look:[.8,.36,.032],low:0xeef7f0},
-  meridian:{...base,sky:'overcast',turn:4.1,env:.92,sun:2.7,tint:0xfff1dc,fog:[0xa6a89f,.009],look:[.8,.42,.038],low:0xeef5f0},
-  drydock:{...base,sky:'overcast_soil',turn:5.2,env:.86,sun:1.35,fog:[0x8f999f,.0092],look:[.82,.42,.036],low:0xe8f1f6},
+  ring:{...base,sky:'overcast',turn:2.2,env:.74,sun:3.9,tint:0xffecd0,fog:[0x9aa3a0,.0085],key:.3,look:[.92,.42,.028],low:0xeef4f6},
+  sluice:{...base,sky:'overcast_soil',turn:.6,env:.8,sun:2.3,fog:[0x929b98,.0095],look:[.88,.5,.032],low:0xeaf2f2},
+  yard:{...base,sky:'overcast_soil',turn:3.4,env:.76,sun:2.7,tint:0xfff2e0,fog:[0x99a1a6,.0062],look:[.9,.54,.032],low:0xe8f0f6},
+  ruins:{...base,sky:'misty_morning',turn:1.1,gain:1.25,env:.84,sun:3.7,tint:0xffe9c6,fog:[0x9da5a0,.0092],key:.265,look:[.9,.46,.03],low:0xecf3f3},
+  meridian:{...base,sky:'overcast',turn:4.1,env:.84,sun:4,tint:0xffeed4,fog:[0xa8aaa3,.0066],key:.25,look:[.88,.48,.034],low:0xecf2f2},
+  drydock:{...base,sky:'overcast_soil',turn:5.2,env:.78,sun:2.5,fog:[0x929ba1,.007],look:[.88,.52,.033],low:0xe7eff4},
   // Under the street at night: next to no sky, the lamps do the work.
-  laststop:{...base,sky:'overcast_soil',turn:1.4,env:.9,sun:1.2,fog:[0x7f8a8c,.0125],key:.21,look:[.8,.44,.044],low:0xe6f0f2}}
+  laststop:{...base,sky:'overcast_soil',turn:1.4,env:.9,sun:1.2,fog:[0x7f8a8c,.0115],key:.21,look:[.86,.5,.04],low:0xe6f0f2}}
  let id=null,forced=false,m=null,photo=null,env=null,kept=null,wanted=null
  const on=()=>!!m
  const picture={value:new T.Texture()},envs=new Map(),balance={}
@@ -90,7 +90,7 @@ const MapMood=(()=>{
    else if(l.isSpotLight)l.intensity=0
    else if(gun){l.color.set(indirect?0xe4e9ea:l.userData.rim?0xdfe6ea:m.tint).lerp(new T.Color(0x9db8e0),night);l.intensity=b*m.gun*(indirect?.5:.62)*mix(1,.14,night)}
   }
-  base0=light.lights.filter(e=>e.light!==sun&&e.light!==hemi&&!e.light.isSpotLight).map(e=>[e.light,e.light.intensity]);env0=2*amb;overlay.environmentIntensity=env0
+  base0=light.lights.filter(e=>e.light!==sun&&e.light!==hemi&&!e.light.isSpotLight).map(e=>[e.light,e.light.intensity,e.light.color.clone()]);env0=2*amb;overlay.environmentIntensity=env0
   for(let [k,v] of light.leaves)k.emissiveIntensity=v*.35*mix(1,.05,night)
   air.material.opacity=light.dustAlpha*.35
   // Sunbeams go with the sun, and mist with nothing to light it is hardly there.
@@ -98,13 +98,27 @@ const MapMood=(()=>{
   const g=grade.uniforms;g.mood.value.set(1,m.look[0],m.look[1],m.look[2]);g.moodLow.value.setHex(m.low,T.LinearSRGBColorSpace);g.moodHigh.value.setHex(m.high,T.LinearSRGBColorSpace);g.moodKey.value=m.key*mix(1,.66,night)
  }
  let base0=[],env0=1,soft=1,fresh=true
+ // Lamps close by light the gun from where they are: how strong here, and which
+ // way it gets brighter. gunFinish.js turns the key light toward them.
+ const lamp={power:0,share:0,dir:new V(0,1,0)},toLamp=new V(),glowOf=q=>q?q[2]+q[3]:0,amber0=new T.Color(0xffd3a0)
+ let lampAt=0
+ function lampHere(p,q,dt){
+  let L=0
+  if(q&&(lampAt-=dt)<0){lampAt=.12;const e=.75,at=(x,y,z)=>glowOf(Radiance.sample(id,p.x+x,p.y+y,p.z+z)??q);toLamp.set(at(e,0,0)-at(-e,0,0),at(0,e,0)-at(0,-e,0),at(0,0,e)-at(0,0,-e))}
+  if(q)L=min(1.6,2.8*sqrt(glowOf(q)))
+  const k=1-Math.exp(-dt*6);lamp.power=mix(lamp.power,L,k);if(toLamp.lengthSq()>1e-6)lamp.dir.lerp(dir0.copy(toLamp).normalize(),k).normalize();lamp.share=lamp.power/(lamp.power+soft*1.1+.01)
+ }
+ const dir0=new V()
  // The gun in hand is drawn on its own, so it is told how dark the room is.
  function frame(dt){
   if(!m||!env)return
   if(m&&!forced&&!basin?.pvp){hide();return}
-  const p=camera.position,q=Radiance.sample(id,p.x,p.y,p.z),k=q?clamp(.2+.95*q[0]+.5*q[1]+.55*(q[2]+q[3]),.14,1.1):1
+  const p=camera.position,q=Radiance.sample(id,p.x,p.y,p.z),k=q?clamp(.2+.95*q[0]+.5*q[1]+1.7*(q[2]+q[3]),.2,1.1):1
   soft=fresh?k:mix(soft,k,1-Math.exp(-dt*5))
-  overlay.environmentIntensity=env0*soft;for(const [l,v] of base0)l.intensity=v*soft}
+  lampHere(p,q,dt)
+  overlay.environmentIntensity=env0*soft+.3*lamp.power
+  // The key (first) light carries the lamp; the others only a little of it.
+  base0.forEach(([l,v,c],i)=>{const key=l.isDirectionalLight&&!l.userData.rim,add=lamp.power*(key?1.7:.4);l.intensity=v*soft+add;l.color.copy(c).lerp(amber0,add/(add+v*soft+.01))})}
 
  // ---------- the camera's meter, and light spilling round what is too bright
  const small=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
@@ -143,7 +157,7 @@ const MapMood=(()=>{
   const g=grade.uniforms;g.meterTex.value=meters[which].texture;g.haloA.value=halo[1].texture;g.haloB.value=halo[2].texture}
  // A new life or a cut to another view starts with the camera already settled.
  const cut=()=>{fresh=true}
- return {MOODS,show,hide,apply,measure,cut,on,get id(){return id},get ready(){return !!env}}
+ return {MOODS,show,hide,apply,measure,cut,on,lamp,get id(){return id},get ready(){return !!env}}
 })()
 // In PvP the player wears the camera unless they turned that off in Options.
 function camStyle(){return basin?.pvp&&prefs.arenaCam&&MapMood.on()?2:prefs.cameraStyle}

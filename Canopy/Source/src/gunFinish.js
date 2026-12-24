@@ -149,7 +149,8 @@ const GunFinish=(()=>{
   function step(){
    if(!key){key=overlay.children.find(o=>o.isDirectionalLight&&!o.userData.rim);rim=overlay.children.find(o=>o.userData.rim);if(!key)return}
    dir.copy(sun.position).sub(sun.target.position).normalize().applyQuaternion(turn)
-   want.set(-.42,.78,.46).addScaledVector(dir,.85);if(want.y<.3)want.y=.3;if(want.z<.02)want.z=.02
+   want.set(-.42,.78,.46).addScaledVector(dir,.85)
+   if(typeof MapMood!=='undefined'&&MapMood.lamp.share>.02)want.normalize().lerp(dir.copy(MapMood.lamp.dir).applyQuaternion(turn),.75*MapMood.lamp.share);if(want.y<.3)want.y=.3;if(want.z<.02)want.z=.02
    key.position.lerp(want.normalize().multiplyScalar(6),.18)
   }
   return {step}

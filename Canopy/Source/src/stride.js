@@ -139,10 +139,43 @@ const heardSteps=a=>elapsed<(a.stepUntil||0)&&a.heardPoint?Math.atan2(a.root.pos
 
 // Always in the scene and dark between shots. Adding or hiding a light changes
 // the light count, which recompiles every material in the middle of a fight.
-const viewPulse=new T.PointLight(0xffc48c,0,3.7);scene.add(viewPulse)
+const viewPulse=new T.PointLight(0xffb26b,0,13,2);scene.add(viewPulse)
 function pulseView(){
  if(prefs.effects<1)return
  viewPulse.position.set(.12,-.13,-.81).applyQuaternion(camera.quaternion).add(camera.position)
- viewPulse.intensity=1.4
+ // A rifle lights the whole room for an instant; a silenced one hardly at all.
+ viewPulse.intensity=(typeof Gunsmith!=='undefined'&&Gunsmith.quiet()?.9:9*gunLoud[propIndex])*(.8+.4*Math.random())
 }
+// Everyone else's shots. The flash is there for a couple of frames, a new shape
+// each time, and lights the walls, the floor and the dust round whoever fired;
+// the smoke hangs a moment longer. The one light in the scene is shared: your
+// own shot has it first, then the nearest shot anybody else fires.
+const ShotLight=(()=>{
+ const SHOW=.045,tip=new V(),way=new V(),turnTo=new T.Quaternion(),puffAt=new V();let best=null
+ function show(a,dt){
+  const s=a.spark
+  if(a.flare>0&&a.flare>(a.flareWas||0)+.002){
+   if(!s.userData.own){s.userData.own=true;s.material=s.material.clone()}
+   if(flash.material.map&&s.material.map!==flash.material.map){s.material.map=flash.material.map;s.material.color.copy(flash.material.color);s.material.needsUpdate=true}
+   a.flashAge=0;a.flashSize=.34+.4*Math.random()**2;s.material.rotation=Math.random()*TAU
+   a.prop.updateWorldMatrix(true,false);s.getWorldPosition(tip)
+   const d=tip.distanceTo(camera.position);way.copy(tip).sub(camera.position)
+   // Round a corner you see the light of it, not all of it.
+   a.flashPower=d>60?0:(d>1.5&&wallRay(camera.position,way.divideScalar(d),d-.4)<d-.5?.4:1)*(.8+.4*Math.random())
+   if(d<38&&prefs.effects>0&&a.prop.visible){way.set(0,0,-1).applyQuaternion(a.prop.getWorldQuaternion(turnTo));for(let i=0;i<2;i++)ImpactFX.puff(puffAt.copy(tip).addScaledVector(way,.06+.1*i),way.clone().multiplyScalar(1.1+i).add(new V(0,.12,0)),.16+.1*i,.5+.35*Math.random(),0xa9a59c,.2,2.8)}
+  }
+  a.flare-=dt;a.flareWas=max(0,a.flare)
+  const on=a.flare+dt>0&&a.flashAge<SHOW&&prefs.effects>=0;a.flashAge=(a.flashAge??9)+dt
+  s.visible=on
+  if(!on)return
+  s.scale.setScalar(a.flashSize);s.material.opacity=1
+  if(a.root.visible&&a.prop.visible&&a.flashPower){a.prop.updateWorldMatrix(true,false);s.getWorldPosition(tip);const near=a.flashPower/(1+tip.distanceTo(camera.position)*.05);if(!best||near>best.near)best={p:tip.clone().addScaledVector(way.set(0,0,-1).applyQuaternion(a.prop.getWorldQuaternion(turnTo)),.22),near,power:a.flashPower}}
+ }
+ // Just before the picture is drawn.
+ function light(){
+  if(best&&!viewPulse.intensity&&prefs.effects>0){viewPulse.position.copy(best.p);viewPulse.position.y+=.06;viewPulse.intensity=8*best.power}
+  best=null
+ }
+ return {show,light}
+})()
 function updatePulse(){stride.springX=GunFeel.up;stride.springY=GunFeel.side}

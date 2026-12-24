@@ -271,7 +271,7 @@ pose(a,dt)
 if(a.partner)applyPartnerPose(a,dt)
 a.prop.rotation.x+=reaction*.41
 a.helmet.rotation.z=a.harness.rotation.z=a.flinch*reaction*.17
-a.spark.visible=a.flare>0;a.flare-=dt
+ShotLight.show(a,dt)
 if(a.condition)conditionPose(a,dt)
 if(typeof partialRagdoll==="function")partialRagdoll(a,dt)
 }

@@ -8,46 +8,48 @@
 const bleedRange=30,stainSlots=6
 const fxr=(a,b)=>a+(b-a)*Math.random() // keeps the seeded world random untouched
 
-// One irregular splat drawn on a canvas. `streak` stretches it along +x, so a
-// wall splat reads as blood thrown in the direction of the shot.
+// Blood as it lands: hundreds of drops, each adding a little depth, so that near
+// ones run together into one ragged wet shape and far ones stay fine specks.
+// Thin blood is red and lets the wall through; deep blood is nearly black.
+// `streak` throws it along +x. Returns the picture and its raised wet edge.
 function splatTexture(streak,seed){
- return canvasTex(256,256,(c,w)=>{
-  let s=seed,r=()=>(s=(s*16807)%2147483647)/2147483647
-  c.translate(128,128)
-  const blob=(x,y,rx,ry,a,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,a,0,TAU);c.fill()}
-  // Soft outer soak, dense core, then satellite drops and thrown tails.
-  let g=c.createRadialGradient(0,0,4,0,0,92)
-  g.addColorStop(0,'rgba(92,6,10,.95)');g.addColorStop(.55,'rgba(78,4,8,.82)');g.addColorStop(1,'rgba(60,3,6,0)')
-  c.fillStyle=g;c.beginPath()
-  for(let i=0;i<=28;i++){let a=i*TAU/28,f=(48+22*r())*(1+streak*.45*max(0,cos(a)))
-   i?c.lineTo(cos(a)*f,sin(a)*f*.86):c.moveTo(f,0)}
-  c.closePath();c.fill()
-  blob(0,0,30,26,r()*PI,'rgba(70,3,7,.96)')
-  for(let i=0;i<46;i++){
-   let a=(r()-.5)*(streak?1.6:TAU),d=40+r()*(streak?84:64),q=1.8+r()*5.4
-   blob(cos(a)*d,sin(a)*d,q*(1+streak*1.6),q,a,`rgba(${70+r()*30|0},${3+r()*6|0},8,${.62+r()*.33})`)
+ const N=512,F=new Float32Array(N*N)
+ let s=seed;const r=(a=0,b=1)=>a+(b-a)*((s=(s*16807)%2147483647)/2147483647)
+ const drop=(x,y,rx,ry,a,deep=1)=>{
+  const c=cos(a),q=sin(a),R=Math.ceil(max(rx,ry)*1.4)+1,p1=r(0,TAU),p2=r(0,TAU),wob=min(1,rx/9)
+  for(let j=max(0,y-R|0);j<=min(N-1,y+R);j++)for(let i=max(0,x-R|0);i<=min(N-1,x+R);i++){
+   const u=((i-x)*c+(j-y)*q)/rx,v=((j-y)*c-(i-x)*q)/ry,d=hypot(u,v)
+   if(d>1.4)continue
+   const g=Math.atan2(v,u),e=d/(1+wob*(.13*sin(3*g+p1)+.09*sin(5*g+p2)+.05*sin(11*g+p1)))
+   if(e<1)F[j*N+i]+=(1-e*e)**1.4*deep
   }
-  if(streak)for(let i=0;i<7;i++){
-   let y=(r()-.5)*60,len=50+r()*60
-   c.strokeStyle='rgba(74,4,8,.75)';c.lineWidth=1.5+r()*3;c.beginPath();c.moveTo(30,y);c.lineTo(30+len,y+(r()-.5)*14);c.stroke()
-  }
-  // Drips run down from the heaviest part of a vertical splat.
-  if(streak)for(let i=0;i<4;i++){
-   let x=-20+r()*50,len=26+r()*58
-   c.strokeStyle='rgba(64,3,7,.85)';c.lineWidth=2+r()*2.4;c.beginPath();c.moveTo(x,6);c.lineTo(x+(r()-.5)*4,6+len);c.stroke()
-   blob(x,8+len,2.6,3.4,0,'rgba(64,3,7,.9)')
-  }
- })
+ }
+ const cx=streak?N*.36:N/2,cy=N/2
+ if(streak){
+  for(let i=0;i<34;i++){const a=r(0,TAU),d=46*r()**.8;drop(cx+cos(a)*d*1.25,cy+sin(a)*d,r(5,20),r(5,17),r(0,PI),r(.35,.8))}
+  // Thrown forward in a fan: long thin marks near, round specks far out.
+  for(let i=0;i<620;i++){const a=(r()+r()+r()-1.5)*1.15,d=34+270*r()**1.5,big=r()**5,w=(.8+7*big)*(1-.35*d/300);drop(cx+cos(a)*d,cy+sin(a)*d,w*(1+r(.2,2.6)*(1-.6*d/300)),w,a,r(.4,1))}
+  for(let i=0;i<340;i++){const a=r(0,TAU),d=20+150*r()**.8,w=r(.7,1.9);drop(cx+cos(a)*d,cy+sin(a)*d,w,w,0,r(.4,.8))}
+ }else{
+  let x=cx,y=cy;for(let i=0;i<15;i++){const w=r(17,46);drop(x,y,w,w*r(.7,1),r(0,PI),r(.4,.8));x=mix(x,cx,.35)+r(-36,36);y=mix(y,cy,.35)+r(-36,36)}
+  for(let i=0;i<230;i++){const a=r(0,TAU),d=58+175*r()**1.7,w=1+9*r()**5;drop(cx+cos(a)*d,cy+sin(a)*d,w*r(1,1.7),w,a,r(.4,1))}
+ }
+ const paint=fn=>{const e=document.createElement('canvas');e.width=e.height=N;const g=e.getContext('2d'),I=g.createImageData(N,N);fn(I.data);g.putImageData(I,0,0);const m=new T.CanvasTexture(e);m.anisotropy=8;return m}
+ const wet=(i,j)=>min(1,F[clamp(j,0,N-1)*N+clamp(i,0,N-1)]*1.6)
+ const map=paint(D=>{for(let k=0;k<N*N;k++){const f=F[k],e=clamp((f-.03)/.2),deep=smooth(clamp((f-.1)/.95));D[k*4]=mix(76,23,deep);D[k*4+1]=mix(6,2,deep);D[k*4+2]=mix(4,1.5,deep);D[k*4+3]=255*e*e*(3-2*e)*mix(.8,.97,deep)}})
+ map.colorSpace=T.SRGBColorSpace
+ map.userData.normal=paint(D=>{for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4,x=(wet(i-1,j)-wet(i+1,j))*1.5,y=(wet(i,j+1)-wet(i,j-1))*1.5,l=hypot(x,y,1);D[k]=127.5+127.5*x/l;D[k+1]=127.5+127.5*y/l;D[k+2]=127.5+127.5/l;D[k+3]=255}})
+ return map
 }
-const splatMaps=[splatTexture(0,7919),splatTexture(0,104729),splatTexture(1,1299709),splatTexture(1,15485863)]
-for(const t of splatMaps)t.anisotropy=8
+const splatMaps=[splatTexture(0,7919),splatTexture(1,1299709),splatTexture(1,15485863)]
 
 // Ground splats are one instanced draw. Old marks darken as they dry and are
 // recycled after two minutes. Spatter on structures uses a few separate decals.
 const groundSplats=(()=>{
  const geo=new T.PlaneGeometry(1,1);geo.rotateX(-PI/2)
- const mat=std(0xffffff,{map:splatMaps[0],transparent:true,depthWrite:false,roughness:.32,metalness:.02,
+ const mat=std(0xffffff,{map:splatMaps[0],normalMap:splatMaps[0].userData.normal,transparent:true,depthWrite:false,roughness:.34,
   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
+ Radiance.light(mat)
  const m=new T.InstancedMesh(geo,mat,240),o=new T.Object3D(),tint=new T.Color()
  m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.renderOrder=2
  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -84,13 +86,13 @@ function wallSplat(contact,point,dir,size){
  const i=wallCursor++%40
  let s=wallSplats[i]
  if(!s){
-  const material=std(0xffffff,{map:splatMaps[2],transparent:true,depthWrite:false,roughness:.3,
+  const material=std(0xffffff,{map:splatMaps[1],normalMap:splatMaps[1].userData.normal,transparent:true,depthWrite:false,roughness:.34,
    polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-4,side:T.DoubleSide})
-  s=wallSplats[i]={mesh:mesh(scene,new T.PlaneGeometry(1,1),material)}
+  s=wallSplats[i]={mesh:mesh(scene,new T.PlaneGeometry(1,1),Radiance.light(material))}
   s.mesh.renderOrder=3;s.mesh.receiveShadow=true
  }
  const o=s.mesh,n=contact.n
- o.material.map=splatMaps[2+(i&1)]
+ o.material.map=splatMaps[1+(i&1)];o.material.normalMap=o.material.map.userData.normal
  o.position.copy(point).addScaledVector(n,.004)
  o.quaternion.setFromUnitVectors(new V(0,0,1),n)
  // On a wall the drawn drips point down. The streak then runs the way the
@@ -104,7 +106,7 @@ function wallSplat(contact,point,dir,size){
   const along=dir.clone().applyQuaternion(o.quaternion.clone().invert())
   if(along.x<0)mirror=-1
  }else o.rotateZ(fxr(0,TAU))
- o.scale.set(size*1.35*mirror,size,1)
+ o.scale.set(size*1.9*mirror,size*1.9,1)
  o.visible=true;o.material.opacity=0;s.born=elapsed;s.live=true
  WallBlood.drip(point,n,size)
 }
@@ -153,40 +155,27 @@ function woundWorld(a,i,normal){
  return p
 }
 
-// Graphic wound: a dark hole with raw, wet flesh around it, torn cloth at the
-// edge and a run of blood below. The plane is twisted so the run points down.
-const woundTexture=canvasTex(128,256,(c,w)=>{
- const cx=64,cy=64
- // Blood running down from the hole.
- for(let k=0;k<5;k++){
-  const x=cx+(k-2)*9+Math.sin(k*7.1)*4,len=70+((k*53)%80),wd=3+((k*3)%4)
-  const g=c.createLinearGradient(0,cy,0,cy+len)
-  g.addColorStop(0,'#4a0306f0');g.addColorStop(.8,'#3a0205c0');g.addColorStop(1,'#3a020500')
-  c.fillStyle=g;c.beginPath();c.moveTo(x-wd,cy);c.lineTo(x+wd,cy);c.lineTo(x+wd*.6,cy+len);c.lineTo(x-wd*.6,cy+len);c.fill()
-  c.beginPath();c.ellipse(x,cy+len-4,wd*.9,wd*1.3,0,0,Math.PI*2);c.fillStyle='#3a0205b0';c.fill()
- }
- // Soaked fabric around the wound.
- const soak=c.createRadialGradient(cx,cy,10,cx,cy,52)
- soak.addColorStop(0,'#3d0306f8');soak.addColorStop(.6,'#2a0204d8');soak.addColorStop(1,'#2a020400')
- c.fillStyle=soak;c.beginPath();c.arc(cx,cy,52,0,Math.PI*2);c.fill()
- // Torn cloth fringe.
- for(let j=0;j<26;j++){
-  const u=j*.2417*Math.PI*2,r=21+Math.sin(j*5.3)*4
-  c.beginPath();c.moveTo(cx+Math.cos(u)*r,cy+Math.sin(u)*r);c.lineTo(cx+Math.cos(u+.1)*(r+9),cy+Math.sin(u+.1)*(r+9))
-  c.strokeStyle=j%3?'#1c0b08e0':'#5a2a1ac0';c.lineWidth=2.2;c.stroke()
- }
- // Raw flesh ring, then the dark hole.
- const flesh=c.createRadialGradient(cx,cy,6,cx,cy,22)
- flesh.addColorStop(0,'#120204');flesh.addColorStop(.35,'#5e0710');flesh.addColorStop(.7,'#9a1620');flesh.addColorStop(1,'#4a050a00')
- c.fillStyle=flesh;c.beginPath();c.ellipse(cx,cy,22,19,.4,0,Math.PI*2);c.fill()
- c.beginPath();c.ellipse(cx,cy+1,8,10,.5,0,Math.PI*2);c.fillStyle='#050101';c.fill()
- // Wet highlight on the upper rim.
- c.beginPath();c.ellipse(cx-6,cy-9,6,2.5,-.4,0,Math.PI*2);c.fillStyle='#ff8a8a55';c.fill()
+// Graphic wound: a small dark hole, raw at the rim, with torn thread round it and
+// a wet soak that fades out. It is small enough to lie on a curved body: blood
+// that runs down from it is drawn in the cloth itself (bloodStainGLSL).
+const woundTexture=canvasTex(256,256,(c,w)=>{
+ let s=90001;const r=(a=0,b=1)=>a+(b-a)*((s=(s*16807)%2147483647)/2147483647),m=128
+ const ragged=(R,wob,n=40)=>{const p=r(0,TAU),q=r(0,TAU);c.beginPath();for(let i=0;i<=n;i++){const a=i*TAU/n,d=R*(1+wob*(.5*sin(3*a+p)+.35*sin(7*a+q)+.3*r(-1,1)));c.lineTo(m+cos(a)*d,m+sin(a)*d*.93)}c.closePath()}
+ const soak=c.createRadialGradient(m,m,18,m,m,122)
+ soak.addColorStop(0,'#2c0303fa');soak.addColorStop(.4,'#3a0504e0');soak.addColorStop(.72,'#40060578');soak.addColorStop(1,'#40060500')
+ c.fillStyle=soak;c.fillRect(0,0,w,w)
+ for(let i=0;i<70;i++){const a=r(0,TAU),d=r(55,118),q=r(.8,3.4);c.fillStyle=`rgba(52,5,4,${r(.3,.8)})`;c.beginPath();c.ellipse(m+cos(a)*d,m+sin(a)*d,q*r(1,1.8),q,a,0,TAU);c.fill()}
+ for(let i=0;i<46;i++){const a=r(0,TAU),d=r(24,32),l=r(6,20),b=a+r(-.5,.5);c.strokeStyle=i%3?'#170605d8':'#5d2f1fb0';c.lineWidth=r(1,2.4);c.beginPath();c.moveTo(m+cos(a)*d,m+sin(a)*d);c.lineTo(m+cos(a)*d+cos(b)*l,m+sin(a)*d+sin(b)*l);c.stroke()}
+ ragged(33,.2);c.fillStyle='#4d0806';c.fill()
+ ragged(27,.24);c.fillStyle='#7c1410';c.fill()
+ ragged(22,.26);c.fillStyle='#380505';c.fill()
+ ragged(16,.24);c.fillStyle='#070101';c.fill()
+ c.strokeStyle='#e8a09a40';c.lineWidth=2;c.beginPath();c.ellipse(m,m,25,23,0,PI*1.15,PI*1.6);c.stroke()
 })
-const woundMaterial=new T.MeshStandardMaterial({map:woundTexture,transparent:true,alphaTest:.04,depthWrite:false,side:T.DoubleSide,
- roughness:.28,metalness:.05,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})
-// The hole sits at the plane's origin and the run hangs below it.
-const woundPatch=new T.PlaneGeometry(.12,.24).translate(0,-.06,0)
+const woundMaterial=new T.MeshStandardMaterial({map:woundTexture,transparent:true,alphaTest:.02,depthWrite:false,side:T.DoubleSide,
+ roughness:.3,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})
+Radiance.light(woundMaterial)
+const woundPatch=new T.PlaneGeometry(.074,.074)
 // A cut throat: a long gaping slit, raw at the edges and dark inside, with
 // blood pouring over the lower lip. The patch is curved around the neck and
 // built column by column, so the cut can open it from one side to the other.
@@ -293,7 +282,7 @@ function followExits(a,inv){
  if(!list?.length)return
  const show=(prefs.effects|0)>1
  for(const m of list){
-  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!(show&&cutHas(a.cut,m.part))
+  m.obj.visible=(m.exit?show:true)&&m.o.visible&&!(show&&(cutHas(a.cut,m.part)||a.broken&&m.part===3))
   if(!m.obj.visible)continue
   const n=new V(),v=skinPoint(m,n)
   if(n.dot(v.clone().sub(a.chest?.getWorldPosition(new V())??a.root.position))<0)n.negate()
@@ -398,7 +387,7 @@ function copyHoles(o,a){
  o.holes??=[]
  for(const {m,exit} of from){
   const twin=o.root.getObjectByName(m.o.name)
-  if(!twin?.isSkinnedMesh)continue
+  if(!twin?.isSkinnedMesh||a.broken&&m.part===3&&(prefs.effects|0)>1)continue
   const made=makeHole(o.holes,o.root,{o:twin,f:m.f,w:m.w,part:m.part},exit)
   // The kept body takes over the cut throat and whatever is still pouring from it.
   if(m.throat){made.throat=true;made.reveal=1;handThroat(m,made)}
@@ -732,9 +721,20 @@ if(clothWoundState.x>.5){
   stain=max(stain,1.-smoothstep(.62,1.05,e));
   core=max(core,1.-smoothstep(.05,.55,e));
  }
+ // Runs: thin wet lines that leave each hole and go down the body.
+ for(int i=0;i<6;i++){
+  if(float(i)>=clothWoundState.x)break;
+  vec4 w=clothWounds[i];
+  vec3 d=clothBind-w.xyz;
+  float reach=.05+.26*w.w,down=-d.y/reach,lane=clothBind.x+.7*clothBind.z+.004*clothNoise(vec2(clothBind.y*31.,float(i)));
+  if(down<0.||down>1.||length(d.xz)>.085)continue;
+  float a=clothNoise(vec2(lane*105.,float(i)*3.7))+.5*clothNoise(vec2(lane*270.,float(i)*9.1));
+  float run=smoothstep(.0,.09,a-.02-.42*down*down)*(1.-smoothstep(.02,.075,length(d.xz)));
+  stain=max(stain,run);core=max(core,run*.85);
+ }
  vec3 cloth=diffuseColor.rgb;
  float rim=stain*(1.-core);
- vec3 soaked=mix(cloth*.46,cloth*vec3(.36,.05,.06)+vec3(.075,.002,.008),detailDye);
+ vec3 soaked=mix(cloth*.46,cloth*vec3(.34,.045,.04)+mix(vec3(.07,.0022,.002),vec3(.024,.0009,.0009),core),detailDye);
  diffuseColor.rgb=mix(cloth,soaked,stain*.93);
  diffuseColor.rgb*=1.-.3*rim*detailDye;
  roughnessFactor=mix(roughnessFactor,mix(.62,.24,clothWoundState.y),stain*mix(.45,1.,detailDye));

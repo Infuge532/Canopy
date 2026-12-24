@@ -27,15 +27,16 @@ transformed+=transpose(mat3(instanceMatrix))*bend*uv.y*uv.y;
 s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`
 normal=normalize(normal*.54+mat3(viewMatrix)*vec3(0.,.85,0.));
 `)}
+Foliage.wire(mat,{up:.3,through:.9})
 function tuft(n){
-let vertices=[],indices=[],uv=[],colors=[],steps=n<10?2:4
+let vertices=[],indices=[],uv=[],colors=[],steps=n<12?2:4
 for(let j=0;j<n;j++){
 let a=rand(0,TAU),r=sqrt(rnd())*.15,X=sin(a),Z=cos(a),x=r*X,z=r*Z
-let length=rand(.18,.52)*(1.17-r*2.26),width=rand(.006,.018),bend=rand(.07,.32),twist=rand(-1.6,1.6)
-let c=choose([0x637631,0x407124,0x869740,0x548037,0x938c45,0x427342]),base=vertices.length/3
+let length=rand(.14,.46)*(1.17-r*2.26),width=rand(.0025,.0075),bend=rand(.07,.32),twist=rand(-1.6,1.6)
+let c=choose([0x6d7a3c,0x55702f,0x838b48,0x5d7a3d,0xa3935a,0x4f6f3c,0xb39d68,0x71803f]),base=vertices.length/3
 for(let i=0;i<=steps;i++){
 let t=i/steps,w=width*(1-t**1.65),u=a+t*twist
-let shade=color(c).multiplyScalar(.085+.98*t)
+let shade=color(c).multiplyScalar(.34+.72*sqrt(t))
 for(let side of [-1,1]){
 vertices.push(x+X*bend*t*t+cos(u)*w*side,length*(t-.26*t*t*t),z+Z*bend*t*t-sin(u)*w*side)
 uv.push(side,t);colors.push(shade.r,shade.g,shade.b)}
@@ -44,7 +45,7 @@ if(i){let b=base+i*2;indices.push(b-2,b-1,b);if(i<steps)indices.push(b,b-1,b+1)}
 let g=new T.BufferGeometry()
 for(let [k,v,n] of [['position',vertices,3],['uv',uv,2],['color',colors,3]])g.setAttribute(k,new T.Float32BufferAttribute(v,n))
 g.setIndex(indices);g.computeVertexNormals();return g}
-let full=tuft(19),coarse=tuft(6)
+let full=tuft(34),coarse=tuft(11)
 for(let gx=-30;gx<30;gx+=6)for(let gz=-18;gz<30;gz+=6){
 let mats=[]
 for(let i=0;i<670;i++){
@@ -136,7 +137,7 @@ void main(){
  float fine=texture2D(wave,q*.36-flow*time).g;
  froth+=smoothstep(.47,.69,fine)*(.28*edge+nearFalls*.99);
  n*=.73+.52*turbulence+.24*canopyAir.x;
- vec3 N=normalize(vec3(n.x*.29,1.,n.y*.25)),v=normalize(p-cameraPosition);
+ vec3 N=normalize(vec3(n.x*.21,1.,n.y*.19)),v=normalize(p-cameraPosition);
  if(!gl_FrontFacing){
    float cosine=max(.0,dot(v,N));
    float mirrorWeight=1.-smoothstep(.598,.734,cosine);
@@ -147,24 +148,25 @@ void main(){
    return;
  }
  vec3 r=reflect(v,N);
- float f=pow(1.-max(0.,dot(-v,N)),3.);
+ float f=.02+.98*pow(1.-max(0.,dot(-v,N)),4.2);
  vec3 sky=texture2D(skyTex,vec2(.5+atan(r.z,r.x)/6.283,.5+asin(clamp(r.y,-1.,1.))/3.14159)).rgb;
  vec4 clip=refVP*vec4(p,1.);
  vec2 coords=clip.xy/clip.w*.5+.5+n*vec2(.019,.051);
  float inside=smoothstep(.0,.064,min(min(coords.x,1.-coords.x),min(coords.y,1.-coords.y)));
- vec3 env=sky*vec3(.32,.39,.36);
- if(liveMirror>.0&&clip.w>0.)env=mix(env,texture2D(refImage,clamp(coords,.001,.999)).rgb,.93*inside*liveMirror);
+ // Muddy water gives back how bright the sky is more than its colour.
+ vec3 env=mix(sky,vec3(dot(sky,vec3(.25,.6,.15))),.72)*vec3(.35,.39,.36);
+ if(liveMirror>.0&&clip.w>0.){vec3 seen=texture2D(refImage,clamp(coords,.001,.999)).rgb;env=mix(env,mix(seen,vec3(dot(seen,vec3(.25,.6,.15))),.6),.93*inside*liveMirror);}
  float glint=pow(max(dot(r,canopySun),0.),138.)*smoothstep(0.,.38,canopySun.y);
  float glow=pow(max(0.,1.-abs(n.x+.46*n.y)*4.1),7.);
- vec3 base=mix(vec3(.16,.225,.143),vec3(.023,.114,.092),smoothstep(.0,.55,depth))*(.83+.35*fine+.64*glow);
+ vec3 base=mix(vec3(.105,.112,.07),vec3(.03,.047,.034),smoothstep(.0,.5,depth))*(.86+.22*fine+.2*glow);
  // Distorted patterns are strongest over shallow, sunlit patches. Keep the
  // original riverbed visible through the clear margins.
  float caustic=(1.-smoothstep(.006,.105,abs(n.x*.55+n.y*.74+fine*.13)))*smoothstep(.02,.42,canopySun.y);
  float shallows=(1.-smoothstep(.12,.41,depth))*smoothstep(.01,.065,depth);
- base+=vec3(.075,.103,.052)*caustic*shallows;
- vec3 c=mix(base,env,.21+.71*f)+vec3(1.,.88,.67)*glint*2.65;
- c=mix(c,vec3(.86,.94,.88),min(.91,froth));
- gl_FragColor=vec4(mix(c,vec3(.46,.54,.44),smoothstep(9.,42.,length(p-cameraPosition))*.47),clamp(.16+depth*.73+f*.67+froth,.17,.98));
+ base+=vec3(.05,.052,.03)*caustic*shallows;
+ vec3 c=mix(base,env,clamp(.13+f,0.,.96))+vec3(1.,.88,.67)*glint*2.65;
+ c=mix(c,vec3(.7,.72,.66),min(.8,froth*.8));
+ gl_FragColor=vec4(mix(c,vec3(.4,.42,.37),smoothstep(12.,55.,length(p-cameraPosition))*.47),clamp(.16+depth*.73+f*.67+froth,.17,.98));
  #include <colorspace_fragment>
 }`
 
