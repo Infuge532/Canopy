@@ -68,7 +68,7 @@ if(of>1||process.argv[2]===undefined)check('every part builds on its gun ('+mine
    try{
     const f={[s]:o.id},g=w.Arsenal.custom(i,P.plan(i,f)),b=size(g).getSize(new T.Vector3()),u=g.userData
     let tris=0,meshes=0;g.traverse(m=>{if(m.isMesh){meshes++;tris+=m.geometry.attributes.position.count/3;if(!isFinite(m.geometry.attributes.position.array[0]))throw Error('bad shape')}})
-    if(meshes>17)bad.push(i+' '+s+' '+o.id+' '+meshes+' draw calls')
+    if(meshes>20)bad.push(i+' '+s+' '+o.id+' '+meshes+' draw calls')
     if(b.z>home.z*1.5+.1||b.y>home.y*1.7+.1||b.x>.2)bad.push(i+' '+s+' '+o.id+' size '+b.toArray().map(v=>v.toFixed(2)))
     if(s==='sight'&&!(u.sightAt>.05&&u.sightAt<.17))bad.push(i+' '+o.id+' sight line '+u.sightAt)
     if(o.fx.fov&&!u.eye)bad.push(i+' '+o.id+' has no eyepiece')

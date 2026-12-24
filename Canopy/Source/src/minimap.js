@@ -397,12 +397,8 @@ const Minimap=(()=>{
  }
 
  // ---------- the frame
- // A square with two corners cut off, like the game's other plates.
- function plate(inset){
-  const a=inset,b=S-inset,k=20-inset*.6,r=5
-  c.beginPath();c.moveTo(a+r,a);c.lineTo(b-k,a);c.lineTo(b,a+k);c.lineTo(b,b-r);c.quadraticCurveTo(b,b,b-r,b);c.lineTo(a+k,b);c.lineTo(a,b-k);c.lineTo(a,a+r);c.quadraticCurveTo(a,a,a+r,a);c.closePath()
- }
- const shade=(()=>{const g=c.createRadialGradient(S/2,S/2,S*.42,S/2,S/2,S*.72);g.addColorStop(0,'#06100d00');g.addColorStop(1,'#06100dcc');return g})()
+ const plate=inset=>{c.beginPath();c.rect(inset,inset,S-inset*2,S-inset*2)}
+ const shade=(()=>{const g=c.createRadialGradient(S/2,S/2,S*.42,S/2,S/2,S*.72);g.addColorStop(0,'#0b0c0e00');g.addColorStop(1,'#0b0c0ecc');return g})()
  let side=0,wide=0,whole=false,range=0,last=0
  new ResizeObserver(([e])=>{side=e.contentRect.width}).observe(canvas)
  function fit(){
@@ -424,7 +420,7 @@ const Minimap=(()=>{
   ;[view.pu,view.pv]=place(p);view.pu=clamp(view.pu,EDGE+1,S-EDGE-1);view.pv=clamp(view.pv,EDGE+1,S-EDGE-1)
   const k=fit()
   c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,S,S);c.imageSmoothingQuality='high'
-  c.save();plate(2);c.fillStyle=VOID;c.fill();c.clip()
+  c.save();plate(1);c.fillStyle=VOID;c.fill();c.clip()
   c.save();c.translate(view.u,view.v);c.rotate(rot);c.scale(s,s);c.translate(-x,-z)
   let bare=false
   if(lot)plan(planOf(lot),s,dt)
@@ -441,9 +437,9 @@ const Minimap=(()=>{
   marks(lot)
   person(u,v,face,'#fffbe6',8.4)
   c.restore()
-  plate(2);c.strokeStyle='#050c0ad0';c.lineWidth=4;c.stroke();plate(2.6);c.strokeStyle='#e8dfc49c';c.lineWidth=1.4;c.stroke()
+  plate(1);c.strokeStyle='#ffffff52';c.lineWidth=1.6;c.stroke()
   const [a,b]=pin({x:p.x,z:p.z-1e4},11)
-  c.beginPath();c.arc(a,b,8,0,TAU);c.fillStyle='#07110ff0';c.fill();c.fillStyle='#ffcd78';c.font='bold 12px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('N',a,b+.5)
+  c.beginPath();c.arc(a,b,8,0,TAU);c.fillStyle='#0b0c0ef0';c.fill();c.fillStyle='#ffbf34';c.font='14px Barlow';c.textAlign='center';c.textBaseline='middle';c.fillText('N',a,b+.5)
   labour(bare||lot&&!planOf(lot).floors[planOf(lot).storey].floor?4:1.3)
  }
  const title=()=>basin?.pvp?lotHere()?.id==='sluice'?'Sluice':lotHere()?DuelMaps.get(lotHere().id).name:'Village':''

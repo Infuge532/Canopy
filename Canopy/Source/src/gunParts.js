@@ -40,7 +40,7 @@ const GunParts=(()=>{
  // How a part compares with the standard one in the same place.
  const against=(a,b)=>{const o={};for(const k of FX){const v=(a[k]??1)/(b?.[k]??1);if(abs(v-1)>.004)o[k]=v}for(const k of ['quiet','dim','laser','light','brace','fov'])if(a[k])o[k]=a[k];return o}
  const SIGHTS={irons:{name:'Iron sights',aim:.95},red:{name:'Red dot sight'},holo:{name:'Holo sight',aim:1.02,kick:.97},prism:{name:'Combat scope',aim:1.07,fov:26.5},lpvo:{name:'Scope',aim:1.13,fov:16},scope:{name:'Long-range scope',aim:1.2,fov:9}}
- const MUZZLES={none:{name:'No muzzle part'},hider:{name:'Flash hider',dim:1},comp:{name:'Compensator',kick:.95,aim:1.02},brake:{name:'Muzzle brake',kick:.9,aim:1.05},supp:{name:'Suppressor',quiet:1,dim:1,aim:1.07,reach:.87},
+ const MUZZLES={none:{name:'No muzzle part'},hider:{name:'Flash hider',dim:1,aim:1.02},comp:{name:'Compensator',kick:.95,aim:1.02},brake:{name:'Muzzle brake',kick:.9,aim:1.05},supp:{name:'Suppressor',quiet:1,dim:1,aim:1.07,reach:.87},
   choke:{name:'Tight choke',spread:.8,aim:1.05},duck:{name:'Duckbill',spread:1.25,aim:.94},own:{name:'Muzzle',kick:.93,aim:1.03}}
  const UNDER={none:{name:'Nothing under it'},afg:{name:'Angled foregrip',aim:.95,kick:1.03},vfg:{name:'Vertical foregrip',kick:.92,aim:1.04},stub:{name:'Hand stop',run:.9,kick:1.02},bipod:{name:'Bipod',aim:1.07,run:1.1,brace:1}}
  const RAIL={none:{name:'Empty rail'},laser:{name:'Laser',aim:.94,laser:1},light:{name:'Weapon light',aim:1.02,light:1}}

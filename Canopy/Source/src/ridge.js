@@ -1348,7 +1348,7 @@ const Ridge=(()=>{
   for(const o of bombs)o.art.removeFromParent()
   bombs=[];timers=[]
   if(id==='ridge-dawn')TheatreWorld.rain(0)
-  s.cinema=id;s.flightTime=0;s.skip='SPACE   /   SKIP';s.hint=''
+  s.cinema=id;s.flightTime=0;s.skip='Space   /   Skip';s.hint=''
   player.root.visible=player.shadow.visible=overlay.visible=false;$('hud').hidden=true
   glints.forEach(g=>g.visible=false)
   ObjectiveSite.hide()

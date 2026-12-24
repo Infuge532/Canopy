@@ -9,7 +9,7 @@ const fieldDisplay=(()=>{
  const stamp=rec.querySelector('time')
  let stampSecond=-1
  const colors=[
-  ['#ff7757','#81f6d4','#ffcf69'],['#ffd23d','#58cdff','#fffdf4'],
+  ['#ff6a4d','#81f6d4','#ffbf34'],['#ffd23d','#58cdff','#fffdf4'],
   ['#ffb34d','#74d8ff','#f4f8eb'],['#ff628f','#b7f291','#ffedb5']]
  const palette=()=>colors[prefs.colorblind]||colors[0]
  let dial=null,pings=new Map(),feed=[],beat=0,until=0,session=-1,lastGame=null,item='',visible=false
@@ -35,18 +35,22 @@ const fieldDisplay=(()=>{
   for(let i=0;i<sectors.length;i++){
    const active=dial.pick===i,mid=i*a-PI/2,arc=a*.485,outer=active?443:428
    c.beginPath();c.arc(0,0,outer,mid-arc,mid+arc);c.arc(0,0,210,mid+arc,mid-arc,true);c.closePath()
-   c.fillStyle=active?'#f4c060':'#091d18ed';c.fill();c.strokeStyle=active?'#fff5ba':'#edffe638';c.lineWidth=2;c.stroke()
+   c.fillStyle=active?'#23262bf7':'#121417e6';c.fill();c.strokeStyle=active?'#ffffff':'#ffffff2e';c.lineWidth=active?5:2;c.stroke()
+   if(active){c.beginPath();c.arc(0,0,219,mid-arc,mid+arc);c.strokeStyle='#ffbf34';c.lineWidth=14;c.stroke()}
    c.save();c.translate(cos(mid)*320,sin(mid)*320);c.textAlign='center';c.textBaseline='middle'
-   c.fillStyle=active?'#283429':'#f7c66c';c.font='bold 23px Consolas, monospace'
-   c.fillText(keyName(sectors[i][1]).toUpperCase(),0,-41,133)
-   c.fillStyle=active?'#081c15':'#fffaf1';c.font=(sectors.length>9?32:42)+'px Barlow'
-   c.fillText(sectors[i][0].toUpperCase(),0,0,min(183,1500/sectors.length))
+   const cap=GunBar.cap(sectors[i][1]);c.font='25px Barlow';const wide=max(34,c.measureText(cap).width+18)
+   c.fillStyle='#c2c6cb';c.beginPath();c.roundRect(-wide/2,-62,wide,36,5);c.fill();c.fillStyle='#f1f2f3';c.beginPath();c.roundRect(-wide/2,-62,wide,32,5);c.fill()
+   c.fillStyle='#17191c';c.fillText(cap,0,-46,133)
+   c.fillStyle='#fff';c.font=(sectors.length>9?32:42)+'px Barlow'
+   c.fillText(sectors[i][0],0,0,min(183,1500/sectors.length))
    const [,,kind,n]=sectors[i],stock=kind==='gun'?(n===propIndex?ammo:propStock[n]):kind==='token'?endless(n)?'∞':trailStock[mySide()-1][n]:''
-   c.font='bold 22px Consolas, monospace'
-   c.fillText(current()===i?'EQUIPPED':String(stock),0,43);c.restore()
+   c.font='26px Barlow';c.fillStyle=current()===i?'#ffbf34':'#c3c7cc'
+   c.fillText(current()===i?'In hand':String(stock),0,40);c.restore()
   }
   c.restore()
-  setText('wheelName',sectors[dial.pick]?.[0]||'Field kit')
+  const pick=sectors[dial.pick],art=pick?.[2]==='gun'&&GunBar.ready(pick[3])?GunBar.art(pick[3]):''
+  if($('wheelArt').dataset.for!==String(dial.pick)){$('wheelArt').dataset.for=dial.pick;$('wheelArt').innerHTML=art}
+  setText('wheelName',pick?.[0]||'Field kit')
   setText('wheelTip',dial.pick<0?'Move mouse or scroll':'Release to select')
  }
  function changePick(i){
@@ -128,7 +132,7 @@ const fieldDisplay=(()=>{
   if(a===player||a===basinPeer)return
   const tag=o=>o===player?'You':o===basinPeer?'Teammate':(Campaign.active?'Soldier ':'Rival ')+String(actors.indexOf(o)).padStart(2,'0')
   const el=document.createElement('div')
-  el.textContent=(source&&actors.includes(source)||source===basinPeer?tag(source)+'  ›  ':'')+tag(a)+'  ·  Out'
+  el.textContent=(source&&actors.includes(source)||source===basinPeer?tag(source)+'  ›  ':'')+tag(a)+'  ·  down'
   $('feed').prepend(el)
   feed.unshift({el,end:elapsed+3})
   if(feed.length>3)feed.pop().el.remove()
@@ -145,7 +149,7 @@ const fieldDisplay=(()=>{
   }
   const el=$('alertToken');el.hidden=!Number.isFinite(nearest)
   if(!el.hidden){
-   setText('alertRange','GRENADE  '+Math.ceil(nearest)+' M')
+   setText('alertRange','Grenade  '+Math.ceil(nearest)+' m')
    el.style.setProperty('--bearing',angle+'rad')
   }
  }
@@ -183,7 +187,7 @@ const fieldDisplay=(()=>{
   const view=$('view'),w=view.width,h=view.height
   if(!w||!h)return
   const s=min(384/w,216/h)
-  f.c.fillStyle='#071710';f.c.fillRect(0,0,384,216)
+  f.c.fillStyle='#0b0c0e';f.c.fillRect(0,0,384,216)
   f.c.drawImage(view,(384-w*s)/2,(216-h*s)/2,w*s,h*s)
   f.at=elapsed;cursor=(cursor+1)%16
  }

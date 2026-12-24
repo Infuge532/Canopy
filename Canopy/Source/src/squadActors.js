@@ -50,8 +50,7 @@ const SquadActors=(()=>{
    const a=StoryCast.actor('player',10+m.id)
    a.root.visible=a.shadow.visible=false
    const label=document.createElement('div')
-   label.textContent=DATA.squad.callsigns[m.id].toUpperCase()
-   label.style.cssText='position:absolute;left:0;top:0;pointer-events:none;line-height:1;color:#a8f5d4;font:700 12px Consolas,monospace;letter-spacing:.09em;text-shadow:0 1px 4px black;background:#051911a6;border-bottom:2px solid currentColor;padding:4px 7px'
+   label.className='squadName';label.textContent=DATA.squad.callsigns[m.id]
    label.hidden=true;$('hud').append(label)
    peers.set(m.id,{a,label,pose:null,lastHit:-1})
   }

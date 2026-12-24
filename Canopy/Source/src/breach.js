@@ -1,7 +1,7 @@
 // World-space door transitions and paired local/remote cinematic stand-ins.
 // These are staged visual interactions. Inventory and ammunition are unchanged.
 const splinterGeo=new T.BoxGeometry(1,1,1)
-const breachMethods=['Kick Down','Shoot Down','Cut Down'],breachSpans=performances.takes.slice(0,3).map(t=>(t.frames.length-1)/performances.fps)
+const breachMethods=['Kicking it down','Shooting it open','Cutting it open'],breachSpans=performances.takes.slice(0,3).map(t=>(t.frames.length-1)/performances.fps)
 const doorStates=['open','locking','locked','breaching','broken']
 let breachChoice=null,breachPlay=null,breachPending=null,breachCast=[],otherBreach=null
 function prepareBreach(model){
@@ -42,7 +42,7 @@ function openBreachMenu(){
  breachChoice=d;captured=false
  if(document.pointerLockElement)document.exitPointerLock()
  $('view').style.cursor='';$('pick').hidden=true
- setText('breachSite',d.c.name+'   /   '+d.c.tag)
+ setText('breachSite',d.c.name+' '+d.c.tag)
  $('breachMenu').showModal()
  return true
 }

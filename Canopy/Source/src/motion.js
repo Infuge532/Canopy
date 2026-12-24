@@ -59,7 +59,7 @@ function firstPersonFall(body=player,source=null){
  freeRagdoll(player.partial?.sim);player.partial=null;player.contactMotion=null;player.recovery=null
 $('pullCue').hidden=true;meleeFX=null;sanitize();player.root.visible=false;player.shadow.visible=false
 collapse={time:0,from:camera.position.clone(),look:pitch,roll:choose([-1,1]),heading:yaw}
-setText('downText','DOWN');$('down').hidden=false
+setText('downText','Down');$('down').hidden=false
 $('hud').hidden=true;overlay.visible=false
 DeathView.begin(body,source)}
 function updateFall(dt){

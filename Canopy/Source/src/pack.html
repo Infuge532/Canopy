@@ -2,7 +2,7 @@
 <div class="locker">
 <header class="lockerTop"><h2 id="packTitle">Inventory</h2>
 <div id="kitStats" aria-live="polite"><span>Health <b id="kitHealth"></b></span><span>Hunger <b id="kitFood"></b></span></div>
-<button id="bagBack" aria-label="Close inventory">CLOSE &nbsp; ×</button></header>
+<button id="bagBack" aria-label="Close inventory">Close</button></header>
 <div class="packBody">
 <div class="packMain">
 <div id="supplyGrid" role="region" aria-label="Backpack" tabindex="0"></div>
@@ -16,13 +16,13 @@
 <div id="packGhost" aria-hidden="true" hidden></div>
 </section>
 <dialog id="itemInspect" aria-labelledby="itemTitle">
- <header class="lockerTop">Field kit &nbsp; / &nbsp; Inspection <button type="button" id="itemDone" autofocus>Close &nbsp; ×</button></header>
+ <header class="lockerTop">Field kit <button type="button" id="itemDone" autofocus>Close</button></header>
  <div class="kitHeading"><h2 id="itemTitle"></h2><b class="kitTag" id="itemCount"></b></div>
  <div id="itemMat">
   <canvas id="itemCanvas" width="400" height="400" aria-label="Item preview"></canvas>
   <div id="itemFallback" hidden></div>
  </div>
  <div id="itemTools"><button id="itemLeft" aria-label="Rotate left">↶</button><button id="itemCenter">Reset view</button><button id="itemRight" aria-label="Rotate right">↷</button></div>
- <div id="itemHint" class="kitTag">Drag to rotate &nbsp; · &nbsp; Scroll to zoom</div>
+ <div id="itemHint" class="kitTag">Drag to turn it, scroll to zoom</div>
  <p id="itemInfo"></p>
 </dialog>

@@ -192,7 +192,7 @@ function fieldHud(){
  placementPrompt()
  woodHud()
  let food=Math.ceil(hunger)
- setText('fed',food);$('foodRail').style.width=food+'%';$('foodRail').style.background=food<=20?'#ff6337':'#e8ae52'
+ setText('fed',food);$('foodRail').style.width=food+'%';$('foodRail').style.background=food<=20?'var(--alarm)':'var(--gold)'
  paintSlots()
  if(weapon>2||carrying||useFX){
   setText('ammo','');setText('ammoLabel','')

@@ -1129,7 +1129,7 @@ const o=k.run('black',[...l,...in_.reverse()],-.0062,.0062,0,.0005);o.rotation.x
   // Extractor, slide plate, striker cap.
   k.side('blue',F([[.0185,y+.0052],[.0345,y+.0042],[.0345,y+.0078],[.0185,y+.0085]],.001),.0012,hw+.0001,.0003)
   k.box('black',0,y+.0035,.0866,hw*1.5,.0185,.0014,.0005);k.pin('bore',.0016,.0004,y+.005,.0874,0,10).rotation.y=PI/2
-  if(s.dot){k.g.userData.sightAt=.092;k.as('Red dot sight');pistolDot(k,y,s.glow?s.a:'glowRed');k.as('Slide')}
+  k.g.userData.sightAt=.092;if(s.dot){k.as('Red dot sight');pistolDot(k,y,s.glow?s.a:'glowRed');k.as('Slide')}
   else{
    k.side('black',F([[.0705,y+.0172],[.0845,y+.0172],[.0845,y+.0252],[.0755,y+.0252]],.001),.0205,0,.001);k.box('bore',0,y+.0241,.079,.0036,.0034,.0145,.0002);for(let i=0;i<4;i++)k.box('bore',0,y+.0192+i*.0014,.0848,.0165,.0004,.0004,.0001)
    for(const q of [-1,1])k.pin(acc==='ivory'?'glowGreen':acc,.00115,.0006,y+.0222,.0849,q*.0058,12).rotation.z+=0,slide.children.at(-1).rotation.y=PI/2

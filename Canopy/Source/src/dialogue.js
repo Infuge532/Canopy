@@ -3,11 +3,11 @@ const Lines=(()=>{
  const clips=new WeakMap(),listeners=new Set()
  const card=document.createElement('div')
  card.id='pacificCard';card.hidden=true
- card.innerHTML='<div><strong>PACIFIC THEATER</strong><span>JAPANESE-OCCUPIED TERRITORY</span><small>0615 HOURS</small></div>'
+ card.innerHTML='<div><strong>Pacific Theater</strong><span>Japanese-occupied territory</span><small>0615 hours</small></div>'
  document.body.append(card)
  const fade=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
  function hide(){card.hidden=true}
- function title(s,t,words=['PACIFIC THEATER','JAPANESE-OCCUPIED TERRITORY','0615 HOURS']){
+ function title(s,t,words=['Pacific Theater','Japanese-occupied territory','0615 hours']){
   if(!Number.isFinite(t)||t<0||t>=10)return hide()
   card.hidden=false
   for(const [i,w] of words.entries())if(card.firstElementChild.children[i].textContent!==w)card.firstElementChild.children[i].textContent=w
