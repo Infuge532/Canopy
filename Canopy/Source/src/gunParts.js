@@ -281,7 +281,7 @@ const GunParts=(()=>{
    const m=Arsenal.custom(i,plan(i,f));m.visible=false
    if(typeof GunFinish!=='undefined')GunFinish.age(m)
    // The oldest ones go: a player tries many, and each is a few megabytes.
-   if(models.size>14)for(const [n,q] of models){if(q.parent||worn.includes(q))continue;models.delete(n);Arsenal.forget(q);q.traverse(o=>{if(o.isMesh)o.geometry.dispose()});break}
+   if(models.size>20)for(const [n,q] of models){if(q.parent||worn.includes(q))continue;models.delete(n);Arsenal.forget(q);q.traverse(o=>{if(o.isMesh)o.geometry.dispose()});break}
    models.set(k,m)
   }
   return models.get(k)
@@ -293,6 +293,9 @@ const GunParts=(()=>{
   const k=key(f);if(!worlds.has(k)){if(worlds.size>8)worlds.delete(worlds.keys().next().value);worlds.set(k,Arsenal.worldRifle(plan(0,f)))}
   return worlds.get(k).clone()
  }
+
+ // Build a rival's guns before they come into view, one at a time.
+ function ready(fits){Object.entries(fits).forEach(([i,f],n)=>setTimeout(()=>{try{world(+i,f)}catch(e){console.warn('Gun parts',i,e)}},60+160*n))}
 
  // ---------------------------------------------------------------- in the hands
  const worn=[],fits=[],homes={}
@@ -344,7 +347,7 @@ const GunParts=(()=>{
  const rewear=()=>{for(const i of gunIds)if((fits[i]||'')!==(on[i]?.key||''))wear(i,on[i]?.fit||null)}
  const pvp=()=>!!basin?.pvp
  const now=i=>pvp()?on[i]||sum(i,null):null
- return {SPOTS,spotOf,spots,part,words,sum,mine,choose,strip,having,clean,key,plan,model,world,wear,rewear,equip,stock,zoom,BRACE,
+ return {SPOTS,spotOf,spots,part,words,sum,mine,choose,strip,having,clean,key,plan,model,world,ready,wear,rewear,equip,stock,zoom,BRACE,
   // Multipliers for the gun in use, 1 outside a match.
   aim:i=>on[i]?.aim??1,run:i=>on[i]?.run??1,far:i=>on[i]?.reach??1,
   steady:i=>now(i)?.brace&&(stance<.83||stride.prone>.5)?BRACE:1,

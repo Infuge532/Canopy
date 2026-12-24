@@ -221,7 +221,7 @@ const Arena=(()=>{
   if(m.t==='pose'){if(!own)readPose(p,m);return}
   if(m.t==='shot'){if(!own)hearShot(p,m);if(b.isHost)Bots.gunfire(id,GunParts.sum(m.w,p.fits?.[m.w]).quiet);return}
   // The parts on a player's guns; anything that does not fit is left out.
-  if(m.t==='fit'){if(!own&&!p.bot&&Array.isArray(m.g)){p.fits={};for(const g of m.g.slice(0,3)){const f=Array.isArray(g)&&GunParts.clean(g[0],g[1]);if(f)p.fits[g[0]]=f}}return}
+  if(m.t==='fit'){if(!own&&!p.bot&&Array.isArray(m.g)){p.fits={};for(const g of m.g.slice(0,3)){const f=Array.isArray(g)&&GunParts.clean(g[0],g[1]);if(f)p.fits[g[0]]=f}GunParts.ready(p.fits)}return}
   if(m.t==='door'){if(!own&&Number.isInteger(m.i)&&shutters[m.i])setDoor(shutters[m.i],m.open===true,true);return}
   if(m.t==='power'){if(!own)LegendPowers.arena(p,m);return}
   if(m.t==='smash'){if(!own)Smash.hear(m);return}
@@ -888,7 +888,7 @@ const Arena=(()=>{
   const p=PartPicker.spot,on=partsOpen();$('pvpRoom').classList.toggle('parting',!!p);$('pvpRoom').classList.toggle('parts',on)
   setText('pvpBrowse',p?'Next part':rack?'Browse':'Next gun');setText('pvpBackText',p?'Close parts':rack?'Close list':'Back');setText('pvpTry',p?'Try a part':'Change parts')
  }
- GunBench.onchange(()=>{if(!GunBench.apart)PartPicker.close();hints();$('pvpApartText').textContent=GunBench.apart?'Put it back together':'Take the gun apart';if(GunBench.shown>=0)$('pvpBigFit').textContent=GunBench.fitted(GunBench.shown)})
+ GunBench.onchange(()=>{if(!GunBench.apart)PartPicker.close();hints();$('pvpApartText').textContent=GunBench.apart?'Put it back together':b?.mode==='duel'||mine()?.ready?'Take the gun apart':'Take apart and change parts';if(GunBench.shown>=0)$('pvpBigFit').textContent=GunBench.fitted(GunBench.shown)})
  // What everyone carries beside the three guns.
  const KIT=[['knife','Knife'],['toss0','Grenade'],['toss1','Sticky bomb'],['aid','Bandage']]
  function kitPhoto(k){
