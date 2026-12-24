@@ -13,7 +13,7 @@ require('./camp-harness.cjs')('Checks/Loadout.html',async({p,q,shot,start,errors
  await q("for(const a of actors.slice(1)){a.hp=0;a.root.visible=a.shadow.visible=false}kq.step(5);0")
 
  const first=await slots();check('starting slots',()=>assert.deepEqual(first,[0,'axe','fire','can','aid']))
- const pics=await j("gunIds.map(i=>!!kitPhotos['gun'+i])");check('every gun has its own picture',()=>assert.ok(pics.every(Boolean),pics.join()))
+ const pics=await j("gunIds.map(i=>!!kitPicture('gun'+i))");check('every gun has its own picture',()=>assert.ok(pics.every(Boolean),pics.join()))
 
  // ---- found guns
  await q('Arsenal.give(7);kq.step(3);0')

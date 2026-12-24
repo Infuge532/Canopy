@@ -95,7 +95,7 @@ const Match=(()=>{
  const $m=id=>$('match'+id)
  function card(){
   const el=$m('Kit');el.replaceChildren();const h=document.createElement('p');h.textContent=room().score[0]===TO-1&&room().score[1]===TO-1?'Final round':'Round '+r.n;el.append(h)
-  for(const i of r.kit){const d=document.createElement('div');if(kitPhotos['gun'+i]){const im=document.createElement('img');im.alt='';im.src=kitPhotos['gun'+i];d.append(im)}const n=document.createElement('b');n.textContent=gunCards[i].name;d.append(n);el.append(d)}
+  for(const i of r.kit){const d=document.createElement('div');if(kitPicture('gun'+i)){const im=document.createElement('img');im.alt='';im.src=kitPhotos['gun'+i];d.append(im)}const n=document.createElement('b');n.textContent=gunCards[i].name;d.append(n);el.append(d)}
  }
  let note='',noteAt=-9
  function say2(text){note=text;noteAt=elapsed}

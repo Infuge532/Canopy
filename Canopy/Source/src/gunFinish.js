@@ -174,6 +174,8 @@ const GunFinish=(()=>{
  }
  const wear=(list,out)=>list.forEach((g,i)=>{if(!g.attributes.gunFx)g.setAttribute('gunFx',new T.BufferAttribute(out[i],2))})
  function survey(root,meshes){const p=pack(root,meshes);if(p)wear(p.list,Offload.now('gun',p.job))}
+ // The same in slices, for the gun bench, which spreads them over its own frames.
+ function* surveying(root,meshes){const p=pack(root,meshes);if(p)wear(p.list,yield* Offload.slices('gun',p.job))}
  // The same, worn a moment later: until then the gun is drawn clean.
  function surveyLater(root,meshes,done){const p=pack(root,meshes);if(!p)return done();Offload.ask('gun',p.job,out=>{wear(p.list,out);done()})}
  const bodies=g=>{const l=[];g.traverse(o=>{if(o.isMesh&&!o.userData.gunsmith&&!o.isSkinnedMesh&&o.material&&!Array.isArray(o.material)&&!o.material.isMeshBasicMaterial&&!o.material.transparent)l.push(o)});return l}
@@ -200,5 +202,5 @@ const GunFinish=(()=>{
  }
  // A gun built with other parts, aged as the rest are.
  const age=g=>survey(g,bodies(g))
- return {age,fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunIds.length}}
+ return {age,fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,surveying,kinds,get left(){return queue?queue.length+making.size:gunIds.length}}
 })()

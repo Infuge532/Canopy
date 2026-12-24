@@ -26,7 +26,7 @@ const loadout=[0,'axe','fire','can','aid']
 let returnPaused=false,hunger=85,slotSeen=null,slotPhotoReady=false
 const qty=k=>k==='aid'?dressings:stock[k]||0
 const kitPhotos={}
-const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">':'<svg viewBox="0 0 80 80" aria-hidden="true">'+packIcons[k]+'</svg>'
+const icon=k=>kitPicture(k)?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">':'<svg viewBox="0 0 80 80" aria-hidden="true">'+packIcons[k]+'</svg>'
 // Shoot a transparent thumbnail once per prop, with the live geometry and textures.
 // All transforms apply to clones. The field renderer resumes on its previous target.
  function packSubject(k){
@@ -59,19 +59,68 @@ const icon=k=>kitPhotos[k]?'<img class="kitPhoto" alt="" src="'+kitPhotos[k]+'">
   return g
  }
  const packAngles={armor:[1.15,.07,-.15],water:[.16,.29,.1],axe:[.08,-1.22,-.64],ram:[.3,-1.15,-.42],chart:[.99,-.22,.04],aid:[.65,.38,-.08],bird:[.23,1.24,.22],meal:[.89,.26,-.2],wood:[.54,-.61,.25],fire:[.32,-.2,0],can:[.24,-.12,.12]}
-// Pass one gun to photograph only that, into kitPhotos[one.id].
-function prepareKitIcons(one){
- if(!one){if(slotPhotoReady||!viewModels[10])return;slotPhotoReady=true}
- const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,50),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
- if(!ctx)return
- const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
+// Everything in the kit and every gun has a small picture. Taking them all at
+// once stops the game for seconds, so they are taken one at a time from the
+// moment the menu is up (photoStep), and one asked for sooner is taken then.
+let photoQueue=null,photoAt=0
+function prepareKitIcons(){
+ if(slotPhotoReady||!viewModels[10])return
+ slotPhotoReady=true;photoQueue=[...Object.keys(kitInfo),...gunIds.map(i=>'gun'+i)]
+}
+function takePhoto(id){
+ photoQueue.splice(photoQueue.indexOf(id),1)
+ try{
+  if(id in kitInfo){const g=packSubject(id);if(g)photograph({id,g,w:160,h:160,angle:packAngles[id]||[.4,.36,-.08],kit:true})}
+  else{const g=gunSubject(+id.slice(3));if(g)photograph({id,g,w:320,h:208,angle:[.1,-PI/2,.2],fill:1.9})}
+ }catch(e){console.warn('Kit picture '+id,e)}
+}
+// The picture of `id`, taken now if its turn has not come yet.
+function kitPicture(id){if(photoQueue?.includes(id))takePhoto(id);return kitPhotos[id]}
+// One a frame in the menus, four a second in play.
+function photoStep(){
+ prepareKitIcons()
+ if(!photoQueue?.length||GunFinish.left>gunIds.length-4)return
+ const t=performance.now();if(state==='play'&&t-photoAt<250)return
+ photoAt=t;takePhoto(photoQueue[0])
+}
+// Pictures a page can wait for: one a frame, into `box` if it is still there.
+const photosDue=[]
+function photoLater(box,make){
+ photosDue.push({box,make});if(photosDue.length>1)return
+ const next=()=>{
+  let d;while((d=photosDue[0])&&!d.box.isConnected)photosDue.shift()
+  if(!d)return
+  const src=d.make();if(src){const im=document.createElement('img');im.alt='';im.draggable=false;im.src=src;d.box.append(im)}
+  photosDue.shift();if(photosDue.length)requestAnimationFrame(next)
+ }
+ requestAnimationFrame(next)
+}
+const photoRooms=[]
+function photoRoom(kit){
+ if(photoRooms[+kit])return photoRooms[+kit]
+ const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,50),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  const light=(c,p,x,y,z)=>{let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);studio.add(l)}
- studio.environment=scene.environment;studio.environmentIntensity=.65
+ studio.environmentIntensity=.65
  studio.add(new T.HemisphereLight(0xe4f2ff,0xd6ba99,1.2))
  light(0xffe3bc,3.3,-3,5,4);light(0x99d8ff,4,3,3,-2)
  lens.position.z=12
  const frame=group(studio),pivot=group(frame)
- function shoot(id,g,angle,w,h,fill){
+ // Dark metal on coloured tiles needs more light than the supplies do.
+ if(!kit){studio.environmentIntensity=1.15;for(const l of studio.children)if(l.isLight){l.intensity*=l.isHemisphereLight?1.1:1.15;l.color.lerp(new T.Color(0xffffff),.65)}}
+ return photoRooms[+kit]={studio,lens,canvas,ctx,frame,pivot}
+}
+// The mode previews read their pictures back in the background and leave a buffer
+// bound meanwhile, which would make a read at once fail.
+function readNow(target,w,h,pixels){
+ const gl=renderer.getContext();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
+ renderer.readRenderTargetPixels(target,0,0,w,h,pixels)
+}
+// Photographs one thing into kitPhotos[id].
+function photograph({id,g,w,h,angle,fill=1.82,kit=false}){
+ const room=photoRoom(kit);if(!room)return
+ const {studio,lens,canvas,ctx,frame,pivot}=room
+ const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
+ function shoot(g){
   const target=new T.WebGLRenderTarget(w,h,{colorSpace:T.SRGBColorSpace,samples:4}),pixels=new Uint8Array(w*h*4)
   canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h)
   try{
@@ -81,7 +130,7 @@ function prepareKitIcons(one){
    frame.position.copy(bounds.getCenter(new V())).negate()
    lens.left=-w/h;lens.right=w/h;lens.zoom=fill*min(w/h/max(dims.x,.001),1/max(dims.y,.001));lens.updateProjectionMatrix()
    renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,lens)
-   renderer.readRenderTargetPixels(target,0,0,w,h,pixels)
+   readNow(target,w,h,pixels)
    for(let y=0;y<h;y++)img.data.set(pixels.subarray(y*w*4,(y+1)*w*4),(h-y-1)*w*4)
    if(id==='fire')for(let i=0;i<img.data.length;i+=4)img.data[i+3]=max(img.data[i+3],img.data[i])
    if(!pixels.some((v,i)=>i%4===3&&v>120))return
@@ -91,20 +140,17 @@ function prepareKitIcons(one){
  }
  try{
   renderer.shadowMap.enabled=false
-  if(!one)for(let k of Object.keys(kitInfo)){const g=packSubject(k);if(g)shoot(k,g,packAngles[k]||[.4,.36,-.08],160,160,1.82)}
-  // Dark metal on coloured tiles needs more light than the supplies do.
+  studio.environment=scene.environment
   // 2.26: the guns have their own bright panels to reflect, turned so the long
   // one runs down the side the camera sees.
-  if(typeof GunFinish!=='undefined'&&GunFinish.sky()){studio.environment=GunFinish.sky();studio.environmentRotation.set(-.32,1.05,0)}
-  studio.environmentIntensity=1.15;for(const l of studio.children)if(l.isLight){l.intensity*=l.isHemisphereLight?1.1:1.15;l.color.lerp(new T.Color(0xffffff),.65)}
-  if(typeof GunFinish!=='undefined')GunFinish.studio()
-  if(one){const hold=new T.Group();hold.add(one.g);shoot(one.id,hold,one.angle??[.1,-PI/2,.12],one.w,one.h,1.86)}
-  else for(const i of gunIds){const g=gunSubject(i),hold=new T.Group();if(g){hold.add(g);shoot('gun'+i,hold,[.1,-PI/2,.2],320,208,1.9)}}
+  if(!kit&&typeof GunFinish!=='undefined'){if(GunFinish.sky()){studio.environment=GunFinish.sky();studio.environmentRotation.set(-.32,1.05,0)}GunFinish.studio()}
+  const hold=kit?g:new T.Group();if(!kit)hold.add(g)
+  shoot(hold)
  }finally{
   pivot.clear();renderer.setRenderTarget(prev);renderer.setClearColor(clear,alpha);renderer.shadowMap.enabled=shadows
  }
 }
-function photoGun(id,g,w,h,angle){prepareKitIcons({id,g,w,h,angle})}
+function photoGun(id,g,w,h,angle=[.1,-PI/2,.12]){photograph({id,g,w,h,angle,fill:1.86})}
 // The gun alone, muzzle to the right, without hands or muzzle flash.
 function gunSubject(i,fit){
  if(fit)return GunParts.world(i,fit)

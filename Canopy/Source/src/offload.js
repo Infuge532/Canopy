@@ -151,5 +151,7 @@ const Offload=(()=>{
  const own=kernels()
  // The same sums at once, for the few places that cannot wait.
  function now(kind,input){const it=own[kind](input);let r;do r=it.next();while(!r.done);return r.value}
- return {ask,now,step,get threaded(){if(!tried)start();return !!worker},get waiting(){return waiting.size},_fail:fail}
+ // The sums as a generator, for a caller that has frames of its own to fill.
+ const slices=(kind,input)=>own[kind](input)
+ return {ask,now,slices,step,get threaded(){if(!tried)start();return !!worker},get waiting(){return waiting.size},_fail:fail}
 })()

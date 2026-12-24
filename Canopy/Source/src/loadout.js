@@ -11,7 +11,7 @@ const isGun=e=>typeof e==='number'
 const ownEntry=e=>e!=null&&(isGun(e)?Arsenal.has(e):qty(e)>0)
 const entryName=e=>isGun(e)?gunCards[e].name:kitNames[e]
 const entryCount=e=>isGun(e)?(e===propIndex?ammo:propStock[e]):qty(e)
-const entryPic=e=>isGun(e)?(kitPhotos['gun'+e]?'<img class="kitPhoto gunPhoto" alt="" draggable="false" src="'+kitPhotos['gun'+e]+'">':'<b class="gunWord">'+gunCards[e].name+'</b>'):icon(e)
+const entryPic=e=>isGun(e)?(kitPicture('gun'+e)?'<img class="kitPhoto gunPhoto" alt="" draggable="false" src="'+kitPhotos['gun'+e]+'">':'<b class="gunWord">'+gunCards[e].name+'</b>'):icon(e)
 const slotKey=i=>keyName('Digit'+(i+2))
 const heldEntry=()=>carrying||unarmed?null:weapon===2?propIndex:weapon>2?belt[weapon-3]:null
 const handsFull=()=>!!(carrying||meleeFX?.held)

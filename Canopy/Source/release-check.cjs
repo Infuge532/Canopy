@@ -69,7 +69,7 @@ check('2.24.5: dark tactical menu music in place of the jungle on the start menu
 check('2.24.6: bots shoot the host too (player id 0 was taken for no target)',()=>{has('const t=bot.target!=null&&agentOf(ctx,bot.target)','for(let k=Math.ceil(dt/.008),i=0;i<k;i++)hand(bot,ctx,dt/k)');assert(!html.includes('bot.target&&agentOf('))})
 check('2.24.7: time of day for PvP maps and a sound bed for each map',()=>has('const TIMES=[null,.03,.22,.46,.53,.75]','id="pvpTime5"','pvpPhase=TIMES[b?.time]??','function mapAmbience(){','"amb_yard":"T2dnUw','"amb_ruins":"T2dnUw','"amb_sluice":"T2dnUw','"amb_night":"T2dnUw'))
 check('mode select with an Arena entry, and a full PvP loadout screen',()=>has('id="chooseArena"','--art-arena:url(data:image/jpeg;base64,/9j/','$(\'chooseArena\').onclick=','id="pvpEquip"','class="pvpRack"','function padRoom(t){'))
-check('the loadout shows the real gun model live, and a click takes it apart into named parts',()=>has('const GunBench=(()=>{','renderer.readRenderTargetPixels(target','function pieces(i,fit){','GunBench.hands($(\'pvpBig\'))','if(!GunBench.show(i,pic)&&','id="pvpApart"'))
+check('the loadout shows the real gun model live, and a click takes it apart into named parts',()=>has('const GunBench=(()=>{','readNow(target,W,H,pixels)','function pieces(i,fit){','GunBench.hands($(\'pvpBig\'))','if(!GunBench.show(i,pic)&&','id="pvpApart"'))
 check('every named grid area in the styles is a rectangle, or browsers drop the whole layout',()=>{
  const css=html.slice(html.indexOf('<style>'),html.indexOf('</style>'))
  for(const [,v] of css.matchAll(/grid-template-areas:([^;}]+)/g)){
