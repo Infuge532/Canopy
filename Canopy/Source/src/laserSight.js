@@ -43,12 +43,12 @@ const LaserSight=(()=>{
   l.u.a.value.copy(a);l.u.b.value.copy(o).addScaledVector(v,l.hit?l.d:min(limit,70))
   l.beam.visible=true;l.dot.visible=l.hit
  }
- const ready=()=>state==='play'&&compactActive&&gunScoped.has(propIndex)&&weapon===2&&!unarmed&&overlay.visible&&viewRig.visible&&!carrying&&!(reload>0)&&!(inspection>0)&&swap<.1&&runWeight<.4&&!meleeFX&&!collapse&&!rolling&&!traversal&&!useFX&&!restingAt&&!stride.swim&&!Campaign.cinematic&&!Skydive.cinema
+ const ready=()=>state==='play'&&(compactActive||GunParts.on[0]?.laser)&&GunParts.laser(propIndex)&&weapon===2&&!unarmed&&overlay.visible&&(compactActive?viewRig:rig).visible&&!carrying&&!(reload>0)&&!(inspection>0)&&swap<.1&&runWeight<.4&&!meleeFX&&!collapse&&!rolling&&!traversal&&!useFX&&!restingAt&&!stride.swim&&!Campaign.cinematic&&!Skydive.cinema
  let clock=0
  function frame(){
   let n=0
   if(ready()){
-   const m=viewModels[propIndex],p=m?.userData.laser
+   const m=GunParts.held(propIndex),p=m?.userData.laser
    if(p){
     const l=get(n++),limit=gunReachOf(propIndex),k=Math.tan(camera.fov*PI/360)/Math.tan(handCam.fov*PI/360)
     m.updateWorldMatrix(true,false);m.localToWorld(start.set(p[0],p[1],p[2]))
@@ -62,12 +62,14 @@ const LaserSight=(()=>{
    }
   }
   clock++
+  // A rival's laser is the one on their own gun.
+  const lit=(a,i)=>basin?.pvp?GunParts.sum(i,a.who?.fits?.[i]).laser:gunScoped.has(i)
   const mates=state!=='play'?[]:basin?.pvp?Arena.others().map(p=>p.avatar):basinPeer?[basinPeer]:[]
   for(const a of mates){
    if(!a)continue
    const i=a.shownGun,q=a.root.position
-   if(a.hp<=0||a.fall||!a.root.visible||!a.prop?.visible||!gunScoped.has(i)||a.reloadPose||a.stowed||abs(q.x)<12&&abs(q.z-3)<49&&q.y<-.37)continue // not while swimming (stride.js)
-   const m=a.models?.clones[i],p=viewModels[i]?.userData.laser
+   if(a.hp<=0||a.fall||!a.root.visible||!a.prop?.visible||!lit(a,i)||a.reloadPose||a.stowed||abs(q.x)<12&&abs(q.z-3)<49&&q.y<-.37)continue // not while swimming (stride.js)
+   const m=a.models?.clones[i],p=m?.userData.laser||GunParts.model(i)?.userData.laser
    if(!m||!p)continue
    const l=get(n++),limit=gunReach[i]
    from.set(q.x,q.y+1.645*(1-.32*(a.lowPose||0)),q.z)

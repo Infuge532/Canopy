@@ -236,7 +236,10 @@ const ReloadWorks=(()=>{
  function setupBelt(g){
   const b=g.u.belt
   b.traverse(o=>{if(o.isMesh)o.visible=false})
+  // Light and heavy rounds (gunParts.js) are told apart by their cases.
+  const cases=b.children.find(o=>o.isMesh&&[Arsenal.materials().steel,Arsenal.materials().black].includes(o.material)&&!b.children.some(q=>q.material===Arsenal.materials().brass))
   g.link=cartridges(b,{type:'rifle',r:.0054,L:.078},BELT_N)
+  if(cases)g.link.a.material=cases.material
   // Every fourth round is a tracer with a painted red tip, as on a real
   // belt, so you can watch the rounds climb into the gun shot by shot.
   g.tracer=new T.InstancedMesh(g.link.geo.tip,tracerMat(),BELT_N);g.tracer.frustumCulled=false;g.tracer.renderOrder=1;g.tracer.count=0;b.add(g.tracer)
@@ -306,6 +309,15 @@ const ReloadWorks=(()=>{
   for(let i=1;i<viewModels.length;i++)if(viewModels[i]?.userData&&viewModels[i].isGroup&&viewModels[i].name)try{setup(i,viewModels[i])}catch(e){console.warn('reload setup',i,e)}
  }
  function rifleBody(){return rig?.children.find(o=>o.name==='AR-07 body')}
+ // Another body for the same gun (gunParts.js): its magazine, bolt and hands are
+ // measured once, and kept for the next time it is put on.
+ const kept=new WeakMap()
+ function wear(i,model){
+  const was=guns.get(i);if(was?.model===model)return
+  if(was)kept.set(was.model,was)
+  if(kept.has(model))guns.set(i,kept.get(model));else if(i||model.userData.mag)try{setup(i,model)}catch(e){console.warn('reload setup',i,e)}
+  plan=null
+ }
  function gunFor(i){
   if(guns.has(i))return guns.get(i)
   if(i===0){const b=rifleBody();if(b?.userData.mag)return setup(0,b)}
@@ -1053,5 +1065,5 @@ const ReloadWorks=(()=>{
  }
  function reset(){for(const d of dropped)if(d.g){d.g.visible=false;scene.remove(d.g)}for(const f of flying)f.m.visible=false;pending.length=0;plan=null}
 
- return {fitHands,choreo,prepare,begin,load,pace,cancelForFire,compact,rifle,world,reset,gunFor,get plan(){return plan},styleOf,guns,dropped,flying}
+ return {wear,fitHands,choreo,prepare,begin,load,pace,cancelForFire,compact,rifle,world,reset,gunFor,get plan(){return plan},styleOf,guns,dropped,flying}
 })()

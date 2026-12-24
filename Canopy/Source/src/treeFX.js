@@ -199,7 +199,7 @@ function tickTimber(dt){
     scatterBark(f.impact,d,21,true)
    }
   }
-  if(prev<1&&tree.fall===1){renderer.shadowMap.needsUpdate=true;lastCell='';atlas=sheet=null}
+  if(prev<1&&tree.fall===1){renderer.shadowMap.needsUpdate=true;lastCell=''}
  }
 }
 function clearTimber(){

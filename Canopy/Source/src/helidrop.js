@@ -102,10 +102,6 @@ const Helidrop=(()=>{
  // ---------- the HUD line
  function ui(){
   if(hud)return
-  const css=document.createElement('style')
-  css.textContent='#heliDrop{position:absolute;left:3vw;top:calc(4vh + 100px);font-size:13px;letter-spacing:.14em;text-transform:uppercase;border-left:2px solid #ff9a4a}'+
-   '#heliDrop b{color:#ffb070;margin-right:8px}#heliDrop span{color:#f6f1dc}'
-  document.head.appendChild(css)
   hud=document.createElement('div');hud.id='heliDrop';hud.className='tag';hud.hidden=true
   hud.innerHTML='<b>Supply drop</b><span></span>'
   $('hud').appendChild(hud)
@@ -284,7 +280,7 @@ const Helidrop=(()=>{
   }
   crew=[];lz=null
  }
- const pins=()=>phase!=='idle'&&lz&&(crate?.g.visible||phase==='inbound'||phase==='descend')?[{x:lz.x,z:lz.z,glyph:'H',ink:'#ffa24a',name:'Supply drop'}]:[]
+ const pins=()=>phase!=='idle'&&lz&&(crate?.g.visible||phase==='inbound'||phase==='descend')?[{x:lz.x,z:lz.z,glyph:'H',ink:'#ffa24a',name:'Supply drop',edge:true}]:[]
  return {step,reset,pins,
   get zones(){return findZones()},get phase(){return phase},get lz(){return lz},
   // For checks: start the next drop now.

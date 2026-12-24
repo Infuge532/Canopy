@@ -13,7 +13,8 @@ for(let i=0;i<23;i++)mesh(guideDots,guideShape,guideColor)
 const stickyLimit=100,burstStep=6
 let burstLeft=burstStep
 const endless=kind=>!!kind&&prefs.endlessSticky
-function newStock(){trailStock=[[4,3],[4,3]]}
+const tossKit=[4,3] // grenades and sticky bombs everyone starts with
+function newStock(){trailStock=[tossKit.slice(),tossKit.slice()]}
 function holsterToken(){
  if(!heldToken)return
  $('fieldKeys').dataset.active=weapon===2?propNames[propIndex]:''
@@ -286,8 +287,8 @@ function trailHud(){
  let info=[]
  if(h){
   setText('ammo',endless(h.kind)?'∞':String(h.craft?qty(h.craft):stack[h.kind]).padStart(2,'0'))
-  setText('ammoLabel',h.craft?'READY':h.kind?'STICKY':'GRENADE')
-  setText('weaponLabel',h.craft?kitNames[h.craft].toUpperCase():h.kind?'ADHESIVE   /   FIELD KIT':'TIMED   /   FIELD KIT')
+  setText('ammoLabel',h.craft?'Ready':h.kind?'Sticky':'Grenade')
+  setText('weaponLabel',h.craft?kitNames[h.craft]:h.kind?'Sticky bomb':'Grenade')
   $('status').hidden=$('pick').hidden=true
   $('fieldKeys').dataset.active=h.craft?'':h.kind?'sticky':'grenade'
   if(!h.craft)for(let k=0;k<=6;k++)$('slot'+k).classList.remove('active')

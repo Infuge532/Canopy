@@ -145,10 +145,11 @@ function pollMenuPad(ms){
  try{gamepad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard')}catch{return}
  if(!gamepad){padPrevious=0;return}
  let pressed=i=>gamepad.buttons[i]?.pressed
- let mask=(pressed(0)?1:0)|(pressed(1)?2:0)|(pressed(9)?4:0)|(pressed(12)||gamepad.axes[1]<-.58?8:0)|(pressed(13)||gamepad.axes[1]>.58?16:0)|(pressed(14)||gamepad.axes[0]<-.58?32:0)|(pressed(15)||gamepad.axes[0]>.58?64:0)
+ let mask=(pressed(0)?1:0)|(pressed(1)?2:0)|(pressed(9)?4:0)|(pressed(12)||gamepad.axes[1]<-.58?8:0)|(pressed(13)||gamepad.axes[1]>.58?16:0)|(pressed(14)||gamepad.axes[0]<-.58?32:0)|(pressed(15)||gamepad.axes[0]>.58?64:0)|(pressed(4)?128:0)|(pressed(5)?256:0)
  let fresh=mask&~padPrevious;padPrevious=mask
  if(!mask||!$('load').hidden)return
  if(bindingCapture){if(fresh&2)captureBinding('Escape');return}
+ if(fresh&384&&state!=='play'){FrontBar.step(fresh&128?-1:1);return}
  let root=activeMenuSurface()
  if(!root){if(fresh&4&&state==='play'&&!collapse)showMenu('paused');return}
  if(fresh&2||fresh&4){

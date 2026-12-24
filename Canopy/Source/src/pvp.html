@@ -1,42 +1,56 @@
-<section id="pvpRoom" hidden aria-label="PvP arena">
-  <div class="pvpPanel">
-    <aside>
-      <div class="pvpRoomSet">
-      <div class="pvpCodeRow"><span>Room code</span><output id="pvpCode"></output><button id="pvpCopy" type="button">Copy</button></div>
-      <div id="pvpTeams"></div>
-      <button id="pvpSwap" type="button" hidden>Switch side</button>
-      <div class="pvpPick"><span>Players</span><div class="pvpMode" role="group" aria-label="Match size"><button id="pvpOne" type="button">1v1</button><button id="pvpTwo" type="button">2v2</button></div></div>
-      <div class="pvpPick"><span>Match</span><div class="pvpMode" role="group" aria-label="Match type"><button id="pvpTen" type="button">First to 10</button><button id="pvpDuel" type="button">Duel</button></div></div>
-      <div class="pvpPick"><span>Map</span><div class="pvpMode pvpMaps" role="group" aria-label="Map"><button id="pvpRing" type="button">Village</button><button id="pvpSluice" type="button">Sluice</button><button id="pvpYard" type="button" title="Best for 2v2">Container Yard <small>2v2</small></button><button id="pvpRuins" type="button" title="1v1 or 2v2">Temple Ruins <small>1v1 · 2v2</small></button><button id="pvpMeridian" type="button" title="Best for 2v2">The Meridian <small>2v2</small></button><button id="pvpDrydock" type="button" title="Best for 2v2">Drydock <small>2v2</small></button><button id="pvpLaststop" type="button" title="Best for 2v2">Last Stop <small>2v2</small></button></div></div>
-      <div class="pvpPick"><span>Time of day</span><div class="pvpMode pvpTimes" role="group" aria-label="Time of day"><button id="pvpTime0" type="button" title="Each map as it is dressed">Map's own</button><button id="pvpTime1" type="button">Dawn</button><button id="pvpTime2" type="button">Day</button><button id="pvpTime3" type="button">Sunset</button><button id="pvpTime4" type="button">Dusk</button><button id="pvpTime5" type="button">Night</button></div></div>
-      <div class="pvpPick"><span>Bot skill</span><div class="pvpMode pvpLevels" role="group" aria-label="Bot skill"><button id="pvpLv0" type="button" title="Slow to react, sprays">Recruit</button><button id="pvpLv1" type="button" title="A fair fight">Regular</button><button id="pvpLv2" type="button" title="Uses cover, peeks, flanks">Veteran</button><button id="pvpLv3" type="button" title="Quick, careful and accurate">Elite</button></div></div>
-      </div>
-      <button id="pvpLeave" type="button">Leave</button>
-    </aside>
-    <main class="pvpArmory">
-      <header><h1 id="pvpTitle"></h1><p id="pvpSub"></p></header>
-      <div class="pvpTabs"><kbd class="pvpBump" aria-hidden="true">Q</kbd><div id="pvpSlots" role="group" aria-label="Your guns"></div><kbd class="pvpBump" aria-hidden="true">E</kbd></div>
-      <div class="pvpStage">
-        <div class="pvpRack">
-          <div id="pvpKinds" role="group" aria-label="Show"></div>
-          <div id="pvpGuns" role="group" aria-label="Guns"></div>
+<section id="pvpRoom" hidden data-page="match" aria-label="PvP arena">
+  <div class="feBack" aria-hidden="true"><i></i></div>
+  <div class="feBody">
+    <div id="pvpMatch" class="pvpPage">
+      <h1 id="pvpTitle"></h1><p id="pvpSub"></p>
+      <div class="pvpSet">
+        <div class="pvpSide">
+          <div class="pvpCodeRow"><span>Room code</span><output id="pvpCode"></output><button id="pvpCopy" type="button">Copy</button></div>
+          <div id="pvpTeams"></div>
+          <button id="pvpSwap" type="button" hidden>Switch side</button>
         </div>
-        <figure id="pvpBig"><span class="pvpGhost" id="pvpGhost" aria-hidden="true"></span><div id="pvpBigPic" class="pvpPic"></div><i class="pvpSweep" aria-hidden="true"></i></figure>
-        <div class="pvpInfo" id="pvpInfo">
-          <div class="pvpTags"><span id="pvpBigClass"></span><span id="pvpBigTier"></span></div>
-          <b id="pvpBigName"></b>
-          <span id="pvpBigAbout"></span>
-          <button id="pvpEquip" type="button">Equip</button>
+        <div class="pvpRules">
+          <div class="pvpPick"><span>Players</span><div class="pvpMode" role="group" aria-label="Match size"><button id="pvpOne" type="button">1v1</button><button id="pvpTwo" type="button">2v2</button></div></div>
+          <div class="pvpPick"><span>Match</span><div class="pvpMode" role="group" aria-label="Match type"><button id="pvpTen" type="button">First to 10</button><button id="pvpDuel" type="button">Duel</button></div></div>
+          <div class="pvpPick"><span>Time of day</span><div class="pvpMode pvpTimes" role="group" aria-label="Time of day"><button id="pvpTime0" type="button" title="Each map as it is dressed">Map's own</button><button id="pvpTime1" type="button">Dawn</button><button id="pvpTime2" type="button">Day</button><button id="pvpTime3" type="button">Sunset</button><button id="pvpTime4" type="button">Dusk</button><button id="pvpTime5" type="button">Night</button></div></div>
+          <div class="pvpPick"><span>Bot skill</span><div class="pvpMode pvpLevels" role="group" aria-label="Bot skill"><button id="pvpLv0" type="button" title="Slow to react, sprays">Recruit</button><button id="pvpLv1" type="button" title="A fair fight">Regular</button><button id="pvpLv2" type="button" title="Uses cover, peeks, flanks">Veteran</button><button id="pvpLv3" type="button" title="Quick, careful and accurate">Elite</button></div></div>
         </div>
-        <div id="pvpStats"></div>
+        <div class="pvpArms"><span>Your guns</span><div id="pvpArms" role="group" aria-label="Your guns. Click one to take it apart"></div></div>
       </div>
-      <footer><span class="pvpHints" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> Browse</span><span><kbd>Enter</kbd> Equip</span><span><kbd>Q</kbd><kbd>E</kbd> Slot</span><span><kbd>Tab</kbd> Type</span></span><span id="pvpStatus" aria-live="polite"></span><button id="pvpReady" type="button">Ready</button></footer>
-    </main>
+      <div class="feMaps" role="group" aria-label="Map"><button id="pvpRing" type="button" data-map="ring"><b>Village</b></button><button id="pvpSluice" type="button" data-map="sluice"><b>Sluice</b></button><button id="pvpYard" type="button" data-map="yard"><b>Container Yard</b><span>Best for 2v2</span></button><button id="pvpRuins" type="button" data-map="ruins"><b>Temple Ruins</b><span>1v1 or 2v2</span></button><button id="pvpMeridian" type="button" data-map="meridian"><b>The Meridian</b><span>Best for 2v2</span></button><button id="pvpDrydock" type="button" data-map="drydock"><b>Drydock</b><span>Best for 2v2</span></button><button id="pvpLaststop" type="button" data-map="laststop"><b>Last Stop</b><span>Best for 2v2</span></button></div>
+    </div>
+    <div id="pvpLoad" class="pvpPage">
+      <figure id="pvpBig"><div id="pvpBigPic" class="pvpPic"></div></figure>
+      <div class="pvpHeadline"><h2 id="pvpBigName"></h2><p id="pvpBigAbout"></p></div>
+      <div class="pvpColumn">
+        <div id="pvpSlots" role="group" aria-label="Your guns"></div>
+        <button id="pvpChange" type="button"><kbd aria-hidden="true">C</kbd><span>Change gun</span></button>
+      </div>
+      <div class="pvpRack" id="pvpRack" hidden>
+        <div id="pvpKinds" role="group" aria-label="Show"></div>
+        <div id="pvpGuns" role="group" aria-label="Guns"></div>
+        <button id="pvpEquip" type="button">Equip</button>
+      </div>
+      <dl id="pvpRows"><div><dt>Type</dt><dd id="pvpBigClass"></dd></div><div><dt>Ammo</dt><dd id="pvpBigAmmo"></dd></div><div><dt>Attachments</dt><dd id="pvpBigFit"></dd></div><div><dt>Rarity</dt><dd id="pvpBigTier"></dd></div></dl>
+      <div id="pvpStats"></div>
+      <div id="pvpParts" hidden role="group" aria-label="Parts"></div>
+      <div id="pvpKit" aria-label="Also carried"></div>
+    </div>
   </div>
+  <footer class="feKeys">
+    <button type="button" id="pvpApart"><kbd>F</kbd><span id="pvpApartText">Take the gun apart</span></button>
+    <span class="pvpOnlyGuns"><kbd>Drag</kbd>Turn it</span>
+    <span class="pvpOnlyGuns"><kbd>↑</kbd><kbd>↓</kbd><i id="pvpBrowse">Next gun</i></span>
+    <span class="pvpOnlyParts"><kbd>←</kbd><kbd>→</kbd><i id="pvpTry">Change parts</i></span>
+    <button type="button" id="pvpBack"><kbd>Esc</kbd><span id="pvpBackText">Back</span></button>
+    <button id="pvpLeave" type="button">Leave room</button>
+    <span id="pvpStatus" aria-live="polite"></span>
+    <button id="pvpReady" type="button">Ready</button>
+  </footer>
 </section>
 <div id="pvpHud" hidden>
   <div class="pvpBoard"><span id="pvpUs"></span><b id="pvpScore">0 : 0</b><span id="pvpThem"></span><div id="pvpPipsUs" class="pips"></div><output id="matchClock" hidden></output><div id="pvpPipsThem" class="pips"></div></div>
-  <div id="pvpFeed"></div><div id="pvpCount" hidden></div><div id="pvpMate" hidden></div>
+  <div id="pvpFeed"></div><div id="pvpIntro" hidden><b></b><span></span></div><div id="pvpCount" hidden></div><div id="pvpCall" hidden><span></span><b></b></div><div id="pvpMate" hidden></div>
 </div>
 <div id="matchLayer" aria-live="polite">
   <div id="matchKit" hidden></div><div id="matchNote" hidden></div><div id="matchTag" hidden></div>

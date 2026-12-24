@@ -264,7 +264,7 @@ function restoreCheckpoint(record){
   let o=fieldObjects.get(person.carry)
   if(o&&['body','fox'].includes(o.type)){o.owner=side;prepareLift(o);if(side===mySide())carrying=o}
  }
- seed=w.seed;lastCell='';atlas=null;chartJob=null;surveyTerrain=surveyIndex=surveyJob=null
+ seed=w.seed;lastCell='';Minimap.reset();surveyTerrain=surveyIndex=surveyJob=null
  refreshWorld=true;renderer.shadowMap.needsUpdate=true
  if(!collapse)updatePlayer(0)
  hud();toast('Game restored')

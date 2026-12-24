@@ -73,32 +73,6 @@ const TownLife=(()=>{
  // ---------- speech
  function ui(){
   if(panel)return
-  const css=document.createElement('style')
-  css.textContent=
-   '#say{position:absolute;left:50%;bottom:calc(22vh + 26px);transform:translateX(-50%);max-width:min(720px,80vw);text-align:center;font-size:17px;'+
-   'text-shadow:0 1px 3px #000,0 0 12px #000a;pointer-events:none;transition:opacity .25s}#say b{color:#ffd27a;margin-right:8px}'+
-   '#lifeTag{position:absolute;right:3vw;top:calc(4vh + 96px);font-size:11px;letter-spacing:.1em;text-transform:uppercase;text-align:right;border-right:2px solid #7fd3b5;padding-right:8px;max-width:38vw}'+
-   '#talk{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:30}'+
-   // 2.24: a conversation is a scene, not a form. Letterbox bars, the
-   // speaker's name over the subtitle at the lower left, replies on the right.
-   '#talk:not(.bench){pointer-events:none;background:linear-gradient(to top,#000d 0,#0009 20vh,#0000 46vh),radial-gradient(ellipse at 50% 45%,#0000 55%,#0006)}'+
-   '#talk:not(.bench):before,#talk:not(.bench):after{content:"";position:absolute;left:0;right:0;height:8.5vh;background:#030504;transition:transform .5s cubic-bezier(.2,.8,.2,1);z-index:0}'+
-   '#talk:not(.bench):before{top:0;transform:translateY(-100%)}#talk:not(.bench):after{bottom:0;transform:translateY(100%)}#talk.on:not(.bench):before,#talk.on:not(.bench):after{transform:none}'+
-   '#talk:not(.bench) .sheet{position:absolute;left:0;right:0;bottom:8.5vh;z-index:1;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) min(420px,38vw);gap:5vw;align-items:end;padding:0 6vw 3.4vh;pointer-events:auto;opacity:0;transform:translateY(14px);transition:opacity .35s .12s,transform .45s .12s cubic-bezier(.2,.8,.2,1)}'+
-   '#talk.on:not(.bench) .sheet{opacity:1;transform:none}'+
-   '#talk .role{font:600 12px/1 Barlow;letter-spacing:.24em;text-transform:uppercase;color:#b8cdbf;display:flex;align-items:center;gap:10px;margin-bottom:8px}#talk .role:before{content:"";width:30px;height:2px;background:#ffd27a}'+
-   '#talk:not(.bench) h2{margin:0;font:700 clamp(28px,3.4vw,46px)/1 Barlow;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:0 3px 14px #000c}'+
-   '#talk .line{font:500 clamp(17px,1.5vw,22px)/1.5 Barlow;color:#f2f5ee;max-width:62ch;min-height:4.5em;margin:14px 0 0;text-shadow:0 2px 6px #000,0 0 18px #000a}#talk .line i{font-style:normal;opacity:0}'+
-   '#talk .opts{display:flex;flex-direction:column;gap:5px}'+
-   '#talk:not(.bench) .opts button{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:12px;text-align:left;background:linear-gradient(90deg,#08130fe6,#08130f99);border:0;border-left:2px solid #ffffff1c;padding:10px 14px;font:600 16px/1.25 Barlow;color:#e6ece4;cursor:pointer;transition:transform .14s,background .14s,border-color .14s,color .14s}'+
-   '#talk:not(.bench) .opts button kbd{display:grid;place-items:center;width:24px;height:24px;border:1px solid #ffffff4a;border-radius:3px;font:700 12px Consolas,monospace;color:#ffd27a}'+
-   '#talk:not(.bench) .opts button:hover:not(:disabled),#talk:not(.bench) .opts button.sel:not(:disabled){background:linear-gradient(90deg,#1e3a2df2,#132a20cc);border-left-color:#ffd27a;color:#fff;transform:translateX(5px)}'+
-   '#talk:not(.bench) .opts button.asked{color:#a7b5ab}#talk:not(.bench) .opts button.asked kbd{color:#a7b5ab;border-color:#ffffff26}'+
-   '#talk:not(.bench) .opts button:disabled{opacity:.38;cursor:default}#talk:not(.bench) .opts button.leave{margin-top:6px;background:none;color:#c9d2c5}'+
-   '#talk .keys{grid-column:1/-1;justify-self:end;font:600 11px Barlow;letter-spacing:.16em;text-transform:uppercase;color:#c9d2c599;margin-top:-6px}'+
-   '@media(max-width:760px){#talk:not(.bench) .sheet{grid-template-columns:1fr;gap:16px;padding:0 5vw 2vh}#talk .line{min-height:3em}}'+
-   '@media(prefers-reduced-motion:reduce){#talk:not(.bench):before,#talk:not(.bench):after,#talk:not(.bench) .sheet,#talk:not(.bench) .opts button{transition:none}}'
-  document.head.appendChild(css)
   say=document.createElement('div');say.id='say';say.style.opacity=0;$('hud').appendChild(say)
   tag=document.createElement('div');tag.id='lifeTag';tag.className='tag';tag.hidden=true;$('hud').appendChild(tag)
   panel=document.createElement('div');panel.id='talk';panel.hidden=true;panel.innerHTML='<div class="sheet"></div>'
@@ -364,7 +338,7 @@ const TownLife=(()=>{
     topic.menu='cache';topic.line='Maybe I do. Thirty dollars and I will tell you where a crew left their stash.'})
    option('Goodbye.',()=>closeInventory())
   }
-  left.append(who,h,text);keys.textContent='1 – '+opts.children.length+'  choose     ·     space  skip     ·     esc  leave'
+  left.append(who,h,text);keyed(keys,'Space  Skip   Esc  Leave')
   sheet.append(left,opts,keys)
   const words=text.dataset.full||''
   if(scene_){scene_.el=text;say_(words);const n=Math.floor(scene_.shown);text.firstChild.textContent=scene_.text.slice(0,n);text.lastChild.textContent=scene_.text.slice(n);scene_.sel=-1}
@@ -475,17 +449,6 @@ const TownLife=(()=>{
   for(const t of [0,1])if(hostile[t]>elapsed&&hypot(player.root.position.x-villages[t].x,player.root.position.z-villages[t].z)<45)line=(line?line+'<br>':'')+villages[t].name+' does not trust you'
   tag.hidden=!show||!line
   if(tag.innerHTML!==line)tag.innerHTML=line
- }
- // Markers on the round map for the cache.
- const basePins=mapPins
- mapPins=function(c,x,z,s){
-  basePins(c,x,z,s)
-  const co=cos(yaw),si=sin(yaw)
-  const mark=(p,glyph,ink)=>{
-   let dx=(p.x-x)*s,dz=(p.z-z)*s,d=hypot(dx,dz),k=min(1,112/max(d,.001))
-   mapSymbol(c,(dx*co-dz*si)*k,(dz*co+dx*si)*k,glyph,ink,11)
-  }
-  if(cache)mark(cache,'$','#ffd27a')
  }
  function reset(){
   for(const r of villagers){if(r.react||['fight','surrender'].includes(r.mode)){end(r);r.mode='daily'}r.chat=null;r.robbedAt=-99;r.chatAt=-99}

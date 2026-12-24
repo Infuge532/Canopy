@@ -40,8 +40,8 @@ const Gunsmith=(()=>{
  const fitted=(g,p)=>owns(g,p)&&PARTS[p].guns.includes(g)&&profile.on[id(g,p)]!==false
  function level(g,k){const n=profile.lv[id(g,k)];return Number.isInteger(n)?Math.max(0,Math.min(MAX,n)):0}
  function gun(){return weapon===2&&!unarmed?propIndex:-1}
- function quiet(){const g=gun();return g>=0&&fitted(g,'silencer')}
- function aimFov(){const g=gun();return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')?scopeAround:39}
+ function quiet(){const g=gun();return g>=0&&(fitted(g,'silencer')||typeof GunParts!=='undefined'&&GunParts.quiet(g))}
+ function aimFov(){const g=gun();if(!g&&typeof GunParts!=='undefined'&&GunParts.scoped(0))return scopeAround;return g>=0&&!gunScoped.has(g)&&fitted(g,'scope')?scopeAround:39}
  // For the view through a fitted scope (scopeGlass.js): is one on, and where its eyepiece is.
  const hasScope=g=>!gunScoped.has(g)&&fitted(g,'scope')
  function scopeEye(g){const o=art?.[g]?.scope;return o&&[o,o.userData.eye]}
@@ -202,7 +202,7 @@ const Gunsmith=(()=>{
   if(!art&&rig.children.length&&viewModels[3]&&viewModels[GUNS.length-1])build()
   if(!art)return
   for(const g of ALL){const a=art[g];if(!a)continue;for(const p in a)a[p].visible=fitted(g,p)}
-  const dot=rig.children.find(o=>o.isGroup&&o.children.some(c=>c.renderOrder===4));if(dot)dot.visible=!fitted(0,'scope')
+  const dot=rig.children.find(o=>o.isGroup&&o.children.some(c=>c.renderOrder===4));if(dot)dot.visible=!fitted(0,'scope')&&!(typeof GunParts!=='undefined'&&GunParts.sighted(0))
  }
 
  // ---------- the bench, shown in the talk panel of the town's gunsmith

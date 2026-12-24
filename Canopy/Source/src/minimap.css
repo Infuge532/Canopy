@@ -1,0 +1,19 @@
+/* The minimap, in the lower left over the health plate. It stays up for as long
+   as you play; J puts it away. minimap.js draws what is on it. */
+#hud #nav{--side:min(28vw,40vh,calc(clamp(150px,25vh,300px) * var(--mini-size)));position:absolute;left:3vw;bottom:calc(4.2vh + 157px * var(--unit));width:var(--side);display:flex;flex-direction:column;align-items:flex-start;gap:5px;filter:drop-shadow(0 3px 10px #0008);animation:unfold .35s ease-out}
+#hud #nav[hidden]{display:none}
+#topo{display:block;position:relative;inset:auto;width:100%;height:auto;aspect-ratio:1}
+#area{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 clamp(12px,1.55vh,18px)/1.2 Barlow,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff6df;text-shadow:0 1px 3px #000,0 0 6px #0009}
+#mapTarget{box-sizing:border-box;max-width:100%;padding:4px 9px;background:#071511d9;border-left:2px solid var(--gold);color:var(--gold);font:600 clamp(11px,1.35vh,15px)/1.25 Barlow,sans-serif;letter-spacing:.02em}
+#surveyHint{position:absolute;right:9px;bottom:9px;margin:0;padding:1px 5px;border:1px solid #ffe2ae66;border-radius:3px;background:#071511d9;color:#ffe1ad;font:700 10px/1.4 Consolas,monospace}
+/* No bag over the health plate in the arena, so the map sits lower. */
+.inArena #hud #nav{bottom:calc(4.2vh + 124px * var(--unit))}
+#hud #nav.whole{--side:calc(min(48vw,58vh) / var(--unit))}
+/* The body camera keeps a bare screen in free roam, unless there is something to follow. */
+body[data-camera="2"]:not(.inArena) #hud:not(.tracking,.navPinned) #nav:not(.missionTracking){visibility:hidden}
+@media(max-width:1030px),(max-height:660px){
+ #hud #nav{--side:min(24vw,calc(clamp(112px,25vh,165px) * var(--mini-size)));bottom:calc(3.5vh + 143px * var(--unit))}
+ .inArena #hud #nav{bottom:calc(3.5vh + 116px * var(--unit))}
+}
+@media(max-height:520px){#area{display:none}}
+@media(max-width:570px){#hud #nav,.inArena #hud #nav{bottom:calc(3vh + 265px)}}

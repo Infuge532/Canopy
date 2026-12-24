@@ -44,7 +44,7 @@ const Rescue=(()=>{
  }
  function begin(s,who){
   if(!prepared)place(s,false)
-  bounce.visible=true;s.cinema='rescue';s.rescueTime=0;s.initiator=who;s.skip='SPACE   /   SKIP';s.progress=0
+  bounce.visible=true;s.cinema='rescue';s.rescueTime=0;s.initiator=who;s.skip='Space   /   Skip';s.progress=0
   progress=0;called=false;sanitize()
   base={eye:camera.position.clone(),target:camera.position.clone().addScaledVector(forward(),1.6),fov:camera.fov}
   player.root.visible=player.shadow.visible=overlay.visible=false

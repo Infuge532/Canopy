@@ -161,11 +161,11 @@ const ObjectiveSite=(()=>{
   if(!studio){
    let card=document.createElement('aside')
    card.id='objectiveInspect'
-   card.style.cssText='position:fixed;right:2%;top:16%;width:min(33vw,44vh,400px);z-index:4;background:linear-gradient(120deg,#152720e8,#081511d9);border-top:2px solid #fac66e;pointer-events:none;color:#ffdf96;transition:opacity .17s;box-shadow:0 10px 40px #0005;'
+   card.style.cssText='position:fixed;right:2%;top:16%;width:min(33vw,44vh,400px);z-index:4;background:#111316eb;box-shadow:inset 0 -6px var(--fe-gold),0 10px 40px #0007;pointer-events:none;color:#fff;transition:opacity .17s;'
    const style=document.createElement('style')
    style.textContent='body.chapterMovie #objectiveInspect,#briefField[hidden] #objectiveInspect{display:none}'
    let caption=document.createElement('div')
-   caption.style.cssText='padding:9px 11px 0;font:700 clamp(10px,.85vw,13px) Consolas,monospace;letter-spacing:.09em'
+   caption.style.cssText='padding:12px 18px 0;font:calc(var(--q)*24)/1.1 Barlow,sans-serif'
    let canvas=document.createElement('canvas')
    canvas.width=canvas.height=560
    canvas.style.cssText='display:block;position:relative;inset:auto;width:100%;height:auto;transform:scaleY(-1)'
@@ -185,7 +185,7 @@ const ObjectiveSite=(()=>{
   s.k=k;s.t=7.25;s.yaw=yaw;s.pitch=pitch;s.wait=s.angle=0
   s.last=-99
   s.card.hidden=false;s.card.style.opacity=1
-  s.caption.textContent=({camp:'HAYES  /  PACK',letter:'PATROL JOURNAL',orders:'FIELD ORDERS',radio:'FIELD RECEIVER'})[k]
+  s.caption.textContent=({camp:"Hayes's pack",letter:'Patrol journal',orders:'Field orders',radio:'Field receiver'})[k]
   s.page=k==='letter'||k==='orders'
   const bounds=new T.Box3().setFromObject(prop,true),size=bounds.getSize(new V())
   prop.position.copy(bounds.getCenter(new V())).negate()

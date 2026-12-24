@@ -356,20 +356,6 @@ const Economy=(()=>{
  // ---------- panels
  function ui(){
   if(hud)return
-  const css=document.createElement('style')
-  css.textContent=
-   '#cashTag{position:absolute;right:3vw;top:calc(4vh + 26px);font-size:13px;letter-spacing:.14em;text-transform:uppercase;border-right:2px solid var(--hot);text-align:right}'+
-   '#cashTag b{font-size:22px;margin-left:8px;color:#ffd27a}#cashTag small{display:block;font-size:11px;opacity:.8;margin-top:3px;letter-spacing:.1em}'+
-   '#trade{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050b08b0;z-index:30}'+
-   '#trade .sheet{width:min(860px,92vw);max-height:86vh;overflow:auto;background:linear-gradient(#11231bf5,#0b1712f5);border:1px solid #ffffff2a;border-left:3px solid var(--hot);padding:22px 26px}'+
-   '#trade h2{margin:0;font-size:26px;letter-spacing:.12em;text-transform:uppercase}#trade .sub{opacity:.75;font-size:13px;margin:4px 0 14px;letter-spacing:.05em}'+
-   '#trade .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}#trade h3{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#ffc77d;margin:6px 0}'+
-   '#trade .row{display:flex;align-items:center;gap:10px;padding:4px 8px;border-bottom:1px solid #ffffff14}#trade .row svg,#trade .row img{width:30px;height:30px;flex:none}'+
-   '#trade .row span{flex:1}#trade .row small{opacity:.65;margin-right:6px}#trade button{background:#ffffff14;padding:6px 12px;border:1px solid #ffffff30}'+
-   '#trade button:hover:not(:disabled){background:var(--hot);color:#111}#trade button:disabled{opacity:.35;cursor:default}'+
-   '#trade .foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px}#trade .money{font-size:20px;color:#ffd27a}'+
-   '#trade .job{padding:10px;border:1px solid #ffffff22;margin-bottom:10px}#trade .job p{margin:4px 0 8px;opacity:.85;font-size:14px}'
-  document.head.appendChild(css)
   const box=document.createElement('div');box.id='cashTag';box.className='tag';box.hidden=true
   box.innerHTML='Cash<b>$0</b><small></small>'
   $('hud').appendChild(box)
@@ -403,6 +389,7 @@ const Economy=(()=>{
   const b=d.querySelector('button');b.textContent=btn+(cost!==''?'  $'+cost:'');b.disabled=!!disabled;b.onclick=()=>{fn();draw()}
   return d
  }
+ const head=(h,what,where)=>{const s=document.createElement('span');s.textContent=' '+where;h.replaceChildren(what,s)}
  function draw(){
   if(!mode)return
   const sheet=panel.querySelector('.sheet'),t=mode.t,name=town(t).name
@@ -412,7 +399,7 @@ const Economy=(()=>{
   const cols=document.createElement('div');cols.className='cols'
   const col=title=>{const c=document.createElement('div');const x=document.createElement('h3');x.textContent=title;c.append(x);cols.append(c);return c}
   if(mode.kind==='trade'){
-   h.textContent=marketOf(t).name+'   /   '+name;sub.textContent=traderOf(t).name+' runs the counter. '+TOWNS[t].note
+   head(h,marketOf(t).name,name);sub.textContent=traderOf(t).name+' runs the counter. '+TOWNS[t].note
    const buy=col('Buy'),sell=col('Sell')
    for(const k of Object.keys(BUY)){const p=price(t,k,'buy');buy.append(row(k,kitNames[k],'×'+qty(k),p,'Buy',()=>{earn(-p);storeItem(k);tone(700,900,.05,.08)},cash<p))}
    for(const k of Object.keys(SELL)){
@@ -422,7 +409,7 @@ const Economy=(()=>{
    }
    sheet.append(cols)
   }else if(mode.kind==='board'){
-   h.textContent='Bounty board   /   '+name;sub.textContent='One bounty at a time. Clearing jobs pay when the last of the crew falls.'
+   head(h,'Bounty board',name);sub.textContent='One bounty at a time. Clearing jobs pay when the last of the crew falls.'
    if(job){
     const d=document.createElement('div');d.className='job'
     const left=jobLeft()
@@ -445,7 +432,7 @@ const Economy=(()=>{
     d.append(b);sheet.append(d)
    }
   }else{
-   h.textContent='Your stash   /   '+homeOf(t).name+', '+name
+   head(h,'Your stash',homeOf(t).name+', '+name)
    sub.textContent='Anything here stays safe if you die, and carries over to new games.'
    const pack=col('Carried'),safe=col('In the stash')
    pack.append(row('$','Cash','$'+cash,'','Store all',()=>{profile.cash+=cash;earn(-cash);writeProfile()},!cash))
@@ -459,7 +446,7 @@ const Economy=(()=>{
    sheet.append(cols)
   }
   const foot=document.createElement('div');foot.className='foot'
-  foot.innerHTML='<span class="money"></span><button>Back to the game   /   Esc</button>'
+  foot.innerHTML='<span class="money"></span><button><kbd>Esc</kbd> Back to the game</button>'
   foot.querySelector('.money').textContent='Cash  $'+cash
   foot.querySelector('button').onclick=()=>closeInventory()
   sheet.append(foot)

@@ -1,5 +1,6 @@
-#pacificCard{position:fixed;inset:0;z-index:4;pointer-events:none;background:black;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 2px 18px #0009;line-height:1.2;font-family:Barlow,"Arial Narrow",sans-serif}
-#pacificCard strong,#pacificCard span,#pacificCard small{display:block;letter-spacing:.24em;padding-left:.24em}
-#pacificCard strong{font-weight:700;font-size:clamp(25px,4.8vw,92px)}
-#pacificCard span{font-size:clamp(13px,1.55vw,36px);margin:1.4em 0;font-weight:500}
-#pacificCard small{font:clamp(12px,1.1vw,24px) Consolas,monospace;letter-spacing:.3em}
+/* The card that opens a mission: a place, whose it is, the hour. */
+#pacificCard{position:fixed;inset:0;z-index:4;pointer-events:none;background:#000;display:flex;align-items:flex-end;padding:0 var(--fe-side) 13vh;color:#fff;text-shadow:0 2px 18px #0009}#pacificCard[hidden]{display:none}
+#pacificCard strong,#pacificCard span,#pacificCard small{display:block}
+#pacificCard strong{font-weight:400;font-size:clamp(56px,min(10vw,18vh),230px);line-height:.86;text-transform:uppercase}
+#pacificCard span{margin:calc(var(--q)*16) 0 calc(var(--q)*4);font-size:calc(var(--q)*38);line-height:1.1}
+#pacificCard small{font-size:calc(var(--q)*28);line-height:1.2;color:var(--fe-gold)}

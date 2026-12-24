@@ -11,11 +11,12 @@ const Briefing=(()=>{
  label.append(toggle);$('fullHud').closest('label').after(label)
  let chapter=0,lastSaved=false,until=0,paused=false
  let chapters=7
- const chapterCode=n=>'Chapter '+String(n).padStart(2,'0')+' / '+String(chapters).padStart(2,'0')
+ const chapterCode=n=>'Chapter '+n+' of '+chapters
  const button=k=>actions.querySelector('[data-story="'+k+'"]')
  function text(id,v){
   const s=String(v??'')
-  if($(id).textContent!==s)$(id).textContent=s
+  if($(id).textContent===s)return
+  if(id==='bfHint'||id==='bfSkip')keyed($(id),s);else $(id).textContent=s
  }
  function optional(id,value){
   const node=$(id)
@@ -65,8 +66,8 @@ const Briefing=(()=>{
   paused=!dead&&!success
   const title=Campaign.current?.mission.title||typeof Theatre!=='undefined'&&Theatre.selected()?.title||'Operation Bamboo Cage'
   menu.classList.toggle('bf-win',success)
-  text('bfParty',v.call?'Callsign  /  '+v.call:'')
-  text('bfResult',success?'Mission complete':dead?'Mission failed':'Story mode  /  '+title)
+  text('bfParty',v.call?'Callsign '+v.call:'')
+  text('bfResult',success?'Mission complete':dead?'Mission failed':title)
   text('bfHeading',success?title:dead?'Fallen':'Paused')
   const count=String(v.counter||'').match(/(\d+)\s*\/\s*10/)
   text('bfDetail',success?v.result||(count?count[1]:'10')+' American soldiers rescued':dead?(v.cause||fieldHealth.cause||v.objective):v.objective)
@@ -80,7 +81,7 @@ const Briefing=(()=>{
   for(const el of actions.children)el.classList.remove('bf-primary')
   const primary=success?button('continue'):paused?button('resume'):v.saved&&!guest?button('checkpoint'):guest?button('exit'):button('restart')
   primary.classList.add('bf-primary')
-  text('bfReportTitle',success?'Mission statistics':chapterCode(v.chapter)+'  ·  '+v.title)
+  text('bfReportTitle',success?'Mission statistics':v.title)
   const stats=$('bfMetrics')
   stats.replaceChildren()
   for(const entry of v.stats||[]){
@@ -88,7 +89,7 @@ const Briefing=(()=>{
    key.textContent=entry.name;value.textContent=entry.value
    stats.append(key,value)
   }
-  text('bfMultiplier','Squad difficulty   /   '+(Number(v.scale)||1).toFixed(1)+'×')
+  text('bfMultiplier','Squad difficulty '+(Number(v.scale)||1).toFixed(1)+'×')
   menu.hidden=false;menu.scrollTop=0
   primary.focus({preventScroll:true})
  }

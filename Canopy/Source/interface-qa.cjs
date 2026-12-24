@@ -28,12 +28,12 @@ const report={errors:[]}
      return document.activeElement.id
     }finally{delete navigator.getGamepads}
    })()`)
-  await page.focus('#lobbySettings')
+  await page.focus('#fbSettings')
   await controller(0)
   assert(await inspect("$('options').open"),'Controller A opens Settings')
   await page.focus('#mapRange')
   await controller(15)
-  assert.equal(await inspect('prefs.mapRange'),24)
+  assert.equal(await inspect('prefs.mapRange'),36)
   assert.equal(await controller(13),'waypoint')
   await controller(15)
   await page.selectOption('#motion','0.5')
@@ -51,11 +51,11 @@ const report={errors:[]}
   assert.equal(await inspect("$('options').open"),false)
   // Re-run the actual startup preference reader without a second world load.
   report.settings=await inspect(`(()=>{
-    Object.assign(prefs,{mapRange:10,motion:0,waypoint:0})
+    Object.assign(prefs,{mapRange:18,motion:0,waypoint:0})
     readSettings()
     return [prefs.mapRange,prefs.motion,prefs.waypoint,$('waypoint').selectedOptions[0].textContent]
    })()`)
-  assert.deepEqual(report.settings.slice(0,3),[24,.5,1])
+  assert.deepEqual(report.settings.slice(0,3),[36,.5,1])
   assert.match(report.settings[3],/Field Station/i)
   await page.fill('#lobbyNick','BasinTest')
   await page.fill('#lobbyPass','local-test-only')

@@ -11,9 +11,9 @@ const ScopeGlass=(()=>{
  const view=ScopeGlassView // where the glass is, for the final image pass
  const eyeP=new V(),goal=new V(),off=new T.Vector2(),lag=new T.Vector2()
  let lens=null,power=0,lastYaw=0,lastPitch=0
- const material=new T.ShaderMaterial({fog:false,uniforms:{tex:{value:target.texture},power:{value:0},off:{value:off},lit:{value:new T.Color(.62,.0,.0)}},
+ const material=new T.ShaderMaterial({fog:false,uniforms:{tex:{value:target.texture},power:{value:0},off:{value:off},lit:{value:new T.Color(.62,.0,.0)},fine:{value:1}},
   vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec2 p;uniform sampler2D tex;uniform float power;uniform vec2 off;uniform vec3 lit;
+  fragmentShader:`varying vec2 p;uniform sampler2D tex;uniform float power;uniform vec2 off;uniform vec3 lit;uniform float fine;
   float bar(float d,float w,float px){return 1.-smoothstep(w-px*.5,w+px*.5,abs(d));}
   void main(){
    float d=length(p),px=max(fwidth(p.x),.0005);
@@ -23,14 +23,16 @@ const ScopeGlass=(()=>{
    // Fine cross hairs, heavier outside, marks to judge a drop by.
    vec2 a=abs(p);
    float hair=max(.0016,px*.62),ink=0.;
-   ink=max(ink,bar(p.y,hair,px)*step(.035,a.x));
-   ink=max(ink,bar(p.x,hair,px)*step(.035,a.y));
-   ink=max(ink,bar(p.y,.0085,px)*smoothstep(.56,.575,a.x));
-   ink=max(ink,bar(p.x,.0085,px)*smoothstep(.56,.575,a.y));
+   // A combat scope is clear glass with short posts at the edge; the cross
+   // hairs and their marks come with the stronger scopes.
+   ink=max(ink,bar(p.y,hair,px)*step(.035,a.x)*fine);
+   ink=max(ink,bar(p.x,hair,px)*step(.035,a.y)*fine);
+   float post=mix(.74,.56,fine);ink=max(ink,bar(p.y,.0085,px)*smoothstep(post,post+.015,a.x));
+   ink=max(ink,bar(p.x,.0085,px)*smoothstep(post,post+.015,-p.y)*(1.-fine));ink=max(ink,bar(p.x,.0085,px)*smoothstep(post,post+.015,a.y)*fine);
    for(int i=1;i<5;i++){
     float k=float(i)*.11;
-    ink=max(ink,bar(a.x-k,hair,px)*bar(p.y,.014,px));
-    ink=max(ink,bar(a.y-k,hair,px)*bar(p.x,.014,px));
+    ink=max(ink,bar(a.x-k,hair,px)*bar(p.y,.014,px)*fine);
+    ink=max(ink,bar(a.y-k,hair,px)*bar(p.x,.014,px)*fine);
    }
    col*=1.-.97*ink;
    float dot_=1.-smoothstep(.011-px*.5,.011+px*.5,d);
@@ -42,9 +44,9 @@ const ScopeGlass=(()=>{
    col+=vec3(.0025,.0035,.0045)+vec3(.006,.009,.014)*pow(d,8.);
    gl_FragColor=vec4(col,1.);
   }`})
- const fits=i=>compactActive&&gunScoped.has(i)||typeof Gunsmith!=='undefined'&&Gunsmith.hasScope(i)
- const fovOver=i=>i===3?scopeFov:gunScoped.has(i)?39+gunGlass[i]:FITTED
- const spot=(host,i)=>gunScoped.has(i)?[viewModels[i],viewModels[i]?.userData.eye]:Gunsmith.scopeEye(i)
+ const fits=i=>(compactActive||GunParts.scoped(0))&&gunScoped.has(i)||typeof Gunsmith!=='undefined'&&Gunsmith.hasScope(i)
+ const fovOver=i=>GunParts.fov(i)||(i===3?scopeFov:gunScoped.has(i)?39+gunGlass[i]:FITTED)
+ const spot=(host,i)=>gunScoped.has(i)?[GunParts.held(i),GunParts.held(i)?.userData.eye]:Gunsmith.scopeEye(i)
  function off_(){ // every frame starts without a scope; hold() puts it back
   power=0;view.value.w=0;if(lens)lens.visible=false}
  // Called once the gun has its pose for this frame: brings the eyepiece to the eye.
@@ -75,6 +77,7 @@ const ScopeGlass=(()=>{
   const m=prefs.motion??1,step=min(1,player.vel.length()/3)
   lag.x+=(clamp(turnX*5,-.3,.3)*m-lag.x)*.16;lag.y+=(clamp(-turnY*5,-.3,.3)*m-lag.y)*.16
   off.set(lag.x+.035*m*step*sin(walk),lag.y+.03*m*step*cos(walk*2)-.13*push)
+  material.uniforms.fine.value=fovOver(i)>22&&GunParts.sighted(i)?0:1
   power=smooth(clamp((zoom-.42)/.5));material.uniforms.power.value=power
   view.value.set(.5+lens.position.x/(-lens.position.z*tan*handCam.aspect)/2,.5+lens.position.y/(-lens.position.z*tan)/2,size/(-lens.position.z*tan)/2,smooth(zoom))
  }

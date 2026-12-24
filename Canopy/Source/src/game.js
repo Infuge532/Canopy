@@ -18,8 +18,8 @@ const keys=new Set(),blood=[],traces=[],red=std(0x880907,{roughness:.145}),blood
 const dust=flat(0xb19b6a),smoke=flat(0xeddfc1)
 const compass=$('compass').getContext('2d'),circle=new T.CircleGeometry(1,18).rotateX(-PI/2)
 const forward=()=>camera.getWorldDirection(new V()),dist=(a,b)=>a.root.position.distanceTo(b.root.position),eye=a=>a.root.position.clone().add(new V(0,a.player?stance*1.56:1.35,0))
-function setText(id,s){if($(id).textContent!=s)$(id).textContent=s}
-function toast(text){setText('toast',text);toastTime=2.15;$('toast').animate([{opacity:0,translate:'0 -8px'},{opacity:1,translate:'0 0'}],{duration:180})}
+function setText(id,s){const el=$(id);if(el.textContent!=s)keyed.lines.has(id)?keyed(el,String(s)):el.textContent=s}
+function toast(text){setText('toast',text);toastTime=2.15;$('toast').animate([{opacity:0,translate:'0 -16px'},{opacity:1,translate:'0 0'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function equip(n){if(compactActive&&n===2){chooseVariant(0);return}if(compactActive&&n!==2&&!carrying&&!meleeFX?.held){propStock[propIndex]=ammo;propIndex=0;ammo=propStock[0];compactActive=false;$('fieldKeys').dataset.active=''}if(carrying||n>2&&!belt[n-3]||n==weapon||meleeFX?.held)return;cancelChopping();cancelExchange();unarmed=n===0;$('fieldKeys').dataset.active=unarmed?'unarmed':'';meleeFX=null;inspection=inspectWeight=0;weapon=n;reload=0;swap=.34;shoot=false;aim=false;clack();swing=0}
 function sanitize(){if(heldToken&&!heldToken.released)holsterToken();cancelExchange();keys.clear();aim=shoot=false;GunFeel.forget()}
 function showMenu(kind){
@@ -83,7 +83,7 @@ document.oncontextmenu=e=>e.preventDefault()
 addEventListener('mousemove',e=>{
 if(state!='play'||DuelKills.held||Campaign.cinematic||Skydive.cinema||collapse||bearGrip||breachBusy()||Crates.busy)return
 if(pullMotion(e.movementY))return
-let f=.0000225*Number($('sens').value)*(1-zoom*(compactActive&&gunScoped.has(propIndex)?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
+let f=.0000225*Number($('sens').value)*(1-zoom*(GunParts.scoped(propIndex)?1-Math.tan(GunParts.fov(propIndex)*PI/360)/.84:compactActive&&gunScoped.has(propIndex)?.87:.54))*(1-spy*.82)*mix(1,prefs.adsSensitivity??1,zoom)
 swayX=clamp(swayX+e.movementX*f,-.114,.114);swayY=clamp(swayY+e.movementY*f,-.103,.103)
 weaponSpring.mouse(e.movementX*f,e.movementY*f)})
 function inputAction(code,down,repeat=false){let a=actionFor(code);if(!a)return;if(basin?.pvp&&down){if(Match.showing){Match.skip();return}}if(!down){if(a==='Mouse0')releaseToken();keys.delete(a);if(a==='Mouse0')shoot=false;if(a==='Mouse2')aim=false;return}if($('theatre')?.hidden===false||$('storyRoom')?.hidden===false||lobbyIsOpen()||$('options').open||$('itemInspect')?.open)return;if(typeof Campaign!=='undefined'&&Campaign.active&&Campaign.input(a,repeat))return;if(state==='play'&&typeof Skydive!=='undefined'&&Skydive.input(a,repeat))return;if(Crates.busy&&state==='play'){if(!repeat&&Crates.BEAT)keys.add(a);return}if(bearGrip&&a==='Mouse0'&&!repeat&&state==='play'&&craftSpray())return;if(bearGrip||breachBusy())return;if(mapActions.includes(a)){if(!repeat)openSurvey();return}if(a==='KeyM'&&!repeat)toggleSound();if(state==='pack'){if(!repeat&&a==='KeyI')closeInventory();else if(!repeat&&a==='KeyQ')useStored('aid');else if(!repeat&&a==='KeyE')$('grab').click();else if(!repeat&&/^Digit[2-6]$/.test(a)&&!$('inventory').hidden)packKey(+a.at(-1)-2);return}if(restInput(a,repeat))return
@@ -595,9 +595,9 @@ if(cue.textContent!==gait){
 cue.textContent=gait
 cue.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:190,easing:'ease-out'})}
 $('pace').style.transform='scaleX('+clamp(player.vel.length()/6.4)+')'
-setText('hp',prefs.immortal&&!basin?.pvp?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'#ff5529':'#fffce8'
+setText('hp',prefs.immortal&&!basin?.pvp?'∞':h);$('hpbar').style.width=h+'%';$('hpbar').style.background=h<32?'var(--alarm)':'#fff';$('health').style.setProperty('--hp',h)
 setText('ammo',weapon==2?String(ammo).padStart(2,'0'):'');setText('ammoLabel',weapon==2?String(propCapacity[propIndex]):'')
-setText('weaponLabel',weapon==2?(gunCards[propIndex].label):'FIELD KNIFE')
+setText('weaponLabel',weapon==2?(gunCards[propIndex].label):'Field knife')
 if(Crates.busy)$('pick').hidden=true
 setText('alive',actors.slice(1).filter(a=>a.hp>0).length);setText('kills',kills)
 GunFeel.drawMark();$('mark').style.opacity=hit>0&&!meleeFX?.contact?1:0;$('dmg').style.opacity=hurt;$('ping').style.opacity=hurt
@@ -614,8 +614,8 @@ $('status').hidden=!status;setText('status',status)
 drawCompass(compass,yaw)
 fieldHud()
 if(unarmed&&!carrying&&!useFX){
- setText('weaponLabel',Mango.basket?'MANGO BASKET':clinch?'GRAPPLE':'UNARMED COMBAT')
- setText('ammo','');setText('ammoLabel',Mango.basket?'':clinch?keyName('Mouse0')+'  STRIKE':keyName('Mouse2')+'  HOLD')
+ setText('weaponLabel',Mango.basket?'Mango basket':clinch?'Grapple':'Unarmed')
+ setText('ammo','');setText('ammoLabel',Mango.basket?'':clinch?keyName('Mouse0')+'  Strike':keyName('Mouse2')+'  Hold')
 }
 if(basin)basinHud()
 trailHud();craftDrawMarks();bleedHud();GunBar.paint()
@@ -643,7 +643,7 @@ Smash.step(dt);updateDamage(dt);updateContacts(dt);updateBleeding(dt);stepField(
 fireWait=GunFeel.cool(fireWait,dt);GunFeel.recoil(dt);swap=max(0,swap-dt);kick=GunFeel.kickNow();swing=max(0,swing-dt);shake*=Math.exp(-dt*21)
 hurt=max(0,hurt-dt*1.07);hit-=dt;toastTime-=dt
 GunFeel.reloadStep(dt)
-if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin&&!basin.pvp){setText('downText',basin.duo?'DOWN / WAIT FOR A TEAMMATE':'DOWN')}}
+if(collapse){if(rolling)resetRoll();updateFall(dt);if(basin&&!basin.pvp){setText('downText','Down')}}
 else if(bearGrip){pinView(dt)}
 else if(DuelKills.held){}
 else if(takedown)stepTakedown(dt)

@@ -1,14 +1,11 @@
 <section id="theatre" role="dialog" aria-modal="true" aria-labelledby="theatreTitle" hidden>
+ <div class="feBack" aria-hidden="true"></div>
  <div class="th-shell">
-  <div class="th-head">
-   <div class="th-brand"><svg viewBox="0 0 48 44" aria-hidden="true"><path fill="currentColor" d="M0 38 22 1h5L5 38zm10 0L29 6l5 8-15 24zm14 0 12-20 12 20H37l-3-6-4 6z"/></svg>Canopy</div>
-   <h1 id="theatreTitle">Select mode</h1>
-   <button type="button" id="theatreSettings" class="th-secondary" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Settings</button>
-  </div>
+  <h1 id="theatreTitle">Select mode</h1>
   <div class="th-grid" id="theatreChoices">
    <button id="chooseCanopy" class="th-card" type="button">
     <canvas id="previewCanopy" width="768" height="768" aria-hidden="true"></canvas>
-    <span class="th-num">01</span><span class="th-kind"><i></i>Sandbox</span>
+    <span class="th-kind"><i></i>Sandbox</span>
     <span class="th-info"><span class="th-title">Canopy</span>
      <span class="th-note">Explore the original jungle in Free Roam or survive ten nights in the basin.</span>
      <span class="th-meta">Solo &nbsp; / &nbsp; Duo</span></span>
@@ -16,16 +13,16 @@
    </button>
    <button id="chooseJapan" class="th-card" type="button">
     <canvas id="previewJapan" width="768" height="768" aria-hidden="true"></canvas>
-    <span class="th-num">02</span><span class="th-kind"><i></i>Campaign</span>
+    <span class="th-kind"><i></i>Campaign</span>
     <span class="th-info"><span class="th-title">Story Mode <em>Japan</em></span>
      <span class="th-note">Join Captain Jackson on a rescue mission through the occupied jungle.</span>
      <span class="th-meta">Solo &nbsp; / &nbsp; Squad of 2–10</span></span>
     <span class="th-arrow" aria-hidden="true">→</span>
    </button>
    <button id="chooseArena" class="th-card th-arena" type="button">
-    <span class="th-num">03</span><span class="th-kind"><i></i>Multiplayer</span>
+    <span class="th-kind"><i></i>Multiplayer</span>
     <span class="th-info"><span class="th-title">Arena <em>PvP</em></span>
-     <span class="th-note">1v1 and 2v2 on five maps, against friends or bots, any time of day.</span>
+     <span class="th-note">1v1 and 2v2 on seven maps, against friends or bots, any time of day.</span>
      <span class="th-meta">Bots &nbsp; / &nbsp; Online rooms</span></span>
     <span class="th-arrow" aria-hidden="true">→</span>
    </button>
@@ -50,10 +47,9 @@
     </div>
    </section>
   </div>
-  <div class="th-foot">
-   <button id="theatreBack" type="button" hidden>← &nbsp; Back</button>
-   <span id="theatreKeys"><kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp; <kbd>Enter</kbd> Select</span>
-   <span class="th-version">Canopy &nbsp; / &nbsp; V__CANOPY_VERSION__ v6</span>
+  <div class="feKeys">
+   <button id="theatreBack" type="button" hidden><kbd>Esc</kbd>Back</button>
+   <span id="theatreKeys"><kbd>←</kbd><kbd>→</kbd>Choose</span><span><kbd>Enter</kbd>Select</span>
   </div>
  </div>
 </section>

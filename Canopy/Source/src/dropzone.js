@@ -10,17 +10,10 @@ const Dropzone=(()=>{
 
  function ui(){
   if(box)return
-  const css=document.createElement('style')
-  css.textContent='#dropLeft{position:absolute;left:3vw;top:calc(4vh + 58px);font-size:13px;letter-spacing:.14em;text-transform:uppercase;border-left:2px solid var(--hot)}'+
-   '#dropLeft b{font-size:19px;margin-left:8px;color:#ffb38a}'+
-   '#dropClear{position:absolute;left:50%;top:30vh;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .45s}'+
-   '#dropClear b{display:block;font-size:46px;letter-spacing:.2em;color:#f6f1dc;text-shadow:0 2px 12px #000c}'+
-   '#dropClear span{display:block;margin-top:6px;font-size:14px;letter-spacing:.16em;color:#ffc9a4;text-shadow:0 1px 6px #000c}'
-  document.head.appendChild(css)
   box=document.createElement('div');box.id='dropLeft';box.className='tag';box.hidden=true
   box.innerHTML='Enemies left<b>0</b>'
   banner=document.createElement('div');banner.id='dropClear';banner.hidden=true
-  banner.innerHTML='<b>AREA CLEARED</b><span></span>'
+  banner.innerHTML='<b>Area cleared</b><span></span>'
   const hud=$('hud');hud.appendChild(box);hud.appendChild(banner)
  }
  // Where the player comes down: the chosen start if no building is near it,

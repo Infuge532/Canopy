@@ -65,18 +65,16 @@ const Skydive=(()=>{
   const hud=$('hud')
   bars=document.createElement('div');bars.id='skyBars';bars.hidden=true
   bars.style.cssText='position:absolute;inset:0;pointer-events:none;transition:opacity .5s'
-  const bar=top=>{const b=document.createElement('div');b.style.cssText='position:absolute;left:0;right:0;height:10.5vh;background:#020604;'+(top?'top:0':'bottom:0');bars.appendChild(b);return b}
-  bar(true);const low=bar(false)
-  label=document.createElement('div')
-  label.style.cssText='position:absolute;left:5.6vw;bottom:2.6vh;letter-spacing:.16em;font-size:13px;text-transform:uppercase;color:#f8f7e9;opacity:0;transition:opacity .9s'
+  const bar=()=>{const b=document.createElement('div');bars.appendChild(b);return b}
+  bar();const low=bar()
+  label=document.createElement('div');label.className='skyLine'
   low.appendChild(label)
   const skip=document.createElement('div');skip.className='skySkip'
-  skip.style.cssText='position:absolute;right:5.6vw;bottom:3.4vh;letter-spacing:.14em;font-size:12px;color:#f8f7e9;opacity:.66'
   low.appendChild(skip)
   hint=document.createElement('div');hint.id='skyHint';hint.hidden=true
-  hint.style.cssText='position:absolute;left:0;right:0;bottom:17vh;text-align:center;letter-spacing:.15em;font-size:13px;text-transform:uppercase;color:#fffef2;text-shadow:0 2px 6px #000b;pointer-events:none'
   hud.parentNode.insertBefore(bars,hud);hud.parentNode.insertBefore(hint,hud)
  }
+ const hintLine=text=>{if(hint.textContent!==text)keyed(hint,text)}
  // ---------- parachute
  function chuteTexture(){
   return canvasTex(512,128,(c,w,h)=>{
@@ -249,8 +247,8 @@ const Skydive=(()=>{
   if(basin?.duo)basinPeer.root.visible=basinPeer.shadow.visible=false
   $('hud').hidden=true;$('crosshair').hidden=true
   bars.hidden=false;bars.style.opacity=1
-  bars.querySelector('.skySkip').textContent=keyName('Space')+'   /   SKIP'
-  label.textContent='Canopy   /   '+s.mode;label.style.opacity=0
+  keyed(bars.querySelector('.skySkip'),keyName('Space')+'   /   Skip')
+  label.textContent=s.mode;label.style.opacity=0
   setTimeout(()=>{if(s)label.style.opacity=.9},500)
   startSound()
   place(player,p.x,p.z)
@@ -461,10 +459,10 @@ const Skydive=(()=>{
    const c=air.chute
    if(air.mode==='canopy'){
     setChute(c,p,yaw,air.open,null)
-    hint.textContent=keyName('KeyW')+' / '+keyName('KeyS')+'   speed   ·   '+keyName('KeyA')+' / '+keyName('KeyD')+'   steer   ·   '+Math.round(jump)+' m'
+    hintLine(keyName('KeyW')+' / '+keyName('KeyS')+'   speed   ·   '+keyName('KeyA')+' / '+keyName('KeyD')+'   steer   ·   '+Math.round(jump)+' m')
    }else{
     c.group.visible=false
-    hint.textContent=keyName('Space')+'   /   open parachute   ·   '+Math.round(jump)+' m'
+    hintLine(keyName('Space')+'   /   open parachute   ·   '+Math.round(jump)+' m')
     camera.rotation.x+=(rnd()-.5)*.006;camera.rotation.y+=(rnd()-.5)*.006
     camera.fov+=6;camera.updateProjectionMatrix()
    }

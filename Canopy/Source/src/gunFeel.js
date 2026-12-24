@@ -7,18 +7,18 @@ const GunFeel=(()=>{
  const kinds=['rifle','pistol','smg','sniper','pistol','shotgun','shotgun','rifle','lmg','marksman','pistol','rifle','shotgun','sniper','rifle','marksman',
   'pistol','pistol','smg','smg','smg','rifle','rifle','rifle','rifle','rifle','shotgun','shotgun','lmg','marksman','marksman','rifle','smg','rifle','rifle','lmg',
   'pistol','pistol','smg','marksman','smg','pistol','lmg','rifle','shotgun','smg','lmg','shotgun','sniper','lmg']
- const aimTime=i=>classes[kinds[i]][0],sprintTime=i=>classes[kinds[i]][1]
+ const aimTime=i=>classes[kinds[i]][0],sprintTime=i=>classes[kinds[i]][1],aiming=i=>aimTime(i)*GunParts.aim(i),running=i=>sprintTime(i)*GunParts.run(i)
  const armed=()=>weapon===2&&!unarmed
 
  // ---------- aiming, reversible from any point
  // Progress is read back from zoom, so code that resets zoom needs no changes.
  function aimStep(on,dt){
-  const t=1-(1-clamp(zoom))**(1/EASE),next=clamp(t+(on?1:-1.15)*dt/aimTime(propIndex))
+  const t=1-(1-clamp(zoom))**(1/EASE),next=clamp(t+(on?1:-1.15)*dt/aiming(propIndex))
   return 1-(1-next)**EASE
  }
  // The gun is back up exactly when it may fire.
- const runRate=on=>on||!armed()?8:3.2/sprintTime(propIndex)
- const sprintBlock=()=>armed()?sprintTime(propIndex):.15
+ const runRate=on=>on||!armed()?8:3.2/running(propIndex)
+ const sprintBlock=()=>armed()?running(propIndex):.15
 
  // ---------- a click just before the gun is ready still counts
  let want=-1,late=0
@@ -33,7 +33,7 @@ const GunFeel=(()=>{
  let up=0,side=0,goalUp=0,goalSide=0,count=0,since=9,back=0
  // Sideways drift follows the same path every time, different for each gun.
  const path=(i,n)=>.75*sin(n*.83+i*1.7)+.45*sin(n*.31+i*.9)
- function climb(i,n=0){const slow=gunWait[i]>.3;return (.12+.42*gunKick[i])*(slow?2.6:1)*(n>8?.7:1)}
+ function climb(i,n=0){const slow=gunWait[i]>.3;return (.12+.42*gunKick[i])*(slow?2.6:1)*(n>8?.7:1)*GunParts.steady(i)}
  function shot(i,random=Math.random){
   if(since>.35)count=0
   const n=count++,f=()=>1+(random()-.5)*.25
@@ -118,7 +118,7 @@ const GunFeel=(()=>{
  function frame(dt=1/60){
   GunFinish.step();GunFinish.light();BuildFinish.step()
   Sluice.step(1/60)
-  const quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet(),on=since<FLASH&&armed()&&!quiet&&state==='play'&&prefs.effects>=0
+  const quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet()||GunParts.dim(propIndex),on=since<FLASH&&armed()&&!quiet&&state==='play'&&prefs.effects>=0
   if(!spark&&viewRig){spark=flash.clone();spark.material=flash.material.clone();viewRig.add(spark)}
   const size=(.3+.13*gunLoud[propIndex])*(1-.5*zoom),dim=1-.5*zoom
   flash.visible=on&&!compactActive&&rig.visible;flash.scale.setScalar(size);flash.material.opacity=dim
@@ -129,7 +129,7 @@ const GunFeel=(()=>{
  }
  const lit=()=>since<FLASH&&armed()
  function reset(){up=side=goalUp=goalSide=count=late=0;since=9;want=-1;markKind='';if(typeof GunMotion!=='undefined')GunMotion.reset()}
- return {aimStep,runRate,sprintBlock,press,wanted,forget(){want=-1},cool,cycle,shot,recoil,pull,kickNow,back:()=>jump2(propIndex),tip,reloadStep,mark,drawMark,frame,lit,reset,muzzle,
+ return {aimStep,runRate,sprintBlock,press,wanted,cool,cycle,shot,recoil,pull,kickNow,back:()=>jump2(propIndex),tip,reloadStep,mark,drawMark,frame,lit,reset,muzzle,forget:i=>{if(i===undefined)want=-1;else delete tips[i]},
   aimTime,sprintTime,climb,path,kinds,LOADED,FLASH,get up(){return up},get side(){return side},get since(){return since}}
 })()
 
