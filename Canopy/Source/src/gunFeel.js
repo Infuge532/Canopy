@@ -116,7 +116,7 @@ const GunFeel=(()=>{
   return tips[i]=at.multiplyScalar(1/max(1,near.length)).setZ(front-.03)
  }
  function frame(dt=1/60){
-  GunFinish.step();GunFinish.light();BuildFinish.step()
+  GunFinish.step();GunFinish.light();BuildFinish.step();photoStep()
   Sluice.step(1/60)
   const quiet=typeof Gunsmith!=='undefined'&&Gunsmith.quiet()||GunParts.dim(propIndex),on=since<FLASH&&armed()&&!quiet&&state==='play'&&prefs.effects>=0
   if(!spark&&viewRig){spark=flash.clone();spark.material=flash.material.clone();viewRig.add(spark)}

@@ -720,7 +720,7 @@ if(typeof StoryCast!=='undefined')await StoryCast.prepare(model)
 Lodges.prepare()
 if(typeof CustomCast!=='undefined')await CustomCast.prepare()
 if(typeof RescueSaw!=='undefined')await RescueSaw.prepare()
-updatePlayer(0);overlay.visible=!lobbyIsOpen();$('load').hidden=true;
+updatePlayer(0);Arena.warm();overlay.visible=!lobbyIsOpen();$('load').hidden=true;
 if(typeof Theatre!=='undefined'&&!(typeof LiveCanopyTest!=='undefined'&&location.search.includes('classic')))Theatre.init()
 requestAnimationFrame(run)}
 init().catch(e=>{console.error(e);$('load').textContent='Could not load the jungle. Open this file in Chrome or Edge.'})

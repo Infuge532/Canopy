@@ -131,7 +131,7 @@ const BuildFinish=(()=>{
   }
  }
  // Small bites while playing. Most of it is done in the menus, all over the map.
- function step(budget=state==='play'?1:30){
+ function step(budget=state==='play'?1:$('pvpRoom').hidden?30:4){
   const end=performance.now()+budget
   while(performance.now()<end){
    if(!job){

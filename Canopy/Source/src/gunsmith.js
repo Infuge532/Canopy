@@ -221,7 +221,7 @@ const Gunsmith=(()=>{
    const o=gunSubject(g),host=g>3?o.children[0]:o
    for(const c of [...host.children])if(c.name.startsWith('gs:')||g===0&&parts.includes('scope')&&c.isGroup&&c.children.some(m=>m.renderOrder===4))c.removeFromParent()
    for(const p of parts)if(art?.[g]?.[p]){const c=art[g][p].clone();c.visible=true;c.traverse(m=>m.visible=true);host.add(c)}
-   photoGun(key,o,960,460);photos.set(key,kitPhotos[key]||kitPhotos['gun'+g]||'');delete kitPhotos[key]
+   photoGun(key,o,960,460);photos.set(key,kitPhotos[key]||kitPicture('gun'+g)||'');delete kitPhotos[key]
   }
   return photos.get(key)
  }
@@ -244,7 +244,7 @@ const Gunsmith=(()=>{
   for(const k of guns){
    const b=button('gun'+k,'smithGun'+(k===g?' on':''),null,()=>{topic.gun=k;redraw()})
    b.setAttribute('aria-pressed',String(k===g))
-   if(kitPhotos['gun'+k]){const i=make('img');i.alt='';i.draggable=false;i.src=kitPhotos['gun'+k];b.append(i)}
+   if(kitPicture('gun'+k)){const i=make('img');i.alt='';i.draggable=false;i.src=kitPhotos['gun'+k];b.append(i)}
    const [have,all]=count(k)
    b.append(make('b','',gunCards[k].name),make('small','',have+' of '+all));list.append(b)
   }

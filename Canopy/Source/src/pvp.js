@@ -847,7 +847,7 @@ const Arena=(()=>{
   if(PartPicker.spot)PartPicker.close();else if(GunBench.apart)GunBench.take(false);else if(rack)toRack(false);else if(solo)leaveBench();else toPage('match')
  }
  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
- const photo=(i,fit)=>{const box=make('div','pvpPic'),src=fit&&fitPhoto(i,fit)||kitPhotos['gun'+i];if(src){const im=make('img');im.alt='';im.draggable=false;im.src=src;box.append(im)}return box}
+ const photo=(i,fit)=>{const box=make('div','pvpPic'),had=fit&&fitPhotos.get(i),src=fit?had?.k===GunParts.key(fit)&&(had.src||kitPhotos['gun'+i]):kitPhotos['gun'+i];if(!src)photoLater(box,()=>fit&&fitPhoto(i,fit)||kitPicture('gun'+i));else{const im=make('img');im.alt='';im.draggable=false;im.src=src;box.append(im)}return box}
  // The small picture of a gun with the parts you picked, one per gun.
  const fitPhotos=new Map()
  function fitPhoto(i,fit){
@@ -874,7 +874,7 @@ const Arena=(()=>{
  const large=new Map()
  function bigPhoto(i){
   if(DATA.loadout?.[i])return DATA.loadout[i]
-  if(!large.has(i)){const g=gunSubject(i);if(g)photoGun('big'+i,g,1120,500);large.set(i,kitPhotos['big'+i]||kitPhotos['gun'+i]||'');delete kitPhotos['big'+i]}
+  if(!large.has(i)){const g=gunSubject(i);if(g)photoGun('big'+i,g,1120,500);large.set(i,kitPhotos['big'+i]||kitPicture('gun'+i)||'');delete kitPhotos['big'+i]}
   return large.get(i)
  }
  const families=[['all','All',()=>true],['rifle','Rifles',k=>k==='rifle'||k==='lmg'],['smg','SMGs',k=>k==='smg'],['shotgun','Shotguns',k=>k==='shotgun'],['sniper','Long range',k=>k==='sniper'||k==='marksman'],['pistol','Pistols',k=>k==='pistol'],['best','Legendary',(k,i)=>gunTier[i]>4]]
@@ -896,7 +896,7 @@ const Arena=(()=>{
  const KIT=[['knife','Knife'],['toss0','Grenade'],['toss1','Sticky bomb'],['aid','Bandage'],['ram','Battering ram']]
  function kitPhoto(k){
   const id='kit-'+k
-  if(k==='aid'||k==='ram')return kitPhotos[k]
+  if(k==='aid'||k==='ram')return kitPicture(k)
   if(!(id in kitPhotos)){
    kitPhotos[id]=''
    const g=k==='knife'?new T.Group():trailModels[+k.slice(-1)]?.clone();if(k==='knife')fieldKnife(g)
@@ -907,8 +907,8 @@ const Arena=(()=>{
  function paintKit(){
   const duel=b?.mode==='duel',box=$('pvpKit')
   box.replaceChildren(...KIT.filter(([k])=>k!=='aid'||!duel).map(([k,name])=>{
-   const t=make('div'),pic=make('div','pvpPic'),src=kitPhoto(k),n=k==='aid'?2:k==='knife'||k==='ram'?0:tossKit[+k.slice(-1)]
-   if(src){const im=make('img');im.alt='';im.src=src;pic.append(im)}
+   const t=make('div'),pic=make('div','pvpPic'),src=kitPhotos[k==='aid'||k==='ram'?k:'kit-'+k],n=k==='aid'?2:k==='knife'||k==='ram'?0:tossKit[+k.slice(-1)]
+   if(src){const im=make('img');im.alt='';im.src=src;pic.append(im)}else photoLater(pic,()=>kitPhoto(k))
    t.append(pic,make('b','',name));if(n)t.append(make('em','',String(n)));return t
   }))
  }
@@ -1104,7 +1104,9 @@ const Arena=(()=>{
  // A guest's match starts without a click of theirs, so take the mouse on the first one.
  addEventListener('mousedown',()=>{if(live()&&state==='play'&&!document.pointerLockElement)try{$('view').requestPointerLock?.()?.catch?.(()=>{})}catch{}})
 
- return {say,inside,bite:g=>bite[g],C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
+ // Behind the loading screen: the gun the Loadout screen opens on.
+ const warm=()=>{try{GunBench.warm(loadPicks()[0]);prepareKitIcons();kitPicture('aid');kitPicture('gun'+loadPicks()[0])}catch(e){console.warn('Loadout warm-up',e)}}
+ return {warm,say,inside,bite:g=>bite[g],C,R,on,live,die,walled,dev,devTarget,DEV,label:named,spotFor,botSay,botDoor,
   // No shooting for bots in the count before a match, a duel's freeze, or the end.
   locked4bots:()=>!b||b.phase!=='play'||Match.showing||b.mode!=='duel'&&performance.now()-startClock<COUNT*1000||Match.frozen(),hostNow:()=>performance.now()+(b?.isHost?0:skew?.off||0),get born(){return bornAt},bound,foes,others,open,close,reset,step,frame,fired,strike,harm,sendPower,teamOf,wound,prompt,use,locked,pins,begin,pick,bench,doorMoved:d=>say({t:'door',i:d.id,open:d.open}),spawn,power,paintRoom,
   again,finish,leavePlay,paintScore,double:()=>mine()?.avatar,follow:followPoses,heard:hearShot,ink:t=>teamCss[t],

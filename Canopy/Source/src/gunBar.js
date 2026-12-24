@@ -50,16 +50,16 @@ const GunBar=(()=>{
  function picture(e){
   if(pics.has(e))return pics.get(e)
   if(!slotPhotoReady)return null
+  // One photo a frame at most.
+  if(shotAt===now)return null
+  shotAt=now
   if(isGun(e)){
-   // One photo a frame at most.
-   if(shotAt===now)return null
-   shotAt=now
    const g=gunSubject(e),id='side'+e;if(g)photoGun(id,g,620,300,[0,-PI/2,0])
-   const src=kitPhotos[id]||kitPhotos['gun'+e];delete kitPhotos[id];pics.set(e,null)
+   const src=kitPhotos[id]||kitPicture('gun'+e);delete kitPhotos[id];pics.set(e,null)
    if(src)whiten(src,true,u=>pics.set(e,u));else pics.set(e,'')
   }else{
    pics.set(e,null)
-   if(kitPhotos[e])whiten(kitPhotos[e],false,u=>pics.set(e,u));else pics.set(e,'')
+   if(kitPicture(e))whiten(kitPhotos[e],false,u=>pics.set(e,u));else pics.set(e,'')
   }
   return null
  }

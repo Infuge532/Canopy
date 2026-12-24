@@ -159,23 +159,26 @@ const GunFinish=(()=>{
 
  // ---------- edges and recesses, per corner of every triangle
  // Positions are compared in the gun's own frame, so parts shade each other.
- function survey(root,meshes){
+ // In slices, so that it can be spread over frames; survey() does it in one go.
+ function survey(root,meshes){for(const _ of surveying(root,meshes));}
+ function* surveying(root,meshes){
   root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),box=new T.Box3(),v=new V(),parts=[]
   for(const m of meshes){
    if(m.geometry.attributes.gunFx)continue
    if(m.geometry.index)m.geometry=m.geometry.toNonIndexed()
    const p=m.geometry.attributes.position,mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),q=new Float32Array(p.count*3)
    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mat);q[i*3]=v.x;q[i*3+1]=v.y;q[i*3+2]=v.z;box.expandByPoint(v)}
-   parts.push({m,q,n:p.count})
+   parts.push({m,q,n:p.count});yield
   }
   if(!parts.length)return
-  const size=box.getSize(new V()),unit=Math.max(size.x,size.y,size.z)/170,pad=3
+  const size=box.getSize(new V()),unit=Math.max(size.x,size.y,size.z)/170,pad=3;let work=0
   const nx=Math.ceil(size.x/unit)+pad*2,ny=Math.ceil(size.y/unit)+pad*2,nz=Math.ceil(size.z/unit)+pad*2,grid=new Uint8Array(nx*ny*nz)
   const cell=(x,y,z)=>{const i=((x-box.min.x)/unit+pad)|0,j=((y-box.min.y)/unit+pad)|0,k=((z-box.min.z)/unit+pad)|0;return i<0||j<0||k<0||i>=nx||j>=ny||k>=nz?-1:i+nx*(j+ny*k)}
   for(const {q,n} of parts)for(let t=0;t<n*3;t+=9){
    const ax=q[t],ay=q[t+1],az=q[t+2],bx=q[t+3]-ax,by=q[t+4]-ay,bz=q[t+5]-az,cx=q[t+6]-ax,cy=q[t+7]-ay,cz=q[t+8]-az
    const L=Math.max(Math.hypot(bx,by,bz),Math.hypot(cx,cy,cz),Math.hypot(bx-cx,by-cy,bz-cz)),s=Math.min(160,Math.ceil(L/unit*1.3)||1)
    for(let i=0;i<=s;i++)for(let j=0;j<=s-i;j++){const u=i/s,w=j/s,c=cell(ax+bx*u+cx*w,ay+by*u+cy*w,az+bz*u+cz*w);if(c>=0)grid[c]=1}
+   work+=s*s+4;if(work>12000){work=0;yield}
   }
   const rays=[];for(let i=0;i<14;i++){const y=1-(i+.5)/14*.94,r=Math.sqrt(1-y*y),a=i*2.39996;rays.push([r*Math.cos(a),y,r*Math.sin(a)])}
   for(const {m,q,n} of parts){
@@ -186,8 +189,10 @@ const GunFinish=(()=>{
     x/=A;y/=A;z/=A;face[t]=x;face[t+1]=y;face[t+2]=z
     const thin=A/(L||1) // how wide the strip is: bevels are narrow
     for(let i=0;i<3;i++){const k=key(t+i);let l=near.get(k);if(!l)near.set(k,l=[]);l.push(x,y,z,thin)}
+    if(t%1500===0)yield
    }
    for(let t=0;t<n;t+=3){
+    if(t%240===0)yield
     const x=face[t],y=face[t+1],z=face[t+2];let turn=1,mine=9,broad=0
     for(let i=0;i<3;i++){const l=near.get(key(t+i));for(let j=0;j<l.length;j+=4){const d=x*l[j]+y*l[j+1]+z*l[j+2];if(d>.05)turn=Math.min(turn,d);if(d<.985)broad=Math.max(broad,l[j+3]);if(d>.9999)mine=Math.min(mine,l[j+3])}}
     // A narrow strip that bends away from its neighbours is a worn edge.
@@ -213,23 +218,32 @@ const GunFinish=(()=>{
  const hosts=i=>i?viewModels[i]&&[viewModels[i]]:rig.children.length&&[rig]
  function now(i){
   if(ready.has(i))return true
-  const h=hosts(i);if(!h)return false
-  ready.add(i);const g=h[0]
-  const list=bodies(g).filter(o=>i||rig.children.slice(0,rig.userData.gunParts).some(c=>{for(let p=o;p;p=p.parent)if(p===c)return true}))
-  survey(g,list)
-  if(i<4)for(const o of list){const m=o.material,c=m.color,light=(c.r+c.g+c.b)/3,n=m.name||''
-   coat(m,/Wood|Olive/i.test(n)?'paint':/Cord|rubber/i.test(n)||m.roughness>.85?'polymer':light>.2?'steel':'metal',i?({1:.286,2:.63,3:1.11}[i]||1):1)}
+  if(!hosts(i))return false
+  const it=job?.i===i?job.it:ageing(i);while(!it.next().done);if(job?.i===i)job=null
   return true
  }
- // The first gun at once, the rest one at a time between frames.
- let queue=null
+ function* ageing(i){
+  const g=hosts(i)[0]
+  const list=bodies(g).filter(o=>i||rig.children.slice(0,rig.userData.gunParts).some(c=>{for(let p=o;p;p=p.parent)if(p===c)return true}))
+  yield* surveying(g,list)
+  if(i<4)for(const o of list){const m=o.material,c=m.color,light=(c.r+c.g+c.b)/3,n=m.name||''
+   coat(m,/Wood|Olive/i.test(n)?'paint':/Cord|rubber/i.test(n)||m.roughness>.85?'polymer':light>.2?'steel':'metal',i?({1:.286,2:.63,3:1.11}[i]||1):1)}
+  ready.add(i)
+ }
+ // The gun in hand at once when the game starts, the rest in slices between
+ // frames: a whole gun takes long enough to be felt as a stutter.
+ let queue=null,job=null
  function step(){
-  queue??=gunIds.slice()
+  if(!queue){if(!now(propIndex))return;queue=gunIds.slice()}
+  if(queue.length)queue=queue.filter(i=>!ready.has(i))
   if(!queue.length)return
-  const wants=queue.includes(propIndex)?propIndex:queue[0]
-  if(now(wants))queue=queue.filter(i=>i!==wants)
+  const held=queue.includes(propIndex),end=performance.now()+(state==='play'?held?5:2:$('pvpRoom').hidden?20:9)
+  do{
+   if(!job){const i=held&&!ready.has(propIndex)?propIndex:queue.find(i=>!ready.has(i)&&hosts(i));if(i===undefined)return;job={i,it:ageing(i)}}
+   if(job.it.next().done)job=null
+  }while(performance.now()<end)
  }
  // A gun built with other parts, aged as the rest are.
  const age=g=>survey(g,bodies(g))
- return {age,fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,kinds,get left(){return queue?queue.length:gunIds.length}}
+ return {age,fade,coat,bare,pattern,now,step,light,sky,studio:studioLight,coated,survey,surveying,kinds,get left(){return queue?queue.length:gunIds.length}}
 })()

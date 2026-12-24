@@ -99,11 +99,15 @@ const GunBench=(()=>{
  }
  const PISTOLS=new Set([1,10,16,17,36,37,41])
  // Fine wear and shading in the corners, worked out for each part alone so its
- // hidden faces are not black once it is out. One part a frame, so going
+ // hidden faces are not black once it is out. A few milliseconds a frame, so going
  // through the list of guns never stops to wait for it.
  function finish(){
-  const p=gun.raw.pop();if(!p)return
-  try{GunFinish.survey(p.g,p.g.children.filter(o=>o.isMesh&&!o.material.isMeshBasicMaterial&&!o.material.transparent))}catch{}
+  const end=performance.now()+4
+  do{
+   if(!gun.ageing){const p=gun.raw.pop();if(!p)return;gun.ageing=GunFinish.surveying(p.g,p.g.children.filter(o=>o.isMesh&&!o.material.isMeshBasicMaterial&&!o.material.transparent))}
+   let done=true;try{done=gun.ageing.next().done}catch{}
+   if(done)gun.ageing=null
+  }while(performance.now()<end)
  }
  // Two parts above (or below) the gun must not land on each other: the one
  // farther out moves on until they clear.
@@ -180,6 +184,12 @@ const GunBench=(()=>{
   if(view.parentNode!==el){host=el;el.replaceChildren(view,wires,tags)}
   wake();return true
  }
+ // Builds a gun and draws it once out of sight, so that opening the screen does not.
+ function warm(i){
+  const g=ready()&&get(i);if(!g)return
+  const to=new T.WebGLRenderTarget(8,8,{colorSpace:T.SRGBColorSpace,samples:4}),prev=renderer.getRenderTarget(),shadows=renderer.shadowMap.enabled
+  try{pivot.add(g.hold);renderer.shadowMap.enabled=false;renderer.setRenderTarget(to);renderer.render(studio,lens)}finally{pivot.clear();renderer.setRenderTarget(prev);renderer.shadowMap.enabled=shadows;to.dispose()}
+ }
  function wake(){if(!raf&&host){last=0;raf=requestAnimationFrame(frame)}}
  function take(on=!want){
   if(pend>=0&&host)show(pend,host,true)
@@ -229,7 +239,7 @@ const GunBench=(()=>{
   const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
   try{
    renderer.shadowMap.enabled=false;renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,lens)
-   renderer.readRenderTargetPixels(target,0,0,W,H,pixels)
+   readNow(target,W,H,pixels)
    const row=W*4,data=img.data
    for(let y=0;y<H;y++)data.set(pixels.subarray(y*row,(y+1)*row),(H-y-1)*row)
    ctx.putImageData(img,0,0);fails=0
@@ -314,7 +324,7 @@ const GunBench=(()=>{
    const half=max(m.x/2/.92,m.y/2/.86*PW/PH,.034);eye.left=-half;eye.right=half;eye.top=half*PH/PW;eye.bottom=-eye.top;eye.updateProjectionMatrix()
    const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled,seen=pivot.visible
    try{
-    pivot.visible=false;renderer.shadowMap.enabled=false;renderer.setRenderTarget(to);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,eye);renderer.readRenderTargetPixels(to,0,0,PW,PH,px)
+    pivot.visible=false;renderer.shadowMap.enabled=false;renderer.setRenderTarget(to);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,eye);readNow(to,PW,PH,px)
     c.width=PW;c.height=PH;const x=c.getContext('2d'),im=x.createImageData(PW,PH);for(let y=0;y<PH;y++)im.data.set(px.subarray(y*PW*4,(y+1)*PW*4),(PH-1-y)*PW*4)
     x.putImageData(im,0,0);src=c.toDataURL('image/png')
    }catch(e){console.warn('Part picture',e)}
@@ -343,6 +353,6 @@ const GunBench=(()=>{
   el.addEventListener('pointercancel',()=>{drag=null});el.addEventListener('pointerleave',()=>{lean=0;if(over2){over2=null;for(const p of gun?.list||[])p.tag?.classList.remove('over')}})
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()})
- return Object.assign(api,{mark,pop,picture,show,take,hands,fitted,get,wake,whole(){if(want){want=open=0;marked=null;host?.classList.remove('apart')}},onchange(f){changed=f},
+ return Object.assign(api,{warm,mark,pop,picture,show,take,hands,fitted,get,wake,whole(){if(want){want=open=0;marked=null;host?.classList.remove('apart')}},onchange(f){changed=f},
   parts:i=>get(i)?.list.filter(p=>!p.free).map(p=>p.name)||[]}),Object.defineProperties(api,{apart:{get:()=>!!want},shown:{get:()=>shown},live:{get:()=>!!ctx&&fails<3},list:{get:()=>gun?.list},yaw:{get:()=>yaw}})
 })()
