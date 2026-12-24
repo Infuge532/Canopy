@@ -80,15 +80,18 @@ const groundSplats=(()=>{
 })()
 const wallSplats=[]
 let wallCursor=0
-function wallSplat(contact,point,dir,size){
- const i=wallCursor++%40
+function wallMark(i){
  let s=wallSplats[i]
  if(!s){
   const material=std(0xffffff,{map:splatMaps[2],transparent:true,depthWrite:false,roughness:.3,
    polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-4,side:T.DoubleSide})
   s=wallSplats[i]={mesh:mesh(scene,new T.PlaneGeometry(1,1),material)}
-  s.mesh.renderOrder=3;s.mesh.receiveShadow=true
+  s.mesh.renderOrder=3;s.mesh.receiveShadow=true;s.mesh.visible=false
  }
+ return s
+}
+function wallSplat(contact,point,dir,size){
+ const i=wallCursor++%40,s=wallMark(i)
  const o=s.mesh,n=contact.n
  o.material.map=splatMaps[2+(i&1)]
  o.position.copy(point).addScaledVector(n,.004)

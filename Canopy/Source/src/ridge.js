@@ -512,7 +512,7 @@ const Ridge=(()=>{
   noise(2700,.3*v,.42);noise(1500,.22*v,.6,.12);noise(3400,.14*v,.3,.3)
   M_leaf??=std(0x5f7d3c,{roughness:.9,side:T.DoubleSide});G_leaf??=new T.PlaneGeometry(.13,.07)
   for(let i=0;i<n;i++){
-   const o=mesh(scene,G_leaf,M_leaf,p.x+rand(-1.5,1.5),p.y+rand(.8,2.6),p.z+rand(-1.5,1.5));o.rotation.set(rand(0,6),rand(0,6),0)
+   const o=Bits.take(G_leaf,M_leaf);o.position.set(p.x+rand(-1.5,1.5),p.y+rand(.8,2.6),p.z+rand(-1.5,1.5));o.rotation.set(rand(0,6),rand(0,6),0)
    blood.push({obj:o,vel:new V(rand(-1.4,1.4),rand(1,3.4),rand(-1.4,1.4)),life:rand(.5,1.1)})
   }
  }

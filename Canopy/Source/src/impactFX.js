@@ -117,7 +117,9 @@ const ImpactFX=(()=>{
  function warm(){
   if(holeMesh)return
   const mat=instanced(std(0xffffff,{map:sheet(false),bumpMap:sheet(true),bumpScale:3.4,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{cells:true}),g=new T.PlaneGeometry(1,1)
-  g.setAttribute('aCell',new T.InstancedBufferAttribute(new Float32Array(HOLES*2),2));holeMesh=pool(g,mat,HOLES);holeMesh.renderOrder=3
+  g.setAttribute('aCell',new T.InstancedBufferAttribute(new Float32Array(HOLES*2),2));holeMesh=pool(g,mat,HOLES);holeMesh.renderOrder=3;holeMesh.setColorAt(0,new T.Color(1,1,1))
+  for(const k of ['glass','wood','chip'])kindPool(k)
+  air()
  }
  function hole(contact,point,skin,scale=1){
   const row=ROWS.indexOf(LOOK[skin].row||skin);if(row<0)return
@@ -174,18 +176,22 @@ const ImpactFX=(()=>{
 
  // ---------- dust that hangs, and sparks that do not
  const DUST=150,SPARKS=160,dusts=[],sparks=[];let dustMesh=null,dustAt=0,sparkMesh=null,sparkAt=0
- function puff(p,v,size,life,color,alpha=.5,grow=2.6){
+ function air(){
   if(!dustMesh){
    const map=canvasTex(128,128,c=>{for(let i=0;i<34;i++){const a=i*2.4,q=5.4*sqrt(i),x=64+cos(a)*q,y=64+sin(a)*q,r=30-q*.42,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,128,128)}})
    const g=new T.PlaneGeometry(1,1);g.setAttribute('aFade',new T.InstancedBufferAttribute(new Float32Array(DUST),1))
    dustMesh=pool(g,instanced(new T.MeshLambertMaterial({color:0xffffff,map,transparent:true,depthWrite:false}),{fade:true}),DUST);dustMesh.receiveShadow=false;dustMesh.renderOrder=6;dustMesh.setColorAt(0,shade.set(0xffffff))
   }
+  if(!sparkMesh){const m=flat(0xffc27a,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});m.color.multiplyScalar(5);sparkMesh=pool(new T.BoxGeometry(1,1,1),m,SPARKS);sparkMesh.receiveShadow=false;sparkMesh.renderOrder=7}
+ }
+ function puff(p,v,size,life,color,alpha=.5,grow=2.6){
+  air()
   const i=dustAt++%DUST,o=dusts[i]??(dusts[i]={p:new V(),v:new V()})
   o.p.copy(p);o.v.copy(v);o.t=0;o.size=size;o.life=life;o.alpha=alpha;o.grow=grow;o.roll=R(0,TAU);o.live=true
   dustMesh.setColorAt(i,shade.set(color));dustMesh.instanceColor.needsUpdate=true;dustMesh.count=min(DUST,max(dustMesh.count,i+1))
  }
  function spark(p,v,life){
-  if(!sparkMesh){const m=flat(0xffc27a,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});m.color.multiplyScalar(5);sparkMesh=pool(new T.BoxGeometry(1,1,1),m,SPARKS);sparkMesh.receiveShadow=false;sparkMesh.renderOrder=7}
+  air()
   const o=sparks[sparkAt%SPARKS]??(sparks[sparkAt%SPARKS]={p:new V(),v:new V()});sparkAt++;o.p.copy(p);o.v.copy(v);o.t=0;o.life=life;o.live=true
  }
  function stepAir(dt){

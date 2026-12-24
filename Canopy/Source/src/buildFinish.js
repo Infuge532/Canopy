@@ -1,7 +1,7 @@
 // What makes a building look lived in. Everything merged by consolidate() gets
 // three things from here: weather and wear in its shading, edges that catch the
 // light, and contact shadow baked from its real shape. The shadow is worked out
-// a few milliseconds at a time, nearest building first, into one shared volume.
+// on the second thread, nearest building first, into one shared volume.
 const BuildFinish=(()=>{
  // mud at the foot, rain streaks, rust, moss; then edge wear, and the bare colour under it
  const kinds={
@@ -13,7 +13,7 @@ const BuildFinish=(()=>{
  const SX=64,SY=32,SZ=64,NX=2,NY=8,NZ=6,W=SX*NX,H=SY*NY,D=SZ*NZ,MOST=15
  const data=new Uint8Array(W*H*D).fill(255),volume=new T.Data3DTexture(data,W,H,D)
  volume.format=T.RedFormat;volume.type=T.UnsignedByteType;volume.minFilter=volume.magFilter=T.LinearFilter;volume.unpackAlignment=1;volume.needsUpdate=true
- const jobs=[];let used=0,job=null,fresh=0
+ const jobs=[];let used=0,job=null
  const uniforms={ageVolume:{value:volume},ageNoise:{value:null}}
 
  function shade(s,k){
@@ -104,46 +104,24 @@ const BuildFinish=(()=>{
  }
  // ---------- the work itself, in slices
  const rays=[];for(let i=0;i<18;i++){const y=1-2*(i+.5)/18,r=Math.sqrt(1-y*y),a=i*2.39996;rays.push([r*Math.cos(a),y,r*Math.sin(a)])}
- function *solve({o,box,cell,g,geos}){
-  const N=SX*SY*SZ,solid=new Uint8Array(N),at=(i,j,k)=>i+SX*(j+SY*k),v=[new V(),new V(),new V()],q=new V()
-  let n=0
-  for(const geo of geos){
-   const p=geo.attributes.position,mat=g.matrixWorld
-   for(let t=0;t<p.count;t+=3){
-    for(let i=0;i<3;i++){v[i].fromBufferAttribute(p,t+i).applyMatrix4(mat).sub(box.min).divide(cell).addScalar(2)}
-    const L=Math.max(v[0].distanceTo(v[1]),v[0].distanceTo(v[2]),v[1].distanceTo(v[2])),s=Math.min(110,Math.ceil(L*1.4)||1)
-    for(let i=0;i<=s;i++)for(let j=0;j<=s-i;j++){const a=i/s,b=j/s;q.copy(v[0]).multiplyScalar(1-a-b).addScaledVector(v[1],a).addScaledVector(v[2],b);const x=q.x|0,y=q.y|0,z=q.z|0;if(x>=0&&y>=0&&z>=0&&x<SX&&y<SY&&z<SZ)solid[at(x,y,z)]=1}
-    n+=s*s;if(n>2500){n=0;yield}
-   }
+ // (the `room` job in offload.js)
+ function lay(o,out){
+  for(let k=0;k<SZ;k++)for(let j=0;j<SY;j++){const from=SX*(j+SY*k);data.set(out.subarray(from,from+SX),o[0]+W*(o[1]+j+H*(o[2]+k)))}
+  // Only this building's corner of the volume goes to the graphics card.
+  if(volume.version&&renderer.properties.get(volume).__version===volume.version){
+   const gl=renderer.getContext()
+   renderer.state.activeTexture(gl.TEXTURE0);renderer.state.bindTexture(gl.TEXTURE_3D,renderer.properties.get(volume).__webglTexture)
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+   gl.texSubImage3D(gl.TEXTURE_3D,0,o[0],o[1],o[2],SX,SY,SZ,gl.RED,gl.UNSIGNED_BYTE,out)
   }
-  const reach=1.5,base=0
-  for(let k=0;k<SZ;k++){
-   for(let j=0;j<SY;j++){for(let i=0;i<SX;i++){
-    let open=0
-    if(!solid[at(i,j,k)])for(const [dx,dy,dz] of rays){
-     const ax=dx/cell.x,ay=dy/cell.y,az=dz/cell.z,step=1/Math.max(Math.abs(ax),Math.abs(ay),Math.abs(az));let free=1
-     for(let d=step;d<reach;d+=step){const x=Math.round(i+ax*d),y=Math.round(j+ay*d),z=Math.round(k+az*d);if(x<0||z<0||y>=SY||x>=SX||z>=SZ)break;if(y<base||solid[at(x,y,z)]){free=d/reach;break}}
-     open+=free
-    }
-    data[o[0]+i+W*(o[1]+j+H*(o[2]+k))]=solid[at(i,j,k)]?70:Math.min(255,open/rays.length*255)
-   }
-   yield}
-  }
+  else volume.needsUpdate=true
  }
- // Small bites while playing. Most of it is done in the menus, all over the map.
- function step(budget=state==='play'?1:30){
-  const end=performance.now()+budget
-  while(performance.now()<end){
-   if(!job){
-    if(!jobs.length)break
-    let best=0,near=1e9;for(const [i,j] of jobs.entries()){const d=j.at.distanceToSquared(camera.position);if(d<near){near=d;best=i}}
-    if(state==='play'&&near>130*130)break
-    job=solve(jobs.splice(best,1)[0])
-   }
-   if(job.next().done){job=null;fresh++}
-  }
-  // The whole volume goes up at once, so wait for a few or for the last.
-  if(fresh&&(fresh>2||!job)){fresh=0;volume.needsUpdate=true}
+ function step(){
+  if(job||!jobs.length)return
+  let best=0,near=1e9;for(const [i,j] of jobs.entries()){const d=j.at.distanceToSquared(camera.position);if(d<near){near=d;best=i}}
+  if(state==='play'&&near>130*130)return
+  const {o,box,cell,g,geos}=job=jobs.splice(best,1)[0]
+  Offload.ask('room',{geos:geos.map(k=>k.attributes.position.array.slice(0,k.attributes.position.count*3)),m:g.matrixWorld.toArray(),min:box.min.toArray(),cell:cell.toArray(),dims:[SX,SY,SZ],rays},out=>{job=null;lay(o,out)})
  }
  return {age,apply,rim,place,step,kinds,get left(){return jobs.length+(job?1:0)},get used(){return used}}
 })()

@@ -44,7 +44,7 @@ const TheatreWorld=(()=>{
   for(let [id,t] of regions)if(test(t)){
    for(let key of t.ids||[])if(woods.get(key)?.tile===t){forgetTimber(key);woods.delete(key)}
    scene.remove(t.root);t.ground?.dispose()
-   for(let m of t.root.children)if(m.isInstancedMesh)m.dispose()
+   for(let m of t.root.children)if(m.isInstancedMesh){m.dispose();for(const g of new Set([m.geometry,m.userData.hi,m.userData.lo]))if(g)dropShape(g)}
    for(let o of t.barriers){let i=solids.indexOf(o);if(i>=0)solids.splice(i,1)}
    fieldHealth.release(t);regions.delete(id)
   }

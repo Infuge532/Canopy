@@ -141,10 +141,10 @@ if(carrying)releaseLoad(carrying);resetFoxes();clearSupplies();Arsenal.reset();G
 resetKnifeKills();$('pullCue').hidden=true;meleeFX=null;bladeFilm.value=bladeCover.value=poseDepth=0;round++;elapsed=kills=jump=up=walk=zoom=kick=swing=step=hit=hurt=fireWait=reload=shake=swap=0;lastDamage=-10;stance=1;collapse=null;landing=stagger=lateral=0;cleared=false;activePatrols=patrols;overlay.visible=true
 $('blackout').style.opacity='0';$('down').hidden=true;$('hud').hidden=hideHUD;$('stat').hidden=!patrols
 
-for(let b of steam){scene.remove(b.s);b.s.material.dispose()}steam.length=0;flareLamp.intensity=0
+for(let b of steam)retireSteam(b.s);steam.length=0;flareLamp.intensity=0
 for(let x of ripples)x.z=-50
 sanitize();inspection=inspectWeight=swayX=swayY=tilt=runWeight=0;lookStart();propReset();ammo=30;weapon=2
-for(let a of [...blood,...traces])scene.remove(a.obj)
+for(let a of [...blood,...traces])retireBit(a.obj)
 blood.length=traces.length=0
 place(player,...startPos())
 for(let i=1;i<actors.length;i++){
@@ -342,11 +342,13 @@ return LodgeLand.split(origin,dir,nearest)}
 function particles(point,isBlood,n=9){
 if(isBlood){contactSpray(point);return}
 for(let i=0;i<n;i++){
-let obj=mesh(scene,bloodGeo,rnd()>.5?dust:smoke);obj.position.copy(point)
+let obj=Bits.take(bloodGeo,rnd()>.5?dust:smoke);obj.position.copy(point)
 let r=rand(.081,.455);obj.scale.set(r,r*1.12,r);blood.push({obj,vel:new V(rand(-1.72,1.72),rand(-.45,2.47),rand(-1.72,1.72)),life:rand(.44,.81)})}}
 const tracerMat=flat(0xffda78,{transparent:true,opacity:.52}),tracerGeo=new T.BoxGeometry(.006,.006,1)
 function trace(a,b){
-let obj=mesh(scene,tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
+let obj=Bits.take(tracerGeo,tracerMat);obj.position.lerpVectors(a,b,.5);obj.scale.z=a.distanceTo(b);obj.lookAt(b);traces.push({obj,life:.058})}
+// Shaders for the pooled bits, built with everything else while loading.
+function warmBits(){for(const m of [dust,smoke])Bits.kind(bloodGeo,m);Bits.kind(tracerGeo,tracerMat);Bits.kind(dropGeo,dropMat,4);warmHits()}
 // Being hit knocks the camera away from the shot and flecks its lens.
 function jar(source,n){
  const p=source?.root?.position,side=p?Math.sign((p.x-camera.position.x)*cos(yaw)-(p.z-camera.position.z)*sin(yaw))||1:0
@@ -631,7 +633,7 @@ if(a.water)a.obj.quaternion.setFromUnitVectors(upAxis,a.vel.clone().normalize())
 if(a.water?p.y<0:p.y<=solidY(p.x,p.z)+.009){
 
 a.life=-1}}
-if(a.life<0){scene.remove(a.obj);list.splice(i,1)}}
+if(a.life<0){retireBit(a.obj);list.splice(i,1)}}
 }
 function tick(dt){
 if(Campaign.cinematic){endTakedown(true);elapsed+=dt;return}
@@ -680,7 +682,11 @@ if(document.hidden||resting&&!refreshWorld){last=seconds;previousState=state;ret
 if(!changed&&!refreshWorld&&ms+.8<due)return
 let interval=state==='menu'?100:1000/(prefs.cap||1000)
 due=changed||refreshWorld||ms-due>interval?ms+interval:due+interval
-let dt=changed?.001:min(.094,max(0,seconds-last))
+// A long frame counts as a twentieth of a second at most, and tick() below never
+// steps further than 23 ms, so nothing is carried through a wall by a stall.
+let dt=changed?.001:min(.05,max(0,seconds-last))
+const began=performance.now()
+if(changed&&state==='play'&&!['paused','pack','survey'].includes(previousState))Warm.begin()
 last=seconds;previousState=state;refreshWorld=false
 if(basin?.pvp)dt*=Match.pace()
 now+=dt
@@ -695,9 +701,13 @@ DeathView.watch()
 if(basin?.pvp)Arena.frame()
 if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
 openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
-drawCrosshair()
+drawCrosshair();if(state==='play')Warm.step()
+Sharp.frame(ms,performance.now()-began)
 }
 async function init(){
+// Asking the driver whether each shader built well stops everything until it has.
+// Only the tests need the answer.
+renderer.debug.checkShaderErrors=location.search.includes('classic')&&!location.search.includes('fast')
 readSettings()
 let loading=document.querySelector('#load small')
 loading.textContent='Preparing materials'
@@ -711,7 +721,7 @@ await rapierReady;armSource=model.scene;handSource=raw.scene;arms();fieldGloves(
 for(let i=0;i<17;i++){let a=soldier(model);a.root.visible=false;a.shadow.visible=false}
 warmGibs();basinPeer=soldier(model);actors.pop();basinPeer.root.visible=basinPeer.shadow.visible=false;basinPeer.hp=0
 loading.textContent='Opening the trails';await new Promise(requestAnimationFrame)
-grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition();ImpactFX.warm();for(const k of ['wood','plaster','stone','metal'])Fracture.core(k)
+grow();prepareFists();await prepareVariants();equipPatrolArt();await surgeReady;await campAssets;await construct();craftStockWorld();buildField();prepareItems();if(typeof buildVillagers==='function')await buildVillagers();if(typeof Economy!=='undefined')Economy.build();if(typeof TownLook!=='undefined')TownLook.build();prepareBreach(model);await prepareExpedition();ImpactFX.warm();warmBits();for(const k of ['wood','plaster','stone','metal'])Fracture.core(k)
 if(typeof Flight!=='undefined')await Flight.prepare(model)
 await Skydive.prepare(model)
 if(typeof Climb!=='undefined'&&DATA.stairway)await Climb.prepare()

@@ -90,16 +90,22 @@ else{
 }
 const steam=[],flareLamp=new T.PointLight(0xffb264,0,3.6,1.8)
 scene.add(flareLamp)
+// Spent puffs wait here, hidden, for the next shot.
+const gunSmoke=[]
+function retireSteam(s){if(s.userData.gunSmoke&&gunSmoke.length<64){s.visible=false;gunSmoke.push(s)}else{scene.remove(s);s.material.dispose()}}
 function report(){
 let at=new V(.18*(1-zoom),-.12,-1.17).applyQuaternion(camera.quaternion).add(camera.position)
 flareLamp.position.copy(at);flareLamp.intensity=6
 for(let i=0;i<4;i++){
-let m=new T.SpriteMaterial({map:glow,color:0xb1b6ae,transparent:true,depthWrite:false,opacity:.12*(1-.65*zoom)})
-let s=new T.Sprite(m);scene.add(s);s.position.copy(at);s.scale.setScalar(.17) // or it fills the view for one frame
+let s=gunSmoke.pop()
+if(s)s.visible=true
+else{s=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xb1b6ae,transparent:true,depthWrite:false}));s.userData.gunSmoke=true;scene.add(s)}
+s.material.opacity=.12*(1-.65*zoom)
+s.position.copy(at);s.scale.setScalar(.17) // or it fills the view for one frame
 steam.push({s,time:0,v:new V(rand(-.15,.15),rand(.26,.57),rand(-.12,.12)).addScaledVector(forward(),rand(.4,1.35))})}}
 function updateSteam(dt){
 flareLamp.intensity*=Math.exp(-dt*67)
 for(let i=steam.length-1;i>=0;i--){
 let b=steam[i];b.time+=dt;b.s.position.addScaledVector(b.v,dt)
 b.s.scale.setScalar(.17+b.time*.55);b.s.material.opacity=.12*(1-.65*zoom)*max(0,1-b.time/.73)
-if(b.time>.74){scene.remove(b.s);b.s.material.dispose();steam.splice(i,1)}}}
+if(b.time>.74){retireSteam(b.s);steam.splice(i,1)}}}

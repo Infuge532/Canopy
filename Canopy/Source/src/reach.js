@@ -96,11 +96,11 @@ add(choose(brush),x,skinY(x,z)-.07,z,s,s*rand(.95,1.35),rnd()*TAU,choose([0x86a8
 jungle=false
 }
 for(let [b,{kind,list}] of items){
-let m=new T.InstancedMesh(b.geo,b.mat,list.length)
+let low=b.low||b.geo.coarse,hi=ownShape(b.geo),m=new T.InstancedMesh(hi,b.mat,list.length)
 for(let [k,[matrix,c]] of list.entries()){m.setMatrixAt(k,matrix);if(kind!=='grass')m.setColorAt(k,color(c))}
 let bounds=new T.Box3()
 for(let [matrix] of list)bounds.expandByPoint(new V().setFromMatrixPosition(matrix).add(root.position))
-m.userData={kind,hi:b.geo,lo:b.low||b.geo.coarse||b.geo,bounds,trees:kind==="wood"?list:null}
+m.userData={kind,hi,lo:low&&low!==b.geo?ownShape(low):hi,bounds,trees:kind==="wood"?list:null}
 if(kind==='grass'||kind==='plant'){
  m.userData.base=m.instanceMatrix.array.slice()
  m.userData.tint=m.instanceColor?.array.slice()
@@ -113,7 +113,7 @@ if(kind==='wood'){
  if(m.userData.hi!==m.userData.lo){
   // Keep a small high-detail instance batch beside the low-detail silhouettes.
   // Both reference the same transforms as the logical tree, including its fall.
-  let near=new T.InstancedMesh(b.geo,b.mat,list.length)
+  let near=new T.InstancedMesh(ownShape(b.geo),b.mat,list.length)
   near.userData.nearTree=true;near.visible=false;near.count=0
   near.boundingSphere=m.boundingSphere.clone()
   near.receiveShadow=near.castShadow=true
@@ -187,7 +187,7 @@ if(peer){
 for(let [id,t] of regions)if(!wanted.has(id)){
 for(let key of t.ids||[])if(woods.get(key)?.tile===t){forgetTimber(key);woods.delete(key)}
 scene.remove(t.root);t.ground?.dispose()
-for(let m of t.root.children)if(m.isInstancedMesh)m.dispose()
+for(let m of t.root.children)if(m.isInstancedMesh){m.dispose();for(const g of new Set([m.geometry,m.userData.hi,m.userData.lo]))if(g)dropShape(g)}
 for(let o of t.barriers){let index=solids.indexOf(o);if(index>=0)solids.splice(index,1)}
 fieldHealth.release(t);regions.delete(id)}
 let built=0

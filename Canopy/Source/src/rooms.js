@@ -139,7 +139,7 @@ function stepRooms(dt){
   moveShutter(d)
   if(d.t===+d.open){roomSound(d.point,'stop');renderer.shadowMap.needsUpdate=true}
  }
- if(collapse){restingAt=roomFocus=null;fieldLamp.visible=false}
+ if(collapse){restingAt=roomFocus=null;fieldLamp.intensity=0}
 }
 function roomPrompt(){
  roomFocus=null

@@ -20,9 +20,9 @@ const Real=(()=>{
  function sleepOne(e){if(!e.state)return;e.state=0;for(const t of e.all)t.dispose();e.bitmap?.close();e.bitmap=null;e.base.source.data=null}
  const SLOTS=['map','normalMap','roughnessMap','metalnessMap','aoMap','alphaMap']
  // Unpack what these objects are made of, and put the rest away.
- function wake(objects){
+ function wake(objects,keep){
   if(!pack||typeof createImageBitmap!=='function')return Promise.resolve()
-  const want=new Set();for(const g of objects)g.traverse(o=>{for(const m of [].concat(o.material||[]))for(const s of SLOTS){const id=m?.[s]?.userData?.real;if(id)want.add(entries.get(id))}})
+  const want=new Set(keep?[keep]:[]);for(const g of objects)g.traverse(o=>{for(const m of [].concat(o.material||[]))for(const s of SLOTS){const id=m?.[s]?.userData?.real;if(id)want.add(entries.get(id))}})
   for(const e of entries.values())if(!want.has(e))sleepOne(e)
   return Promise.all([...want].map(wakeOne))}
  const sleep=()=>{for(const e of entries.values())sleepOne(e)}

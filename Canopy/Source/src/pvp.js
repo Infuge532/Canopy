@@ -961,6 +961,7 @@ const Arena=(()=>{
  }
  // The room itself: who is in it, the rules, the map and the guns you bring.
  function paintMatch(own,over,duel){
+  MapMood.ahead(b.map)
   setText('pvpTitle',(b.size===2?'2v2':'1v1')+(duel?' duel':''))
   setText('pvpSub',duel?'One life a round, first to 6. Both sides get the same two guns, changed every second round.':'First to 10 kills. You start every life with your three guns.')
   setText('pvpCode',b.practice?'Offline':b.code||'········');$('pvpCopy').hidden=!!b.practice

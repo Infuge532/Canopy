@@ -60,9 +60,9 @@ if(b<.64)size*=1.39
 dummy.rotation.set(0,rand(0,TAU),0);dummy.position.set(x,skinY(x,z)-.042,z);dummy.scale.set(size,size,size);dummy.updateMatrix()
 if(!reserved(x,z))mats.push(dummy.matrix.clone())}
 if(!mats.length)continue
-let obj=new T.InstancedMesh(full,mat,mats.length)
+let own=ownShape(full),obj=new T.InstancedMesh(own,mat,mats.length)
 mats.forEach((m,i)=>obj.setMatrixAt(i,m));obj.receiveShadow=true;scene.add(obj)
-grassPatches.push({obj,x:gx+3,z:gz+3,full,coarse})}
+grassPatches.push({obj,x:gx+3,z:gz+3,full:own,coarse:ownShape(coarse)})}
 seed=saved}
 function updateGrowth(){
 // Reserve a track for the camera owner, who is hidden in first person.
@@ -90,7 +90,7 @@ if(ground(x,z)>.018)return
 ripples[rippleIndex++%ripples.length].set(x,z,now,force)
 for(let j=0;j<Math.ceil(23*force);j++){
 let ang=rnd()*TAU,r=rand(.31,1.63)*force,k=rand(.003,.015)*force
-let obj=mesh(scene,dropGeo,dropMat,x,.036,z);obj.scale.set(k,k*rand(1.31,2.12),k);obj.renderOrder=4
+let obj=Bits.take(dropGeo,dropMat,4);obj.position.set(x,.036,z);obj.scale.set(k,k*rand(1.31,2.12),k)
 let vel=new V(sin(ang)*r,rand(.6,2.6)*force,cos(ang)*r)
 blood.push({obj,vel,life:.68,water:true})}
 let distance=hypot(camera.position.x-x,camera.position.z-z)

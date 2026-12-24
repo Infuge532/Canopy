@@ -50,7 +50,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(71,innerWidth/innerHeight,.032,160)
 const overlay=new T.Scene(),handCam=new T.PerspectiveCamera(65,camera.aspect,.015,5)
-const fullRatio=()=>min(max(1.11,devicePixelRatio),1.6,2380/innerWidth);let ratio=fullRatio()
+const fullRatio=()=>min(max(1.11,devicePixelRatio),1.5,2380/innerWidth);let ratio=fullRatio()
 function resize(){renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);camera.aspect=handCam.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();handCam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize()
 const color=c=>new T.Color(c),texLoader=new T.TextureLoader(),maps={}
@@ -165,6 +165,17 @@ if(b.floor==='leaf'||b.floor==='stick'||b.floor==='moss'||b.plant==='litter'&&de
 else dummy.updateMatrix()
 if(['shrub','palm','broad','fern'].includes(b.plant))fieldHealth.plant(x,y,z,min(1.6,sx*.56),sy*(b.plant==='fern'?.72:1.09))
 b.list.push([dummy.matrix.clone(),color(c),b.timber]);return true}
+// Patches that draw the same plant share its corners on the graphics card, but
+// each has a handle of its own. With one between them the driver had to be
+// told again, for every patch in every picture, where its instances are.
+function ownShape(g){
+ const o=new T.BufferGeometry();o.attributes=g.attributes;o.index=g.index;o.groups=g.groups;o.drawRange=g.drawRange
+ o.morphAttributes=g.morphAttributes;o.morphTargetsRelative=g.morphTargetsRelative
+ if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox()
+ o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;return o
+}
+// Frees only the handle. The corners belong to every other patch too.
+function dropShape(o){o.attributes={};o.index=null;o.dispose()}
 function bake(){
 for(const b of batches.keys()){
 if(!b.list.length)continue
@@ -174,11 +185,11 @@ const cells=new Map()
 for(let item of b.list){let p=item[0].elements,s=b.low?8:b.limit?9:16,key=b.list.length<60&&!b.limit&&!b.low?0:Math.floor(p[12]/s)+Math.floor(p[14]/s)*65536
 if(!cells.has(key))cells.set(key,[]);cells.get(key).push(item)}
 for(let entries of cells.values()){
-let m=new T.InstancedMesh(b.geo,b.mat,entries.length)
+let hi=ownShape(b.geo),m=new T.InstancedMesh(hi,b.mat,entries.length)
 entries.forEach(([matrix,c,timber],i)=>{if(timber)registerTree(m,i,matrix,null,timber);m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
 m.userData.floor=b.floor||b.plant;m.receiveShadow=true;m.castShadow=b.cast;scene.add(m);if(b.surface){m.userData.kind=b.surface;structures.push(m)}
-if(b.limit){m.computeBoundingSphere();let center=m.boundingSphere.center;nearScans.push({m,hi:b.geo,lo:b.geo.coarse||b.geo,x:center.x,z:center.z,d:b.limit+Math.min(8,m.boundingSphere.radius)})}
-if(b.low){m.computeBoundingSphere();let c=m.boundingSphere.center;habitatLOD.push({m,hi:b.geo,lo:b.low,x:c.x,z:c.z,span:Math.min(8,m.boundingSphere.radius)})}};b.list=[]
+if(b.limit){m.computeBoundingSphere();let center=m.boundingSphere.center;nearScans.push({m,hi,lo:b.geo.coarse?ownShape(b.geo.coarse):hi,x:center.x,z:center.z,d:b.limit+Math.min(8,m.boundingSphere.radius)})}
+if(b.low){m.computeBoundingSphere();let c=m.boundingSphere.center;habitatLOD.push({m,hi,lo:ownShape(b.low),x:c.x,z:c.z,span:Math.min(8,m.boundingSphere.radius)})}};b.list=[]
 }
 renderer.shadowMap.needsUpdate=true
 }

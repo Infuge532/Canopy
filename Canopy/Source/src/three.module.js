@@ -20971,6 +20971,15 @@ function WebGLPrograms( renderer, cubemaps, cubeuvmaps, extensions, capabilities
 
 		_activeChannels.clear();
 
+		// Canopy: shadow shaders use no lights, but would be built again for every
+		// change in how many there are, and that count is the last picture's.
+		if ( material.isMeshDepthMaterial || material.isMeshDistanceMaterial ) {
+
+			for ( const n of [ 'numDirLights', 'numPointLights', 'numSpotLights', 'numSpotLightMaps', 'numRectAreaLights', 'numHemiLights', 'numDirLightShadows', 'numPointLightShadows', 'numSpotLightShadows', 'numSpotLightShadowsWithMaps', 'numLightProbes' ] ) parameters[ n ] = 0;
+			parameters.shadowMapEnabled = false;
+
+		}
+
 		return parameters;
 
 	}

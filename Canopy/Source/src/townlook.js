@@ -38,6 +38,9 @@ const TownLook=(()=>{
    part(goods,M.dark,.55,.935,.72,.75,.05,.07);part(goods,M.iron,.25,.935,.72,.5,.03,.03)
    part(goods,M.iron,1.05,1.0,.55,.12,.16,.12)
   }else Nihon.ware({...f,g:goods},kind)
+  // Forty pieces of fruit are one mesh to a basket's colour, not forty.
+  {let plain=true,cast=false,shade=false;goods.traverse(o=>{if(!o.isMesh)return;if(Array.isArray(o.material))plain=false;cast||=o.castShadow;shade||=o.receiveShadow})
+   if(plain){stitch(goods);for(const o of goods.children){o.castShadow=cast;o.receiveShadow=shade;o.matrixAutoUpdate=false}}}
   // A cloth thrown over the counter at night.
   const cover=part(g,M.cloth,0,.97,.55,2.7,.16,.8);cover.visible=false
   const c=cos(angle),s=sin(angle),wpt=(x,z)=>new V(wx+x*c+z*s,y,wz-x*s+z*c)

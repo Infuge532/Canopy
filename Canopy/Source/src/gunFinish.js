@@ -126,7 +126,7 @@ const GunFinish=(()=>{
  let base=0
  // On the sights the stock is against your cheek, too close to see: it fades
  // out of the bottom of the view instead of filling it.
- function light(){
+ function light(dt=1/60){
   near.value=weapon===2&&!unarmed?(propIndex===0?.29:propIndex===23?0:.188)*smooth((zoom-.3)/.6):0
   const env=sky();if(!env)return
   base||=overlay.environmentIntensity||1.6
@@ -136,7 +136,7 @@ const GunFinish=(()=>{
    if(m.envMap!==env){m.envMap=env;m.needsUpdate=true}
    m.envMapRotation.copy(turned);m.envMapIntensity=m.userData.sheen*level
   }
-  Lamp.step(level)
+  Lamp.step(dt)
  }
  // Photographs: the issued guns are pictured with their own materials, which
  // must reflect the studio, not the player's view. light() sets them back.
@@ -146,11 +146,11 @@ const GunFinish=(()=>{
  // background.
  const Lamp=(()=>{
   let key=null,rim=null;const dir=new V,want=new V
-  function step(){
+  function step(dt){
    if(!key){key=overlay.children.find(o=>o.isDirectionalLight&&!o.userData.rim);rim=overlay.children.find(o=>o.userData.rim);if(!key)return}
    dir.copy(sun.position).sub(sun.target.position).normalize().applyQuaternion(turn)
    want.set(-.42,.78,.46).addScaledVector(dir,.85);if(want.y<.3)want.y=.3;if(want.z<.02)want.z=.02
-   key.position.lerp(want.normalize().multiplyScalar(6),.18)
+   key.position.lerp(want.normalize().multiplyScalar(6),1-Math.pow(.82,dt*60))
   }
   return {step}
  })()
@@ -159,75 +159,43 @@ const GunFinish=(()=>{
 
  // ---------- edges and recesses, per corner of every triangle
  // Positions are compared in the gun's own frame, so parts shade each other.
- function survey(root,meshes){
-  root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),box=new T.Box3(),v=new V(),parts=[]
+ // The sums are the `gun` job in offload.js; this packs a gun up for it.
+ function pack(root,meshes){
+  root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),box=new T.Box3(),v=new V(),list=[],parts=[]
   for(const m of meshes){
    if(m.geometry.attributes.gunFx)continue
    if(m.geometry.index)m.geometry=m.geometry.toNonIndexed()
    const p=m.geometry.attributes.position,mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),q=new Float32Array(p.count*3)
    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mat);q[i*3]=v.x;q[i*3+1]=v.y;q[i*3+2]=v.z;box.expandByPoint(v)}
-   parts.push({m,q,n:p.count})
+   parts.push(q);list.push(m.geometry)
   }
-  if(!parts.length)return
-  const size=box.getSize(new V()),unit=Math.max(size.x,size.y,size.z)/170,pad=3
-  const nx=Math.ceil(size.x/unit)+pad*2,ny=Math.ceil(size.y/unit)+pad*2,nz=Math.ceil(size.z/unit)+pad*2,grid=new Uint8Array(nx*ny*nz)
-  const cell=(x,y,z)=>{const i=((x-box.min.x)/unit+pad)|0,j=((y-box.min.y)/unit+pad)|0,k=((z-box.min.z)/unit+pad)|0;return i<0||j<0||k<0||i>=nx||j>=ny||k>=nz?-1:i+nx*(j+ny*k)}
-  for(const {q,n} of parts)for(let t=0;t<n*3;t+=9){
-   const ax=q[t],ay=q[t+1],az=q[t+2],bx=q[t+3]-ax,by=q[t+4]-ay,bz=q[t+5]-az,cx=q[t+6]-ax,cy=q[t+7]-ay,cz=q[t+8]-az
-   const L=Math.max(Math.hypot(bx,by,bz),Math.hypot(cx,cy,cz),Math.hypot(bx-cx,by-cy,bz-cz)),s=Math.min(160,Math.ceil(L/unit*1.3)||1)
-   for(let i=0;i<=s;i++)for(let j=0;j<=s-i;j++){const u=i/s,w=j/s,c=cell(ax+bx*u+cx*w,ay+by*u+cy*w,az+bz*u+cz*w);if(c>=0)grid[c]=1}
-  }
-  const rays=[];for(let i=0;i<14;i++){const y=1-(i+.5)/14*.94,r=Math.sqrt(1-y*y),a=i*2.39996;rays.push([r*Math.cos(a),y,r*Math.sin(a)])}
-  for(const {m,q,n} of parts){
-   const fx=new Float32Array(n*2),near=new Map(),key=i=>Math.round(q[i*3]*8e3)+','+Math.round(q[i*3+1]*8e3)+','+Math.round(q[i*3+2]*8e3),face=new Float32Array(n),seen=new Map()
-   for(let t=0;t<n;t+=3){
-    const a=t*3,b=a+3,c=a+6,ux=q[b]-q[a],uy=q[b+1]-q[a+1],uz=q[b+2]-q[a+2],wx=q[c]-q[a],wy=q[c+1]-q[a+1],wz=q[c+2]-q[a+2]
-    let x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx;const A=Math.hypot(x,y,z)||1e-12,L=Math.max(Math.hypot(ux,uy,uz),Math.hypot(wx,wy,wz),Math.hypot(ux-wx,uy-wy,uz-wz))
-    x/=A;y/=A;z/=A;face[t]=x;face[t+1]=y;face[t+2]=z
-    const thin=A/(L||1) // how wide the strip is: bevels are narrow
-    for(let i=0;i<3;i++){const k=key(t+i);let l=near.get(k);if(!l)near.set(k,l=[]);l.push(x,y,z,thin)}
-   }
-   for(let t=0;t<n;t+=3){
-    const x=face[t],y=face[t+1],z=face[t+2];let turn=1,mine=9,broad=0
-    for(let i=0;i<3;i++){const l=near.get(key(t+i));for(let j=0;j<l.length;j+=4){const d=x*l[j]+y*l[j+1]+z*l[j+2];if(d>.05)turn=Math.min(turn,d);if(d<.985)broad=Math.max(broad,l[j+3]);if(d>.9999)mine=Math.min(mine,l[j+3])}}
-    // A narrow strip that bends away from its neighbours is a worn edge.
-    const edge=turn<.965&&broad>unit*1.5?Math.max(0,1-mine/(unit*1.15))*Math.min(1,(1-turn)*3.4):0
-    for(let i=0;i<3;i++){
-     const o=(t+i)*3,k=key(t+i)+'|'+Math.round(x*4)+Math.round(y*4)+Math.round(z*4);let shut=seen.get(k)
-     if(shut===undefined){
-      // A frame around the face, then rays out into the space in front of it.
-      const hx=Math.abs(y)<.9?0:1,hy=Math.abs(y)<.9?1:0;let tx=hy*z,ty=-hx*z,tz=hx*y-hy*x;const T1=Math.hypot(tx,ty,tz)||1;tx/=T1;ty/=T1;tz/=T1
-      const sx=y*tz-z*ty,sy=z*tx-x*tz,sz=x*ty-y*tx;let hit=0
-      for(const [a,b,c] of rays){const dx=tx*a+x*b+sx*c,dy=ty*a+y*b+sy*c,dz=tz*a+z*b+sz*c
-       for(let d=2.1;d<13;d+=1.35){const g=cell(q[o]+(x*1.2+dx*d)*unit,q[o+1]+(y*1.2+dy*d)*unit,q[o+2]+(z*1.2+dz*d)*unit);if(g<0)break;if(grid[g]){hit+=1-d/16;break}}}
-      seen.set(k,shut=Math.min(1,Math.max(0,hit/rays.length*1.55-.1)))
-     }
-     fx[(t+i)*2]=edge;fx[(t+i)*2+1]=shut
-    }
-   }
-   m.geometry.setAttribute('gunFx',new T.BufferAttribute(fx,2))
-  }
+  return parts.length&&{list,job:{parts,min:box.min.toArray(),size:box.getSize(new V()).toArray()}}
  }
+ const wear=(list,out)=>list.forEach((g,i)=>{if(!g.attributes.gunFx)g.setAttribute('gunFx',new T.BufferAttribute(out[i],2))})
+ function survey(root,meshes){const p=pack(root,meshes);if(p)wear(p.list,Offload.now('gun',p.job))}
+ // The same, worn a moment later: until then the gun is drawn clean.
+ function surveyLater(root,meshes,done){const p=pack(root,meshes);if(!p)return done();Offload.ask('gun',p.job,out=>{wear(p.list,out);done()})}
  const bodies=g=>{const l=[];g.traverse(o=>{if(o.isMesh&&!o.userData.gunsmith&&!o.isSkinnedMesh&&o.material&&!Array.isArray(o.material)&&!o.material.isMeshBasicMaterial&&!o.material.transparent)l.push(o)});return l}
  const ready=new Set
  const hosts=i=>i?viewModels[i]&&[viewModels[i]]:rig.children.length&&[rig]
- function now(i){
-  if(ready.has(i))return true
+ const making=new Set,coatedOnce=new Set
+ function now(i,later=false){
+  if(ready.has(i)&&(later||!making.has(i)))return true
   const h=hosts(i);if(!h)return false
   ready.add(i);const g=h[0]
   const list=bodies(g).filter(o=>i||rig.children.slice(0,rig.userData.gunParts).some(c=>{for(let p=o;p;p=p.parent)if(p===c)return true}))
-  survey(g,list)
-  if(i<4)for(const o of list){const m=o.material,c=m.color,light=(c.r+c.g+c.b)/3,n=m.name||''
+  if(later){making.add(i);surveyLater(g,list,()=>making.delete(i))}else{survey(g,list);making.delete(i)}
+  if(i<4&&!coatedOnce.has(i)&&coatedOnce.add(i))for(const o of list){const m=o.material,c=m.color,light=(c.r+c.g+c.b)/3,n=m.name||''
    coat(m,/Wood|Olive/i.test(n)?'paint':/Cord|rubber/i.test(n)||m.roughness>.85?'polymer':light>.2?'steel':'metal',i?({1:.286,2:.63,3:1.11}[i]||1):1)}
   return true
  }
- // The first gun at once, the rest one at a time between frames.
+ // One gun at a time, the one in hand first, on the second thread (offload.js).
  let queue=null
  function step(){
   queue??=gunIds.slice()
-  if(!queue.length)return
+  if(!queue.length||making.size)return
   const wants=queue.includes(propIndex)?propIndex:queue[0]
-  if(now(wants))queue=queue.filter(i=>i!==wants)
+  if(now(wants,true))queue=queue.filter(i=>i!==wants)
  }
  // A gun built with other parts, aged as the rest are.
  const age=g=>survey(g,bodies(g))

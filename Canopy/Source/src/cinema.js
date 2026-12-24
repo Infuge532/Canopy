@@ -217,6 +217,7 @@ pixel.set(1/pixel.x,1/pixel.y)
 // Render the expensive second camera only near water and only while the
 // river could be in view. The static sky reflection fades in at the edge.
 camera.updateMatrixWorld(true)
+Bits.draw()
 prepareCanopy()
 let margin=bank(camera.position.x,camera.position.z)
 let toward=(river(camera.position.z)-camera.position.x)*(-camera.matrixWorld.elements[8])
@@ -237,7 +238,8 @@ water.visible=true;skyGroup.position.copy(camera.position)
 refreshMirror.value=shouldReflect?1-smooth((margin-10)/7):0
 LaserSight.frame();ScopeGlass.render()
 renderer.setRenderTarget(film);renderer.clear()
-renderer.render(scene,camera)
+FarBodies.swap();Gather.swap()
+try{renderer.render(scene,camera)}finally{Gather.back();FarBodies.back()}
 handCam.updateProjectionMatrix()
 let e=handCam.projectionMatrix.elements
 if(poseDepth&&blade.visible&&meleeFX?.held){

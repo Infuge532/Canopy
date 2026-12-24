@@ -78,18 +78,28 @@ function breakCostume(a){
  trim.scale.set(1/abs(scale.x||1),1/abs(scale.y||1),1/abs(scale.z||1))
  contactSpray(n.p,true)
 }
+function sprayAt(i){
+ let s=sprays[i]
+ if(!s){
+  const material=fxWet.clone()
+  material.transparent=true;material.depthWrite=false
+  s=sprays[i]={mesh:mesh(scene,surgeGeometry,material)}
+  s.mesh.castShadow=false;s.mesh.receiveShadow=false;s.mesh.visible=false
+ }
+ return s
+}
+// One of everything a hit on somebody leaves, out of sight, so that Warm finds
+// their shaders. The first hit of a match used to stop to build them.
+function warmHits(){
+ wallMark(0);if(surgeGeometry)sprayAt(0)
+ for(const [geo,mat] of [[fabricPatch,markClothMaterial],[woundPatch,woundMaterial],[woundPatch,throatMaterial]])mesh(scene,geo,mat).visible=false
+}
 function contactSpray(p,large=false){
  if(!p||!Number.isFinite(p.x)||camera.position.distanceToSquared(p)>42*42)return
  if(!prefs.effects){impactPuff(p,4);return}
  const full=prefs.effects>1
  if(full&&surgeGeometry){
-  let i=sprayIndex++%4,s=sprays[i]
-  if(!s){
-   const material=fxWet.clone()
-   material.transparent=true;material.depthWrite=false
-   s=sprays[i]={mesh:mesh(scene,surgeGeometry,material)}
-   s.mesh.castShadow=false;s.mesh.receiveShadow=false
-  }
+  let i=sprayIndex++%4,s=sprayAt(i)
   s.mesh.position.copy(p);s.mesh.rotation.set(rand(-.6,.6),rand(0,TAU),rand(-1.2,1.2))
   s.live=s.mesh.visible=true;s.age=0;s.size=large?.184:.094
   s.mesh.scale.setScalar(.008);s.mesh.material.opacity=.92

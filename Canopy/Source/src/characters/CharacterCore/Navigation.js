@@ -49,32 +49,51 @@ const TrailNavigation=(()=>{
   }
   return best
  }
+ // The search's own memory, kept between searches. A cell counts as untouched
+ // until its mark is this search's number, so nothing has to be wiped first.
+ let mark,via,cost,search=0
+ const heapF=[],heapI=[]
+ function push(f,i){
+  let n=heapI.length
+  while(n){const up=(n-1)>>1;if(heapF[up]<=f)break;heapF[n]=heapF[up];heapI[n]=heapI[up];n=up}
+  heapF[n]=f;heapI[n]=i
+ }
+ function pop(){
+  const top=heapI[0],f=heapF.pop(),i=heapI.pop(),size=heapI.length
+  if(size){
+   let n=0
+   for(;;){let k=2*n+1;if(k>=size)break;if(k+1<size&&heapF[k+1]<heapF[k])k++;if(heapF[k]>=f)break;heapF[n]=heapF[k];heapI[n]=heapI[k];n=k}
+   heapF[n]=f;heapI[n]=i
+  }
+  return top
+ }
  function path(from,to){
   const g=sceneGrid||build(),a=nearest(from),b=nearest(to)
   if(a<0||b<0)return []
-  const via=new Int32Array(total).fill(-1),cost=new Float32Array(total).fill(Infinity)
-  const heuristic=i=>Math.hypot((i%width)-(b%width),Math.floor(i/width)-Math.floor(b/width))
-  const work=[a],pending=new Uint8Array(total),f=new Float32Array(total)
-  via[a]=a;cost[a]=0
-  while(work.length){
-   let k=0
-   for(let j=1;j<work.length;j++)if(f[work[j]]<f[work[k]])k=j
-   const i=work[k];work[k]=work.at(-1);work.pop();pending[i]=0
+  if(mark?.length!==total){mark=new Uint32Array(total);via=new Int32Array(total);cost=new Float32Array(total);search=0}
+  const now=(search+=2),bx=b%width,bz=Math.floor(b/width)
+  heapF.length=heapI.length=0
+  via[a]=a;cost[a]=0;mark[a]=now;push(0,a)
+  while(heapI.length){
+   const i=pop()
+   // A cell bettered while it waited is in the heap twice; the first out was the better.
+   if(mark[i]===now+1)continue
+   mark[i]=now+1
    if(i===b){
     const trail=[]
     for(let j=b;j!==a;j=via[j])trail.push(point(j))
     if(!trail.length)trail.push(point(a))
     return trail.reverse()
    }
-   for(const u of [1,-1,0])for(const v of [-1,1,0]){
+   const ix=i%width
+   for(let u=1;u>=-1;u--)for(let v=-1;v<=1;v++){
     const j=i+u+v*width
-    if(!g.open[j]||Math.abs(i%width-j%width)>1||i===j)continue
+    if(!g.open[j]||Math.abs(ix-j%width)>1||i===j)continue
     const rise=Math.abs(g.y[j]-g.y[i])
     if(rise>.57||(u&&v&&(!g.open[i+u]||!g.open[i+v*width])))continue
-    const c=cost[i]+(u&&v?1.414:1)+rise*1.2+Math.max(0,-g.y[j])*1.4
-    if(c+.0001>=cost[j])continue
-    via[j]=i;cost[j]=c;f[j]=c+heuristic(j)
-    if(!pending[j]){pending[j]=1;work.push(j)}
+    const c=cost[i]+(u&&v?1.414:1)+rise*1.2+Math.max(0,-g.y[j])*1.4,seen=mark[j]>=now
+    if(seen&&c+.0001>=cost[j])continue
+    via[j]=i;cost[j]=c;mark[j]=now;push(c+Math.hypot(j%width-bx,Math.floor(j/width)-bz),j)
    }
   }
   return []

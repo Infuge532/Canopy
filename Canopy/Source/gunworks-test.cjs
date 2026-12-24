@@ -38,7 +38,7 @@ function barrier(g,x,y,z,w,h,d,angle=0,m='wood'){const o={x:g.position.x+x,y:g.p
 const camp=src('camp.js'),world=src('world.js')
 const code=[engine,helpers,
  cut(world,'const DUEL_LOTS=','function duelGround'),cut(camp,'function part(','function prop('),cut(camp,'function sandbag(','// Shear each plank'),
- cut(src('viewProps.js'),'const propNames=','function scopedIn'),src('gunFinish.js'),src('arsenal.js'),src('gunWorks.js'),src('kit.js'),src('mapLevels.js'),src('radiance.js'),src('grandKit.js'),src('meridian.js'),src('drydock.js'),src('laststop.js'),src('duelMaps.js'),
+ cut(src('viewProps.js'),'const propNames=','function scopedIn'),src('offload.js'),src('gunFinish.js'),src('arsenal.js'),src('gunWorks.js'),src('kit.js'),src('mapLevels.js'),src('radiance.js'),src('grandKit.js'),src('meridian.js'),src('drydock.js'),src('laststop.js'),src('duelMaps.js'),
  ';Object.assign(globalThis,{T,Arsenal,GunWorks,DuelMaps,gunCards,gunHold,gunScoped,viewModels,kitRifle,barriers,structures,DUEL_LOTS})'].join('\n')
 const canvasStub=new Proxy({},{get:(o,k)=>k==='getImageData'||k==='createImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray((w||x)*(h||y)*4),width:w||x,height:h||y}):k==='measureText'?()=>({width:10}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):o[k]??(()=>{}),set:(o,k,v)=>{o[k]=v;return true}})
 const ctx={console,Math,JSON,Object,Array,Set,Map,String,Number,Error,Symbol,Promise,Proxy,Float32Array,Uint32Array,Uint16Array,Uint8Array,Int32Array,Int16Array,Int8Array,Uint8ClampedArray,Float64Array,ArrayBuffer,DataView,WeakMap,WeakSet,TextDecoder,

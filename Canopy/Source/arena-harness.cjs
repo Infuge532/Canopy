@@ -11,7 +11,7 @@ function fakePeer(){
  function conn(key,label){const ev={},c={key,label,serialization:'raw',open:false,on(k,f){ev[k]=f},ev,dataChannel:{bufferedAmount:0},send(s){hub('send',self.id,key,s)},close(){if(!c.open)return;c.open=false;hub('close',self.id,key);ev.close?.()},go(){c.open=true;ev.open?.()}};conns.set(key,c);return c}
  window.hubIn=(kind,key,x)=>{if(kind==='conn'){const c=conn(key,x);self.ev.connection(c);setTimeout(()=>c.go(),5)}else if(kind==='data')conns.get(key)?.ev.data?.(x);else if(kind==='close'){const c=conns.get(key);if(c?.open){c.open=false;c.ev.close?.()}}}
 }
-async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],width=1280,height=760,wire={delay:0}}={}){
+async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],width=1280,height=760,wire={delay:0},query=''}={}){
  const b=await chromium.launch({...(fs.existsSync(local)?{executablePath:local}:{channel:'chrome'}),headless:true,args:['--use-angle=metal','--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
  const errors=[],ctx=await b.newContext({viewport:{width,height}}),peers=new Map(),links=new Map()
  await ctx.exposeBinding('hub',async({page},kind,id,x,y)=>{
@@ -27,7 +27,7 @@ async function openArena({file='Checks/Arena.html',names=['Juniper','Rowan'],wid
   let dead;const broke=new Promise((_,no)=>dead=no);broke.catch(()=>{}) // a script error while loading ends the wait at once
   p.on('pageerror',e=>{errors.push(name+' '+e.stack.slice(0,600));dead(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(name+' '+m.text().slice(0,300))})
-  await p.goto(url.pathToFileURL(path.resolve(file)).href+'?classic',{timeout:95000})
+  await p.goto(url.pathToFileURL(path.resolve(file)).href+'?classic'+query,{timeout:95000})
   await Promise.race([broke,p.waitForFunction(()=>{const l=document.querySelector('#load');if(/Could not load/.test(l?.innerText||''))throw Error('the game did not start');return window.inspectWorld&&l.hidden},null,{timeout:150000})])
   await p.evaluate(fakePeer)
   const q=s=>p.evaluate(x=>window.inspectWorld(x),s),j=async s=>JSON.parse(await q('JSON.stringify('+s+')'))

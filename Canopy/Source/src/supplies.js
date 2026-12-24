@@ -240,14 +240,16 @@ function survey(){
 
 let badgeOn=false,lampOn=false
 const fieldLamp=new T.SpotLight(0xffe7b8,0,14,.55,.69,1.7)
-fieldLamp.visible=false;scene.add(fieldLamp,fieldLamp.target)
+// Off is dark, never hidden: a shader is built for a number of lights, so taking
+// one away stopped the game while every shader was built again.
+scene.add(fieldLamp,fieldLamp.target)
 function toggleBadge(on){
  badgeOn=on
  $('nav').style.filter=on?'drop-shadow(0 0 5px #d5ac52)':''
 }
 function updateLamp(){
- fieldLamp.visible=(lampOn||GunParts.light(propIndex)&&weapon===2&&!unarmed)&&state==='play'&&!collapse
- if(!fieldLamp.visible)return
- fieldLamp.intensity=22
+ const on=(lampOn||GunParts.light(propIndex)&&weapon===2&&!unarmed)&&state==='play'&&!collapse
+ fieldLamp.intensity=on?22:0
+ if(!on)return
  fieldLamp.position.copy(camera.position);fieldLamp.target.position.copy(camera.position).add(forward())
 }

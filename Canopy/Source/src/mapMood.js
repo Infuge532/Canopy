@@ -20,7 +20,7 @@ const MapMood=(()=>{
   laststop:{...base,sky:'overcast_soil',turn:1.4,env:.9,sun:1.2,fog:[0x7f8a8c,.0125],key:.21,look:[.8,.44,.044],low:0xe6f0f2}}
  let id=null,forced=false,m=null,photo=null,env=null,kept=null,wanted=null
  const on=()=>!!m
- const picture={value:new T.Texture()},envs=new Map(),balance={}
+ const picture={value:new T.Texture()},envs=new Map(),making=new Map(),balance={}
  function dome(){
   if(photo)return photo
   return photo=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{sky:picture,turn:{value:0},gain:{value:new T.Color(1,1,1)},mist:{value:new T.Color()},night:{value:0},warm:{value:0},sunDir:{value:new V()}},
@@ -40,17 +40,17 @@ const MapMood=(()=>{
      gl_FragColor=vec4(c,1.);
      #include <colorspace_fragment>
     }`})}
+ const entry=name=>{const e=Real.entries.get('sky_'+name)||(Real.tex('sky_'+name,{flip:true}),Real.entries.get('sky_'+name));e.base.wrapS=T.RepeatWrapping;e.base.wrapT=T.ClampToEdgeWrapping;e.base.generateMipmaps=false;e.base.minFilter=T.LinearFilter;return e}
  async function load(name){
-  const e=Real.entries.get('sky_'+name)||(Real.tex('sky_'+name,{flip:true}),Real.entries.get('sky_'+name));e.base.wrapS=T.RepeatWrapping;e.base.wrapT=T.ClampToEdgeWrapping;e.base.generateMipmaps=false;e.base.minFilter=T.LinearFilter
-  await Real.wakeOne(e);picture.value=e.base
-  if(!envs.has(name)){const d=await Real.sky(name),half=new Uint16Array(d.length),sum=[0,0,0];
+  await Real.wakeOne(entry(name))
+  if(!envs.has(name))await(making.get(name)||making.set(name,(async()=>{const d=await Real.sky(name),half=new Uint16Array(d.length),sum=[0,0,0];
    // An overcast sky is grey: take the photograph's own colour cast out.
    for(let i=64*256*4;i<d.length;i+=4)for(let k=0;k<3;k++)sum[k]+=min(d[i+k],3)
    const mid=(sum[0]+sum[1]+sum[2])/3,wb=sum.map(v=>mix(1,mid/v,.85));balance[name]=wb;for(let i=0;i<d.length;i++)if(i%4<3)d[i]*=wb[i%4]
 
    // Below the horizon the light comes off wet ground, not off a second sky.
    for(let y=0;y<128;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,down=clamp((63-y)/6);for(let k=0;k<3;k++){const up=d[(clamp(127-y,64,127)*256+x)*4+k];half[i+k]=T.DataUtils.toHalfFloat(mix(d[i+k],up*[.2,.19,.17][k],down))}half[i+3]=15360}
-   const t=new T.DataTexture(half,256,128,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;envs.set(name,t)}
+   const t=new T.DataTexture(half,256,128,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;envs.set(name,t)})().finally(()=>making.delete(name))).get(name))
   return envs.get(name)}
  // Get a map's light and surfaces ready; called as the match begins.
  function show(map,force=false){
@@ -59,7 +59,13 @@ const MapMood=(()=>{
   id=map;m=MOODS[map];forced=force;fresh=true;env=null
   const parts=map==='sluice'?Sluice.parts:DuelMaps.has(map)?DuelMaps.get(map).parts:[]
   const token=wanted={}
-  return Promise.all([Real.wake(parts||[]),load(m.sky)]).then(([,e])=>{if(wanted!==token||!m)return;env=e;if(basinLighting?.active)apply(basinLighting,last)})}
+  const e=entry(m.sky),woken=Real.wake(parts||[],e)
+  // Unpacked in the room already: light the first picture with it. A sky that
+  // came in later was another size, and every shader was built twice.
+  if(e.state===2&&envs.has(m.sky)){picture.value=e.base;env=envs.get(m.sky)}
+  return Promise.all([woken,load(m.sky)]).then(([,t])=>{if(wanted!==token||!m)return;picture.value=e.base;env=t;if(basinLighting?.active)apply(basinLighting,last)})}
+ // The map chosen in the room: get its sky in before anyone presses start.
+ function ahead(map){const sky=MOODS[map]?.sky;if(sky&&Real.pack&&!(envs.has(sky)&&entry(sky).state))load(sky).catch(()=>{})}
  function hide(){
   if(!m&&!kept)return Promise.resolve()
   m=id=null;wanted=null;forced=false;env=null
@@ -143,7 +149,7 @@ const MapMood=(()=>{
   const g=grade.uniforms;g.meterTex.value=meters[which].texture;g.haloA.value=halo[1].texture;g.haloB.value=halo[2].texture}
  // A new life or a cut to another view starts with the camera already settled.
  const cut=()=>{fresh=true}
- return {MOODS,show,hide,apply,measure,cut,on,get id(){return id},get ready(){return !!env}}
+ return {MOODS,show,ahead,hide,apply,measure,cut,on,get id(){return id},get ready(){return !!env}}
 })()
 // In PvP the player wears the camera unless they turned that off in Options.
 function camStyle(){return basin?.pvp&&prefs.arenaCam&&MapMood.on()?2:prefs.cameraStyle}
