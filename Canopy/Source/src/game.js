@@ -700,7 +700,7 @@ else if(talk)TownLife.talkFrame(dt)
 DeathView.watch()
 if(basin?.pvp)Arena.frame()
 if(state=='menu'){lookStart();camera.rotation.set(pitch,yaw,0,'YXZ')}if(state!='paused'&&state!=='pack'){animateWorld(now);fauna.forEach(f=>f(now,dt));if(!breachPlay&&!Campaign.cinematic&&!Skydive.cinema)hands(dt);if(state==='play')Skydive.render(dt);Dropzone.step(dt);Economy.step(dt);TownLife.step(dt);TownLook.step(dt);Gunsmith.step(dt);Arsenal.step(dt);Warcamps.step(dt);Helidrop.step(dt);Crates.step(dt);Lodges.step(dt);tickThroats(dt)}
-openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
+openForest();campusLighting();Lodges.light();updatePortraitMaps();updateGrowth();treeDetail();updateTrail();survey();ShotLight.light();draw();if(typeof Theatre!=='undefined'&&Theatre.preview()&&typeof locationPreview==='function')locationPreview();viewPulse.intensity=0;if(typeof fieldDisplay!=='undefined')fieldDisplay.frame?.()
 drawCrosshair();if(state==='play')Warm.step()
 Sharp.frame(ms,performance.now()-began)
 }
@@ -711,7 +711,7 @@ renderer.debug.checkShaderErrors=location.search.includes('classic')&&!location.
 readSettings()
 let loading=document.querySelector('#load small')
 loading.textContent='Preparing materials'
-await loadTextures;await scans();unpackForest();loading.textContent='Growing the basin'
+await loadTextures;await scans();unpackForest();Foliage.dress();loading.textContent='Growing the basin'
 await new Promise(requestAnimationFrame)
 seed=25237;terrain();foliage();streams()
 loading.textContent='Fitting the expedition kit'

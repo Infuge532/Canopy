@@ -99,7 +99,7 @@ function stumpArt(r){
    rgb.push(c.r,c.g,c.b)
   }
   flesh.setAttribute('color',new T.Float32BufferAttribute(rgb,3));flesh.computeVertexNormals()
-  const raw=mesh(g,flesh,std(0xffffff,{vertexColors:true,roughness:.34,side:T.DoubleSide}))
+  const raw=mesh(g,flesh,Radiance.light(std(0xffffff,{vertexColors:true,roughness:.34,side:T.DoubleSide})))
   for(let i=0;i<7;i++){
    const a=i*TAU/7+.3,pts=[]
    for(let j=0;j<=5;j++){const t=j/5;pts.push(new V((.35+.5*t)*cos(a+.5*t),.2+.75*t-.65*t*t*(1+i%3*.35),(.35+.5*t)*sin(a+.5*t)))}

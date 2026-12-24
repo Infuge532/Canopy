@@ -33,7 +33,7 @@ g.computeVertexNormals()
 let m=mesh(scene,g,b.mat);m.castShadow=m.receiveShadow=true
 nearScans.push({x,z,m,d:17,hi:g,lo:g.coarse||g})}
 function branchTips(wood){
-let foliage=wood[1].geo,branches=wood[2].geo
+let foliage=wood[1].geo.userData.full||wood[1].geo,branches=wood[2].geo
 let pts=branches.attributes.position,p=foliage.attributes.position,idx=foliage.index.array
 let grid=new Map(),scale=6
 let at=(x,y,z)=>x+y*96+z*9216
@@ -63,7 +63,7 @@ twigs.limit=16;wood.push(twigs)}
 function scanSet(name,alpha=false,limit=32){
 let mat=scanMat(name,alpha),arm=maps[name+'_arm']
 if(arm){arm.flipY=false;arm.needsUpdate=true;mat.aoMap=mat.roughnessMap=arm;mat.aoMapIntensity=.85;mat.roughness=.96}
-if(alpha){mat.emissive.setRGB(.073,.084,.04);mat.alphaTest=.39}
+if(alpha){mat.alphaTest=.39}
 return scanGeo[name].map(geo=>Object.assign(batch(geo,mat),{limit}))}
 function grove(){
 let timber=[]
@@ -71,9 +71,7 @@ for(let k=1;k<=3;k++){
 let n='island_tree_0'+k
 let wood=scanSet(n,false,41)
 let bark=wood[0],leaves=wood[1],branches=wood[2];bark.surface='wood'
-leaves.mat=scanMat('island_tree_01',true,'_leaves')
-leaves.mat.emissive.setRGB(.082,.098,.035)
-leaves.mat.alphaTest=.31
+leaves.mat=Foliage.sprays()
 branches.mat=scanMat('island_tree_01',false,'_branches')
 branches.mat.side=T.DoubleSide
 branchTips(wood);for(let part of wood)part.timber=true;bark.timber='trunk';timber.push(wood)}

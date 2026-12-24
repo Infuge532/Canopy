@@ -77,7 +77,13 @@ const skinNames=new WeakMap(),skinTone=new WeakMap(),SKINS=[
  ['cloth',/^(liner|net|green2|wrap|paper|runner|velvet\w*|linen|tarp|rope|crimson|mustard|indigo|jade|plum|fringe)$/],
  ['rubber',/^(rubber|tire|tyre)$/],
  ['stone',/^(slab|rubble|ashlar|block[AB]|concrete|pale|precast|dock|paving|rock|sandstone|yardSlab|farStone|brick|quay|dockWall|dockFloor|verdigris|stone)$/]]
-function nameSkins(set,extra=[]){for(const [k,m] of Object.entries(set))if(m?.isMaterial&&!skinNames.has(m)){const s=[...extra,...SKINS].find(([,re])=>re.test(k));if(s)skinNames.set(m,s[0]);if(/brick/i.test(k))skinTone.set(m,0xd98d6c)}}
+// Named surfaces the list above does not know. They keep stopping rounds as they
+// always have; this is only for how a hit on them looks and sounds.
+const skinLooks=new WeakMap(),LOOKS=[
+ ['metal',/^(blue|red|green|orange|hazard|panel|enamel|trainIn|trainOut|trainDoor|trainBand|steelPole|escStep|railTop)$/],
+ ['tile',/^(statFloor|statTile|statGreen|hallFloor)$/],['stone',/^(statSlab|statConc|trackBed|tactile)$/],
+ ['plaster',/^(statPlaster|shopWall)$/],['rubber',/^(lino|handRubber|black)$/],['cloth',/^moquette$/]]
+function nameSkins(set,extra=[]){for(const [k,m] of Object.entries(set))if(m?.isMaterial&&!skinNames.has(m)){if(!extra.length){const s=LOOKS.find(([,re])=>re.test(k));if(s)skinLooks.set(m,s[0])}const s=[...extra,...SKINS].find(([,re])=>re.test(k));if(s)skinNames.set(m,s[0]);if(/brick/i.test(k))skinTone.set(m,0xd98d6c)}}
 function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
 const lam=(c,o={})=>new T.MeshLambertMaterial({color:c,...o}),flat=(c,o={})=>new T.MeshBasicMaterial({color:c,...o})
 function line(g,a,b,r,r2=r,n=8){let d=b.clone().sub(a),v=new T.CylinderGeometry(r2,r,d.length(),n);v.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.normalize()));v.translate(...a.clone().lerp(b,.5).toArray());g.push(v)}

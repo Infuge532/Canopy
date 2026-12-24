@@ -168,11 +168,10 @@ const DuelMaps=(()=>{
   M.bark=scan('palm_tree_bark',0x5e574b);M.root=scan('bark_brown_02',0x7c6d5a)
   M.yardSlab=wear(surface('concrete_wall_007',0x8e8a80,.86),'concrete_wall_007');M.dock=surface('cracked_concrete_wall',0xa8a395);stainable(M.dock,true);stainable(M.yardSlab,true)
   // Moss as the scan cuts it: torn patches, not a green plank.
-  M.moss=std(0xb8c290,{map:maps.moss_01_diff_1k,normalMap:maps.moss_01_nor_gl_1k,alphaMap:maps.moss_01_alpha,alphaTest:.4,roughness:.95,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1})
+  M.moss=std(0xffffff,{...Foliage.moss(),alphaTest:.04,transparent:true,depthWrite:false,roughness:.95,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1})
   if(!has('moss_01_alpha'))M.moss.alphaMap=null
   // Hanging vines and creepers, drawn as leaves on strands.
-  const vineT=tex(256,512,(c,W,H)=>{for(let s=0;s<9;s++){let x=12+s*29+r()*10,y=0;c.strokeStyle='#2e3a18';c.lineWidth=2;c.beginPath();c.moveTo(x,0);const len=H*(.45+.55*r());while(y<len){y+=6;x+=Math.sin(y*.03+s)*1.6;c.lineTo(x,y);if(r()<.55){c.save();c.translate(x,y);c.rotate((r()-.5)*2.4);c.fillStyle=['#3f5a1e','#2f4a17','#55702a','#4b5f22','#6b7b33'][(r()*5)|0];c.beginPath();c.ellipse(5,0,9+r()*6,4+r()*2,0,0,TAU);c.fill();c.restore()}}c.stroke()}})
-  M.leaf=std(0xffffff,{map:vineT,alphaTest:.45,side:T.DoubleSide,roughness:.8})
+  M.leaf=Foliage.wire(std(0xffffff,{...Foliage.creeper(),alphaTest:.42,side:T.DoubleSide,roughness:.85}),{up:.35,through:.8})
   // Worn line paint for the yard.
   const lineT=tex(64,256,(c,W,H)=>{c.fillStyle='#e6dfc4';c.fillRect(0,0,W,H);c.globalCompositeOperation='destination-out';speck(c,W,H,500,['#000'],.3,1,1,7);c.globalCompositeOperation='source-over';speck(c,W,H,300,['#59544a','#8a8270'],.2,.5,1,3)})
   M.line=decal(lineT,{roughness:.75});M.lineY=decal(lineT,{color:0xe0b23a,roughness:.75})
@@ -191,8 +190,7 @@ const DuelMaps=(()=>{
   M.oil=decal(oilT,{roughness:.18,metalness:.2});M.wet=decal(oilT,{color:0x4a463c,roughness:.05,opacity:.55})
   const tyreT=tex(128,512,(c,W,H)=>{for(const x0 of [30,98]){for(let y=0;y<H;y+=6){c.globalAlpha=.25+.4*r();c.fillStyle='#0d0c0b';c.fillRect(x0-14+Math.sin(y*.012)*6,y,28,3)}}c.globalAlpha=1})
   M.tyre=decal(tyreT,{roughness:.6})
-  const litterT=tex(512,512,(c,W,H)=>{for(let i=0;i<420;i++){c.save();c.translate(r()*W,r()*H);c.rotate(r()*TAU);c.fillStyle=['#6b4a24','#7d5a2c','#4f3a1c','#8c6d38','#5a5a26','#3f4a1f'][(r()*6)|0];c.globalAlpha=.7+.3*r();const s=5+r()*9;c.beginPath();c.ellipse(0,0,s,s*.42,0,0,TAU);c.fill();c.strokeStyle='rgba(30,20,10,.6)';c.lineWidth=1;c.beginPath();c.moveTo(-s,0);c.lineTo(s,0);c.stroke();c.restore()}c.globalAlpha=1;speck(c,W,H,500,['#2a241a','#5d5240'],.3,.7,.5,2)})
-  M.litter=decal(litterT,{alphaTest:.3,transparent:false,depthWrite:true,roughness:.95})
+  M.litter=decal(null,{...Foliage.fallen(1024,210,false),alphaTest:.45,transparent:false,depthWrite:true,roughness:.95})
   const gravelT=tex(512,512,(c,W,H)=>{speck(c,W,H,5200,['#6f6a60','#8d877a','#4e4a43','#a39c8c','#5e5a50'],.75,1,1.2,4.5);c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(W/2,H/2,W*.2,W/2,H/2,W*.5);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H)})
   M.gravelPatch=decal(gravelT,{roughness:.95})
   // Ruin carving: an invented band of steps, spirals and eyes cut into the stone.

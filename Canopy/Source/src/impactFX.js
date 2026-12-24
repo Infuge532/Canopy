@@ -4,13 +4,13 @@
 // Everything here is local presentation drawn from fixed pools (one draw call a
 // pool), and Math.random only, so the seeded world is never disturbed.
 const ImpactFX=(()=>{
- const R=(a=0,b=1)=>a+(b-a)*Math.random(),ROWS=['stone','plaster','metal','wood','tile','cloth','glass'],COLS=6
+ const R=(a=0,b=1)=>a+(b-a)*Math.random(),ROWS=['stone','plaster','metal','wood','tile','cloth','glass','brick'],COLS=6
  // size: metres across the drawn cell. chip: colour, how many, how big. dust: colour, puffs, size.
  const LOOK={
-  stone:{size:[.13,.21],chip:[0xa8a296,9,.014],dust:[0x85807a,4,.34],sound:'hitStone'},
-  plaster:{size:[.12,.2],chip:[0xb0a692,10,.013],dust:[0x8f897c,5,.36],sound:'hitPlaster'},
-  tile:{size:[.14,.22],chip:[0xd9d5ca,9,.013],dust:[0x8d8a84,3,.26],sound:'hitTile'},
-  metal:{size:[.07,.092],chip:null,dust:[0x8a8a88,1,.14],sparks:9,sound:'hitMetal'},
+  stone:{size:[.16,.33],chip:[0xa8a296,13,.013],dust:[0x8d8880,6,.44],sound:'hitStone'},
+  plaster:{size:[.17,.35],chip:[0xb0a692,14,.012],dust:[0x9a9486,7,.46],sound:'hitPlaster'},
+  tile:{size:[.17,.3],chip:[0xd9d5ca,9,.013],dust:[0x8d8a84,3,.26],sound:'hitTile'},
+  metal:{size:[.09,.14],chip:null,dust:[0x8a8a88,1,.14],sparks:14,sound:'hitMetal'},
   wood:{size:[.095,.15],chip:null,splinters:9,dust:[0x7d6749,3,.24],sound:'hitWood'},
   cloth:{size:[.035,.05],chip:null,dust:[0xa79c84,3,.26],sound:'hitDirt'},
   rubber:{size:[.03,.04],chip:null,dust:[0x55534f,1,.14],sound:'hitDirt',row:'cloth'},
@@ -45,7 +45,8 @@ const ImpactFX=(()=>{
   // Flat facets: the nearest of a scatter of points, each with its own tilt.
   const facets=n=>[...Array(n)].map(()=>[r(-1,1),r(-1,1),r(-1,1),r(-1,1),r()])
   const near=(F,x,y)=>{let b=null,d=9;for(const f of F){const e=(f[0]-x)**2+(f[1]-y)**2;if(e<d){d=e;b=f}}return b}
-  const tone={stone:[122,116,106],plaster:[150,139,122],tile:[158,153,142]}
+  // The skin that flakes off, and what is under it.
+  const tone={stone:[[126,120,109],[108,103,95]],plaster:[[152,142,125],[122,111,96]],brick:[[152,142,125],[124,82,63]],tile:[[166,161,150],[118,114,106]]}
   const out=(k,R0,G0,B0,a,h)=>{A.data[k]=R0;A.data[k+1]=G0;A.data[k+2]=B0;A.data[k+3]=clamp(a)*255;const v=clamp(h)*255;B.data[k]=B.data[k+1]=B.data[k+2]=v;B.data[k+3]=255}
   ROWS.forEach((kind,row)=>{for(let col=0;col<COLS;col++){
    const ox=r(0,60),oy=r(0,60),F=facets(17),big=r(.8,1.2),lean=r(-.35,.35),turn=r(0,TAU),bore=r(.06,.078),slip=r(-.06,.06)
@@ -53,16 +54,24 @@ const ImpactFX=(()=>{
     const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,k=((row*N+j)*W+col*N+i)*4,d=hypot(x,y),g=fbm(x*9+ox,y*9+oy),fine=noise(x*34+ox,y*34+oy)
     if(d>=1){out(k,120,112,100,0,.5);continue}
     const a=Math.atan2(y,x)
-    if(kind==='stone'||kind==='plaster'||kind==='tile'){
-     // Longer to one side, as a round that came in at a slant leaves it.
-     const wob=noise(cos(a)*1.7+ox+9,sin(a)*1.7+oy)*.62+noise(cos(a)*5+ox,sin(a)*5+oy)*.3+fine*.09,size=(.2+.36*wob)*big*(1+lean*cos(a-turn))*(kind==='tile'?1.08:1),q=d/size
-     const f=near(F,x*2.1,y*2.1),tilt=f[2]*(x-f[0]/2.1)+f[3]*(y-f[1]/2.1),B0=hypot(x-slip,y+slip)/bore/(.86+.3*noise(cos(a)*3+ox,sin(a)*3)),T0=tone[kind]
-     if(q<1.02){
-      const bowl=(1-q)**.72,shade=.78+.3*f[4]+.24*(g-.5)+.12*(fine-.5)-.32*bowl,hollow=step(1.5,.85,B0),m=shade*(1-.93*hollow)
-      out(k,T0[0]*m,T0[1]*m*(1-.03*bowl),T0[2]*m*(1-.07*bowl),step(1.02,.97,q),.5-.21*bowl-.05*(1-q)+tilt*.17*step(1,.8,q)+.035*(g-.5)-.26*hollow)
+    if(tone[kind]){
+     // Two layers go: a skin that breaks off in flat angular flakes, and inside
+     // it a rough pit in the harder stuff below, with the round's own bore. The
+     // first pictures are small clean pocks, the last ones wide ragged breaks.
+     const f=near(F,x*2.4,y*2.4),fx=f[0]/2.4,fy=f[1]/2.4,jag=mix(d,hypot(fx,fy),.55),aj=Math.atan2(fy,fx),wide=[.18,.24,.31,.38,.45,.52][col]
+     const wob=noise(cos(a)*1.6+ox+9,sin(a)*1.6+oy)*.7+noise(cos(aj)*4+ox,sin(aj)*4+oy)*.3
+     const skin=min(.8+.1*fine,wide*(.4+1.2*wob)*(1+lean*cos(a-turn))),q=jag/skin+.1*(fine-.5),pitR=max(.115,skin*(.42+.3*noise(cos(a)*2.3+oy,sin(a)*2.3+ox))),e=d/pitR+.22*(g-.5)
+     const [T0,T1]=tone[kind],B0=hypot(x-slip,y+slip)/bore/(.84+.32*noise(cos(a)*3+ox,sin(a)*3)),tilt=f[2]*(x-fx)+f[3]*(y-fy)
+     if(q<1||e<1){
+      const inPit=step(1.02,.9,e),bowl=max(0,1-e)**.6,hollow=step(1.45,.8,B0),grit=kind==='stone'||kind==='plaster'?step(.62,.72,noise(x*21+oy,y*21+ox)):0
+      const m0=.98+.2*(f[4]-.5)+.16*(g-.5)+.1*(fine-.5)-.16*step(.8,1,q),m1=.95+.34*(g-.5)+.22*(fine-.5)+.34*grit-.42*bowl,dark=1-.95*hollow
+      const c=n=>(T0[n]*m0*(1-inPit)+T1[n]*m1*inPit)*dark
+      out(k,c(0),c(1),c(2),max(step(1,.96,q),step(1,.92,e)),.5-.07*step(1,.9,q)+tilt*.1*(1-inPit)-inPit*(.07+.17*bowl)+.06*inPit*(g-.5)+.05*grit*inPit-.24*hollow)
      }else{
-      // Powder and soot round it, thin and patchy.
-      const halo=max(0,1-(q-1)/1.3)*step(1,.7,d),m=.72+.25*g;out(k,T0[0]*m,T0[1]*m,T0[2]*m,halo*halo*.34*step(.32,.62,g+.14*fine),.5)}
+      // Pale powder blown outward in streaks, with a little soot close in.
+      const far=clamp((d-skin*.8)/(1-skin*.8)),ray=noise(a*4.6+ox,d*1.4+oy)*.65+g*.35,h=(1-far)**2*step(.34,.7,ray),soot=max(0,1-far*4)*.35,m=(1.06+.16*(g-.5))*(1-soot)
+      out(k,T0[0]*m,T0[1]*m,T0[2]*m,h*.5*step(1,.75,d),.5)
+     }
     }else if(kind==='metal'){
      // Punched clean through: a dished ring, bare metal, flaked paint.
      const o=noise(cos(a)*2+ox,sin(a)*2+oy),q=d/(.215*(.94+.12*o)),flake=.36+.34*noise(cos(a)*2.4+ox+4,sin(a)*2.4+oy)+.07*fine,dish=max(0,1-d/.92)**2
@@ -73,7 +82,7 @@ const ImpactFX=(()=>{
      // Split along the grain, which runs up the cell.
      const lane=Math.floor((x+1)*15+.8*noise(y*3+ox,3)),L=(.2+.68*tab[(lane*7+col*13)&4095]**1.4)*max(0,1-(abs(x)/.33)**2)*(y<0?.75+.5*tab[(lane*11+5)&4095]:1),e=abs(y)/max(L,.001),pit=hypot(x*1.18,y*.84)/(.158*(.84+.36*noise(cos(a)*2.4+ox,sin(a)*2.4+oy))),fib=.7+.5*noise(x*46+ox,y*3.2+oy)
      if(pit<1.12){const v=step(.72,1.12,pit);out(k,14+112*v*fib,9+74*v*fib,5+42*v*fib,1,.04+.3*v)}
-     else if(e<1&&L>.05){const up=1-e,m=fib*(.72+.45*tab[(lane*3+1)&4095]);out(k,186*m,140*m,88*m,step(1,.86,e)*.96,.42+.2*tab[(lane*5+2)&4095]-.12*up)}
+     else if(e<1&&L>.05){const up=1-e,m=fib*(.72+.45*tab[(lane*3+1)&4095]);out(k,168*m,129*m,84*m,step(1,.86,e)*.96,.42+.2*tab[(lane*5+2)&4095]-.12*up)}
      else{const h=max(0,1-d/.5);out(k,58,40,24,h*h*.5*(.4+.8*g),.5)}
     }else if(kind==='cloth'){
      const q=d/(.3*(.75+.5*noise(cos(a)*3+ox,sin(a)*3+oy))),fray=noise(a*9+ox,d*3)
@@ -87,7 +96,7 @@ const ImpactFX=(()=>{
    const cx=(col+.5)*N,cy=(row+.5)*N,line=(from,len,w,ink,dig,wander=.34)=>{let a=r(0,TAU),x=cx+cos(a)*from,y=cy+sin(a)*from;for(const [g,color,lw] of [[c,ink,w],[h,dig,w*1.5]])if(color){g.strokeStyle=color;g.lineWidth=lw}
     c.beginPath();h.beginPath();c.moveTo(x,y);h.moveTo(x,y);for(let d=from;d<len;d+=7){a+=r(-wander,wander);x+=cos(a)*7;y+=sin(a)*7;c.lineTo(x,y);h.lineTo(x,y)}c.stroke();if(dig)h.stroke()}
    for(const g of [c,h]){g.save();g.beginPath();g.rect(col*N,row*N,N,N);g.clip()}
-   if(kind==='stone'||kind==='plaster')for(let k=0;k<(col+row)%4;k++)line(28,r(46,92),r(.6,1.2),'rgba(34,29,24,.6)','#5c5c5c')
+   if(kind==='stone'||kind==='plaster'||kind==='brick')for(let k=0;k<(col>1?2+col%3:col);k++)line(18+col*7,r(56,106),r(.5,1.3),'rgba(34,29,24,.62)','#565656',.42)
    if(kind==='tile')for(let k=0;k<4+col%3;k++)line(24,r(70,108),r(.8,1.5),'rgba(30,26,22,.75)','#505050',.16)
    if(kind==='glass'){const g=c.createRadialGradient(cx,cy,0,cx,cy,62);for(const [t,q] of [[0,'rgba(235,245,245,.75)'],[.5,'rgba(225,238,238,.3)'],[1,'rgba(225,238,238,0)']])g.addColorStop(t,q);c.fillStyle=g;c.beginPath();c.arc(cx,cy,62,0,TAU);c.fill()
     for(let k=0;k<17;k++)line(7,r(52,108),r(.7,2),'rgba(236,246,246,.85)',null);for(const q of [23,42,70])for(let k=0;k<9;k++){const a=r(0,TAU);c.strokeStyle='rgba(236,246,246,.6)';c.lineWidth=1;c.beginPath();c.arc(cx,cy,q*r(.85,1.15),a,a+r(.2,.7));c.stroke()}
@@ -116,22 +125,22 @@ const ImpactFX=(()=>{
  // Drawn while the game loads, so that the first shot does not wait for it.
  function warm(){
   if(holeMesh)return
-  const mat=instanced(std(0xffffff,{map:sheet(false),bumpMap:sheet(true),bumpScale:3.4,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{cells:true}),g=new T.PlaneGeometry(1,1)
+  const mat=instanced(std(0xffffff,{map:sheet(false),bumpMap:sheet(true),bumpScale:4.2,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),{cells:true}),g=new T.PlaneGeometry(1,1)
   g.setAttribute('aCell',new T.InstancedBufferAttribute(new Float32Array(HOLES*2),2));holeMesh=pool(g,mat,HOLES);holeMesh.renderOrder=3;holeMesh.setColorAt(0,new T.Color(1,1,1))
   for(const k of ['glass','wood','chip'])kindPool(k)
   air()
  }
  function hole(contact,point,skin,scale=1){
-  const row=ROWS.indexOf(LOOK[skin].row||skin);if(row<0)return
+  const red=skinTone.get(contact.object?.material),row=ROWS.indexOf(red&&skin==='plaster'?'brick':LOOK[skin].row||skin);if(row<0)return
   warm()
-  const i=holeAt++%HOLES,n=contact.n,[a,b]=LOOK[skin].size,s=R(a,b)*scale
+  const i=holeAt++%HOLES,n=contact.n,[a,b]=LOOK[skin].size,s=(a+(b-a)*Math.random()**1.7)*scale
   tmp.position.copy(point).addScaledVector(n,.003);tmp.quaternion.setFromUnitVectors(zAxis,n)
   // Wood splits along its grain: up a post, along a plank. Anything else turns freely.
   tmp.rotateZ(skin==='wood'?(contact.up===false?PI/2:0)+R(-.08,.08):R(0,TAU));tmp.scale.set(s*(Math.random()<.5?-1:1)*R(.86,1.14),s,s);if(tmp.scale.x<0){tmp.scale.x*=-1;tmp.rotateZ(PI)}tmp.updateMatrix()
   holeMesh.setMatrixAt(i,tmp.matrix);holeMesh.count=min(HOLES,max(holeMesh.count,i+1));holeMesh.instanceMatrix.needsUpdate=true
   const at=holeMesh.geometry.attributes.aCell;at.setXY(i,(Math.random()*COLS|0)/COLS,1-(row+1)/ROWS.length);at.needsUpdate=true
   // The bare stuff under the skin is never quite one colour; brick is red.
-  holeMesh.setColorAt(i,shade.set(skinTone.get(contact.object?.material)??0xffffff).multiplyScalar(R(.8,1.12)));holeMesh.instanceColor.needsUpdate=true
+  holeMesh.setColorAt(i,shade.set(red&&skin!=='plaster'?red:0xffffff).multiplyScalar(R(.8,1.12)));holeMesh.instanceColor.needsUpdate=true
   holes[i]={piece:contact.piece||null,body:contact.part?.body||Smash.bodyAt(contact),at:point.clone(),r:s*.3,m:tmp.matrix.clone()}
  }
  // Holes in something that has gone, or in one chunk of it.
@@ -182,7 +191,7 @@ const ImpactFX=(()=>{
    const g=new T.PlaneGeometry(1,1);g.setAttribute('aFade',new T.InstancedBufferAttribute(new Float32Array(DUST),1))
    dustMesh=pool(g,instanced(new T.MeshLambertMaterial({color:0xffffff,map,transparent:true,depthWrite:false}),{fade:true}),DUST);dustMesh.receiveShadow=false;dustMesh.renderOrder=6;dustMesh.setColorAt(0,shade.set(0xffffff))
   }
-  if(!sparkMesh){const m=flat(0xffc27a,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});m.color.multiplyScalar(5);sparkMesh=pool(new T.BoxGeometry(1,1,1),m,SPARKS);sparkMesh.receiveShadow=false;sparkMesh.renderOrder=7}
+  if(!sparkMesh){const m=flat(0xffa050,{transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});m.color.multiplyScalar(3.4);sparkMesh=pool(new T.BoxGeometry(1,1,1),m,SPARKS);sparkMesh.receiveShadow=false;sparkMesh.renderOrder=7}
  }
  function puff(p,v,size,life,color,alpha=.5,grow=2.6){
   air()
@@ -206,7 +215,7 @@ const ImpactFX=(()=>{
    if(on){dustMesh.instanceMatrix.needsUpdate=true;f.needsUpdate=true}}
   if(sparkMesh){let n=0
    for(const o of sparks){if(!o.live)continue;o.t+=dt;if(o.t>o.life){o.live=false;continue}
-    o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);const l=o.v.length(),k=1-o.t/o.life;tmp.position.copy(o.p);tmp.quaternion.setFromUnitVectors(zAxis,o.v.clone().divideScalar(l||1));tmp.scale.set(.004*k,.004*k,min(.12,l*.013));tmp.updateMatrix();sparkMesh.setMatrixAt(n++,tmp.matrix)}
+    o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);const l=o.v.length(),k=1-o.t/o.life;tmp.position.copy(o.p);tmp.quaternion.setFromUnitVectors(zAxis,o.v.clone().divideScalar(l||1));tmp.scale.set(.0026*k,.0026*k,min(.085,l*.0085));tmp.updateMatrix();sparkMesh.setMatrixAt(n++,tmp.matrix)}
    sparkMesh.count=n;sparkMesh.instanceMatrix.needsUpdate=true}
  }
 
@@ -224,19 +233,19 @@ const ImpactFX=(()=>{
  // A round has struck. `dir` is the way it was going; `out` marks a far side,
  // where it comes through dragging more with it.
  function strike(contact,point,dir,{out=false,power=1,quiet=false}={}){
-  const skin=contact.skin||known(contact.kind),L=LOOK[skin],n=contact.n,far=point.distanceTo(camera.position),few=far>32?.35:far>18?.7:1,k=power*(out?1.5:1)
+  const mat=contact.object?.material,skin=skinLooks.get(Array.isArray(mat)?mat[0]:mat)||contact.skin||known(contact.kind),L=LOOK[skin],n=contact.n,far=point.distanceTo(camera.position),few=far>32?.35:far>18?.7:1,k=power*(out?1.5:1)
   if(!contact.fragile)hole(contact,point,skin,(out?1.25:1)*clamp(.75+.25*power,.8,1.5))
   if(!quiet)sound(L.sound,point,out?.5:.95,46)
   if(far>70)return
   // Off a hard face the pieces come back; on the far side they carry on.
   const face=n.clone(),slide=dir?dir.clone().addScaledVector(n,-dir.dot(n)):new V(),at=point.clone().addScaledVector(n,.02)
-  if(L.chip){const [c,q,s]=L.chip;for(let i=0;i<q*few*k;i++){const z=s*R(.35,1.5)*(i%7?1:1.8);fling('chip',at,around(face,.62).multiplyScalar(R(.8,3.6)).addScaledVector(slide,R(0,1.3)),new V(z,z*R(.5,1),z*R(.6,1)),c)}}
+  if(L.chip){const [c,q,s]=L.chip;for(let i=0;i<q*few*k;i++){const z=s*R(.35,1.5)*(i%7?1:1.8);fling('chip',at,around(face,.62).multiplyScalar(R(.8,3.6)).addScaledVector(slide,R(0,1.3)),new V(z,z*R(.5,1),z*R(.6,1)),i%2&&skinTone.has(mat)?0x9a5a42:c)}}
   if(L.splinters)for(let i=0;i<L.splinters*few*k;i++)fling('wood',at,around(face,.6).multiplyScalar(R(.8,3.4)).addScaledVector(slide,R(0,1.2)),new V(R(.002,.006),R(.002,.005),R(.015,.06)),0xb08a58)
   if(L.glass)for(let i=0;i<L.glass*few;i++){const z=R(.006,.018);fling('glass',at,around(face,.6).multiplyScalar(R(.5,2.2)),new V(z,z,z*.5))}
   if(L.sparks){for(let i=0;i<L.sparks*few*k;i++)spark(at,around(face,.9).multiplyScalar(R(1.5,7)).addScaledVector(slide,R(1,6)),R(.08,.34))
    // A shallow hit on steel sometimes sings away.
    if(!out&&dir&&abs(dir.dot(n))<.5&&Math.random()<.45)sound('ricochet',point,.55,40)}
-  if(L.dust){const [c,q,s]=L.dust;for(let i=0;i<Math.ceil(q*few);i++)puff(at,around(face,.45).multiplyScalar(R(.3,1.5)*(i?1:1.6)),s*R(.7,1.25)*sqrt(k),R(.55,1.5),c,R(.34,.6))
+  if(L.dust){const [c,q,s]=L.dust;for(let i=0;i<Math.ceil(q*few);i++)puff(at,around(face,i?.45:.15).multiplyScalar(R(.3,1.5)*(i?1:2.4)),s*R(.7,1.25)*sqrt(k),R(.7,2.3),c,R(.3,.62))
    if(far<2.4)Lens.dust(clamp(1.2-far*.4))}
  }
  // Somebody else's round, as this machine sees it land.

@@ -13,7 +13,7 @@ let map=maps[n+channel+'_diff_1k'],normalMap=maps[n+channel+'_nor_gl_1k'],alphaM
 for(let m of [map,normalMap,alphaMap])if(m){m.flipY=false;m.needsUpdate=true}
 let mat=std(0xffffff,{map,normalMap,alphaMap,side:alpha?T.DoubleSide:T.FrontSide,alphaTest:alpha?.36:0,roughness:.69})
 if(alpha){
-mat.emissiveMap=map;mat.emissive.setRGB(.19,.21,.12)
+mat.emissiveMap=map;mat.emissive.setRGB(.045,.055,.022)
 mat.onBeforeCompile=s=>{
  wireCanopy(s)
  s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>',
@@ -21,6 +21,7 @@ mat.onBeforeCompile=s=>{
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.3,canopyAir.y);diffuseColor.rgb*=1.-.16*canopyAir.y;')
  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+canopyBend('smoothstep(.02,.41,length(position))'))
 }
+Foliage.wire(mat,{up:n.startsWith('grass')?.72:.42})
 }
 return mat}
 function detailBatches(name,indices,cast=true){
@@ -175,7 +176,7 @@ void main(){
  }
  float l=lum(col);
  col=mix(vec3(l),col,vec3(.92,.94,.88)*(1.-faint.z)*mood.y);
- col*=mood.x<.5?vec3(1.02,1.,.994):vec3(.925,1.,1.075);
+ col*=mood.x<.5?vec3(1.02,1.,.994):vec3(.95,1.012,1.);
  col+=vec3(.001,.004,.0095)*max(0.,1.-l*4.)*(1.-mood.x);
  vec4 mapped;
  mainImage(vec4(col*expose*1.18*gain,1.),v,mapped);

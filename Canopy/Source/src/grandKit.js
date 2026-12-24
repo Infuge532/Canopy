@@ -100,7 +100,7 @@ const GrandKit=(()=>{
   const puddle=tex(512,512,(c,W,H)=>{c.fillStyle='#000';c.fillRect(0,0,W,H);c.filter='blur(9px)';c.fillStyle='#fff';c.beginPath();for(let i=0;i<=60;i++){const a=i/60*TAU,k=W*(.3+.06*Math.sin(a*3+1)+.05*Math.sin(a*5+2)+.03*Math.sin(a*9));c.lineTo(W/2+Math.cos(a)*k,H/2+Math.sin(a)*k*.8)}c.fill();for(let i=0;i<9;i++){c.beginPath();c.arc(W*(.15+.7*r()),H*(.15+.7*r()),8+r()*26,0,TAU);c.fill()}c.filter='none'})
   M.puddle=std(0x11130f,{alphaMap:puddle,transparent:true,opacity:.8,depthWrite:false,roughness:.04,metalness:0,envMapIntensity:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})
   // Dead leaves and dust drifted into a corner or a heap.
-  M.drift=decal(tex(512,512,(c,W,H)=>{c.clearRect(0,0,W,H);for(let i=0;i<1500;i++){const a=r()*TAU,d=W*.48*Math.sqrt(r())*(.5+.5*r());c.save();c.translate(W/2+Math.cos(a)*d,H/2+Math.sin(a)*d);c.rotate(r()*TAU);c.fillStyle=['#5b4022','#6f5128','#453216','#86683a','#4d4d22','#37401c','#2b2114'][(r()*7)|0];c.globalAlpha=.75+.25*r();const s=4+r()*9;c.beginPath();c.ellipse(0,0,s,s*.4,0,0,TAU);c.fill();c.restore()}c.globalAlpha=1}),{alphaTest:.35,transparent:false,depthWrite:true,roughness:1})
+  M.drift=decal(null,{...Foliage.fallen(1024,520,true,83),alphaTest:.45,transparent:false,depthWrite:true,roughness:1})
   M.dust=decal(tex(512,512,(c,W,H)=>{c.clearRect(0,0,W,H);for(let i=0;i<60;i++){const x=W/2+(r()-.5)*W*.6,y=H/2+(r()-.5)*H*.6,s=30+r()*90,g=c.createRadialGradient(x,y,0,x,y,s);g.addColorStop(0,'rgba(196,182,150,.16)');g.addColorStop(1,'rgba(196,182,150,0)');c.fillStyle=g;c.fillRect(x-s,y-s,s*2,s*2)}}))
   M.soot=std(0x17130f,{roughness:1});M.enamel=std(0xd9d6ca,{map:maps.cracked_concrete_wall_diff_1k,roughness:.3});M.mirror=std(0x8d9a96,{metalness:.95,roughness:.12,envMapIntensity:1.4});M.bottleGreen=std(0x2b4a2f,{roughness:.12,metalness:.1});M.bottleAmber=std(0x6a3b14,{roughness:.12,metalness:.1})
   // Four faded pictures and posters on one sheet, all invented.
@@ -288,7 +288,7 @@ const GrandKit=(()=>{
    }
    const r2=new T.BufferGeometry();for(const [name,a] of Object.entries(g.attributes)){const s2=a.itemSize,arr=new Float32Array(out.length*s2);out.forEach((i,j)=>{for(let c=0;c<s2;c++)arr[j*s2+c]=a.getComponent(i,c)});r2.setAttribute(name,new T.BufferAttribute(arr,s2))}
    lean.set(key,r2);return r2}
-  const LEAN={island_tree:[[0,0,.15],[1,.17],[2,.16]],anthurium:[[null,0,.035]],shrub:[[null,.4]],root:[[null,0,.03]],dead:[[null,0,.03]]}
+  const LEAN={island_tree:[[2,.16]],anthurium:[[null,0,.035]],shrub:[[null,.4]],root:[[null,0,.03]],dead:[[null,0,.03]]}
   // Scanned plants by name: [name, part, u, y, w, scale, yaw, pitch, roll].
   const plants=new Map()
   const plant=(name,i,u,y,w,s=1,a=rnd()*TAU,rx=0,rz=0,sy=s)=>{const k=name+'|'+i;if(!plants.has(k))plants.set(k,[]);plants.get(k).push([u,y,w,s,a,rx,rz,sy])}
@@ -298,13 +298,14 @@ const GrandKit=(()=>{
   const wood=n=>/trunk|stump|root/.test(n),stone=n=>/rock/.test(n)
   function finish(){
    for(const [k,list] of plants){const [name,i]=k.split('|');let src=scanGeo[name]?.[+i];if(!src)continue
+    // A trunk keeps the shape of its scan: the light version was cut with care, not on a grid.
+    if(name.startsWith('island_tree')&&+i===0&&src.coarse)src=src.coarse
     {const l=Object.entries(LEAN).find(([q])=>name.startsWith(q))?.[1].find(e=>e[0]===null||e[0]===+i);if(l)src=leaner(k,src,l[1],l[2])}
     const small=!!SMALL[name]
     const tr=name.startsWith('island_tree'),palm=name.startsWith('pachira');let mat
     if(palm)mat=+i<3&&+i!==0?(M.palmBark??=scanMat(name,false,'_bark')):(M.palmLeaf??=scanMat(name,true,'_leaves'));else
-    if(tr)mat=+i===1?(M.treeLeaf??=scanMat('island_tree_01',true,'_leaves')):+i===2?(M.treeTwig??=Object.assign(scanMat('island_tree_01',false,'_branches'),{side:T.DoubleSide})):(M['g_'+name]??=scanMat(name,false))
+    if(tr)mat=+i===1?(M.treeLeaf??=Foliage.sprays()):+i===2?(M.treeTwig??=Object.assign(scanMat('island_tree_01',false,'_branches'),{side:T.DoubleSide})):(M['g_'+name]??=scanMat(name,false))
     else mat=M['g_'+name]??=scanMat(name,!(wood(name)||stone(name)))
-    if(tr&&+i===1)mat.emissive.setRGB(.05,.06,.022)
     for(const end of [-1,1]){const o=K.many(src,mat,list.filter(e=>(e[2]>0?1:-1)===end),!small);if(!o)continue;o.computeBoundingSphere();o.frustumCulled=true;if(!small&&mat.alphaTest)o.customDepthMaterial=M['d_'+name]??=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaMap:mat.alphaMap,alphaTest:mat.alphaTest,side:T.DoubleSide})}}
   }
   // Hanging creepers: a few crossed curtains of leaves from a point.

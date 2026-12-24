@@ -45,7 +45,7 @@ const canopyContact={value:new T.Vector4(0,-88,0,0)}
 const canopyAir={value:new T.Vector2(1,.11)}
 const canopySun={value:new V(-12,26,-19).normalize()}
 function prepareCanopy(){
- updateAnkleContact()
+ updateAnkleContact();Foliage.light(sun)
  let p=camera.position
  if(player)canopyContact.value.set(player.root.position.x,player.root.position.y,player.root.position.z,1)
  else canopyContact.value.w=0
@@ -181,7 +181,15 @@ const canopyGBuffer=new T.ShaderMaterial({depthTest:false,depthWrite:false,
        float k=.5*depth*(1./distFor(a)+1./distFor(b))-1.,want=.05*f*min(1.,rad*depth*2.4);
        o2+=smoothstep(want*.25,want*2.4,k)*(1.-smoothstep(.35,1.1,k*depth/.3));
      }
-     ao=mix(1.,clamp(1.-.95*o2/8.,.4,1.),1.-smoothstep(12.,34.,depth));
+     // A wider ring for what the sky cannot reach: under a crate, at the foot of a wall.
+     float o3=0.,wide=clamp(.95/max(.6,depth),.012,.24);
+     for(int i=0;i<7;i++){
+       float f=(float(i)+.3+.6*noise)/7.;axis=rot*axis;vec2 du=axis*dv*f*wide;
+       float a=texture2D(depthMap,v+du).r,b=texture2D(depthMap,v-du).r;if(a<.47||b<.47)continue;
+       float k=.5*depth*(1./distFor(a)+1./distFor(b))-1.,want=.07*f*min(1.,wide*depth*1.3);
+       o3+=smoothstep(want*.2,want*2.2,k)*(1.-smoothstep(.5,1.5,k*depth/.9));
+     }
+     ao=mix(1.,clamp(1.-1.1*o2/8.,.3,1.)*clamp(1.-.72*o3/7.,.42,1.),1.-smoothstep(14.,38.,depth));
    }
    float scatter=0.;
    if(!hand&&daylightGain>.01){
