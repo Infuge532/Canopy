@@ -169,7 +169,7 @@ const GunBench=(()=>{
   if(shown!==i||wears!==k){
    // Another gun starts whole. The same gun with another part stays as it is.
    const other=shown!==i
-   pivot.clear();pivot.add(g.hold);gun=g;shown=i;wears=k;rest=0;if(other){yaw=-.32;spin=0;open=want=0;cam=null;marked=null}else popped={s:marked,t:0}
+   pivot.clear();pivot.add(g.hold);gun=g;shown=i;wears=k;rest=0;if(other){yaw=-.16;spin=0;open=want=0;cam=null;marked=null}else popped={s:marked,t:0}
    tags.replaceChildren();wires.replaceChildren()
    const may=GunParts.spots(i)
    for(const p of g.list){
@@ -214,9 +214,9 @@ const GunBench=(()=>{
   if(last&&t-last<(want===open?31:15))return
   const dt=last?min(.05,(t-last)/1000):0;last=t
   open=want>open?min(want,open+dt/.75):max(want,open-dt/.55)
-  // It rests side on with a slow sway, and stays where a drag leaves it.
+  // It lies flat on the mat, and stays where a drag leaves it.
   rest+=dt;if(popped&&(popped.t+=dt)>.6)popped=null
-  if(!drag){yaw+=spin*dt;spin*=Math.exp(-dt*3.2);const goal=want?0:-.3+.16*sin(rest*.5);if(!gun.free)yaw+=(goal-yaw)*(1-Math.exp(-dt*(want?5:1.6)))}
+  if(!drag){yaw+=spin*dt;spin*=Math.exp(-dt*3.2);const goal=0;if(!gun.free)yaw+=(goal-yaw)*(1-Math.exp(-dt*(want?5:1.6)))}
   tilt+=(lean-tilt)*min(1,dt*6)
   const dpr=min(devicePixelRatio||1,2),cw=host.clientWidth,ch=host.clientHeight;let W=Math.round(cw*dpr),H=Math.round(ch*dpr)
   if(W<8||H<8)return
@@ -234,7 +234,7 @@ const GunBench=(()=>{
   cam=cam?cam.map((v,n)=>v+(goal[n]-v)*(1-Math.exp(-dt*9))):goal
   const mx=k*cam[2]+cam[0]-gun.mid.x,my=k*cam[3]+cam[1]-gun.mid.y,halfW=mix(cam[4],cam[5],k),halfH=mix(cam[6],cam[7],k)
   const d=max(halfW/(mix(.84,.95,k)*side),halfH/(mix(.8,.72,k)*v))
-  pivot.rotation.set(mix(.07,.02,k)+tilt*.2,yaw,0,'YXZ');gun.hold.position.set(-mx,-my,0)
+  pivot.rotation.set(mix(.03,.02,k)+tilt*.08,yaw,0,'YXZ');gun.hold.position.set(-mx,-my,0)
   lens.aspect=W/H;lens.position.set(0,0,d);lens.lookAt(0,0,0);lens.updateProjectionMatrix();lens.updateMatrixWorld()
   const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new T.Color()),shadows=renderer.shadowMap.enabled
   try{
